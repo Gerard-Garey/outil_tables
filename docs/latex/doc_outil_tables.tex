@@ -455,13 +455,16 @@ et dans leur estimation, et la vérification ne la verrait pas (ADR 0007,
 «~Options écartées~»). Le simulateur reproduit le même modèle, pas le même
 code. Une seule exception à la lecture «~en aval seulement~» est assumée~:
 \code{positionnement} peut appeler \code{lissage}, parce que la méthode~4 de
-positionnement est un lissage de la table du moment avec dérive de la
-référence (E2.12)~; le sens inverse est interdit, \code{lissage} n'appelant
-jamais \code{positionnement}.
+positionnement, reportée en v2 (E2.13~; décision M1189), est un lissage de la
+table du moment avec dérive de la référence~; le sens inverse est interdit,
+\code{lissage} n'appelant jamais \code{positionnement}. En v1, aucune fonction
+n'emploie cette arête, qui reste autorisée (ADR 0007, annotation du
+23/12/2026~; \emph{constat} du contrôle du graphe).
 
 \medskip
-Une arête autorisée peut n'être employée par aucune fonction. L'arête
-\code{rapport}~$\to$~\code{fermeture} l'est depuis l'issue~\#437, pour
+Une arête autorisée peut n'être employée par aucune fonction, comme la
+précédente. L'arête
+\code{rapport}~$\to$~\code{fermeture} est employée depuis l'issue~\#437, pour
 deux symboles depuis l'issue~\#577~: les prédicats
 \code{voie\_population\_regroupee()} et \code{voie\_combinaison()}, que
 l'export de la table finale applique à l'étape \code{table\_unique} du plan
@@ -11235,7 +11238,7 @@ plusieurs contrats étaient incohérentes. Si \code{id\_contrat} n'est pas
 déclaré et si l'un au moins des motifs refusés est
 \code{inventaire\_duplique}, \code{evenements\_multiples} ou
 \code{presence\_apres\_evenement}, ceux que lèvent des contrats simultanés ou
-successifs, le message se termine par~: «~Si une tête peut avoir plusieurs
+successifs, le message ajoute, après le total~: «~Si une tête peut avoir plusieurs
 contrats, simultanés ou successifs, déclarer aussi le rôle
 «~id\_contrat~»~: les contrats d'une même tête sont alors suivis séparément,
 puis réunis (E2.4). Exclure ces lignes écarterait les têtes à plusieurs
@@ -11243,6 +11246,23 @@ contrats.~» \emph{Limite}~: si ces motifs sont déjà déclarés en exclusion
 au plan, sous \code{id\_tete} seul, il n'y a ni refus ni orientation~; les
 têtes à plusieurs contrats sont écartées, avec les seuls avertissements
 d'exclusion.\par}
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Orientation des têtes ou contrats à plusieurs
+segments} (issue~\#628~; \code{ORIENTATION\_SEGMENTS\_MULTIPLES}). Sous une
+transition de la personne, si l'un au moins des motifs refusés est
+\code{tete\_segment\_incoherent} ou \code{unite\_segment\_incoherent}, le message
+se termine par une orientation par motif présent, dans l'ordre où il cite les
+motifs, après celle qui précède s'il y a lieu. Chacune dit que l'exclusion de ces
+lignes biaiserait la table, parce que l'effet de survie surestime la mortalité et
+qu'un effet de composition, de sens inconnu, peut s'y ajouter, et à quelle
+condition~: pour le premier motif, si le segment est une caractéristique du
+contrat~; pour le second, s'il a changé pendant l'observation. \textbf{La voie
+nommée dépend du motif}~: un identifiant de tête par couple tête et segment, ou
+renoncer à la segmentation, pour le premier~; renoncer à la segmentation, seule,
+pour le second (section~\ref{sec:unite-observation}, «~Biais de l'exclusion pour
+une transition de la personne~»). Sous une transition du contrat, aucune
+orientation ne suit.\par}
 
 \medskip
 Le plan peut déclarer des \emph{règles d'exclusion}, paramètre
@@ -11525,11 +11545,11 @@ tête y sont non mesurables, et l'étape est refusée sous la recette
 \multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (\code{lignes\_dates\_completes}~; \code{stocks\_successifs} sous deux identifiants)}}} \\
 \code{tete\_naissance\_}\allowbreak\code{incoherente} & au moins deux contrats, le second souscrit par une tête vivante, y compris après la fin de la période (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs non informatives~; composition de sens indéterminé \\
 \code{tete\_sexe\_incoherent} & idem (F$\uparrow$) & idem \\
-\code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; sans objet sous une transition du contrat \\
+\code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; dit par l'avertissement \code{exclusion\_segments\_}\allowbreak\code{multiples} (issue~\#628)~; sans objet sous une transition du contrat \\
 \code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
 \multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs d'unité (recette \code{stocks\_successifs})}}} \\
 \code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue~; composition de sens indéterminé (la probabilité du motif croît aussi avec l'ancienneté, par exemple sous un effet de sélection à la souscription) \\
-\code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~») \\
+\code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~»)~; dit par le même avertissement \\
 \code{presence\_interrompue} & une présence après l'absence, donc la survie jusque-là (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous omissions d'inventaire indépendantes de l'issue~; composition de sens indéterminé (même raison) \\
 \code{evenements\_multiples} & au moins deux lignes d'événement & doublon de la ligne de décès~: à la baisse~; second événement d'une sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
 \code{presence\_apres\_}\allowbreak\code{evenement} & une sortie datée & sortie par décès~: à la baisse, \emph{résultat exact} si $\eta$ est constante (F$\downarrow$)~; sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
@@ -12204,7 +12224,10 @@ l'étape. Sous \code{stocks\_successifs}, la règle vaut donc pour
 pas concerné~: pour une transition du contrat, l'unité y est le contrat
 (un identifiant de tête seul y est refusé, \code{identifiant\_inadapte}),
 et un changement de segment au sein de cette unité reste une incohérence
-du contrat.\par}
+du contrat. Exclu sous cette transition, ce motif ne donne pas l'avertissement
+\code{exclusion\_segments\_multiples}, et son refus ne porte aucune orientation~: les
+deux textes de l'issue~\#628 parlent de mortalité et ne valent que pour une
+transition de la personne («~Relevés et avertissements~», ci-dessous).\par}
 
 \medskip
 \noindent
@@ -12309,7 +12332,8 @@ Quatre points, chacun avec son statut~:\par}
     réplication du plan de mesure, graine~38001~: toutes les lignes
     exclues sous ce motif sont non mesurables, décomptes au
     commentaire 7237750968 de l'issue~\#380). L'utilisateur n'a donc, dans
-    l'outil, aucun moyen de mesurer l'effet de cette exclusion~; la même
+    l'outil, aucun moyen de mesurer l'effet de cette exclusion, ce que dit
+    l'avertissement \code{exclusion\_segments\_multiples} (issue~\#628)~; la même
     lacune vaut pour les autres motifs de tête et pour les motifs d'unité
     dont l'exclusion peut dépendre de l'issue
     (section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête
@@ -12319,7 +12343,10 @@ Quatre points, chacun avec son statut~:\par}
     tableau~\ref{tab:biais-segment})~: (i)~déclarer comme identifiant de
     tête le couple (tête, segment), si bien qu'une tête est fusionnée
     séparément dans chaque segment~; (ii)~ne pas déclarer
-    \code{id\_tete} (unité contrat, point~4). La voie~(i) a cinq
+    \code{id\_tete} (unité contrat, point~4). La voie~(i) est celle que nomment
+    l'avertissement et le refus~; le refus nomme aussi la troisième, renoncer à la
+    segmentation (référence du tableau, SMR moyen $0{,}9995$), qui réunit des segments
+    dont la mortalité peut différer (ci-dessous). La voie~(i) a cinq
     conséquences~: (a)~une tête est comptée une fois dans chaque segment
     où elle est exposée, ce qui suit la lecture des Lignes directrices
     rappelée au point~4~; (b)~les contrôles de cohérence entre segments
@@ -12332,11 +12359,14 @@ Quatre points, chacun avec son statut~:\par}
     somme des tables par segment n'est pas la table sans segmentation~;
     (d)~le rééchantillonnage par têtes d'E2.14, pas encore implémenté,
     devra tirer par la tête d'origine~; (e)~l'identifiant est construit
-    hors de l'outil, transformation des données qui relève du rapport sur
-    le nettoyage des données (Lignes directrices, chap.~1, IV, p.~6/40)
-    et de la provenance consignée dans la fiche. La déclaration de la
+    hors de l'outil, et ce recodage \textbf{se consigne dans le rapport sur le
+    nettoyage des données} (Lignes directrices, chap.~1, IV, p.~6/40), établi hors
+    de l'outil. La fiche ne le porte pas~: sa provenance n'admet que
+    \code{fichier}, \code{empreinte} et \code{algorithme}, et identifie le fichier
+    transformé sans décrire la transformation. La déclaration de la
     nature du segment, avec la fusion par couple (tête, segment) faite
-    par l'outil, est l'objet de l'issue~\#399~;
+    par l'outil, est l'objet de l'issue~\#399, reportée après la v1 (décision
+    M1188)~;
   \item \textbf{l'unité contrat compte plusieurs fois une même tête.} Les
     Lignes directrices (chap.~1, III, p.~6/40) écrivent que la
     multi-comptabilisation d'un assuré «~ne devrait pas avoir une
@@ -12373,7 +12403,17 @@ relève du même mécanisme~: une unité dont le segment change à un
 inventaire était vivante à cet inventaire. L'argument du point~1 vaut
 pour la composante de survie (à la hausse, résultat exact)~; l'ampleur
 n'est pas mesurée, et l'étape \code{importance\_exclusions} est refusée
-sous cette recette (issue~\#192). Les autres motifs d'unité sont classés
+sous cette recette (issue~\#192). \textbf{La voie n'est pas la même}~: le couple
+(tête, segment) du point~3 vaut pour \code{tete\_segment\_incoherent}, le segment
+étant alors constant au sein de chaque contrat, non pour
+\code{unite\_segment\_incoherent}. Il répartirait les présences d'un même contrat, ou
+d'une même tête, entre deux identifiants, et celui qui disparaît avant le dernier
+inventaire sans ligne de sortie porte \code{sortie\_non\_renseignee}~: la construction
+est refusée (\emph{constat} des tests). La voie est alors de \textbf{renoncer à la
+segmentation}~: le segment n'étant plus employé, le motif n'est pas évalué et aucune
+ligne n'est exclue à ce titre. Elle évite l'exclusion, mais réunit des segments dont la
+mortalité peut différer~: l'homogénéité du groupe ainsi formé est à justifier par
+l'utilisateur (règlement délégué (UE) 2015/35, art.~19, §~1, b)~; E2.9). Les autres motifs d'unité sont classés
 à la section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête
 ou d'unité~: sélection sur l'issue~» (tableau~\ref{tab:selection-issue}).\par}
 
@@ -12427,7 +12467,8 @@ fusion et le relevé après décès valent \code{NA}. Ses
 avertissements sont~: \code{unite\_contrat}~; \code{role\_non\_employe}~;
 \code{exclusion\_motif\_non\_evalue} (règle d'exclusion sans objet,
 section~\ref{sec:controles-donnees}~; issue~\#404)~;
-\code{exclusion}~; \code{chevauchements}, \code{disjoints} et
+\code{exclusion}~; \code{exclusion\_segments\_multiples} (ci-dessous~;
+issue~\#628)~; \code{chevauchements}, \code{disjoints} et
 \code{ecarts\_un\_jour}, en unité tête seulement~; \code{fenetres\_vides} et
 \code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités~;
 \code{periode\_apres\_derniere\_date} et
@@ -12439,6 +12480,28 @@ le rôle \code{montant}, \code{ponderation\_unite\_contrat},
 issue~\#626). Les
 contiguïtés sont décomptées sans avertissement~: une contiguïté exacte est
 fusionnée sans perte.
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Têtes ou contrats à plusieurs segments exclus}
+(issue~\#628~; ADR 0027, annotation du 24/12/2026, (i)~;
+\code{EXCLUSION\_SEGMENTS\_MULTIPLES}). Sous une transition de la personne,
+l'avertissement \code{exclusion\_segments\_multiples} est émis \textbf{une fois par
+motif exclu}, \code{tete\_segment\_incoherent} ou \code{unite\_segment\_incoherent},
+qui touche au moins une ligne, en plus de l'avertissement \code{exclusion} et dans le
+même ordre. Une règle déclarée qui ne touche aucune ligne n'en donne pas. Il donne quatre
+nombres~: les lignes qui portent le motif, les lignes reçues, et, dans chacun de ces deux
+ensembles, celles de cause \code{deces}~; \code{nombre} est le premier. Les lignes
+écartées par propagation (section~\ref{sec:controles-donnees}) n'y sont pas comprises. Il
+parle de «~têtes~», ou de «~contrats~» pour le second motif quand \code{id\_contrat} est
+déclaré. Il dit le biais et sa condition~: segment porté par le contrat, ou segment
+changé pendant l'observation~; que ce biais n'est mesuré ni par cette étape ni par
+\code{importance\_exclusions}~; et la voie sans cette exclusion, qui dépend du motif («~Biais
+de l'exclusion pour une transition de la personne~», ci-dessus). \textbf{L'outil ne sait
+pas si la condition est remplie}~: la nature du segment ne lui est pas déclarée, et
+l'avertissement ne se lit pas comme le constat d'un biais. Il n'écarte aucune ligne et ne
+change aucun taux. Consigné dans la fiche avec les autres avertissements, il est rendu par
+le rapport figé et par l'export de la table finale
+(sections~\ref{sec:rapport-fige} et~\ref{sec:export-table-finale}).\par}
 
 \medskip
 \textbf{Têtes à plusieurs contrats, sous chaque recette} (issue~\#622). Des
@@ -13288,7 +13351,7 @@ tables du~b) à celui des tables homologuées, sans distinguer selon la pondéra
 comparaison d'une table pondérée est donc restituée comme celle d'une autre table, sans
 verdict (section~\ref{sec:comparaison}). L'arrêté du 01/08/2006, art.~2, qui désigne TGF05
 et TGH05, ne dit pas si ces tables sont pondérées~: un écart peut tenir en partie à la
-pondération, ce que l'outil ne mesure pas.
+pondération, part que l'étape \code{comparaison} ne mesure pas.
 
 \subsection{Table de référence}
 \label{sec:table-reference}
@@ -15801,6 +15864,12 @@ selon la transition (refus sous le décès~; sous le rachat, aucun refus,
 règle d'exclusion déclarée sans objet, observations et, par
 \code{construire\_table()}, exposition et taux bruts \code{identical()} à
 ceux de la construction sans \code{id\_tete}~; issue~\#380),
+l'avertissement \code{exclusion\_segments\_multiples} et l'orientation du refus sous ce
+motif (valeurs écrites à la main~: textes entiers et nombres~; silence sans ligne touchée,
+sous un autre motif et sous le rachat~; les deux voies nommées acceptées sans
+exclusion~; issue~\#628~; pour \code{unite\_segment\_incoherent}, et pour les deux motifs
+ensemble, \code{tests/unitaires/}\allowbreak\code{test\_stocks\_successifs.R}, qui vérifie
+aussi que le couple tête et segment y est refusé),
 l'avertissement \code{periode\_apres\_derniere\_date} (valeurs écrites à la
 main~: texte entier et exposition inchangée d'une base dont la dernière date
 connue précède la période, dates au jour près de part et d'autre de $D$ dans
@@ -16074,8 +16143,10 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
 \catalogue{fonctions-donnees}{former\_observations()} & interne & recette validée, lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs validées \code{p}, données reçues, motifs et exclusions (requis sous \code{agregats} seulement, \code{NULL} par défaut) & valeur de la fonction d'observations de la recette, choisie sur son nom~: \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{observations\_agregats()} sous \code{agregats}, \code{observations\_stocks()} sous \code{stocks\_successifs}~; motifs ou exclusions absents sous \code{agregats}, ou recette inconnue~: erreur de programmation (\code{stop()})~; appelée par \code{preparer\_donnees()} et par \code{exposition\_lignes()} du module \code{validation} (issue~\#216) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat (dont \code{paliers}, sous le rôle \code{montant} seulement, avec le refus \code{ponderation\_}\allowbreak\code{hors\_plage} d'un palier non fini et les avertissements \code{ponderation\_}\allowbreak\code{unite\_contrat}, \code{ponderation\_}\allowbreak\code{lignes\_identiques} et \code{exclusion\_montant}~; issue~\#626), diagnostics, avertissements, dont \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat (dont \code{paliers}, sous le rôle \code{montant} seulement, avec le refus \code{ponderation\_}\allowbreak\code{hors\_plage} d'un palier non fini et les avertissements \code{ponderation\_}\allowbreak\code{unite\_contrat}, \code{ponderation\_}\allowbreak\code{lignes\_identiques} et \code{exclusion\_montant}~; issue~\#626), diagnostics, avertissements, dont \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif exclu de tête ou d'unité portant sur le segment, sous une transition de la personne (issue~\#628), \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
+\catalogue{fonctions-donnees}{EXCLUSION\_SEGMENTS\_MULTIPLES} & constante & --- & gabarits de l'avertissement \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif (\code{tete\_segment\_}\allowbreak\code{incoherent}, \code{unite\_segment\_}\allowbreak\code{incoherent})~: quatre nombres, biais, voie sans cette exclusion (section~\ref{sec:unite-observation}, «~Relevés et avertissements~»~; issue~\#628) \\
+\catalogue{fonctions-donnees}{ORIENTATION\_SEGMENTS\_MULTIPLES} & constante & --- & compléments du refus \code{ligne\_invalide}, un par motif, mêmes noms, sous une transition de la personne (section~\ref{sec:controles-donnees}~; issue~\#628) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF), textes en contrats si une réunion par tête reste à faire, \code{observations\_apres\_}\allowbreak\code{deces\_hors\_periode} sous deux identifiants (issue~\#190)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_lignes()} & interne & avertissements, relevés, unité d'observation & avertissements des relevés de la recette \code{lignes\_dates\_completes} (fusion par tête, fenêtres vides, observations après décès hors période)~; extraite de \code{preparer\_donnees()} à résultats identiques \\
@@ -19937,8 +20008,8 @@ fois \code{lissage} et \code{positionnement}
 D9)~: aucune lecture actuarielle ne combine aujourd'hui une table lissée et
 une table positionnée dans une même construction, et la méthode~4 de
 positionnement (lissage de la table du moment avec dérive de la
-référence, E2.12) sera une méthode d'une seule étape productrice (ADR 0017,
-points~2.3 et~2.4). L'étape est admise sous les trois recettes
+référence), reportée en v2 (E2.13~; décision M1189), sera une méthode d'une
+seule étape productrice (ADR 0017, points~2.3 et~2.4). L'étape est admise sous les trois recettes
 (\code{MATRICE\_RECETTES}, section~\ref{sec:recettes}).
 
 \medskip
@@ -23489,7 +23560,8 @@ rapport figé)~:
     méthode~1 contre la méthode~3~; une référence de Gompertz, exactement
     colinéaire à l'âge sous cette covariable, est refusée.
   \item \emph{Termes en temps} (décision M1052)~: ni $\beta_3 t$ ni
-    $\beta_4 x t$ en v1 (renvoyés en v2 ou à la méthode~4)~; la table
+    $\beta_4 x t$ en v1 (reportés en v2, comme la méthode~4~: E2.13,
+    décision M1189)~; la table
     positionnée est une table du moment.
   \item \emph{Plage}~: rien n'est produit hors de la plage, la fermeture
     relevant d'une étape propre.
@@ -24875,7 +24947,10 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \label{sec:prospective}
 
 Module prévu (E2.13, v2)~: tables prospectives, toute table prospective étant
-une surface de mortalité.
+une surface de mortalité. En v1, toute table construite par l'outil est une
+\textbf{table du moment}, sans évolution future de la mortalité (E2.12)~: le
+rapport figé et l'export le disent de toute table finale de mortalité (mention
+\code{table\_du\_moment}, section~\ref{sec:rapport-fige}~; issue~\#628).
 
 \subsection{Fonctions du module}
 \label{sec:fonctions-prospective}
@@ -38253,7 +38328,7 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE\_AJUSTEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, texte de l'hypothèse nulle sous \code{positionnee} après une méthode ajustée par maximum de vraisemblance (\code{brass}, et \code{glm\_reference} de l'issue~\#589)~: $p$ paramètres par segment, aucune loi exacte, $X^2$ et $G^2$ asymptotiques à $n - pS$, parenthèse d'unité de son \code{etat\_de} comprise~; sans elle, copie de la mention \code{validation\_h0\_}\allowbreak\code{positionnee\_ajustee} du rapport \\
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, texte de l'hypothèse sous \code{lissee}~: aucune loi exacte, attendus de la table lissée, ddl $n$ moins la somme des leviers retenus, approximation non établie~; les deux éléments ne diffèrent que par le vocabulaire des événements~; copie de l'élément \code{tete} dans les mentions du rapport \\
 \catalogue{fonctions-validation}{ETATS\_CELLULE\_VALIDATION} & constante & --- & les cinq états d'une cellule (section~\ref{sec:validation-etape}) \\
-\catalogue{fonctions-validation}{ETATS\_GRANDEUR\_VALIDATION} & constante & --- & les états d'une grandeur, dont \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage} \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} (sections~\ref{sec:validation-statistiques} et~\ref{sec:validation-ponderee}) \\
+\catalogue{fonctions-validation}{ETATS\_GRANDEUR\_VALIDATION} & constante & --- & les états d'une grandeur, dont \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} (sections~\ref{sec:validation-statistiques} et~\ref{sec:validation-ponderee}) \\
 \catalogue{fonctions-validation}{ETATS\_SOUS\_GROUPES\_VALIDATION} & constante & --- & les états d'une ligne des sous-groupes~: \code{produite}, \code{ddl\_non\_etabli}, \code{aucune\_cellule\_}\allowbreak\code{retenue}, et, sous \code{positionnee}, \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{bornes\_non\_}\allowbreak\code{definies}, \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}, et, sous \code{lissee}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, sous \code{positionnee} après une méthode ajustée, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement}, et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} et \code{tests\_non\_calcules\_}\allowbreak\code{sous\_ponderation} \\
 \catalogue{fonctions-validation}{PHRASES\_ATTENDUS\_FAIBLES} & constante & --- & liste de trois phrases écrites une seule fois et lues par \code{STATUTS\_VALIDATION} et \code{STATUTS\_VALIDATION\_}\allowbreak\code{POSITIONNEE}~: \code{petits} (approximation non garantie aux attendus $A_c$ petits, statuts de \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique} et de \code{deviance}/\allowbreak\code{p\_asymptotique}), \code{fin\_x2} (niveau réel de la p asymptotique de $X^2$ non établi, au-dessus du niveau nominal dans les constats de simulation) et \code{g2} (espérance de la contribution d'une cellule à $G^2$)~; section~\ref{sec:validation-statistiques}, issues~\#179 et~\#200 \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{statistique}, \code{grandeur}, \code{sous\_h0}, \code{statut})~: une ligne par grandeur, dans l'ordre du résultat~; \code{sous\_h0} désigne les grandeurs non produites sous \code{ajustee\_hors\_outil} (tableau~\ref{tab:statistiques-validation}) \\
@@ -40460,6 +40535,8 @@ puis 193 avec les dix entrées de l'issue~\#632~:
 puis 195 avec les deux entrées de l'issue~\#633, \code{validation\_ponderee}, après
 \code{positionnement\_forme\_ponderee}, et \code{validation\_reference\_ponderee}, après
 \code{validation\_reference} (ci-dessous, section \emph{étape validation}),
+puis 196 avec \code{table\_du\_moment} de l'issue~\#628, après
+\code{table\_ponderee\_certification} (ci-dessous, section \emph{table finale}),
 aux mêmes noms dans le même ordre, ces onze entrées de la table unique,
 \code{validite\_usage\_l111\_7}, ces vingt entrées de la marge et
 \code{zone\_fermee\_best\_estimate} étant identiques
@@ -40479,12 +40556,12 @@ s'y ajoutent \code{titre\_homogeneite}, titre de la section \code{etape\_homogen
 \code{validite\_usage\_l111\_7}, les vingt-sept mentions de la
 comparaison, les vingt entrées de la branche de l'étape \code{marge},
 \code{zone\_fermee\_best\_estimate}, les treize entrées des méthodes~2
-et~3 du positionnement et les vingt-trois de la pondération par les montants
-(issues~\#626, \#627, \#632 et~\#633)~;
+et~3 du positionnement, les vingt-trois de la pondération par les montants
+(issues~\#626, \#627, \#632 et~\#633) et \code{table\_du\_moment} (issue~\#628)~;
 \code{MENTIONS\_RAPPORT}
 est cet élément \code{tete}, que lisent le présent document et les tests,
 et qu'aucun rendu ne lit~; l'élément \code{contrat} est cité par un
-marqueur qui le nomme (contrôle~7 de la concordance, issue~\#422). Sous \code{contrat}, vingt-trois entrées diffèrent,
+marqueur qui le nomme (contrôle~7 de la concordance, issue~\#422). Sous \code{contrat}, vingt-quatre entrées diffèrent,
 qui parlaient du décès ou de la mortalité~: \code{ponderation\_brut} et
 \code{ponderation\_concentration} (issue~\#627),
 \code{positionnement\_pondere}, \code{positionnement\_forme\_ponderee},
@@ -40492,6 +40569,8 @@ qui parlaient du décès ou de la mortalité~: \code{ponderation\_brut} et
 \code{table\_ponderee\_certification}, dont le texte y dit seulement qu'elle est sans objet
 (issue~\#632), et \code{validation\_ponderee} (issue~\#633) (ces huit entrées sont sans emploi sous cet élément,
 la transition du contrat étant refusée sous le rôle \code{montant}),
+\code{table\_du\_moment} (issue~\#628), dont le texte y dit seulement «~Sans objet~:
+mention propre à la transition de la personne.~» et n'est jamais rendu,
 \code{lissage\_conservation},
 \code{positionnement\_methode}, \code{positionnement\_forme},
 \code{positionnement\_ecart\_note}, \code{positionnement\_brass}
@@ -41201,7 +41280,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique construite par l'outil sous une combinaison (avant marge sous une marge), ordre entre segments de la table après marge (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes, dont, sous l'étape \code{marge}, la mention \code{coherence\_marge} (ci-dessous~; sections~\ref{sec:coherence-regularite} et~\ref{sec:marge}) \\
 \code{etape\_validation} & Étape validation~: statistiques de validation de la table de référence prise telle quelle (titre propre à la relation sous \code{ajustee\_hors\_outil}, \code{positionnee} et \code{lissee}, ci-dessous) & etape & étape \code{validation}~: \code{etapes/validation}, précédée de mentions fixes choisies par la relation et par la pondération par les montants (issue~\#633~; ci-dessous) \\
 \code{etape\_importance\_}\allowbreak\code{exclusions} & Étape importance\_exclusions~: importance des exclusions (volumes, événements, exposition et SMR des lignes exclues) & etape & étape \code{importance\_exclusions}~: \code{etapes/}\allowbreak\code{importance\_exclusions}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:importance-exclusions}) \\
-\code{table\_finale} & Table finale & objet & \code{table}~: mention de la table absente, ou de la table non fermée, ou, par segment fermé (sous la voie~A de la table unique, par table finale par sexe), mention de la zone fermée et phrase neutre~; si \code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} vaut \code{TRUE}, la mention \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une seule fois (issue~\#541)~; sous l'étape \code{marge}, mention \code{table\_apres\_marge}~; pour une table pondérée par les montants, mentions \code{table\_ponderee} et \code{table\_ponderee\_}\allowbreak\code{certification} (issue~\#632)~; puis la table finale en entier, éléments \code{marge} et \code{ponderation} compris (ci-dessous~; sections~\ref{sec:table-finale} et~\ref{sec:marge}) \\
+\code{table\_finale} & Table finale & objet & \code{table}~: mention de la table absente, ou de la table non fermée, ou, par segment fermé (sous la voie~A de la table unique, par table finale par sexe), mention de la zone fermée et phrase neutre~; si \code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} vaut \code{TRUE}, la mention \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une seule fois (issue~\#541)~; sous l'étape \code{marge}, mention \code{table\_apres\_marge}~; pour une table pondérée par les montants, mentions \code{table\_ponderee} et \code{table\_ponderee\_}\allowbreak\code{certification} (issue~\#632)~; pour toute transition dont l'état d'arrivée est \code{deces}, en dernier, la mention \code{table\_du\_moment} (issue~\#628)~; puis la table finale en entier, éléments \code{marge} et \code{ponderation} compris (ci-dessous~; sections~\ref{sec:table-finale} et~\ref{sec:marge}) \\
 \code{etape\_}\allowbreak\code{comparaison} & Étape comparaison~: comparaison de la table finale à des tables de comparaison ($q_x$, espérances de vie résiduelles et facteurs de rente purs~; E2.17) & etape & étape \code{comparaison}~: \code{etapes/comparaison}, précédée de mentions fixes choisies par lecture du résultat (ci-dessous~; section~\ref{sec:comparaison})~; \code{etapes/comparaison/}\allowbreak\code{resultat/qx} en structure seule \\
 \code{rejeu} & Rejeu & texte & ligne \code{\# rejeu} de la fiche (\code{TEXTE\_REJEU\_FICHE}) et textes du rejeu outillé (ci-dessous) \\
 \end{longtable}
@@ -42192,6 +42271,40 @@ conditions d'application et de validité de la table. Les Lignes directrices
 mortalité de l'Institut des actuaires (2006, chap. 1, II.1) signalent que,
 pour des montants nets de réassurance, «~un changement du programme de
 réassurance peut rendre la table de mortalité d'expérience caduque~».~»
+Dernière mention de la section, \code{table\_du\_moment} (issue~\#628~; ADR 0012, annotation
+du 24/12/2026) figure pour \textbf{toute} table finale dont la transition a pour état
+d'arrivée \code{deces} (colonne \code{arrivee} de \code{TRANSITIONS}), pondérée ou non,
+fermée ou non, quel que soit l'usage déclaré~:
+% citation : MENTIONS_RAPPORT["table_du_moment"]
+«~Table du moment~: elle décrit la mortalité de la période d'observation
+déclarée (fiche/plan/periode) et ne comporte aucune évolution future de la
+mortalité, hors ce qu'une marge déclarée (table/marge) représenterait. L'outil
+suppose la mortalité stable sur cette période et ne le teste pas~; les Lignes
+directrices mortalité de l'Institut des actuaires (2006, chap. 1, I) demandent
+de vérifier «~qu'il n'y a pas d'évolution sensible de la mortalité sur la
+période retenue~». Le découpage par année (paramètre par\_annee de l'étape
+exposition) donne les taux bruts par âge et par année et, si l'étape
+validation est au plan, un rapport observé / attendu par année, tous segments
+réunis~: ces éléments aident à la vérification sans la remplacer. Il demande
+une construction sans étape lissage, avec le seul estimateur poisson et, si
+les données sont agrégées, avec le rôle annee. Quand la table sert au calcul
+d'une meilleure estimation, ce calcul «~tient compte des évolutions futures
+attendues susceptibles d'avoir une incidence importante sur les entrées et
+sorties de trésorerie nécessaires pour régler les engagements d'assurance et
+de réassurance sur toute leur durée de vie~» (règlement délégué (UE) 2015/35,
+article 29)~: l'outil n'évalue pas ces évolutions. Leur appréciation et leur
+prise en compte incombent à l'utilisateur de la table.~»
+Les trois conditions du découpage sont celles que posent les refus
+\code{lissage\_par\_annee}, \code{binomial\_par\_annee} et
+\code{kaplan\_meier\_par\_annee}, et \code{par\_annee\_sans\_annee}
+(sections~\ref{sec:lissage-etape}, \ref{sec:brut-etape} et~\ref{sec:recettes}). La mention ne
+prend pas parti entre deux lectures de l'article~29~: la table porterait elle-même les
+évolutions attendues, ou le calcul de la meilleure estimation les ajouterait hors d'elle
+(lecture de \code{regulatory-approfondi}, 24/12/2026).
+Les deux passages cités ont été relus le 25/12/2026~: l'article~29 au JO~L~12 du 17/01/2015,
+p.~L~12/35 (PDF de l'Office des publications, SHA-256
+\code{bdd6c697f1c73da9e44f68152f3efde0}\allowbreak\code{d92f44c3b3b8db66e2ae9b8603d77aac}, non versé
+au dépôt), les Lignes directrices, p.~4/40 (section~\ref{sec:references}).
 Viennent ensuite les
 racines de \code{table}, la table finale en entier (elle n'entre pas dans
 \code{CHEMINS\_STRUCTURE\_SEULE}~: sa taille ne croît pas avec la base),
@@ -42813,7 +42926,9 @@ par lecture de l'objet, sans calcul~: table non fermée, ou, par ligne de
 vaut \code{TRUE}~; \code{table\_apres\_marge} si \code{table/marge}
 n'est pas \code{NULL}~; \code{table\_ponderee} et \code{table\_ponderee\_certification} si
 \code{table/ponderation} ne l'est pas non plus (issue~\#632)~: un export circule sans son
-rapport, et doit dire seul que la table est pondérée, et par quel montant. Suivent \code{marge\_usage} sous une marge,
+rapport, et doit dire seul que la table est pondérée, et par quel montant~; enfin
+\code{table\_du\_moment} si l'état d'arrivée de la transition est \code{deces}
+(issue~\#628). Suivent \code{marge\_usage} sous une marge,
 \code{validite\_usage\_l111\_7} si le drapeau
 \code{fiche/validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut
 \code{TRUE}, et, en fin d'en-tête, la mention de la table unique selon
@@ -42840,12 +42955,18 @@ la Commission d'agrément~; \code{zone\_fermee\_best\_estimate}~;
 \code{validite\_usage\_l111\_7}~; \code{table\_unique\_mention\_a}, qui
 cite l'article A132-18-1 et l'arrêté du 18 novembre 2024~;
 \code{table\_unique\_mention\_b}~; \code{table\_ponderee\_certification}, qui cite les
-articles A132-18, A223-8 et A932-3-11 et les Lignes directrices), et,
+articles A132-18, A223-8 et A932-3-11 et les Lignes directrices~;
+\code{table\_du\_moment}, qui cite les Lignes directrices, chap.~1, I, et l'article~29 du
+règlement délégué (UE) 2015/35), et,
 dans les données, le message de l'avertissement
 \code{marge\_usage\_best\_estimate}, recopié avec
 \code{fiche/avertissements}~; un test tire ces clés par motifs et les
 compare à la liste (ADR 0025, point~7.5.4). Les motifs ne prouvent pas
 l'exhaustivité~: la liste fait foi, le motif en détecte l'oubli.
+L'avertissement \code{exclusion\_segments\_multiples}
+(section~\ref{sec:unite-observation}, «~Relevés et avertissements~»), qui ne cite aucun
+texte, est recopié par la même voie (issue~\#628)~: qui ne lit que l'export sait qu'une
+exclusion peut biaiser la table.
 
 \medskip
 \noindent
@@ -43392,7 +43513,7 @@ entrées de l'issue~\#632 qui portent un mot de la transition et
 \code{validation\_ponderee}, égales
 à la substitution du vocabulaire de la transition, et
 \code{table\_ponderee\_certification}, sans objet sous le contrat (issues~\#626, \#627,
-\#632 et~\#633).\par}
+\#632 et~\#633)~; \code{table\_du\_moment} l'est aussi (issue~\#628).\par}
 
 \medskip
 {\sloppy \textbf{Export de la table finale}
@@ -43432,7 +43553,7 @@ sa provenance dans l'en-tête, \code{table/zone\_fermee} écrite
 \code{NULL} et la mention de table non fermée pour R15 seulement (T2)~;
 la présence des mentions dans les constructions attendues et leur absence
 ailleurs (table non fermée, zone fermée, best estimate, marge, L111-7,
-voie~A, présente dans R21 et R26, voie~B), une mention de zone fermée et une phrase neutre par ligne de
+voie~A, présente dans R21 et R26, voie~B, table du moment, présente dans toutes), une mention de zone fermée et une phrase neutre par ligne de
 \code{table/zone\_fermee}, le libellé par sexe sous la voie~A (R21), les
 jetons \code{Inf} de \code{intensite} aux seuls $q_x$ égaux à~1 (R25),
 \code{table/intensite\_analytique} écrite ou écrite \code{NULL} selon la
@@ -43486,12 +43607,18 @@ par l'export sous son motif, colonne citée~; les colonnes \code{Date},
 \code{logical} et \code{factor}, \code{NA} en champ vide et \code{NaN}
 distinct de \code{NA} (T8)~; un paragraphe de la section \emph{table
 finale} du rapport par mention de \code{mentions\_table\_finale()}, dans
-l'ordre (T9)~; le contrôle statique de la section de l'export (aucun nom
+l'ordre (T9)~; \code{table\_du\_moment}, dernière de ces mentions, une fois à l'export et une
+fois au rapport pour chaque table finale d'arrivée \code{deces}, absente de la construction à
+transition \code{contrat} et du rapport d'une construction sans table finale, et
+l'avertissement \code{exclusion\_segments\_multiples} porté par le rapport et par l'export
+d'une construction qui exclut une tête à deux segments, dont la table finale est
+\code{identical()} à celle de la base privée de ces lignes (issue~\#628)~; le contrôle statique de la section de l'export (aucun nom
 interdit, définitions de premier niveau seulement, l'écrivain appelé pour
 les valeurs du corps~; T10)~; l'inventaire des mentions qui citent une
 source, égal à la liste déclarée, de cinq clés depuis l'ajout de
 \code{table\_unique\_mention\_a} (issue~\#577), de six depuis celui de
-\code{table\_ponderee\_certification}, lue sur l'export d'une table pondérée (issue~\#632)
+\code{table\_ponderee\_certification}, lue sur l'export d'une table pondérée (issue~\#632), et de sept depuis celui de
+\code{table\_du\_moment} (issue~\#628)
 (T11)~; l'ordre des premières lignes de
 texte, les six chemins cités par la ligne \code{controle\_integrite}, la
 ligne \code{validite\_usage} avant les mentions, aucune mention tronquée,
@@ -43526,18 +43653,23 @@ ses lignes, et un témoin de mutation (mention de table non fermée privée
 d'un caractère) détecté~; enfin deux gardes de la sélection du jeu de
 mentions par l'état de départ, sur toutes les constructions du fichier
 dont l'export s'écrit~:
-(a) les clés dont le texte diffère entre les jeux \code{tete} et
-\code{contrat} ne sont la clé d'aucune ligne de texte d'aucun export,
-chaque ligne étant au préalable soit une mention égale à l'élément du jeu
-de son état de départ, soit une ligne propre à l'export ou composée par
-\code{mentions\_table\_finale()} (inventaire fermé)~; (b)
-\code{textes\_export()} rend les mêmes lignes sous les deux jeux.
-Aucun texte qu'écrit aujourd'hui l'export ne différant entre les deux
-jeux, forcer le jeu \code{tete} dans \code{ecrire\_table\_finale()} ne
-change aucun octet et n'est détectable par aucun test~; les gardes (a) et
-(b) échouent dès qu'un texte de l'export dépend de l'état de départ, et
-appellent alors un test qui discrimine le jeu \code{contrat}, non une
-référence mise à jour (avis d'\code{actuary}~; issue~\#581) (T12)~; enfin, que
+(a) chaque ligne de texte est soit une mention égale à l'élément du jeu de son
+état de départ, soit une ligne propre à l'export ou composée par
+\code{mentions\_table\_finale()} (inventaire fermé), et, parmi les clés dont le
+texte diffère entre les jeux \code{tete} et \code{contrat}, seule
+\code{table\_du\_moment} est écrite, sous chaque transition d'arrivée \code{deces},
+aucune sous la transition \code{contrat}~; (b) \code{textes\_export()} rend sous
+les deux jeux les mêmes lignes pour la construction à transition \code{contrat},
+et des lignes qui ne diffèrent que par \code{table\_du\_moment} pour chaque autre
+construction, dont l'export porte le texte du jeu \code{tete}. Jusqu'à
+l'issue~\#628, aucun texte de l'export ne différait entre les deux jeux, et
+forcer l'un ou l'autre dans \code{ecrire\_table\_finale()} n'était détectable par
+aucun test. Forcer le jeu \code{contrat} est désormais détecté~; forcer le jeu
+\code{tete} ne change toujours aucun octet, la construction à transition
+\code{contrat} n'écrivant aucune clé dont le texte diffère. Un échec de (a) sur les
+clés divergentes, ou de (b), signale un autre texte qui dépend de l'état de
+départ~: les gardes se complètent alors, sans mettre une
+référence à jour (issues~\#581 et~\#628) (T12)~; enfin, que
 le rapport figé s'écrit pour chaque objet dont l'export réussit (Q8~(ii)).
 Aucune référence d'octets de l'export n'est versée~: l'export est une
 fonction de l'objet, lui-même protégé par les références des plans à table finale, et le
@@ -43651,8 +43783,8 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 195~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; puis onze de la pondération par les montants, sept de l'issue~\#626 et quatre de l'issue~\#627~; puis dix de l'issue~\#632 et deux de l'issue~\#633~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, vingt-trois entrées diffèrent, vingt et une au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite} et \code{positionnement\_}\allowbreak\code{ecart\_note}, qui garde ses trois citations littérales de la note II1291-12 qui parlent de décès et de mortalité et ajoute une phrase de transposition de la méthode de la note (issue~\#610, décisions M1134 et M1135), la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7), et \code{table\_ponderee\_}\allowbreak\code{certification}, sans objet (issue~\#632)~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 195~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 196~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; puis onze de la pondération par les montants, sept de l'issue~\#626 et quatre de l'issue~\#627~; puis dix de l'issue~\#632, deux de l'issue~\#633 et une de l'issue~\#628~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, vingt-quatre entrées diffèrent, vingt et une au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite} et \code{positionnement\_}\allowbreak\code{ecart\_note}, qui garde ses trois citations littérales de la note II1291-12 qui parlent de décès et de mortalité et ajoute une phrase de transposition de la méthode de la note (issue~\#610, décisions M1134 et M1135), la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7), et \code{table\_ponderee\_}\allowbreak\code{certification} (issue~\#632) et \code{table\_du\_moment} (issue~\#628), sans objet~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 196~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
@@ -43668,8 +43800,8 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
 \catalogue{fonctions-rapport}{rapport\_pondere()} & interne & objet & \code{TRUE} si la construction est pondérée par les montants, reconnue au champ \code{definition\_montant} du plan de la fiche~; simple lecture, sans calcul (section~\ref{sec:rapport-fige}~; issue~\#627) \\
 \catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation}, une méthode de positionnement, une voie de la table unique ou une échelle de la marge sans mentions \\
-\catalogue{fonctions-rapport}{mentions\_table\_finale()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & textes nus des mentions de la table finale, nommés par leur clé, dans l'ordre~: table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique})~; mention de la zone fermée sous un usage best estimate si le drapeau de \code{fiche/validite\_usage} vaut \code{TRUE}, lu sans rien évaluer (issue~\#541)~; mention de la table après marge si \code{table/marge} n'est pas \code{NULL}~; mentions \code{table\_ponderee}, composée avec la définition du montant, et \code{table\_ponderee\_}\allowbreak\code{certification} si \code{table/ponderation} n'est pas \code{NULL} (issue~\#632)~; valeurs écrites par l'écrivain, sans calcul~; seule fonction qui choisit ces mentions, pour le rapport figé et pour l'export (ADR 0025, point~2.5~; issue~\#437) \\
-\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente~; sinon, une par paragraphe, les mentions rendues par la fonction de la ligne précédente (table non fermée, ou zone fermée et phrase neutre par ligne de \code{table/zone\_fermee}~; \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une fois pour la section, issue~\#541~; \code{table\_apres\_marge} sous l'étape \code{marge}~; mentions d'une table pondérée par les montants, issue~\#632)~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{mentions\_table\_finale()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & textes nus des mentions de la table finale, nommés par leur clé, dans l'ordre~: table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique})~; mention de la zone fermée sous un usage best estimate si le drapeau de \code{fiche/validite\_usage} vaut \code{TRUE}, lu sans rien évaluer (issue~\#541)~; mention de la table après marge si \code{table/marge} n'est pas \code{NULL}~; mentions \code{table\_ponderee}, composée avec la définition du montant, et \code{table\_ponderee\_}\allowbreak\code{certification} si \code{table/ponderation} n'est pas \code{NULL} (issue~\#632)~; en dernier, \code{table\_du\_moment} si l'état d'arrivée, lu dans \code{TRANSITIONS}, est \code{deces} (issue~\#628)~; valeurs écrites par l'écrivain, sans calcul~; seule fonction qui choisit ces mentions, pour le rapport figé et pour l'export (ADR 0025, point~2.5~; issue~\#437) \\
+\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente~; sinon, une par paragraphe, les mentions rendues par la fonction de la ligne précédente (table non fermée, ou zone fermée et phrase neutre par ligne de \code{table/zone\_fermee}~; \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une fois pour la section, issue~\#541~; \code{table\_apres\_marge} sous l'étape \code{marge}~; mentions d'une table pondérée par les montants, issue~\#632~; \code{table\_du\_moment} pour toute table de mortalité, issue~\#628)~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{mentions\_comparaison()} & interne & objet, mentions \code{m} & paragraphes des mentions fixes de la section \code{etape\_comparaison}, choisis par lecture des colonnes \code{nature}, \code{domaine}, \code{etat\_experience}, \code{conjonction}, \code{statut}, \code{regle\_comparaison}, \code{decalages\_appliques}, \code{designation\_sexe} et \code{sexe\_concordant} du résultat, et de \code{table/ponderation} pour les deux mentions d'une table pondérée par les montants (issue~\#632), sans calcul ni nom de table~; mentions de ligne par ligne de \code{tables}, citant sa clé naturelle~: comparaison, clé de table, sexe lu (\code{sexe\_table}, toujours) et décalages (\code{decalages}, si \code{decalages\_appliques} vaut \code{TRUE}~; constat~F1 de la revue finale de B58)~; puis les mentions des fermetures déclarées, par la fonction de la ligne suivante (section~\ref{sec:rapport-fige}~; issues~\#524 et~\#529) \\
 \catalogue{fonctions-rapport}{mentions\_fermetures\_comparaison()} & interne & résultat de l'étape, mentions \code{m} & rien si \code{fermetures} vaut \code{NULL}~; sinon la mention fixe \code{comparaison\_fermee\_r1}, puis, par ligne de \code{fermetures}, le libellé «~hypothèse de l'utilisateur~» de la table embarquée, importée ou synthétique (colonne \code{statut}~; tout autre statut~: erreur de programmation), citant clé, sexe lu, méthode, âges de raccordement et de fin, sans calcul (issue~\#529) \\
 \catalogue{fonctions-rapport}{relation\_lue()} & interne & valeur lue & la relation de l'étape \code{validation} si c'est une chaîne unique non manquante, \code{""} sinon (valeur sans mentions, erreur de programmation des \code{switch} qui la lisent) \\
@@ -43682,7 +43814,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{CLES\_EMPREINTES\_EXPORT} & constante & --- & clés des quatre mentions du rapport figé sur les empreintes et la plateforme, reprises dans l'en-tête de l'export, dans cet ordre \\
 \catalogue{fonctions-rapport}{MENTIONS\_EXPORT} & constante & --- & textes propres à l'export (onze éléments~: lecture, absence de date, début de la ligne du code, deux fragments de la ligne du contrôle d'intégrité, états, validité et usage, doubles, corps, lignes de l'en-tête, libellé de la ligne des chaînes)~; un seul jeu~; texte du moteur marqué UTF-8, caractères non ASCII en échappement \\
 \catalogue{fonctions-rapport}{champs\_csv()} & interne & colonne, chemin & type canonique de l'écrivain et un champ CSV par valeur~: valeur par \code{ecrire\_valeurs()} en forme \code{"texte"} (refus de codage compris), jeton \code{NA} rendu en champ vide~; chaîne ou libellé de facteur entre guillemets droits, guillemet doublé~; refus \code{export\_chaine\_vide} et \code{export\_caractere\_de\_controle} (tableau~\ref{tab:refus-export}) \\
-\catalogue{fonctions-rapport}{textes\_export()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & lignes de texte de l'en-tête, nommées par leur clé, dans l'ordre de la section~\ref{sec:export-table-finale}~; mentions lues dans leur constante~; voie~B et voie~A lues dans le plan par les deux prédicats du module \code{fermeture} (\code{voie\_combinaison()} et son jumeau de la voie~B, section~\ref{sec:export-table-finale}), aucun nom de voie écrit~; en fin d'en-tête, mentions de la voie~B, ou \code{table\_unique\_mention\_a} sous la voie~A (issue~\#577)~; lectures et choix, aucun calcul \\
+\catalogue{fonctions-rapport}{textes\_export()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & lignes de texte de l'en-tête, nommées par leur clé, dans l'ordre de la section~\ref{sec:export-table-finale}~; mentions lues dans leur constante~; voie~B et voie~A lues dans le plan par les deux prédicats du module \code{fermeture} (\code{voie\_combinaison()} et son jumeau de la voie~B, section~\ref{sec:export-table-finale}), aucun nom de voie écrit~; seul texte qui dépende de l'état de départ~: \code{table\_du\_moment} (issue~\#628)~; en fin d'en-tête, mentions de la voie~B, ou \code{table\_unique\_mention\_a} sous la voie~A (issue~\#577)~; lectures et choix, aucun calcul \\
 \catalogue{fonctions-rapport}{ecrire\_table\_finale()} & exportée & objet \code{construction} & octets UTF-8 de l'export de la table finale (fichier CSV unique, en-tête \code{\#} puis corps), après les contrôles du rapport figé et le refus \code{export\_table\_absente}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} de l'état de départ~; aucun calcul, aucune date, aucune option (section~\ref{sec:export-table-finale}~; ADR 0025) \\
 \end{longtable}
 }
@@ -46843,15 +46975,15 @@ E1.5 & aucune donnée réelle~: jeux simulés sous une loi vraie et une graine &
 E2.1 & trois formes de données~: lignes individuelles, agrégats, stocks successifs, par le même mécanisme (catalogue des recettes) & \ref{sec:recettes}, \ref{sec:exposition-cellules}, \ref{sec:stocks-fenetres} \\
 E2.2 & catalogue fermé des rôles, lecture d'une colonne par son rôle & \ref{sec:catalogue-roles} \\
 E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forçage plus grossier~; conventions de temps communes & \ref{sec:conventions-temps}, \ref{sec:recettes} \\
-E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380) & \ref{sec:unite-observation} \\
+E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380), que disent le refus, un avertissement, le rapport figé et l'export (issue~\#628) & \ref{sec:unite-observation} \\
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
-E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
+E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
 E2.8 & pondération par les montants (en partie~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
-E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
+E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture~; tables du moment, sans évolution future de la mortalité, ce que disent le rapport figé et l'export (issue~\#628) (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; la méthode~4 du positionnement est reportée en v2, décision M1189~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche~; rapports en montants~: E2.8) & \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8) \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
@@ -46866,7 +46998,7 @@ E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP},
 E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-coale-kisker}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
 E3.4 & aucun chiffre issu d'une exécution & Objet du document \\
-E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
+E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025)~; le rapport figé et l'export disent d'une table finale de mortalité qu'elle est une table du moment (issue~\#628) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523)~; comparaisons de la table finale, section \emph{etape\_comparaison} (issue~\#524) (en partie~: largeur des intervalles «~non produite par cette version~») & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
 E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu} \\
 E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide), le rapport figé et l'export de la table finale~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541), reprise par l'export sous le même drapeau (décision M1013) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
@@ -46943,7 +47075,9 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     cité d'après \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md},
     §~2.3, lecture du 05/11/2026)~; section~\ref{sec:validation-statistiques},
     S11~; chap.~4, III.2.b (p.~39/40, lue le 25/12/2026 sur le même PDF, SHA-256
-    vérifié)~; section~\ref{sec:validation-ponderee}~; chap.~3, IV.2.a (p.~31 et 32/40) et IV.2.d (p.~33/40), lus sur
+    vérifié)~; section~\ref{sec:validation-ponderee}~; chap.~1, I (p.~4/40) et IV
+    (p.~6/40), relus le 25/12/2026 sur le texte extrait du même PDF (SHA-256
+    remesuré)~; sections~\ref{sec:rapport-fige} et~\ref{sec:unite-observation}~; chap.~3, IV.2.a (p.~31 et 32/40) et IV.2.d (p.~33/40), lus sur
     le même PDF (corps de l'issue~\#223, lecture sur l'image~; texte
     extrait de ces pages relu le 12/11/2026)~; section~\ref{sec:lissage-quadratique}~;
     chap.~3, IV.2.a (p.~31/40, «~hypothèse implicite~») et IV.2.c (p.~33/40, fonction de référence de Lowrie),
