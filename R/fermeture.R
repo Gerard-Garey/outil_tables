@@ -29,7 +29,11 @@
 #    annotation du 02/12/2026, (c)) et leurs auxiliaires ;
 #  - observations_zone_fermee() : décès, expositions, attendus et O/A en
 #    zone fermée, sommés sur les années sous par_annee (ADR 0020, point
-#    16.4 ; jamais grille_plage(), qui garde la dernière année) ;
+#    16.4 ; jamais grille_plage(), qui garde la dernière année) ; sous une
+#    pondération par les montants (ADR 0027 ; #632),
+#    observations_zone_fermee_ponderees() : les mêmes en montants, avec un
+#    groupe au-delà de l'âge de fin de table ; statuts_fermeture_ponderes() :
+#    leurs statuts ;
 #  - calculer_fermeture() : fonction d'étape ; elle lit la table construite
 #    et la table d'exposition, en valeur, jamais etapes$lissage ni
 #    etapes$positionnement (ADR 0020, point 6.3) ;
@@ -40,6 +44,7 @@
 #    sous l'étape marge, la table après marge) ; sous Kannisto,
 #    intensite_analytique (paramètres ln b et c par segment) et troisième
 #    ligne de `sorties` ; septième élément `marge` (NULL sans l'étape) ;
+#    huitième élément `ponderation` (NULL sans pondération ; ADR 0027) ;
 #  - marge (#530 ; ADR 0024, points 1 à 6 ; E2.16) : appliquer_marge(),
 #    transformation d'une suite de q_x (échelles qx et intensite, règle
 #    plafonnement_un, q = 1 conservé, copie à k = 1, états de marge),
@@ -95,11 +100,14 @@
 #  point 9.6),
 #  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT,
 #  usage_comprend_best_estimate() pour l'avertissement de la marge) et
-#  `brut` pour mention_independance() seule, par la constante
+#  `brut` pour mention_independance(), par la constante
 #  MENTION_INTERVALLE_FERMETURE (#443) (ADR 0007, point 2.1 ; ADR 0020,
-#  point 13), et `exposition` pour calculer_exposition() seule, par
-#  structure_par_sexe() (#491 ; ADR 0022, points 5.3 et 11). Aucun aléa,
-#  aucun verdict.
+#  point 13), taux_poisson_pondere() et les textes de statut des montants (ADR
+#  0027, annotation du 24/12/2026, (b) ; #632), et `exposition` pour
+#  calculer_exposition(), par structure_par_sexe() (#491 ; ADR 0022, points 5.3
+#  et 11), agreger_montants(), controler_sommes_montants(),
+#  controler_rapports_montants() et refuser_montants_hors_plage() (#632). Aucun
+#  aléa, aucun verdict.
 # -----------------------------------------------------------------------------
 
 # Méthodes de fermeture (#430 ; #431 : kannisto_k2 et kannisto_k1 ; #433 :
@@ -136,9 +144,14 @@ KANNISTO_K2_PENTE_DEPART <- 0.1
 ETATS_TABLE_FINALE <- c("estimee", "remplacee", "extrapolee", "fin_de_table")
 
 # États d'un âge de resultat$observations_ages et d'un groupe de
-# resultat$observations_groupes (spécification, § 1.6).
-ETATS_OBSERVATION_FERMEE <- c("produite", "exposition_nulle", "fin_de_table", "exposition_centrale_absente")
-ETATS_GROUPE_FERMEE <- c("produite", "ensemble_vide", "attendus_nuls", "exposition_centrale_absente")
+# resultat$observations_groupes (spécification, § 1.6), et des deux tables en
+# montants (#632) : non_calcule_sous_ponderation, dans les seules tables en
+# décomptes d'une construction pondérée ; sans_attendu, groupe au-delà de l'âge
+# de fin de table.
+ETATS_OBSERVATION_FERMEE <- c("produite", "exposition_nulle", "fin_de_table", "exposition_centrale_absente",
+                              "non_calcule_sous_ponderation")
+ETATS_GROUPE_FERMEE <- c("produite", "ensemble_vide", "attendus_nuls", "exposition_centrale_absente",
+                         "non_calcule_sous_ponderation", "sans_attendu")
 
 # États de la discontinuité au raccordement (resultat$segments) et du rapport
 # d'un âge remplacé (resultat$remplacement) : un rapport non défini (premier
@@ -157,6 +170,13 @@ ETATS_PRODUCTEUR_EXCLUS_FERMETURE <- "interpolee"
 # Désignateurs des segments déclarés, un par rôle de ROLES_SEGMENTATION
 # (module donnees), dans le même ordre (ADR 0020, point 7.3).
 DESIGNATEURS_FERMETURE <- c(sexe = "cle_sexe", segment = "cle_segment")
+
+# Complément du statut de chaque sortie d'une table finale pondérée par les
+# montants (ADR 0020, annotation du 24/12/2026, (c) ; #632 ; texte d'actuary),
+# ajouté par table_finale() à la table avant marge.
+COMPLEMENT_SORTIES_PONDERATION <- paste(
+  " ; construction pond\u00e9r\u00e9e par les montants (table/ponderation) : taux \u00e9tablis sur les montants des d\u00e9c\u00e8s et les",
+  "montants expos\u00e9s, valables pour la r\u00e9partition des montants du portefeuille observ\u00e9")
 
 # Sorties de la table finale (ADR 0020, points 3.4 et 16.13 ; spécification,
 # § 1.8), textes repris mot pour mot, visés au rendu. Les textes fixes de ce
@@ -591,6 +611,77 @@ STATUTS_COALE_KISKER <- local({
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
 })
 
+# --- observations de la zone fermée en montants (#632 ; textes d'actuary du
+# 24/12/2026 ; ADR 0027, annotation du même jour, (e))
+
+# Statuts des deux tables en montants, par grandeur, sans chiffre de simulation ;
+# bornes_* : statut commun aux deux bornes. Les textes du module brut sont marqués
+# UTF-8 avant d'être assemblés, comme MENTION_INTERVALLE_FERMETURE.
+# STATUTS_BORNES_MONTANTS_COALE_KISKER : bornes sous la procédure de type
+# Coale-Kisker, qui n'a pas de plage d'ajustement.
+STATUTS_FERMETURE_MONTANTS <- local({
+  utf8 <- function(t) {
+    k <- Encoding(t) == "unknown" & validUTF8(t)
+    Encoding(t[k]) <- "UTF-8"
+    t
+  }
+  regime <- utf8(REGIME_MONTANTS); indep <- utf8(INDEP_MONTANTS)
+  c(exposition_centrale_ponderee = paste("descriptif : E^w, somme des montants en vigueur, chacun multipli\u00e9 par sa dur\u00e9e",
+                                         "d'exposition centrale \u00e0 l'\u00e2ge ; somm\u00e9e sur les ann\u00e9es sous une table par",
+                                         "ann\u00e9e et, pour un groupe, sur ses \u00e2ges"),
+    attendus_ponderes = paste("A^w_x = E^w_x m_x, m_x = -ln(1 - q_x) de la table finale, tenue pour fixe ; montants des",
+                              "d\u00e9c\u00e8s et montants expos\u00e9s somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e"),
+    rapport_oa_pondere = "descriptif : D^w / A^w, \u00e0 table fix\u00e9e ; non d\u00e9fini si A^w = 0",
+    bornes_fay_feuer_ponderees = paste(regime, ": intervalle gamma de Fay-Feuer de D^w / A^w, \u00e0 table fix\u00e9e ;",
+                                       utf8(HORS_REGIME_FF), "il porte sur D^w / A^w, non sur la loi de fermeture, et",
+                                       "n\u00e9glige l'incertitude de la table ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s de la plage",
+                                       "d'ajustement, o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (\u00e0 travers la",
+                                       "table construite) ; aux \u00e2ges extrapol\u00e9s, contr\u00f4le hors \u00e9chantillon, de faible",
+                                       "puissance ; aucun verdict ;", indep),
+    bornes_asymptotiques_ponderees = paste(regime, ": intervalle log-normal de D^w / A^w, \u00e0 table fix\u00e9e ;",
+                                           utf8(HORS_REGIME_LN), "m\u00eames limites que l'intervalle de Fay-Feuer aux \u00e2ges",
+                                           "remplac\u00e9s et extrapol\u00e9s ; aucun verdict ;", indep),
+    au_dela_fin_table_pondere = paste("montants des d\u00e9c\u00e8s et montants expos\u00e9s aux \u00e2ges sup\u00e9rieurs \u00e0 \u03c9, restitu\u00e9s sans",
+                                      "attendu ni verdict ; rapport, bornes, concentration_montant et deces_effectifs non calcul\u00e9s,",
+                                      "NA ; un montant expos\u00e9 au-del\u00e0 de \u03c9 contredit q_\u03c9 = 1"),
+    # Littéral non échappé, au même codage que les textes du module brut.
+    utf8(statuts_sommes_montants("de l'âge ou des âges du groupe")))
+})
+STATUTS_BORNES_MONTANTS_COALE_KISKER <- local({
+  utf8 <- function(t) {
+    if (Encoding(t) == "unknown" && validUTF8(t)) Encoding(t) <- "UTF-8"
+    t
+  }
+  regime <- utf8(REGIME_MONTANTS); indep <- utf8(INDEP_MONTANTS)
+  c(bornes_fay_feuer_ponderees = paste(regime, ": intervalle gamma de Fay-Feuer de D^w / A^w, \u00e0 table fix\u00e9e ;",
+                                       utf8(HORS_REGIME_FF), "il porte sur D^w / A^w, non sur la loi de fermeture, et",
+                                       "n\u00e9glige l'incertitude de la table ; non calibr\u00e9 aux \u00e2ges de la fen\u00eatre de pente",
+                                       "lus par la proc\u00e9dure (\u00e0 travers la table construite) ; ailleurs, contr\u00f4le de",
+                                       "faible puissance ; aucun verdict ;", indep),
+    bornes_asymptotiques_ponderees = paste(regime, ": intervalle log-normal de D^w / A^w, \u00e0 table fix\u00e9e ;",
+                                           utf8(HORS_REGIME_LN), "m\u00eames limites que l'intervalle de Fay-Feuer aux \u00e2ges",
+                                           "de la fen\u00eatre de pente et ailleurs ; aucun verdict ;", indep))
+})
+
+# Table des statuts de l'étape sous une pondération par les montants (#632) :
+# `statuts` (grandeur, statut), où attendus et intervalle, grandeurs en
+# décomptes, prennent NON_CALCULE, puis une ligne par grandeur en montants.
+# `par_tete` : montants d'une même tête sommés ; sinon, ajout de SANS_TETE aux
+# bornes et aux trois grandeurs que la somme des carrés détermine.
+statuts_fermeture_ponderes <- function(statuts, methode, par_tete) {
+  statuts$statut[statuts$grandeur %in% c("attendus", "intervalle")] <- texte_moteur(NON_CALCULE)
+  s <- STATUTS_FERMETURE_MONTANTS
+  if (identical(methode, "coale_kisker"))
+    s[names(STATUTS_BORNES_MONTANTS_COALE_KISKER)] <- STATUTS_BORNES_MONTANTS_COALE_KISKER
+  s <- texte_moteur(s)
+  if (!par_tete) {
+    ajout <- sub("^bornes_.*$", "bornes", names(s))
+    k <- ajout %in% names(SANS_TETE)
+    s[k] <- paste(s[k], texte_moteur(SANS_TETE)[ajout[k]])
+  }
+  rbind(statuts, data.frame(grandeur = names(s), statut = unname(s), stringsAsFactors = FALSE))
+}
+
 # --- sensibilité des espérances de vie et des facteurs de rente (#432 ;
 # spécification d'actuary-approfondi, commentaire 7344943365 de #432, § 1 à
 # 3 ; ADR 0020, point 8.4 et troisième annotation du 02/12/2026, M662 à M667)
@@ -954,7 +1045,7 @@ controler_parametres_fermeture <- function(methode, niveau, cle_sexe, cle_segmen
                                            variante_decalage_fin_fenetre_pente, segmentation, plage_table_construite) {
   if (!niveau_admis(niveau))
     refuser("fermeture", "niveau_fermeture_invalide",
-            formuler(paste("Fermeture : le niveau de l'intervalle exact de Poisson des observations en zone ferm\u00e9e",
+            formuler(paste("Fermeture : le niveau des intervalles sur les observations en zone ferm\u00e9e",
                            "(niveau) doit \u00eatre un nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2",
                            "(0,9999999999999998 ; entre cette valeur et 1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision).")),
             list(niveau = niveau))
@@ -1540,10 +1631,13 @@ sommes_zone_fermee <- function(exposition, cle_expo, cle, ages) {
 # Observations de la zone fermée d'un segment (spécification, § 1.6).
 #   cles : clés du segment (data.frame d'une ligne) ; ages_fermes : âges x_r à
 #   omega du segment, qx et etat (états de la table finale) ; sommes :
-#   sommes_zone_fermee() sur ces âges ; niveau.
+#   sommes_zone_fermee() sur ces âges ; niveau ; ponderee : table finale
+#   pondérée par les montants (#632) : aucun attendu, qui rapporterait des
+#   décomptes à cette table, état non_calcule_sous_ponderation à la place de
+#   produite et de attendus_nuls ; événements et expositions inchangés.
 # Rend list(ages, groupes) : data.frame des âges (omega compris) et des deux
 # groupes (remplacee, extrapolee à exposition positive).
-observations_zone_fermee <- function(cles, ages_fermes, sommes, niveau) {
+observations_zone_fermee <- function(cles, ages_fermes, sommes, niveau, ponderee = FALSE) {
   n <- nrow(ages_fermes)
   avec_centrale <- !anyNA(sommes$exposition_centrale)
   ec <- sommes$exposition_centrale
@@ -1590,6 +1684,111 @@ observations_zone_fermee <- function(cles, ages_fermes, sommes, niveau) {
   for (col in c("ages", "age_min", "age_max", "evenements", "attendus", "rapport_oa", "borne_inf", "borne_sup", "etat"))
     groupes_df[[col]] <- unlist(lapply(g, `[[`, col), use.names = FALSE)
   groupes_df$evenements <- denombrement_entier(groupes_df$evenements, "fermeture", "evenements")
+  if (ponderee) {
+    ages_df[c("attendus", "rapport_oa")] <- NA_real_
+    ages_df$etat_observation[ages_df$etat_observation == "produite"] <- "non_calcule_sous_ponderation"
+    groupes_df[c("attendus", "rapport_oa", "borne_inf", "borne_sup")] <- NA_real_
+    groupes_df$etat[groupes_df$etat %in% c("produite", "attendus_nuls")] <- "non_calcule_sous_ponderation"
+  }
+  list(ages = ages_df, groupes = groupes_df)
+}
+
+# Observations en montants de la zone fermée d'un segment, table finale pondérée
+# (#632 ; ADR 0027, annotation du 24/12/2026, (e) ; colonnes : corrections
+# d'actuary du même jour, § 2.1).
+#   cles, ages_fermes, niveau : comme observations_zone_fermee() ; cellules :
+#   lignes du segment dans la table d'exposition, tous âges et toutes années.
+# Âges sommés sur les années, puis groupes sommés sur les âges, par
+# agreger_montants() (plus grand montant au maximum) ; A^w_x = E^w_x m_x, m_x =
+# -ln(1 - q_x), aux âges exposés avant omega. Trois groupes : remplacee ;
+# extrapolee, âges exposés ; au_dela_fin_table, âges supérieurs à omega à
+# exposition ou à événement, sans attendu (sans_attendu). omega n'entre dans aucun
+# groupe. Un groupe sans âge (ensemble_vide) ou sans âge exposé (attendus_nuls)
+# n'a ni rapport ni bornes ; il n'est refusé que si le carré de D^w, dont
+# dépendent les décès effectifs restitués, n'est pas fini.
+# Refus ponderation_hors_plage : gardes d'entrée et de sortie du module
+# exposition sur chaque âge, puis sur chaque groupe, dont un rapport est calculé ;
+# ailleurs, sommes non finies, et carré de D^w d'un groupe attendus_nuls.
+# Rend list(ages, groupes), data.frame.
+observations_zone_fermee_ponderees <- function(cles, ages_fermes, cellules, niveau) {
+  n <- nrow(ages_fermes)
+  prendre <- function(l, k) lapply(l, `[`, k)
+  sommes <- c("evenements_ponderes", "exposition_centrale_ponderee", "somme_carres_montants", "montant_maximal")
+  controler <- function(l, calcule) {
+    controler_sommes_montants(prendre(l, calcule), "fermeture")
+    for (v in sommes) {
+      hors <- !calcule & !is.finite(l[[v]])
+      if (any(hors)) refuser_montants_hors_plage("fermeture", v, l[[v]][hors])
+    }
+  }
+  repeter <- function(m) {
+    d <- cles[rep(1L, m), , drop = FALSE]
+    rownames(d) <- NULL
+    d
+  }
+  ages <- c(ages_fermes$age, sort(unique(cellules$age[cellules$age > ages_fermes$age[n]])))
+  etat <- c(ages_fermes$etat, rep("au_dela_fin_table", length(ages) - n))
+  cellules$attendus_ponderes <- numeric(nrow(cellules))
+  a <- agreger_montants(cellules, match(cellules$age, ages), length(ages))
+  expose <- a$exposition_centrale_ponderee > 0
+  calcule <- expose & etat %in% c("remplacee", "extrapolee")
+  a$attendus_ponderes[calcule] <- a$exposition_centrale_ponderee[calcule] * -log1p(-ages_fermes$qx[which(calcule)])
+  controler(a, calcule)
+  rapport <- rep(NA_real_, length(ages))
+  rapport[calcule] <- a$evenements_ponderes[calcule] / a$attendus_ponderes[calcule]
+  controler_rapports_montants(rapport[calcule], list(), "fermeture", "rapport_oa")
+  z <- seq_len(n)
+  fin <- etat[z] == "fin_de_table"
+  ages_df <- repeter(n)
+  ages_df$age <- ages_fermes$age
+  ages_df$etat <- ages_fermes$etat
+  ages_df$evenements <- denombrement_entier(a$evenements[z], "fermeture", "evenements")
+  ages_df$evenements_ponderes <- a$evenements_ponderes[z]
+  ages_df$exposition_centrale_ponderee <- a$exposition_centrale_ponderee[z]
+  ages_df$attendus_ponderes <- ifelse(fin, NA_real_, a$attendus_ponderes[z])
+  ages_df$somme_carres_montants <- a$somme_carres_montants[z]
+  ages_df$montant_maximal <- a$montant_maximal[z]
+  ages_df$rapport_oa <- rapport[z]
+  ages_df$etat_observation <- ifelse(fin, "fin_de_table", ifelse(expose[z], "produite", "exposition_nulle"))
+  # Groupes.
+  noms <- c("remplacee", "extrapolee", "au_dela_fin_table")
+  rang <- match(etat, noms)
+  rang[(etat == "extrapolee" & !expose) | (etat == "au_dela_fin_table" & !expose & a$evenements == 0)] <- NA
+  nombre <- tabulate(rang, 3L)
+  extreme <- function(f) vapply(1:3, function(g) if (nombre[g]) f(ages[rang %in% g]) else NA_integer_, 0L)
+  b <- agreger_montants(a, rang, 3L)
+  etat_g <- ifelse(nombre == 0L, "ensemble_vide",
+                   ifelse(noms == "au_dela_fin_table", "sans_attendu",
+                          ifelse(b$exposition_centrale_ponderee > 0, "produite", "attendus_nuls")))
+  controler(b, etat_g == "produite")
+  nuls <- etat_g == "attendus_nuls" & !is.finite(b$evenements_ponderes^2)
+  if (any(nuls)) refuser_montants_hors_plage("fermeture", "evenements_ponderes", b$evenements_ponderes[nuls])
+  k <- etat_g %in% c("produite", "attendus_nuls")
+  bk <- prendre(b, k)
+  t <- taux_poisson_pondere(bk$evenements, bk$evenements_ponderes, bk$attendus_ponderes, bk$somme_carres_montants,
+                            bk$montant_maximal, niveau)
+  p <- prendre(t, etat_g[k] == "produite")
+  controler_rapports_montants(p$taux, list(p[c("borne_inf_fay_feuer", "borne_sup_fay_feuer")],
+                                           p[c("borne_inf_asymptotique", "borne_sup_asymptotique")]),
+                              "fermeture", "rapport_oa")
+  for (v in names(b)) b[[v]][nombre == 0L] <- NA_real_
+  b$attendus_ponderes[noms == "au_dela_fin_table"] <- NA_real_
+  groupes_df <- repeter(3L)
+  groupes_df$groupe <- noms
+  groupes_df$ages <- nombre
+  groupes_df$age_min <- extreme(min)
+  groupes_df$age_max <- extreme(max)
+  groupes_df$evenements <- denombrement_entier(b$evenements, "fermeture", "evenements")
+  for (v in c("evenements_ponderes", "exposition_centrale_ponderee", "attendus_ponderes", "somme_carres_montants",
+              "montant_maximal"))
+    groupes_df[[v]] <- b[[v]]
+  t$rapport_oa <- t$taux
+  for (v in c("rapport_oa", "borne_inf_fay_feuer", "borne_sup_fay_feuer", "borne_inf_asymptotique",
+              "borne_sup_asymptotique", "concentration_montant", "deces_effectifs")) {
+    groupes_df[[v]] <- rep(NA_real_, 3L)
+    groupes_df[[v]][k] <- t[[v]]
+  }
+  groupes_df$etat <- etat_g
   list(ages = ages_df, groupes = groupes_df)
 }
 
@@ -2357,7 +2556,14 @@ restitutions_kannisto_k2 <- function(ages, D, E, centre, a, c_, ln_b, V, z) {
 #   variante_age_max_ajustement, variante_age_terminal,
 #   variante_force_terminale, variante_decalage_debut_fenetre_pente,
 #   variante_decalage_fin_fenetre_pente (NULL sans variante de méthode, ou
-#   hors de sa méthode) : valeurs du plan, contrôlées par valider_plan().
+#   hors de sa méthode) : valeurs du plan, contrôlées par valider_plan() ;
+#   recette      : recette validée (deduire_recette()), dont sont lues les
+#                  propriétés ponderation_montants et montants_par_tete (ADR
+#                  0027, point 2.2 ; #632) ; NULL (appel direct) : sans
+#                  pondération. Son désaccord avec la présence des colonnes
+#                  pondérées de `exposition`, comme kannisto_k2 sous une
+#                  pondération (refusée avant toute étape,
+#                  ADMISSION_PONDERATION), est une erreur de programmation.
 # Refus, dans l'ordre, tous les cas fautifs cités dans l'ordre des segments de
 # la table construite : segments_fermeture_discordants ; ceux de
 # ajuster_methode_fermeture() ; puis, segment par segment,
@@ -2371,8 +2577,12 @@ restitutions_kannisto_k2 <- function(ages, D, E, centre, a, c_, ln_b, V, z) {
 # un âge de [x_p, x_T], nombre = nombre de ces âges.
 # Rend list(parametres, resultat (segments, ajustement_ages sous K2
 # seulement, ages_fermes, remplacement, observations_ages,
-# observations_groupes, sensibilite_variantes, sensibilite), diagnostics,
-# avertissements).
+# observations_groupes, puis observations_ages_ponderees et
+# observations_groupes_ponderees sous une pondération seulement (#632),
+# sensibilite_variantes, sensibilite), diagnostics, avertissements). Sous une
+# pondération, la table construite est pondérée : les deux premières tables
+# d'observations n'ont ni attendu ni rapport, et le refus ponderation_hors_plage
+# suit, par segment, ceux des valeurs fermées.
 calculer_fermeture <- function(construite, plage_ages, exposition, segmentation, methode, niveau, cle_sexe,
                                cle_segment, age_raccordement, age_fin_table, provenance_age_fin_table,
                                age_min_ajustement, age_max_ajustement, ages_sensibilite, taux_techniques,
@@ -2382,11 +2592,16 @@ calculer_fermeture <- function(construite, plage_ages, exposition, segmentation,
                                provenance_force_terminale = NULL, decalage_debut_fenetre_pente = NULL,
                                decalage_fin_fenetre_pente = NULL, variante_age_terminal = NULL,
                                variante_force_terminale = NULL, variante_decalage_debut_fenetre_pente = NULL,
-                               variante_decalage_fin_fenetre_pente = NULL) {
+                               variante_decalage_fin_fenetre_pente = NULL, recette = NULL) {
   if (!(length(methode) == 1L && methode %in% METHODES_FERMETURE))
     stop("calculer_fermeture() : m\u00e9thode de fermeture non mise en \u0153uvre (erreur de programmation).", call. = FALSE)
   if (!(length(variante_methode) == 1L && variante_methode %in% c(VARIANTE_METHODE_AUCUNE, METHODES_FERMETURE)))
     stop("calculer_fermeture() : variante de m\u00e9thode non mise en \u0153uvre (erreur de programmation).", call. = FALSE)
+  ponderee <- isTRUE(recette$ponderation_montants)
+  if (ponderee != ("evenements_ponderes" %in% names(exposition)) ||
+      (ponderee && "kannisto_k2" %in% c(methode, variante_methode)))
+    stop(paste("calculer_fermeture() : recette, m\u00e9thode et colonnes pond\u00e9r\u00e9es de la table d'exposition",
+               "incompatibles (erreur de programmation)."), call. = FALSE)
   cle_de <- function(d) if (length(segmentation))
     do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
   cle_tc <- cle_de(construite)
@@ -2436,7 +2651,7 @@ calculer_fermeture <- function(construite, plage_ages, exposition, segmentation,
   ajust <- ajuster_methode_fermeture(construite, lignes_seg, valeurs_seg, segs, methode, xr, om, xs, xm, exposition,
                                      cle_expo, ck = ck)
   # Valeurs fermées et restitutions, par segment.
-  seg_l <- fer_l <- rem_l <- obs_a_l <- obs_g_l <- aj_l <- vector("list", length(segs))
+  seg_l <- fer_l <- rem_l <- obs_a_l <- obs_g_l <- obs_ap_l <- obs_gp_l <- aj_l <- vector("list", length(segs))
   avert <- avertissements_vides()
   z <- stats::qnorm((1 + niveau) / 2)
   for (s in seq_along(segs)) {
@@ -2471,9 +2686,14 @@ calculer_fermeture <- function(construite, plage_ages, exposition, segmentation,
     etat_disc <- if (xr[s] == pmin_) "premier_age_plage" else if (q_avant == 0) "q_avant_nul" else "produite"
     # Observations.
     sm <- sommes_zone_fermee(exposition, cle_expo, segs[s], ages_z)
-    o <- observations_zone_fermee(cles, af[c("age", "qx", "etat")], sm, niveau)
+    o <- observations_zone_fermee(cles, af[c("age", "qx", "etat")], sm, niveau, ponderee)
     obs_a_l[[s]] <- o$ages
     obs_g_l[[s]] <- o$groupes
+    if (ponderee) {
+      o <- observations_zone_fermee_ponderees(cles, af[c("age", "qx", "etat")], exposition[cle_expo == segs[s], ], niveau)
+      obs_ap_l[[s]] <- o$ages
+      obs_gp_l[[s]] <- o$groupes
+    }
     # Au-delà de omega.
     au_dela <- which(cle_expo == segs[s] & exposition$age > om[s])
     expo_col <- if (avec_centrale) "exposition_centrale" else if ("exposition_initiale" %in% names(exposition))
@@ -2589,12 +2809,15 @@ calculer_fermeture <- function(construite, plage_ages, exposition, segmentation,
                                         kannisto_k2 = STATUTS_KANNISTO_K2, kannisto_k1 = STATUTS_KANNISTO_K1,
                                         coale_kisker = STATUTS_COALE_KISKER),
                                  STATUTS_SENSIBILITE_FERMETURE))))
+  if (ponderee) parametres$statuts <- statuts_fermeture_ponderes(parametres$statuts, methode, recette$montants_par_tete)
   if (methode == "kannisto_k2") parametres$algorithme <- texte_moteur(ALGORITHME_KANNISTO_K2)
   resultat <- list(segments = segments_df)
   if (methode == "kannisto_k2") resultat$ajustement_ages <- empiler(aj_l)
   resultat <- c(resultat, list(ages_fermes = ages_fermes, remplacement = remplacement,
-                               observations_ages = empiler(obs_a_l), observations_groupes = empiler(obs_g_l),
-                               sensibilite_variantes = sens$variantes, sensibilite = sens$sensibilite))
+                               observations_ages = empiler(obs_a_l), observations_groupes = empiler(obs_g_l)),
+                if (ponderee) list(observations_ages_ponderees = empiler(obs_ap_l),
+                                   observations_groupes_ponderees = empiler(obs_gp_l)),
+                list(sensibilite_variantes = sens$variantes, sensibilite = sens$sensibilite))
   list(parametres = parametres, resultat = resultat,
        diagnostics = list(segments_fermes = length(segs), ages_remplaces = sum(ages_fermes$etat == "remplacee"),
                           ages_extrapoles = sum(ages_fermes$etat == "extrapolee"),
@@ -4586,14 +4809,23 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
 # non de paramètre du plan) : la table avant marge est celle du même appel
 # sans `marge` ; l'élément marge est la table par table de marge$tables
 # (colonnes de cles puis COLONNES_ELEMENT_MARGE) ; sous une marge neutre
-# (tous les facteurs à 1), les six premiers éléments sont ceux de la table
+# (tous les facteurs à 1), les autres éléments sont ceux de la table
 # avant marge ; sinon qx recopié de marge$valeurs_marge$qx_apres (lignes dans
 # l'ordre de valeurs), intensite tirée de qx par la règle unique, etat et
 # etat_construite recopiés, sorties de SORTIES_TABLE_APRES_MARGE selon
 # l'échelle, intensite_analytique NULL, zone_fermee celle de la table avant
 # marge (elle décrit la fermeture).
+# Huitième élément `ponderation` (ADR 0027, point 13.2 et annotation du
+# 24/12/2026, (f) ; ADR 0020, annotation du même jour ; #632) : valeur de
+# l'argument, posée telle quelle à chaque passage, son nom gardé ; NULL sans
+# pondération (défaut d'argument de fonction interne, non de paramètre du
+# plan), sinon liste nue de quatre chaînes (role, nature, date_mesure,
+# reassurance). Ni la combinaison ni la marge ne la changent. Forme et
+# présence contrôlées par controler_table_finale(). Non NULL, elle ajoute
+# COMPLEMENT_SORTIES_PONDERATION au statut de chaque ligne de `sorties` de la
+# table avant marge, formée à chaque passage : il y figure une fois.
 table_finale <- function(construite, plage_ages, fermeture, transition, segmentation, combinaison = NULL,
-                         marge = NULL) {
+                         marge = NULL, ponderation = NULL) {
   cle_de <- function(d) if (length(segmentation))
     do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
   pmax_ <- as.integer(plage_ages[2L]); pmin_ <- as.integer(plage_ages[1L])
@@ -4681,7 +4913,7 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
   }
   if (is.null(combinaison)) {
     avant <- list(axes = "age", cles = c("transition", segmentation), valeurs = valeurs, sorties = texte_moteur(sorties),
-                  intensite_analytique = analytique, zone_fermee = zone, marge = NULL)
+                  intensite_analytique = analytique, zone_fermee = zone, marge = NULL, ponderation = ponderation)
   } else {
     restantes <- setdiff(segmentation, "sexe")
     vc <- combinaison$valeurs_combinees
@@ -4694,8 +4926,10 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
     vu$etat_construite <- rep(NA_character_, nrow(vc))
     avant <- list(axes = "age", cles = c("transition", restantes), valeurs = vu,
                   sorties = texte_moteur(SORTIES_TABLE_UNIQUE[[combinaison$tables$regle[1L]]]), intensite_analytique = NULL,
-                  zone_fermee = zone, marge = NULL)
+                  zone_fermee = zone, marge = NULL, ponderation = ponderation)
   }
+  if (!is.null(ponderation))
+    avant$sorties$statut <- paste0(avant$sorties$statut, texte_moteur(COMPLEMENT_SORTIES_PONDERATION))
   if (is.null(marge)) return(avant)
   # Troisième passage : `avant` est la table avant marge (valeur de l'appel
   # sans `marge`).
@@ -4717,5 +4951,5 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
                            avant$sorties$statut[match(sorties$sortie, avant$sorties$sortie)])
   list(axes = avant$axes, cles = avant$cles, valeurs = v,
        sorties = texte_moteur(sorties), intensite_analytique = NULL,
-       zone_fermee = avant$zone_fermee, marge = element)
+       zone_fermee = avant$zone_fermee, marge = element, ponderation = avant$ponderation)
 }

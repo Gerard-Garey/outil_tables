@@ -14,6 +14,7 @@
 #  - ADMISSION_PONDERATION et controler_admission_ponderation() : porteur de
 #    la transition, étapes et méthodes admis sous une pondération par les
 #    montants, liste fermée (E2.8 ; ADR 0027, point 3 ; #626) ;
+#    element_ponderation() : élément `ponderation` de la table finale ;
 #    controler_definition_montant() : forme du champ definition_montant du
 #    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
@@ -420,26 +421,48 @@ MATRICE_RECETTES <- data.frame(
 #   admis     : "oui" ou "non" ;
 #   motif     : motif du refus (NA si admis ; texte : RAISONS_REFUS_PONDERATION).
 # ponderation_etape_non_admise : étape dont la forme pondérée n'est pas mise en
-# œuvre dans cette version du moteur ; les autres motifs disent une raison de
-# fond. Une étape, une méthode ou un paramètre non double ajoutés au moteur
-# n'y sont pas admis par défaut : complétude contrôlée par
+# œuvre dans cette version du moteur (aucune ligne depuis #633) ; les autres
+# motifs disent une raison de fond. Une étape, une méthode ou un paramètre non
+# double ajoutés au moteur n'y sont pas admis par défaut : complétude contrôlée par
 # tests/unitaires/test_ponderation_montants.R (ETAPES, PARAMETRES_ETAPES et les
 # catalogues de méthodes ne sont pas lisibles depuis ce module, ADR 0007,
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 7L)),
+  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 59L)),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
             "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
-            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut"),
+            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut", rep("positionnement", 4L),
+            rep("fermeture", 14L), rep("marge", 6L), rep("coherence_regularite", 4L), rep("validation", 5L),
+            rep("comparaison", 19L)),
   parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
-                "estimateurs", "estimateurs", "estimateurs"),
-  valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier"),
-  admis = c("oui", "non", "oui", "oui", "oui", rep("non", 10L), rep("oui", 5L), "non", "non"),
+                "estimateurs", "estimateurs", "estimateurs", "methode", "methode", "methode", "table_reference",
+                rep("methode", 4L), "cle_sexe", "cle_segment", "provenance_age_fin_table", "provenance_force_terminale",
+                "convention_paiement", rep("variante_methode", 5L),
+                "echelle", "echelle", "cle_sexe", "cle_segment", "provenance_facteur", "convention_paiement",
+                "tables_reference", "ordre_variable", "ordre_superieur", "ordre_inferieur",
+                "table_reference", rep("relation_table", 4L),
+                "comparaison", "cle_sexe", "cle_segment", "nature", "domaine", "table", "sexe_table", "decalages",
+                "cellules_tarif", "cellules_provisions", "convention_paiement", rep("methode_fermeture_comparaison", 4L),
+                "fermeture_table", "fermeture_sexe_table", "fermeture_provenance_age_fin_table",
+                "fermeture_provenance_force_terminale"),
+  valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier", "smr", "brass",
+             "glm_reference", NA,
+             "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker", rep(NA, 5L),
+             "aucune", "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker",
+             "qx", "intensite", rep(NA, 8L),
+             NA, "independante", "ajustee_hors_outil", "positionnee", "lissee", rep(NA, 11L),
+             "aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker", rep(NA, 4L)),
+  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", "oui", "non", "oui", "non", "oui", "oui", "non", "oui",
+            rep("oui", 5L), "non", "non", "oui", "non", "non", "oui",
+            "oui", "non", rep("oui", 9L), "non", rep("oui", 16L), "non", rep("oui", 19L)),
   motif = c(NA, "ponderation_transition_contrat", NA, NA, NA, "lissage_pondere",
-            rep("ponderation_etape_non_admise", 2L), "table_unique_ponderee", "ponderation_etape_non_admise",
-            "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
-            "ponderation_etape_non_admise", rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere"),
+            NA, NA, "table_unique_ponderee", NA,
+            "homogeneite_ponderee", NA, NA, "importance_exclusions_ponderee",
+            NA, rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere", NA,
+            rep("positionnement_modele_pondere", 2L), NA,
+            NA, "kannisto_k2_pondere", rep(NA, 9L), "kannisto_k2_pondere", rep(NA, 16L), "lissage_pondere",
+            rep(NA, 19L)),
   stringsAsFactors = FALSE
 )
 
@@ -460,6 +483,12 @@ RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
   kaplan_meier_pondere = paste(
     "l'estimateur « kaplan_meier » est refusé : sa variance est établie sur des décomptes et ne vaut pas pour une",
     "survie pondérée par les montants ; retenir « poisson »."),
+  positionnement_modele_pondere = paste(
+    "la méthode « %s » est refusée : son inférence repose sur la vraisemblance de Poisson de décomptes, qui ne vaut",
+    "pas pour des montants ; retenir « smr »."),
+  kannisto_k2_pondere = paste(
+    "la méthode « %s » est refusée, comme méthode et comme variante : elle maximise une vraisemblance de Poisson de",
+    "décomptes, qui ne vaut pas pour des montants."),
   lissage_pondere = paste(
     "l'étape « lissage » est refusée : sous wh_poisson, la vraisemblance et le choix du paramètre de lissage",
     "portent sur des décomptes et dépendraient de l'unité monétaire ; wh_quadratique exige l'estimateur binomial,",
@@ -1625,6 +1654,16 @@ controler_validite_usage <- function(validite_usage) {
 ELEMENTS_DEFINITION_MONTANT <- c("nature", "date_mesure", "reassurance")
 MODALITES_DATE_MESURE <- c("constant", "entree_contrat", "debut_observation")
 MODALITES_REASSURANCE <- c("brut", "net")
+
+# Élément `ponderation` de la table finale (ADR 0027, annotation du 24/12/2026,
+# (f) ; #632) : NULL si aucun rôle de la famille `ponderation` de
+# CATALOGUE_ROLES n'est déclaré ; sinon list(role, nature, date_mesure,
+# reassurance), le rôle déclaré puis les éléments de `definition` (champ
+# definition_montant du plan canonique), recopiés.
+element_ponderation <- function(roles, definition) {
+  role <- intersect(names(roles), CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"])
+  if (length(role)) c(list(role = role), definition[ELEMENTS_DEFINITION_MONTANT])
+}
 
 # Contrôle de la forme du champ definition_montant (ADR 0027, point 5.3),
 # appelé par valider_plan() si le champ est présent ; sa présence selon le
@@ -3134,6 +3173,11 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                      "« id_contrat » : les contrats d'une même tête sont alors suivis séparément, puis réunis (E2.4).",
                      "Exclure ces lignes écarterait les têtes à plusieurs contrats."))
     else ""
+    # Orientation des têtes ou contrats à plusieurs segments (#628), à la suite,
+    # une par motif présent, transition de la personne seulement.
+    if (p$transition$etat_de == "tete")
+      orientation <- paste0(c(orientation, texte_moteur(
+        ORIENTATION_SEGMENTS_MULTIPLES[intersect(non_declares, names(ORIENTATION_SEGMENTS_MULTIPLES))])), collapse = "")
     refuser("donnees", "ligne_invalide",
             formuler(paste("Lignes invalides, sans règle d'exclusion déclarée pour leur motif",
                            "(E2.7) : %s. Total : %d ligne(s) distincte(s).%s"),
@@ -3208,9 +3252,10 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
   if (recette$ponderation_montants && unite == "contrat")
     avert <- avertir(avert, "donnees", "ponderation_unite_contrat",
                      paste("Rôle « montant » sans identifiant de tête : les carrés des montants sont sommés par contrat. Si",
-                           "une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée et les",
-                           "intervalles sont trop étroits ; le plus grand montant d'une cellule est celui d'un contrat, non",
-                           "d'une tête."),
+                           "une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée. Les",
+                           "intervalles sont alors trop étroits dans le régime asymptotique (aucun montant ne domine), même",
+                           "sur une grande base ; hors de ce régime, la largeur de l'intervalle de Fay-Feuer peut masquer ce",
+                           "défaut sans le corriger. Le plus grand montant d'une cellule est celui d'un contrat, non d'une tête."),
                      nrow(observations))
   # Lignes identiques d'une même tête, sans identifiant de contrat (ADR 0027,
   # point 6.6 ; avis d'actuary) : signalées, jamais corrigées ni écartées. Leurs
@@ -3286,6 +3331,19 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                              length(sur_montant), n, sum(deces[sur_montant]), sum(deces)),
                      length(sur_montant))
   }
+  # Têtes ou contrats à plusieurs segments exclus (#628), transition de la
+  # personne seulement : un avertissement par motif exclu avec au moins une
+  # ligne ; lignes du motif et parmi elles celles de cause `deces`, face aux
+  # mêmes nombres sur toutes les lignes reçues.
+  if (p$transition$etat_de == "tete")
+    for (x in intersect(exclusions[lengths(motifs[exclusions]) > 0L], names(EXCLUSION_SEGMENTS_MULTIPLES))) {
+      deces <- as.character(lire_champ(donnees, roles[["cause_sortie"]])) %in% "deces"
+      sujet <- if (x == "unite_segment_incoherent" && "id_contrat" %in% names(roles)) "contrats" else "têtes"
+      avert <- avertir(avert, "donnees", "exclusion_segments_multiples",
+                       sprintf(EXCLUSION_SEGMENTS_MULTIPLES[[x]], sujet, length(motifs[[x]]), n,
+                               sum(deces[motifs[[x]]]), sum(deces)),
+                       length(motifs[[x]]))
+    }
   # Propagation d'une exclusion de ligne (amendement A1, § 7.5), juste après
   # les avertissements `exclusion` (texte du mainteneur et d'actuary).
   if (!is.null(ev$lignes_propagation) && releves$unites_exclues_par_propagation > 0L)
@@ -3351,6 +3409,39 @@ UNITE_AGREGAT <- c(
                   "de dépendance positive entre contrats d'une même tête, ils sont faussés, dans un sens propre à",
                   "chaque grandeur (colonne statut des résultats ; à attendus grands, résultat asymptotique,",
                   "intervalles de confiance trop étroits et tests fondés sur la loi de Poisson anti-conservateurs)."))
+
+# Têtes ou contrats à plusieurs segments, transition de la personne (#628 ;
+# textes d'actuary et de regulatory, B73), par motif : la voie sans exclusion
+# n'est pas la même (un identifiant par couple tête et segment est refusé quand
+# le segment change d'un inventaire à l'autre). Avertissement
+# exclusion_segments_multiples (gabarits : têtes ou contrats, lignes exclues,
+# lignes reçues, puis les mêmes de cause `deces`), et complément du refus
+# ligne_invalide.
+EXCLUSION_SEGMENTS_MULTIPLES <- c(
+  tete_segment_incoherent = paste(
+    "Exclusion de %s à segments différents : %d ligne(s) sur %d, dont %d porte(nt) un décès sur %d. Si le segment",
+    "est une caractéristique du contrat (produit, réseau) et non de la personne, cette exclusion biaise les taux : elle",
+    "écarte de préférence des personnes observées assez longtemps pour avoir plusieurs segments, effet qui surestime la",
+    "mortalité ; un effet de composition, de sens inconnu, peut s'y ajouter. Ce biais n'est pas mesuré, ni par cette étape",
+    "ni par l'étape importance_exclusions. Voie sans cette exclusion : former avant l'outil un identifiant de tête par",
+    "couple tête et segment (documentation, section de l'unité d'observation)."),
+  unite_segment_incoherent = paste(
+    "Exclusion de %s à segments différents d'un inventaire à l'autre : %d ligne(s) sur %d, dont %d porte(nt) un décès",
+    "sur %d. Si le segment a changé pendant l'observation, cette exclusion biaise les taux : elle écarte de préférence des",
+    "personnes observées assez longtemps pour changer de segment, effet qui surestime la mortalité ; un effet de",
+    "composition, de sens inconnu, peut s'y ajouter. Ce biais n'est pas mesuré, ni par cette étape ni par l'étape",
+    "importance_exclusions. Voie sans cette exclusion : renoncer à cette segmentation (documentation, section de l'unité",
+    "d'observation)."))
+ORIENTATION_SEGMENTS_MULTIPLES <- c(
+  tete_segment_incoherent = paste(
+    " Si le segment est une caractéristique du contrat (produit, réseau) et non de la personne, exclure ces lignes biaise la",
+    "table : l'effet de survie surestime la mortalité, et un effet de composition, de sens inconnu, peut s'y ajouter. Former avant",
+    "l'outil un identifiant de tête par couple tête et segment et consigner ce recodage dans le rapport sur le nettoyage des données,",
+    "établi hors de l'outil, ou renoncer à cette segmentation (documentation, section de l'unité d'observation)."),
+  unite_segment_incoherent = paste(
+    " Si le segment a changé pendant l'observation, exclure ces lignes biaise la table : l'effet de survie surestime la",
+    "mortalité, et un effet de composition, de sens inconnu, peut s'y ajouter. Renoncer à cette segmentation (documentation, section",
+    "de l'unité d'observation)."))
 
 # Avertissements des relevés de la recette `agregats` (§ 2 et § 6.3), sur les
 # cellules conservées, quand les deux expositions sont déclarées : E^i < E^c,

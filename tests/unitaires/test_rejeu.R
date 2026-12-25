@@ -235,9 +235,32 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    ponderation_intervalles, ponderation_concentration, section etape_brut, et
 #    ponderation_homogeneite, section etape_homogeneite, ajoutées, soit 183
 #    entrées ; les 179 autres inchangées, MD5 sans les quatre ajouts
-#    ff7ca0c8b5781f8028e91ab756e35e47) : 1a31a6def621c868713dfdce86943221.
+#    ff7ca0c8b5781f8028e91ab756e35e47) : 1a31a6def621c868713dfdce86943221 ;
+#  - reporté à #632 (table pondérée par les montants : positionnement_pondere et
+#    positionnement_forme_ponderee, section etape_positionnement,
+#    table_ponderee_1 à _4 et table_ponderee_certification, section
+#    table_finale, ajoutées, soit 190 entrées ; les 183 autres inchangées, MD5
+#    sans les sept ajouts
+#    1a31a6def621c868713dfdce86943221) : fdedb943cda92ecaaed88b1af3707dda ;
+#    puis, même issue, fermeture_ponderee (section etape_fermeture),
+#    comparaison_table_ponderee et comparaison_rente_ponderee (section
+#    etape_comparaison) ajoutées, soit 193 entrées ; les 190 autres inchangées,
+#    MD5 sans les trois ajouts fdedb943cda92ecaaed88b1af3707dda :
+#    9df9c81d34881609fcb539044e069614 ;
+#  - reporté à #633 (rapport en montants de l'étape validation :
+#    validation_ponderee et validation_reference_ponderee, section
+#    etape_validation, ajoutées, soit 195 entrées ; les 193 autres inchangées,
+#    MD5 sans les deux ajouts 9df9c81d34881609fcb539044e069614) :
+#    a4a9bd53b5873b5567599b7d996ddfa4 ;
+#  - reporté à #628 (table du moment : table_du_moment, section table_finale,
+#    ajoutée, soit 196 entrées ; les 195 autres inchangées, MD5 sans l'ajout
+#    a4a9bd53b5873b5567599b7d996ddfa4) : 2639c63c3a2e1bb5ca08c8db5af4c9cf ;
+#  - reporté à #633 (constat de couverture : dernière phrase de
+#    ponderation_intervalles précisée, avis d'actuary du 25/12/2026 ; les 195
+#    autres entrées inchangées, MD5 avec le texte d'avant
+#    2639c63c3a2e1bb5ca08c8db5af4c9cf) : 715523bfb37bbfcbf7de53d848e5a663.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "1a31a6def621c868713dfdce86943221"
+MD5_MENTIONS_RAPPORT <- "715523bfb37bbfcbf7de53d848e5a663"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

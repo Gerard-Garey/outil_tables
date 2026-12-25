@@ -675,3 +675,26 @@ Le chemin `etapes/donnees/resultat/paliers` entre dans `CHEMINS_STRUCTURE_SEULE`
 **Effet sur les résultats** : aucun ; sans le rôle, le chemin n'existe pas.
 
 Issue : #626. ADR 0027.
+
+## Annotation du 24 décembre 2026 — points 2.6 et 2.7 : mentions d'une table pondérée et mention de la table du moment (ADR 0027 ; #628, #632, #633)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée le 24/12/2026, acceptée le même jour par le mainteneur** (étape P de B73, **M1211**, *rapporté*), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 2.6 — mentions.** Huit clés s'ajoutent à `MENTIONS_RAPPORT_PAR_ETAT_DE`, choisies par lecture de l'objet, sans calcul ; lieux et conditions : ADR 0027, annotation du même jour, (h). Trois sont dans la section `table_finale`, par `mentions_table_finale()`, donc aussi dans l'export (ADR 0025, point 2.5) ; trois en tête des sections `etape_positionnement`, `etape_fermeture` et `etape_validation` ; deux dans `etape_comparaison`. Sous le rôle `montant`, `validation_ponderee` **remplace** les mentions de relation, d'hypothèse nulle, d'hypothèses des tests, de multiplicité et de Monte-Carlo, qui décriraient des tests non calculés. Les textes « Sans objet » du porteur `contrat` ne sont jamais rendus. Aucune section, aucun champ nouveau.
+
+***Mention du 24/12/2026, après l'acceptation (étape (2) de B73, #632 ; avis d'`actuary`, `docs/recherche/2026-12-24-b73-textes-etapes-2-3-actuary.md`, § 1).*** *Le remplacement ne vaut pas pour la seule validation. Sous le rôle, la section `etape_positionnement` rend `positionnement_pondere`, puis `positionnement_forme_ponderee` (neuvième clé), puis `positionnement_ecart_note`, inchangée ; elle ne rend ni `positionnement_methode`, fausse pour une table pondérée, ni `positionnement_forme`, qui dit que l'étape `validation` mesure l'écart de forme. Sans le rôle, rien ne change. Les mentions `fermeture_portee` et de zone fermée sont gardées, complétées par une phrase de `fermeture_ponderee` et de `table_ponderee` : sous cette pondération, aucun test de fidélité n'est calculé.*
+
+***Mention du 25/12/2026 (constat, étapes (3) à (5) de B73 ; décomptes *vérifiés* sur les deux versions du paquet installées).*** *« Huit clés » est dépassé : `MENTIONS_RAPPORT_PAR_ETAT_DE` passe de 183 entrées (`main` à l'ouverture de B73) à **196**, treize ajoutées, aucune retirée :*
+- *#632, dix : `positionnement_pondere`, `positionnement_forme_ponderee`, `table_ponderee_1` à `table_ponderee_4` (quatre fragments d'une seule mention), `table_ponderee_certification`, `fermeture_ponderee`, `comparaison_table_ponderee`, `comparaison_rente_ponderee` ;*
+- *#633, deux : `validation_ponderee` et `validation_reference_ponderee`. La seconde n'était pas prévue : sous le rôle, elle prend la place de `validation_reference`, inexacte parce qu'elle ne nomme que la colonne `statut` de `statistiques` (`docs/recherche/2026-12-25-b73-etape-4-reponses-actuary.md`, point 2). Les mentions d'unité et d'ensemble par sexe, et l'absence de verdict, sont gardées ;*
+- *#628, une : `table_du_moment`, dont la phrase sur le découpage par année énonce désormais ses trois conditions (`docs/recherche/2026-12-25-b73-628-textes-actuary.md`, § 2).*
+
+*Vingt-quatre entrées, contre dix-sept, diffèrent entre les éléments `tete` et `contrat`. Une mention antérieure change de texte, `ponderation_intervalles` : sans identifiant de tête, les intervalles sont trop étroits dans le régime asymptotique, même sur une grande base ; hors de ce régime, la largeur de l'intervalle de Fay-Feuer peut masquer ce défaut sans le corriger (`docs/recherche/2026-12-25-b73-constat-couverture-avis-actuary.md`, § 3). Aucun résultat ne change.*
+
+**(b) Point 2.7 — tables nouvelles.** Les tables ajoutées par #632 et #633 comptent une ligne par cellule, par âge ou par sous-groupe : leur volume ne croît pas avec le nombre de lignes de la base. Elles sont rendues en entier ; `CHEMINS_STRUCTURE_SEULE` est inchangée.
+
+**(c) #628.** La mention des têtes ou des contrats à plusieurs segments exclus est un avertissement de l'étape `donnees`, rendu avec les autres, et non une mention du rendu.
+
+**Effet sur les résultats** : aucun par la présente annotation. Par #628 : octets du rapport figé de toute table finale de décès, et de toute construction qui exclut des lignes sous l'un des deux motifs ; ce n'est pas un résultat.
+
+Issues : #628, #632, #633. ADR 0027.

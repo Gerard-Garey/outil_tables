@@ -549,3 +549,26 @@ Issues : #281, #398, #280, #417 (#419). Précédents : #158, #256, #392, #397, #
 4. **Limite ouverte, #625** (M1180). Le constat d'une table reçue garde `motif_constructeur`, comme (b) l'annonce, mais perd `details$motif_ecriture` : le message dit « nom manquant » d'un nom présent. Le refus est juste ; son texte reste à corriger.
 
 **Effet sur les résultats, constaté** : aucune table finale, aucun verdict, aucune référence changés ; `VERSION_FICHE` reste 8 (*vérifié*).
+
+## Annotation du 24 décembre 2026 — points 7.1 et 7.2, et annotation du 18/12/2026 (table positionnée) : relations et table positionnée sous le rôle `montant` (ADR 0027 ; #632, #633)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée le 24/12/2026, acceptée le même jour par le mainteneur** (étape P de B73, **M1211**, *rapporté*), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 7.1 — relations.** `RELATIONS_TABLE` et le sens des quatre relations sont inchangés. Sous le rôle `montant` :
+
+| Relation | Admission | Grandeurs en montants | Grandeurs en décomptes |
+|---|---|---|---|
+| `independante` | oui | rapport et deux intervalles | SMR, attendus et bornes exactes inchangés ; tests et autres statistiques en nombres non calculés |
+| `ajustee_hors_outil` | oui | rapport seul, `ddl_non_etabli` | SMR et attendus inchangés |
+| `positionnee` | oui, `smr` seul | ensemble et segment entier : 1, `contraint_par_positionnement` ; partie d'un segment : rapport et deux intervalles (M1209 ; ADR 0027, annotation du même jour, (g)) | décomptes seuls ; le reste `NA`, `non_calcule_sous_ponderation` |
+| `lissee` | non, `lissage_pondere` | | |
+
+Sous `positionnee`, la validation lit θ^w dans `etapes/positionnement/resultat/smr_pondere`, comme elle lit θ̂ dans `smr` sans le rôle ; p vaut toujours 1 par segment.
+
+**(b) Point 7.2 — aléa.** `ETAPES$aleatoire` reste une constante de l'étape : la graine et `replications` sont exigées et sans effet, `tirages_effectues` vaut `0L` (M1205 ; avertissement `validation_ponderee_sans_tirage`). Le cas existait, sans avertissement, sous `ajustee_hors_outil`, `lissee` et les positionnements ajustés (*lu*, `R/validation.R`) ; ils ne sont pas modifiés.
+
+**(c) Point 5.2 et annotation du 18/12/2026, (b) — table positionnée.** Sous le rôle, `table_positionnee` est l'image de θ^w ; ses bornes exactes valent `NA` et deux colonnes, `borne_inf_fay_feuer` et `borne_sup_fay_feuer`, s'ajoutent avant `etat`. Sans le rôle, colonnes et valeurs inchangées.
+
+**Effet sur les résultats** : aucun sans le rôle.
+
+Issues : #632, #633. Décision M1205. ADR 0027.

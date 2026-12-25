@@ -375,12 +375,12 @@ verifier("T18 (N) segments discordants : segment déclaré absent des données, 
 
 verifier("T19 (N) plan sans étape productrice : x$table NULL (mutation : table toujours produite)",
          is.null(construire(plan_f(fermeture = NULL, pos = NULL))$table))
-verifier("T20 (P) sans fermeture : sept noms (septième élément marge NULL, #530), tout estimee, zone_fermee et intensite_analytique NULL, sorties (2 lignes, textes du § 1.8), clés, âges, q et état identical() à la table construite, intensité identical() à -log1p(-qx)", {
+verifier("T20 (P) sans fermeture : huit noms (septième élément marge NULL, #530 ; huitième, ponderation, NULL, #632), tout estimee, zone_fermee et intensite_analytique NULL, sorties (2 lignes, textes du § 1.8), clés, âges, q et état identical() à la table construite, intensité identical() à -log1p(-qx)", {
   t <- X0$table; v <- t$valeurs
   tc <- X0$etapes$positionnement$resultat$table_positionnee
   so <- tablexp:::SORTIES_TABLE_FINALE
   tous(list(noms = identical(names(t), c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee",
-                                         "marge")) && is.null(t$marge),
+                                         "marge", "ponderation")) && is.null(t$marge) && is.null(t$ponderation),
             axes = identical(t$axes, "age") && identical(t$cles, c("transition", "sexe")),
             estimee = all(v$etat == "estimee"),
             nul = is.null(t$zone_fermee) && is.null(t$intensite_analytique),
@@ -432,7 +432,7 @@ verifier("T22 (N) blocs vides et bornes NA de zone_fermee : x_r = min(plage) (au
               identical(x3$etapes$fermeture$resultat$observations_groupes$etat[4L], "ensemble_vide"),
             z1 = identical(z1$age_min_remplacee, 40L)))
 })
-CTF <- function(f, fermee = TRUE, x = X) tablexp:::controler_table_finale(f, tablexp:::table_construite(x$etapes, "sexe", names(x$etapes)[!is.na(tablexp:::ETAPES$table_construite[match(names(x$etapes), tablexp:::ETAPES$etape)])]), "sexe", fermee)
+CTF <- function(f, fermee = TRUE, x = X) tablexp:::controler_table_finale(f, tablexp:::table_construite(x$etapes, "sexe", names(x$etapes)[!is.na(tablexp:::ETAPES$table_construite[match(names(x$etapes), tablexp:::ETAPES$etape)])]), "sexe", fermee, FALSE, NULL)
 verifier("T23 (N) contrat de controler_table_finale() : neuf invariants violés seuls -> erreur « controler_table_finale() », jamais refus_tablexp (mutation : un contrôle retiré)", {
   t <- X$table
   m <- list(
@@ -1251,15 +1251,20 @@ verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec l
     interdits = !grepl("art. 22|best estimate", h, ignore.case = TRUE),
     octets = identical(ecrire_rapport(XK2), ecrire_rapport(construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2))))))
 })
-verifier("T67 graphe : fermeture n'appelle que outils et donnees, brut pour mention_independance() seule (#443 : statut intervalle) et exposition pour calculer_exposition() seule, par structure_par_sexe() (#491 : structure par sexe de la voie B ; ADR 0022, points 5.3 et 11) (stats par ::)", {
+verifier("T67 graphe : fermeture n'appelle que outils et donnees, brut pour mention_independance() (#443 : statut intervalle), taux_poisson_pondere() et les textes de statut des montants (#632), et exposition pour calculer_exposition(), par structure_par_sexe() (#491 : structure par sexe de la voie B ; ADR 0022, points 5.3 et 11), et pour l'agrégation et les gardes des montants, par observations_zone_fermee_ponderees() (#632 ; ADR 0027, annotation du 24/12/2026, (b)) (stats par ::)", {
   sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), shQuote(file.path(RACINE, "R")))
   l <- grep("^ *fermeture -> ", sortie$sortie, value = TRUE)
   cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", l))
   brut <- grep("^ *fermeture -> brut ", l, value = TRUE)
   expo <- grep("^ *fermeture -> exposition ", l, value = TRUE)
   identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees", "brut", "exposition")) && length(brut) > 0L &&
-    all(grepl("-> mention_independance)$", brut)) && length(expo) > 0L &&
-    all(grepl("[(]structure_par_sexe -> calculer_exposition[)]$", expo))
+    setequal(sub("^.*-> (.*)[)]$", "\\1", brut),
+             c("mention_independance", "taux_poisson_pondere", "statuts_sommes_montants", "REGIME_MONTANTS", "INDEP_MONTANTS",
+               "HORS_REGIME_FF", "HORS_REGIME_LN", "NON_CALCULE", "SANS_TETE")) &&
+    setequal(sub("^.*[(](.*)[)]$", "\\1", expo),
+             c("structure_par_sexe -> calculer_exposition",
+               paste("observations_zone_fermee_ponderees ->",
+                     c("agreger_montants", "controler_sommes_montants", "controler_rapports_montants", "refuser_montants_hors_plage"))))
 })
 # Phrase de C2 (suites de l'audit de #431 ; spécification de #236, § 7), mot
 # pour mot, à la fin de survie_loi_fin_sur_raccordement sous K2 et sous K1.
@@ -1624,7 +1629,7 @@ verifier("CK8 (N) construction (jeu et lissage de R15 ; H : x_r 86, fenêtre (-4
     recalcul = identical(af$qx, recalc),
     table_finale = identical(X8$table, tablexp:::table_finale(tc$table, tc$plage_ages, X8$etapes$fermeture$resultat,
                                                               X8$etapes$donnees$parametres$transition, "sexe")),
-    controle = isTRUE(tablexp:::controler_table_finale(X8$table, tc, "sexe", TRUE)),
+    controle = isTRUE(tablexp:::controler_table_finale(X8$table, tc, "sexe", TRUE, FALSE, NULL)),
     colonnes = identical(names(S8), cols) && identical(S8$centre_fenetre_pente, c(87, 86)) &&
       identical(S8$age_debut_fenetre_pente, c(83L, 82L)) && identical(S8$age_fin_fenetre_pente, c(90L, 89L)) &&
       identical(S8$force_terminale, c(0.7, 0.9)) && identical(S8$ages_pente_negative, c(0L, 0L)),

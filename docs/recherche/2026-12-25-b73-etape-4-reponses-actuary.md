@@ -1,0 +1,11 @@
+# Étape (4) de #633 : réponses à `coder-approfondi`
+
+> *Avis de l'agent `actuary-approfondi` (IA), 25 décembre 2026, transcrit par la session principale, abrégé sans changement de fond. Lecture seule de l'arbre de travail (code de l'étape (4), non commité, sur `cc3cdd0`). Il précise la spécification, § 1.5 et § 2, et l'emporte sur elle pour ces points.*
+
+1. **Groupe sans cellule retenue** (`aucune_cellule_retenue`, `sous_groupes_ponderes`) : sommes à 0, rapport, bornes, part, concentrations et décès effectifs `NA`. Juste : une somme sur un ensemble vide vaut 0, et `cellules_retenues = 0` le dit sur la même ligne. L'écart avec la fermeture est voulu : `ensemble_vide` y est un groupe sans aucun âge.
+2. **Mention `validation_reference`** : inexacte sous le rôle, elle dit que le statut de chaque grandeur est dans la colonne `statut` de `statistiques`. Remplacée, sous le rôle seulement, par `validation_reference_ponderee` : « Référence de méthode des grandeurs en nombres : etapes/validation/parametres/reference_methode (référence de place) ; les intervalles des rapports en montants n'en sont pas tirés. Statut de chaque grandeur : pour les rapports en montants, etapes/validation/parametres/statuts_montants ; pour les grandeurs en nombres, colonne statut de etapes/validation/resultat/statistiques et etapes/validation/parametres/statuts_sous_groupes. »
+3. **Statut « non calculé »** : il suit la grandeur, même quand l'état est `aucune_cellule_retenue`, qui ne l'emporte que comme état. Sous le rôle, un test n'est calculé quelles que soient les cellules.
+4. **Critère 6 de #633** : `fiche/graine`, recopie de `plan$graine`, manque à la liste des échos admis ; oubli de la liste, non un défaut. *Mesuré* : hors `execution`, changer la graine ne modifie que `monte_carlo/graine`, `fiche/plan/graine`, `fiche/graine` et `fiche/empreintes/resultat` ; changer `replications`, que ses échos et cette empreinte.
+5. **`bornes_sous_groupe()`** : conforme aux corrections, § 1.2. *Mesuré* : `identical()` à la formule recopiée sur 19 994 couples aléatoires et quatre niveaux ; cas T2, T3, T4, T9 et T10 retrouvés ; à montants égaux, écart 0 avec les bornes binomiales de `binom.test`. `audit` retrouve ces bornes par intégration numérique, sans `qbeta`, à 3,8e-12 près en relatif.
+
+Aucun taux, table ni verdict ne change. Aucune décision du mainteneur.

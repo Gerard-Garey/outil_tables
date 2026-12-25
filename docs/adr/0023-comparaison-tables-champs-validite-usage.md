@@ -423,3 +423,29 @@ Issues : #529. Décisions M934 à M936. ADR 0024, annotation du 12/12/2026 (corr
 **Effet sur les résultats** : aucun par la présente annotation ; par `9655805` et la suite A2 : chaînes `etapes/comparaison/resultat/statuts/statut` de R23, R24 et R27 (transition #543) ; par #541 : fiche 8.
 
 Issues : #541, #543, #549. Décisions M965, M966. Commit `9655805`.
+
+## Annotation du 24 décembre 2026 — point 8.4 : mentions des comparaisons d'une table pondérée par les montants (ADR 0027 ; #632)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée le 24/12/2026, acceptée le même jour par le mainteneur** (étape P de B73, **M1211**, *rapporté*), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+
+Annoté parce que la liste des mentions de l'étape y est fixée. Deux mentions s'ajoutent, textes dans `docs/recherche/2026-12-24-b73-textes-visa-actuary.md`, § 5 :
+- `comparaison_table_ponderee`, si `table/ponderation` n'est pas `NULL`, pour toute nature de comparaison : un écart peut tenir en partie à la pondération ;
+- `comparaison_rente_ponderee`, en plus, si une comparaison est de nature `rente_viagere`, quel que soit son domaine (précédent : M892).
+
+La comparaison elle-même, ses natures et ses domaines ne changent pas : les textes lus ne distinguent pas selon la pondération de la table (`docs/recherche/2026-12-24-b73-lecture-textes-regulatory.md`, § 1.3). Aucun verdict, aucun sens attendu de l'écart.
+
+**Effet sur les résultats** : aucun.
+
+Issue : #632. ADR 0027.
+
+## Annotation du 25 décembre 2026 — annotation du 24/12/2026 : texte de `comparaison_rente_ponderee` sans nom de table (point 12 ; #632)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (3) de `claude/ponderation-positionnement` (B73, PR brouillon #636). Annotation de **constat**, sans décision nouvelle du mainteneur. Rien de ce qui précède n'est réécrit.*
+
+Le texte de `comparaison_rente_ponderee` auquel renvoie l'annotation du 24/12/2026 (`docs/recherche/2026-12-24-b73-textes-visa-actuary.md`, § 5) nommait TGF05 et TGH05, ce que le point 12 exclut de `R/rapport.R` (test T11, `tests/unitaires/test_comparaison.R`). Sa dernière phrase devient : « L'arrêté du 1er août 2006 (art. 2) ne dit pas si les tables qu'il désigne pour les contrats de rente viagère sont pondérées. » L'affirmation est la même ; les tables sont désignées par l'acte, comme dans `comparaison_rente_viagere` et `comparaison_sexe_rente_viagere_2006`. Phrase confirmée par `actuary` et `regulatory` le 25/12/2026. Le texte de `MENTIONS_RAPPORT` fait foi.
+
+**Écarté** : une exception dans T11 pour cette ligne (elle rouvrirait un critère accepté, M885) ; une constante hors de `R/rapport.R` (elle contournerait le critère).
+
+**Effet sur les résultats** : aucun ; seul le texte du rapport figé d'une table pondérée comparée sous la nature `rente_viagere` est concerné.
+
+Issue : #632.

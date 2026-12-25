@@ -11,14 +11,14 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : AMD EPYC 9V45 96-Core Processor
+# plateforme consignée : Processeur                    : INTEL(R) XEON(R) PLATINUM 8573C
 # plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : f35572059f6d37c324ac14f4cdd14997581d18ce
+# plateforme consignée : GITHUB_SHA                    : 04829ca7960f29e4cd9c0840a577411679e85904
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
@@ -27,17 +27,17 @@
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 60ae1db5c0fa56008088f8f1cf304736
-# fiche$empreintes/code : 56d3ca7ef1d415e97d668ae4ed494879
-# commit : f35572059f6d37c324ac14f4cdd14997581d18ce
-# execution : 51571277911
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/51571277911
+# fiche$empreintes/resultat : 8da52039443d46ed022cd184116dcfdf
+# fiche$empreintes/code : 50e755ddaba13145d52d74dbf7100909
+# commit : 04829ca7960f29e4cd9c0840a577411679e85904
+# execution : 51642495216
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/51642495216
 # mode : regeneration
-# date : 2026-12-24 11:03:19 UTC
+# date : 2026-12-24 18:19:52 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
-table/@noms	character	7	"axes"	"cles"	"valeurs"	"sorties"	"intensite_analytique"	"zone_fermee"	"marge"
+table/@noms	character	8	"axes"	"cles"	"valeurs"	"sorties"	"intensite_analytique"	"zone_fermee"	"marge"	"ponderation"
 table/axes	character	1	"age"
 table/cles	character	2	"transition"	"sexe"
 table/valeurs/@colonnes	character	7	"transition"	"sexe"	"age"	"qx"	"intensite"	"etat"	"etat_construite"
@@ -95,6 +95,7 @@ table/marge/regle_plafonnement	character	2	NA	NA
 table/marge/ages_portes_a_un	integer	2	0	0
 table/marge/age_min_porte_a_un	integer	2	NA	NA
 table/marge/age_max_porte_a_un	integer	2	NA	NA
+table/ponderation	NULL	0
 etapes/@noms	character	7	"donnees"	"exposition"	"brut"	"lissage"	"fermeture"	"marge"	"comparaison"
 etapes/donnees/@noms	character	3	"parametres"	"resultat"	"diagnostics"
 etapes/donnees/parametres/@noms	character	5	"transition"	"unite_observation"	"segmentation"	"exclusions"	"fin_effective"

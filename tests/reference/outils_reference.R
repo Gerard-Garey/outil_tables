@@ -43,7 +43,9 @@
 #    à plusieurs contrats par tête, réunis par tête, entrée
 #    stocks_multi_reference() ; R31 : #190, le même jeu propre en lignes,
 #    entrée multi_reference() ; R32 : #627, taux bruts pondérés par les
-#    montants sur le jeu de R1, entrée montants_reference() ; plans de méthode,
+#    montants sur le jeu de R1, entrée montants_reference() ; R33 : #632 et
+#    #633, la même entrée, positionnement par SMR pondéré par les montants,
+#    fermeture, cohérence et validation pondérées ; plans de méthode,
 #    point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
@@ -204,6 +206,89 @@ TOLERANCES <- c(
   "brut/resultat/poisson_pondere/probabilite_borne_sup_asymptotique" = 1e-12,
   "brut/resultat/poisson_pondere/concentration_montant" = 1e-12,
   "brut/resultat/poisson_pondere/deces_effectifs" = 1e-12,
+  # Positionnement, fermeture et validation pondérés par les montants (R33,
+  # #632, #633 ; spécification d'actuary-approfondi du 24/12/2026, § 8, noms de
+  # ses corrections, § 2.1) : 71 clés posées avant la création de R33.
+  # 1e-12 : sommes d'un grand nombre de termes, rapports et bornes (gamma,
+  # log-normal), images par q = 1 - (1 - q~)^theta.
+  "positionnement/resultat/smr_pondere/evenements_ponderes" = 1e-12,
+  "positionnement/resultat/smr_pondere/attendus_ponderes" = 1e-12,
+  "positionnement/resultat/smr_pondere/somme_carres_montants" = 1e-12,
+  "positionnement/resultat/smr_pondere/montant_maximal" = 1e-12,
+  "positionnement/resultat/smr_pondere/smr" = 1e-12,
+  "positionnement/resultat/smr_pondere/borne_inf_fay_feuer" = 1e-12,
+  "positionnement/resultat/smr_pondere/borne_sup_fay_feuer" = 1e-12,
+  "positionnement/resultat/smr_pondere/borne_inf_asymptotique" = 1e-12,
+  "positionnement/resultat/smr_pondere/borne_sup_asymptotique" = 1e-12,
+  "positionnement/resultat/smr_pondere/concentration_montant" = 1e-12,
+  "positionnement/resultat/smr_pondere/deces_effectifs" = 1e-12,
+  "positionnement/resultat/cellules_montants/evenements_ponderes" = 1e-12,
+  "positionnement/resultat/cellules_montants/exposition_centrale_ponderee" = 1e-12,
+  "positionnement/resultat/cellules_montants/attendus_ponderes" = 1e-12,
+  "positionnement/resultat/cellules_montants/somme_carres_montants" = 1e-12,
+  "positionnement/resultat/cellules_montants/montant_maximal" = 1e-12,
+  "positionnement/resultat/table_positionnee/borne_inf_fay_feuer" = 1e-12,
+  "positionnement/resultat/table_positionnee/borne_sup_fay_feuer" = 1e-12,
+  "positionnement/diagnostics/evenements_ponderes_sans_attendu" = 1e-12,
+  "positionnement/diagnostics/evenements_ponderes_hors_plage" = 1e-12,
+  "positionnement/diagnostics/evenements_ponderes_total" = 1e-12,
+  "fermeture/resultat/observations_ages_ponderees/evenements_ponderes" = 1e-12,
+  "fermeture/resultat/observations_ages_ponderees/exposition_centrale_ponderee" = 1e-12,
+  "fermeture/resultat/observations_ages_ponderees/somme_carres_montants" = 1e-12,
+  "fermeture/resultat/observations_ages_ponderees/montant_maximal" = 1e-12,
+  "fermeture/resultat/observations_groupes_ponderees/evenements_ponderes" = 1e-12,
+  "fermeture/resultat/observations_groupes_ponderees/exposition_centrale_ponderee" = 1e-12,
+  "fermeture/resultat/observations_groupes_ponderees/somme_carres_montants" = 1e-12,
+  "fermeture/resultat/observations_groupes_ponderees/montant_maximal" = 1e-12,
+  "fermeture/resultat/observations_groupes_ponderees/concentration_montant" = 1e-12,
+  "fermeture/resultat/observations_groupes_ponderees/deces_effectifs" = 1e-12,
+  "validation/resultat/cellules_montants/evenements_ponderes" = 1e-12,
+  "validation/resultat/cellules_montants/exposition_centrale_ponderee" = 1e-12,
+  "validation/resultat/cellules_montants/attendus_ponderes" = 1e-12,
+  "validation/resultat/cellules_montants/somme_carres_montants" = 1e-12,
+  "validation/resultat/cellules_montants/montant_maximal" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/evenements_ponderes" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/attendus_ponderes" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/somme_carres_montants" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/montant_maximal" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/rapport_oa" = 1e-12,
+  # Quatre bornes NA sous la relation positionnee de R33 (rapport égal à 1 par
+  # construction) : classe de complétude (point 3.4).
+  "validation/resultat/rapport_oa_pondere/borne_inf_fay_feuer" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/borne_sup_fay_feuer" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/borne_inf_asymptotique" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/borne_sup_asymptotique" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/concentration_montant" = 1e-12,
+  "validation/resultat/rapport_oa_pondere/deces_effectifs" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/evenements_ponderes" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/attendus_ponderes" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/somme_carres_montants" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/montant_maximal" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/part_attendus" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/rapport_oa" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/concentration_montant" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/concentration_montant_reste" = 1e-12,
+  "validation/resultat/sous_groupes_ponderes/deces_effectifs" = 1e-12,
+  "validation/diagnostics/evenements_ponderes_sans_attendu" = 1e-12,
+  "validation/diagnostics/evenements_ponderes_hors_plage" = 1e-12,
+  "validation/diagnostics/evenements_ponderes_total" = 1e-12,
+  # 1e-10 : bornes du rapport d'une partie d'un segment (quantiles bêta) ;
+  # écart relatif d'au plus 2,1e-13 sous une perturbation des entrées de 2e-14
+  # (constat de mesure d'actuary-approfondi) : marge 5 à 1e-12.
+  "validation/resultat/sous_groupes_ponderes/borne_inf_fay_feuer" = 1e-10,
+  "validation/resultat/sous_groupes_ponderes/borne_sup_fay_feuer" = 1e-10,
+  "validation/resultat/sous_groupes_ponderes/borne_inf_asymptotique" = 1e-10,
+  "validation/resultat/sous_groupes_ponderes/borne_sup_asymptotique" = 1e-10,
+  # optimisation : attendus pondérés, rapport et bornes en zone fermée,
+  # classe de leurs homologues en décomptes (fonctions de table/valeurs/qx).
+  "fermeture/resultat/observations_ages_ponderees/attendus_ponderes" = 1e-3,
+  "fermeture/resultat/observations_ages_ponderees/rapport_oa" = 1e-3,
+  "fermeture/resultat/observations_groupes_ponderees/attendus_ponderes" = 1e-3,
+  "fermeture/resultat/observations_groupes_ponderees/rapport_oa" = 1e-3,
+  "fermeture/resultat/observations_groupes_ponderees/borne_inf_fay_feuer" = 1e-3,
+  "fermeture/resultat/observations_groupes_ponderees/borne_sup_fay_feuer" = 1e-3,
+  "fermeture/resultat/observations_groupes_ponderees/borne_inf_asymptotique" = 1e-3,
+  "fermeture/resultat/observations_groupes_ponderees/borne_sup_asymptotique" = 1e-3,
   # 1e-12 : somme d'un grand nombre de termes dont l'ordre suit celui des lignes
   # reçues (#496, décision du mainteneur du 09/12/2026 ; marge >= 10 à 1e-12
   # mesurée par tests/mesures/regle_absolue_permutation.R 497, 23 permutations)
@@ -545,6 +630,11 @@ TOLERANCES <- c(
   # relatifs sous permutation des lignes de R15 jusqu'à 9,65e-13 (vingt-trois
   # permutations, constat de mesure rapporté) ; 1e-12 n'en couvrirait que
   # 1,04 fois le plus grand. Reclassées de 1e-14.
+  # regularite_r sous R33 (table positionnée) : 6,3e-12 sous 23 permutations
+  # (marge 15,8), 1,9e-11 sous 8 perturbations d'un ulp des montants
+  # et de la table lue (marge 5,2). Reste d'une table presque géométrique : classe maintenue,
+  # majorant au premier ordre 7,0e-11 à un ulp par q (ADR 0009, annotation du
+  # 25/12/2026, (c), avis d'actuary).
   "coherence_regularite/resultat/regularite/regularite" = 1e-10,
   "coherence_regularite/resultat/regularite/r_estime" = 1e-10,
   "coherence_regularite/resultat/regularite/regularite_r" = 1e-10,
@@ -1419,6 +1509,10 @@ montants_reference <- function() {
   list(donnees = j$donnees, roles = c(j$roles, montant = "montant"))
 }
 
+# Graine de R33 (#632, #633) : déclarée dans le plan (étape validation), sans
+# effet : aucun tirage sous une validation pondérée (ADR 0027, point 13.3).
+GRAINE_MONTE_CARLO_R33 <- 22520001L
+
 # Entrée d'un plan (champ `entree` de plans_reference() : le nom de l'entrée) :
 # `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21,
 # R23 à R29),
@@ -1426,7 +1520,7 @@ montants_reference <- function() {
 # (agregats_reference(), R13, R17), `stocks_reference` (stocks_reference(),
 # R14), `stocks_multi_reference` (stocks_multi_reference(), R30),
 # `multi_reference` (multi_reference(), R31) ou `montants_reference`
-# (montants_reference(), R32). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
+# (montants_reference(), R32, R33). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
 # (entrees_des_plans()).
 tirer_entree <- function(nom)
   switch(nom, reference = jeu_reference(), reference_defauts = jeu_reference_defauts(),
@@ -1592,8 +1686,8 @@ tables_du_rejeu <- function(p) {
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
 # R16, R18 à R21, R23 à R29. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
 # `agregats_reference` ; R14 (#180) : `stocks_reference` ; R30 (#190) :
-# `stocks_multi_reference` ; R31 (#190) : `multi_reference` ; R32 (#627) :
-# `montants_reference`.
+# `stocks_multi_reference` ; R31 (#190) : `multi_reference` ; R32 (#627) et
+# R33 (#632, #633) : `montants_reference`.
 plans_reference <- function() {
   p <- function(id, description, plan, tables_reference = NULL, entree = "reference")
     list(identifiant = id, description = description, plan = plan, tables_reference = tables_reference,
@@ -1999,7 +2093,24 @@ plans_reference <- function() {
             append(plan_reference(estimateurs = "poisson"),
                    list(definition_montant = list(nature = "montant simulé", date_mesure = "constant", reassurance = "brut")),
                    after = 3L),
-            entree = "montants_reference")
+            entree = "montants_reference"),
+    # R33 (#632, #633 ; ADR 0027, point 11 ; spécification
+    # d'actuary-approfondi du 24/12/2026, § 8) : plan de R32 avec le
+    # positionnement par SMR sur la table de R8 (paramètres de R10), la
+    # fermeture de R18, la cohérence de R15 et la validation positionnee de
+    # R10 ; première table finale pondérée par les montants. Aucun tirage :
+    # réplications et graine sans effet (avertissement). Trois recopies de q_x
+    # calculés, en classe exacte, de coherence_regularite (ages/qx,
+    # ordre_segments/g_superieure et g_inferieure) : sur un poste autre que la
+    # plateforme de référence, un échec limité à elles n'est pas une régression
+    # (actuary, 25/12/2026).
+    R33 = p("R33", "positionnement par SMR pondéré par les montants, fermeture et validation (entrée de R32 ; table de R8, fermeture de Denuit-Goderniaux de R18, cohérence de R15, relation positionnee ; aucun tirage)",
+            append(plan_reference(estimateurs = "poisson", positionnement = positionnement, fermeture = fermeture_r18,
+                                  coherence = coherence_r15, validation = validation_positionnee,
+                                  graine = GRAINE_MONTE_CARLO_R33),
+                   list(definition_montant = list(nature = "montant simulé", date_mesure = "constant", reassurance = "brut")),
+                   after = 3L),
+            tables_reference = tables_reference_r8, entree = "montants_reference")
 )
 }
 

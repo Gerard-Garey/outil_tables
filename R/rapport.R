@@ -2342,7 +2342,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "aucun des deux, et leurs défauts sont opposés (constats de simulation) : l'intervalle de Fay-Feuer est le plus",
     "souvent trop large, l'intervalle log-normal peut être beaucoup trop étroit. Lire concentration_montant avant",
     "les bornes. Sans identifiant de tête, les carrés sont sommés par contrat : si une tête a plusieurs contrats,",
-    "les deux intervalles sont trop étroits, même dans ce régime."),
+    "les deux intervalles sont trop étroits dans ce régime, même sur une grande base ; hors de ce régime, la largeur",
+    "de l'intervalle de Fay-Feuer peut masquer ce défaut sans le corriger."),
   ponderation_concentration = paste(
     "concentration_montant : carré du plus grand montant de la cellule rapporté à la variance estimée de D^w ;",
     "plus il est petit, plus le régime asymptotique est proche ; aucun seuil n'est proposé. deces_effectifs :",
@@ -2360,6 +2361,85 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "segments se fait par une construction sans le rôle « montant », sur les mêmes données et avec la même",
     "segmentation. Il porte alors sur les taux non pondérés ; une ligne exclue ici pour son seul montant y est",
     "conservée. Comparer les intervalles pondérés de deux segments n'est pas un test."),
+  # Section etape_positionnement, sous la même condition (#632 ; ADR 0012,
+  # annotation du 24/12/2026, (a) ; textes d'actuary) : à la place de
+  # positionnement_methode et de positionnement_forme, qui décrivent le facteur
+  # non pondéré ; positionnement_ecart_note suit, inchangée.
+  positionnement_pondere = paste(
+    "Positionnement par SMR pondéré par les montants (etapes/positionnement/parametres/methode) : pour chaque segment,",
+    "theta^w = D^w / A^w (etapes/positionnement/resultat/smr_pondere), où D^w est la somme des montants des",
+    vt("pluriel"), "observés et A^w = somme des E^w_x (-ln(1 - q~_x)) le montant attendu sous la table de référence,",
+    "sur les montants exposés des cellules de la plage d'âges déclarée (etapes/positionnement/parametres/plage_ages). La",
+    "table positionnée vaut q_x = 1 - (1 - q~_x)^theta^w aux seuls âges de cette plage : elle multiplie par theta^w",
+    vt("force"), "de la référence, supposée constante sur chaque année d'âge. Hors de la plage, rien n'est produit. Le",
+    "facteur non pondéré theta = O / A, O et A étant les nombres", vt("de_pluriel"), "observés et attendus",
+    "(etapes/positionnement/resultat/smr), est restitué à côté et n'entre pas dans la table. Les deux facteurs",
+    "n'estiment pas la même grandeur si", vt("mortalite"), "dépend du montant ; leur écart peut aussi ne tenir qu'au",
+    "hasard, et l'outil ne le teste pas."),
+  positionnement_forme_ponderee = paste(
+    "La méthode suppose que", vt("mortalite"), "du segment, pondérée par les montants, a, sur la plage, la forme de la",
+    "table de référence à un facteur près. Les deux intervalles de theta^w et de la table positionnée ne couvrent que",
+    "l'incertitude sur ce facteur, non l'écart de forme. Ils se lisent comme ceux des taux pondérés de l'étape brut : lire",
+    "concentration_montant avant les bornes. Aucun verdict ni seuil. L'écart à la note de méthode, décrit ci-après pour",
+    "theta et E^c, vaut de même pour theta^w et E^w."),
+  # Section etape_validation, sous la même condition (#633 ; ADR 0012, annotation
+  # du 24/12/2026, (a) ; texte d'actuary) : en tête de la section, à la place des
+  # mentions de relation, d'hypothèse nulle, d'hypothèses des tests, de
+  # multiplicité et de Monte-Carlo.
+  validation_ponderee = paste(
+    "Pondération par les montants : cette étape restitue le rapport des montants des", vt("pluriel"), "observés aux",
+    "montants attendus (etapes/validation/resultat/rapport_oa_pondere et sous_groupes_ponderes), sans aucun test. Une",
+    "table pondérée n'est donc pas testée par cette construction. Les tests et les autres statistiques en nombres",
+    "(résidus, écarts moyens, intervalles de fluctuation) se lisent dans une construction sans le rôle « montant » ; sous",
+    "la relation « positionnee », ils y portent sur la table positionnée non pondérée. Sous les relations « independante »",
+    "et « ajustee_hors_outil », le rapport en nombres reste donné ici (etapes/validation/resultat/statistiques,",
+    "statistique smr, et sous_groupes). Aucun tirage n'est effectué : replications et graine sont sans effet. Un rapport",
+    "en montants est souvent plus variable qu'un rapport en nombres. Là où des intervalles sont donnés, ils sont deux,",
+    "côte à côte : celui de Fay-Feuer est le plus souvent trop large, le log-normal peut être beaucoup trop étroit ;",
+    "plus ils diffèrent, plus l'incertitude tient à quelques montants. Lire concentration_montant, et",
+    "concentration_montant_reste sous la relation « positionnee », avant les bornes. Sous cette relation, ils comparent un",
+    "sous-groupe à son segment : ils portent sur l'écart de forme, non sur le niveau de la table."),
+  # Section table_finale et export, si table/ponderation n'est pas NULL (#632 ;
+  # ADR 0025, annotation du 24/12/2026, (b) ; textes d'actuary et de
+  # regulatory, M1210). Les quatre premières entourent les trois éléments de la
+  # définition. Sous une transition du contrat, où la pondération est refusée,
+  # la seconde mention est sans objet et jamais rendue.
+  table_ponderee_1 = paste(
+    "Table pondérée par les montants (table/ponderation), et non par têtes : les taux rapportent les montants des",
+    vt("pluriel"), "aux montants exposés. Montant déclaré : nature "),
+  table_ponderee_2 = ", date de mesure « ",
+  table_ponderee_3 = " », montant ",
+  table_ponderee_4 = paste(
+    " de réassurance. La table dépend de la répartition des montants entre les assurés du portefeuille observé : elle",
+    "ne se transpose pas, sans justification, à une autre définition du montant, à un portefeuille dont les montants",
+    "sont répartis autrement, ni à un calcul en nombre de têtes. Sous cette pondération, aucun test statistique de",
+    "fidélité aux observations n'est calculé. Le moteur ne vérifie pas la définition déclarée."),
+  table_ponderee_certification = if (identical(etat_de, "tete")) paste(
+    "Les articles A132-18 du Code des assurances, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité",
+    "sociale, qui demandent qu'une table d'expérience soit établie d'après des données d'expérience et certifiée par un",
+    "actuaire indépendant agréé, ne disent rien d'une pondération par les montants : l'outil ne conclut pas sur ce",
+    "point. Pour une table certifiée, il revient au certificateur d'apprécier cette pondération et de définir les",
+    "conditions d'application et de validité de la table. Les Lignes directrices mortalité de l'Institut des actuaires",
+    "(2006, chap. 1, II.1) signalent que, pour des montants nets de réassurance, « un changement du programme de",
+    "réassurance peut rendre la table de mortalité d'expérience caduque ».")
+  else "Sans objet : pondération par les montants refusée sous une transition du contrat.",
+  # Section table_finale et export, pour toute table finale dont l'état
+  # d'arrivée est le décès (#628 ; ADR 0012, annotation du 24/12/2026 ; textes
+  # d'actuary et de regulatory) ; jamais rendue sous une transition du contrat.
+  table_du_moment = if (identical(etat_de, "tete")) paste(
+    "Table du moment : elle décrit la mortalité de la période d'observation déclarée (fiche/plan/periode) et ne comporte",
+    "aucune évolution future de la mortalité, hors ce qu'une marge déclarée (table/marge) représenterait. L'outil suppose",
+    "la mortalité stable sur cette période et ne le teste pas ; les Lignes directrices mortalité de l'Institut des",
+    "actuaires (2006, chap. 1, I) demandent de vérifier « qu'il n'y a pas d'évolution sensible de la mortalité sur la",
+    "période retenue ». Le découpage par année (paramètre par_annee de l'étape exposition) donne les taux bruts par âge et",
+    "par année et, si l'étape validation est au plan, un rapport observé / attendu par année, tous segments réunis : ces",
+    "éléments aident à la vérification sans la remplacer. Il demande une construction sans étape lissage, avec le seul",
+    "estimateur poisson et, si les données sont agrégées, avec le rôle annee.",
+    "Quand la table sert au calcul d'une meilleure estimation, ce calcul « tient compte des évolutions futures attendues",
+    "susceptibles d'avoir une incidence importante sur les entrées et sorties de trésorerie nécessaires pour régler les",
+    "engagements d'assurance et de réassurance sur toute leur durée de vie » (règlement délégué (UE) 2015/35, article 29) :",
+    "l'outil n'évalue pas ces évolutions. Leur appréciation et leur prise en compte incombent à l'utilisateur de la table.")
+  else "Sans objet : mention propre à la transition de la personne.",
   # Section etape_lissage (#223 ; spécification de forme (0')(b)
   # d'actuary-approfondi, § 5) : mentions de la méthode wh_quadratique ;
   # aucune mention d'unité (amendement d'actuary du 11/11/2026, point 6).
@@ -2696,6 +2776,13 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Référence de méthode : etapes/validation/parametres/reference_methode (référence de place) ; statistiques",
     "sous leur forme usuelle, écarts à la note documentés ; le statut de chaque grandeur est dans la colonne",
     "statut de etapes/validation/resultat/statistiques."),
+  # À la place de validation_reference sous une pondération par les montants
+  # (#633 ; texte d'actuary) : statuts des rapports en montants compris.
+  validation_reference_ponderee = paste(
+    "Référence de méthode des grandeurs en nombres : etapes/validation/parametres/reference_methode (référence de",
+    "place) ; les intervalles des rapports en montants n'en sont pas tirés. Statut de chaque grandeur : pour les",
+    "rapports en montants, etapes/validation/parametres/statuts_montants ; pour les grandeurs en nombres, colonne",
+    "statut de etapes/validation/resultat/statistiques et etapes/validation/parametres/statuts_sous_groupes."),
   validation_unite_contrat = paste(
     "Unité d'observation contrat, sans identifiant de tête (fiche/avertissement_unite) : la variance des décès",
     "est sur-dispersée d'un facteur phi = somme k^2 E / somme k E >= 1 (k nombre de contrats d'une tête) ; dès",
@@ -2848,6 +2935,21 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "lecture du règlement ANC n° 2015-11, art. 142-4 (tables homologuées seules, ou aussi une table",
     "certifiée), n'est pas tranchée, et la comparaison ne la tranche pas ; l'appréciation reste au",
     "certificateur."),
+  # Table d'expérience pondérée par les montants (#632 ; ADR 0023, annotation du
+  # 24/12/2026 ; textes d'actuary, confirmés par regulatory) : toute nature de
+  # comparaison ; puis, en plus, nature rente viagère, quel que soit son domaine.
+  comparaison_table_ponderee = paste(
+    "Table d'expérience pondérée par les montants (table/ponderation) : un écart avec une table de comparaison peut",
+    "tenir en partie à la pondération, si", vt("mortalite"), "dépend du montant. L'étape comparaison ne mesure pas cette",
+    "part et n'en donne pas le sens. Le facteur pondéré rapporté au facteur non pondéré (colonne smr de",
+    "etapes/positionnement/resultat/smr_pondere et de etapes/positionnement/resultat/smr) dit, par segment et aux âges",
+    "estimés, l'écart entre les deux mesures sur ces données, hasard compris."),
+  comparaison_rente_ponderee = paste(
+    "Règle des rentes viagères et table d'expérience pondérée par les montants : A132-18, neuvième alinéa, du Code des",
+    "assurances, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale ne distinguent pas selon la",
+    "pondération de la table certifiée ; la comparaison est restituée comme pour une table non pondérée, sans verdict.",
+    "L'arrêté du 1er août 2006 (art. 2) ne dit pas si les tables qu'il désigne pour les contrats de rente viagère sont",
+    "pondérées."),
   comparaison_informative = paste(
     "Comparaisons d'une autre nature (autre contrat en cas de vie, décès), et conjonction de ces comparaisons :",
     "comparaison informative ; A132-18 n'impose pas de règle d'inégalité à une table certifiée pour ces natures."),
@@ -3154,6 +3256,14 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
     "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
     "pas modifi\u00e9e."),
+  # Même section, sous une pondération par les montants (#632 ; ADR 0012,
+  # annotation du 24/12/2026, (a) ; textes d'actuary et de regulatory), à la
+  # suite de fermeture_portee.
+  fermeture_ponderee = paste(
+    "Pond\u00e9ration par les montants : les observations de la zone ferm\u00e9e sont rapproch\u00e9es de la table en montants",
+    "(etapes/fermeture/resultat/observations_ages_ponderees et observations_groupes_ponderees) ; les tables en",
+    "d\u00e9comptes ne portent ni attendu ni rapport, la table \u00e9tant pond\u00e9r\u00e9e. Sous cette pond\u00e9ration, aucun test statistique",
+    "de fid\u00e9lit\u00e9 aux observations n'est calcul\u00e9, ni dans la zone ferm\u00e9e ni en de\u00e7\u00e0."),
   # Étape marge (#530 ; ADR 0024, points 6.3, 10.1 à 10.3) : mention fixe
   # marge_usage (texte de l'arbitrage d'actuary-approfondi, commentaire
   # 7626722408, M919), dans la section etape_marge dès que l'étape est au plan,
@@ -3758,6 +3868,16 @@ corps_section <- function(x, k, m) {
                       h0 = "validation_h0_lissee", tests = TRUE, hyp = "validation_hypotheses_tests_lissee",
                       mc = "validation_monte_carlo_lissee"),
         stop("corps_section() : relation de l'étape validation sans mentions (erreur de programmation).", call. = FALSE))
+      # Sous une pondération par les montants (#633) : validation_ponderee en
+      # tête ; ni relation, ni hypothèse nulle, ni hypothèses des tests, ni
+      # multiplicité, ni Monte-Carlo, qui décriraient des tests non calculés.
+      if (rapport_pondere(x))
+        return(c(paragraphe(m[["validation_ponderee"]]),
+                 r$verdict,
+                 mention_unite(x, m),
+                 if (identical(lire_champ(pv, "appariement_sexe"), "ensemble_par_sexe")) paragraphe(m[["validation_ensemble"]]),
+                 paragraphe(m[["validation_reference_ponderee"]]),
+                 lignes_racines(x, racines, m)))
       return(c(r$verdict,
                paragraphe(m[[r$relation]]),
                if (!is.null(r$complement)) paragraphe(m[[r$complement]]),
@@ -3787,12 +3907,15 @@ corps_section <- function(x, k, m) {
     if (identical(e, "positionnement")) {
       # Étape positionnement : mentions fixes (#167, M289, Q7), puis mention
       # d'unité contrat sous la même condition que l'étape validation.
-      # Mentions de la méthode : smr (M293), brass (#588, G5), glm_reference
+      # Mentions de la méthode : smr (M293 ; mentions propres sous une
+      # pondération par les montants, #632), brass (#588, G5), glm_reference
       # (#589) ; une autre
       # valeur est une erreur de programmation (avis d'actuary du 07/11/2026).
       methode <- lire_chemin(x, c("etapes", "positionnement", "parametres", "methode"))$valeur
       mentions <- switch(if (is.character(methode) && length(methode) == 1L && !is.na(methode)) methode else "",
-        smr = c(paragraphe(m[["positionnement_methode"]]), paragraphe(m[["positionnement_forme"]]),
+        smr = c(if (rapport_pondere(x))
+                  c(paragraphe(m[["positionnement_pondere"]]), paragraphe(m[["positionnement_forme_ponderee"]]))
+                else c(paragraphe(m[["positionnement_methode"]]), paragraphe(m[["positionnement_forme"]])),
                 paragraphe(m[["positionnement_ecart_note"]])),
         brass = c(paragraphe(m[["positionnement_brass"]]), paragraphe(m[["positionnement_brass_forme"]]),
                   paragraphe(m[["positionnement_brass_ecart_note"]])),
@@ -3806,8 +3929,10 @@ corps_section <- function(x, k, m) {
     }
     if (identical(e, "fermeture")) {
       # Étape fermeture : paragraphe fixe de portée (#430 ; ADR 0020, point
-      # 16.12, R10), sans mention d'unité.
-      return(c(paragraphe(m[["fermeture_portee"]]), lignes_racines(x, racines, m)))
+      # 16.12, R10), sans mention d'unité ; sous une pondération par les
+      # montants, fermeture_ponderee (#632).
+      return(c(paragraphe(m[["fermeture_portee"]]),
+               if (rapport_pondere(x)) paragraphe(m[["fermeture_ponderee"]]), lignes_racines(x, racines, m)))
     }
     if (identical(e, "table_unique")) {
       # Étape table_unique (#450 ; ADR 0022, point 8.2) : mentions choisies par
@@ -3941,7 +4066,10 @@ corps_section <- function(x, k, m) {
 # choisies par lecture de valeurs de etapes/comparaison/resultat (colonnes
 # nature, domaine, etat_experience de comparaisons ; statut,
 # regle_comparaison, decalages_appliques, designation_sexe, sexe_concordant
-# de tables), jamais par un calcul ni par un nom de table : portée ; règle
+# de tables) et de table/ponderation (non NULL : table d'expérience pondérée,
+# mentions comparaison_table_ponderee et, si une comparaison est de nature rente
+# viagère, comparaison_rente_ponderee ; #632), jamais par un calcul ni par un nom
+# de table : portée ; règle
 # des rentes viagères si une comparaison est de cette nature au domaine des
 # tarifs (M891), plancher sur les provisions si une comparaison est de cette
 # nature au domaine provisions (M891 ; formule de M897), l'une et l'autre
@@ -3997,9 +4125,12 @@ mentions_comparaison <- function(x, m) {
       return(m[[if (is.na(d)) "comparaison_rente_sans_designation" else paste0("comparaison_rente_", d)]])
     m[["comparaison_rente_non_homologuee"]]
   }
+  ponderee <- !is.null(lire_chemin(x, c("table", "ponderation"))$valeur)
   c(paragraphe(m[["comparaison_portee"]]),
+    if (ponderee) paragraphe(m[["comparaison_table_ponderee"]]),
     if (any(natures == "rente_viagere" & domaines == "tarif")) paragraphe(m[["comparaison_rente_viagere"]]),
     if (any(natures == "rente_viagere" & domaines == "provisions")) paragraphe(m[["comparaison_provisions"]]),
+    if (ponderee && any(natures == "rente_viagere")) paragraphe(m[["comparaison_rente_ponderee"]]),
     if (any(natures != "rente_viagere")) paragraphe(m[["comparaison_informative"]]),
     paragraphe(m[["comparaison_ordre"]]), paragraphe(m[["comparaison_r1"]]),
     if (any(lire_champ(cp, "etat_experience") != "fermee")) paragraphe(m[["comparaison_non_fermee"]]),
@@ -4052,7 +4183,11 @@ mentions_fermetures_comparaison <- function(r, m) {
 # fiche/validite_usage/mention_best_estimate_zone_fermee vaut TRUE (#541 ;
 # évalué par fiche_validite_usage(), lu ici sans rien évaluer),
 # zone_fermee_best_estimate, une fois ; sous l'étape marge (table/marge non
-# NULL ; #530), table_apres_marge. corps_table_finale() les balise par
+# NULL ; #530), table_apres_marge ; si table/ponderation n'est pas NULL (#632),
+# table_ponderee, qui nomme la définition du montant (la nature, texte libre,
+# par l'écrivain), puis table_ponderee_certification ; enfin, si l'état
+# d'arrivée de la transition est le décès (TRANSITIONS$arrivee ; #628),
+# table_du_moment. corps_table_finale() les balise par
 # paragraphe(), ecrire_table_finale() les écrit en lignes d'en-tête. Valeurs
 # lues dans table/zone_fermee, écrites par l'écrivain (texte_valeurs()) ;
 # aucun calcul. `x` : objet contrôlé dont la table finale n'est pas NULL ;
@@ -4102,11 +4237,21 @@ mentions_table_finale <- function(x, m) {
   # après les mentions de zone fermée (phrase neutre comprise) et avant
   # table_apres_marge.
   drapeau_be <- lire_chemin(x, c("fiche", "validite_usage", "mention_best_estimate_zone_fermee"))$valeur
+  # Table du moment (#628) : code de transition déjà contrôlé (etat_de_rapport()).
+  arrivee <- .subset2(TRANSITIONS, "arrivee")[match(lire_chemin(x, c("fiche", "transition_code"))$valeur,
+                                                    .subset2(TRANSITIONS, "code"))]
   # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
   # par lecture de table/marge (non NULL), après les mentions de zone fermée.
   c(mentions,
     if (isTRUE(drapeau_be)) c(zone_fermee_best_estimate = m[["zone_fermee_best_estimate"]]),
-    if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = m[["table_apres_marge"]]))
+    if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = m[["table_apres_marge"]]),
+    if (!is.null(po <- lire_champ(tb, "ponderation")))
+      c(table_ponderee = paste0(m[["table_ponderee_1"]],
+                                texte_valeurs(lire_champ(po, "nature"), "table/ponderation/nature")$texte,
+                                m[["table_ponderee_2"]], lire_champ(po, "date_mesure"), m[["table_ponderee_3"]],
+                                lire_champ(po, "reassurance"), m[["table_ponderee_4"]]),
+        table_ponderee_certification = m[["table_ponderee_certification"]]),
+    if (identical(arrivee, "deces")) c(table_du_moment = m[["table_du_moment"]]))
 }
 
 # Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
@@ -4404,7 +4549,8 @@ champs_csv <- function(v, chemin) {
 # la ligne chaînes sous le libellé chaines_entete ; export_doubles,
 # export_corps, chemins export/… ; N5 ; N6 ; mentions de la table finale
 # (mentions_table_finale() : table non fermée ou zone fermée par ligne,
-# zone_fermee_best_estimate sous son drapeau, table_apres_marge) ;
+# zone_fermee_best_estimate sous son drapeau, table_apres_marge, table_ponderee
+# et table_ponderee_certification, puis table_du_moment) ;
 # marge_usage si table/marge n'est pas NULL ; validite_usage_l111_7 si le
 # drapeau fiche/validite_usage/mention_l111_7 vaut TRUE ; en fin d'en-tête,
 # table_unique_mention_b et table_unique_rappel_b sous la voie B, ou

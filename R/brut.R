@@ -12,7 +12,10 @@
 #    asymptotiques et état de chaque cellule ;
 #  - taux_poisson_pondere(), statuts_ponderes() : taux pondéré par les montants,
 #    deux intervalles asymptotiques et statuts, sous le rôle montant (E2.8 ;
-#    ADR 0027, point 8 ; #627) ;
+#    ADR 0027, point 8 ; #627) ; loi_gamma_montants() : forme et échelle de ses
+#    lois gamma ; REGIME_MONTANTS, INDEP_MONTANTS, HORS_REGIME_FF,
+#    HORS_REGIME_LN, SANS_TETE, NON_CALCULE, statuts_sommes_montants() : textes
+#    de statut communs aux étapes qui agrègent des montants (#632) ;
 #  - taux_kaplan_meier() : estimateur de Kaplan-Meier sur l'âge (#15),
 #    tables par cellule et par instant d'événement ;
 #  - calculer_taux_bruts() : fonction d'étape `brut`.
@@ -348,6 +351,12 @@ mot_transition <- function(forme, etat_de) {
   texte_moteur(VOCABULAIRE_TRANSITION[[etat_de]][[forme]])
 }
 
+# Régime et indépendance des intervalles en montants, communs aux statuts de la
+# table poisson_pondere et des étapes qui agrègent des montants (ADR 0027,
+# annotation du 24/12/2026, (b) ; #632 ; textes d'actuary).
+REGIME_MONTANTS <- "asymptotique (plus grand montant au carré négligeable devant la variance de D^w)"
+INDEP_MONTANTS <- "unités d'observation indépendantes (les têtes ; les contrats, sans identifiant de tête)"
+
 # Statut de chaque grandeur restituée (A.1, A.3 ; E2.14, E2.20), une ligne par
 # (estimateur, grandeur, intervalle) ; « E^c fixe » et « E^i fixe » réservés
 # aux intervalles exacts (avis d'actuary sur la reprise de #14). Mention
@@ -364,8 +373,8 @@ STATUTS_BRUT <- local({
   # vocabulaire des intervalles de l'estimateur poisson. Marqueur
   # d'indépendance sans la suite de mention_independance("brut_intervalle"),
   # établie à grand nombre d'événements, non sous le régime des montants.
-  regime_pond <- "asymptotique (plus grand montant au carré négligeable devant la variance de D^w)"
-  indep_pond <- "unités d'observation indépendantes (les têtes ; les contrats, sans identifiant de tête)"
+  regime_pond <- REGIME_MONTANTS
+  indep_pond <- INDEP_MONTANTS
   loi_pond <- c(
     paste("D^w somme des montants d'événements de Poisson indépendants, de loi approchée par une loi gamma de",
           "mêmes moyenne et variance estimées"),
@@ -506,6 +515,37 @@ statuts_ponderes <- function(par_tete) {
   s
 }
 
+# Autres textes de statut communs aux étapes qui agrègent des montants (#632 ;
+# textes d'actuary du 24/12/2026, sans chiffre de simulation) : réserves hors du
+# régime de chaque intervalle ; SANS_TETE, ajouts sans identifiant de tête, par
+# grandeur (`bornes` : toute borne en montants produite) ; NON_CALCULE, statut
+# d'une grandeur en décomptes non calculée sous pondération ;
+# statuts_sommes_montants() : sommes et descriptifs d'un groupe, `ou` disant ses
+# cellules.
+HORS_REGIME_FF <- paste("hors de ce régime, couverture non garantie, le plus souvent supérieure au niveau (constat de",
+                        "simulation), des cas de couverture inférieure étant connus ;")
+HORS_REGIME_LN <- paste("hors de ce régime, l'intervalle peut être beaucoup trop étroit quand les montants sont dispersés",
+                        "(constat de simulation) ; non défini à D = 0 ;")
+SANS_TETE <- c(
+  bornes = paste("; carrés sommés par contrat : variance sous-estimée si une tête a plusieurs contrats ; la couverture de",
+                 "l'intervalle peut alors être nettement inférieure au niveau (constat de simulation), d'autant plus que",
+                 "les contrats d'une même tête sont nombreux"),
+  somme_carres_montants = "; carrés sommés par contrat : variance sous-estimée si une tête a plusieurs contrats",
+  AJOUT_PONDERE_SANS_TETE[c("concentration_montant", "deces_effectifs")])
+NON_CALCULE <- paste("non calculé : construction pondérée par les montants ; grandeur établie sur des décomptes, à lire dans",
+                     "une construction sans le rôle « montant »")
+statuts_sommes_montants <- function(ou) c(
+  evenements = paste0("descriptif : D, nombre d'événements ", ou, ", non pondéré"),
+  evenements_ponderes = paste("descriptif : D^w, somme des montants des événements", ou),
+  somme_carres_montants = paste("descriptif : V, somme des carrés des montants des événements", ou,
+                                "; estime la variance de D^w"),
+  montant_maximal = paste("descriptif : w_M, plus grand montant", ou, "(maximum des cellules, jamais leur somme)"),
+  concentration_montant = paste("descriptif : w_M^2 / V ; d'autant plus petit que le régime asymptotique est proche ;",
+                                "peut dépasser 1 (plus grand montant exposé sans événement) ; aucun seuil ; NA à D = 0"),
+  deces_effectifs = paste("descriptif : (D^w)^2 / V, nombre d'événements de même montant qui donnerait à D^w le même",
+                          "coefficient de variation estimé ; trompeur tant qu'aucun des plus grands montants exposés",
+                          "n'est celui d'un événement ; aucun seuil ; NA à D = 0"))
+
 # Contrôle les paramètres propres à l'étape `brut` (valeurs ; les noms sont
 # contrôlés par valider_plan()). par_annee : paramètre de l'étape
 # `exposition`, déjà contrôlé par controler_parametres_exposition(). Forme
@@ -574,12 +614,30 @@ taux_poisson <- function(D, E, niveau) {
        borne_inf_asymptotique = inf_a, borne_sup_asymptotique = sup_a, etat = etat)
 }
 
+# Loi gamma de mêmes moyenne et variance estimées qu'une somme de montants
+# d'événements y = D^w, v = somme de leurs carrés ; avec w = w_M, loi augmentée du
+# plus grand montant (borne supérieure de Fay-Feuer), de forme 1 et d'échelle w à
+# y = 0, sans passer par w^2. Vecteurs ; rend list(forme, echelle). Extraite de
+# taux_poisson_pondere() (ADR 0027, annotation du 24/12/2026, (b) ; #632), à
+# valeurs inchangées.
+loi_gamma_montants <- function(y, v, w = NULL) {
+  if (is.null(w)) return(list(forme = y^2 / v, echelle = v / y))
+  forme <- (y + w)^2 / (v + w^2)
+  echelle <- (v + w^2) / (y + w)
+  nul <- y == 0
+  forme[nul] <- 1
+  echelle[nul] <- w[nul]
+  list(forme = forme, echelle = echelle)
+}
+
 # Taux pondéré par les montants (E2.8 ; ADR 0027, point 8.3 ; avis d'actuary du
 # 23/12/2026, § 5), par cellule : D événements (entiers), Dw = D^w somme de leurs
 # montants, Ew = E^w exposition centrale pondérée, V somme des carrés des
 # montants des événements, wM plus grand montant de la cellule ; niveau comme
 # taux_poisson(). Valeurs supposées dans la plage de
-# controler_plage_ponderation() (module exposition). Rend une liste de vecteurs
+# controler_plage_ponderation() ou, pour un groupe de cellules et A^w à la place
+# de E^w (rapport D^w / A^w ; #632), de controler_sommes_montants() (module
+# exposition). Rend une liste de vecteurs
 # de même longueur : taux D^w / E^w ; bornes de Fay-Feuer (quantiles gamma de
 # mêmes moyenne et variance estimées, plus grand montant ajouté à la borne
 # supérieure) ; bornes asymptotiques (log-normales, NA à D = 0) ;
@@ -604,8 +662,10 @@ taux_poisson_pondere <- function(D, Dw, Ew, V, wM, niveau) {
   inf_f[nul] <- 0
   sup_f[nul] <- -log(alpha / 2) * wM[nul] / Ew[nul]
   y <- Dw[k]; v <- V[k]; w <- wM[k]
-  inf_f[k] <- stats::qgamma(alpha / 2, y^2 / v) * (v / y) / Ew[k]
-  sup_f[k] <- stats::qgamma(alpha / 2, (y + w)^2 / (v + w^2), lower.tail = FALSE) * ((v + w^2) / (y + w)) / Ew[k]
+  g <- loi_gamma_montants(y, v)
+  h <- loi_gamma_montants(y, v, w)
+  inf_f[k] <- stats::qgamma(alpha / 2, g$forme) * g$echelle / Ew[k]
+  sup_f[k] <- stats::qgamma(alpha / 2, h$forme, lower.tail = FALSE) * h$echelle / Ew[k]
   # Normal sur l'échelle de log mu, Var(log mu) ~ V / D^w^2.
   inf_a[k] <- taux[k] * exp(-z * sqrt(v) / y)
   sup_a[k] <- taux[k] * exp(z * sqrt(v) / y)

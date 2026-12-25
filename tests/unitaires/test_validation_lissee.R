@@ -90,12 +90,13 @@ CV <- V$resultat$cellules
 verifier("A RELATIONS_TABLE : lissee = NA_integer_, après les trois relations existantes, vecteur integer (ADR 0017, point 5.1 ; positionnee = NA_integer_, lu du positionnement, #588, P2)",
          identical(tablexp:::RELATIONS_TABLE,
                    c(independante = 0L, ajustee_hors_outil = NA_integer_, positionnee = NA_integer_, lissee = NA_integer_)))
-verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_sous_lissage (ETATS_GRANDEUR_VALIDATION, ETATS_SOUS_GROUPES_VALIDATION), suivis de non_etabli_sous_positionnement (#588, G3)", {
+verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_sous_lissage (ETATS_GRANDEUR_VALIDATION, ETATS_SOUS_GROUPES_VALIDATION), suivis de non_etabli_sous_positionnement (#588, G3), puis des états d'une construction pondérée (#633)", {
   g <- tablexp:::ETATS_GRANDEUR_VALIDATION; s <- tablexp:::ETATS_SOUS_GROUPES_VALIDATION
-  identical(utils::tail(g, 4L), c("contraint_par_positionnement", "contraint_par_lissage", "non_etabli_sous_lissage",
-                                  "non_etabli_sous_positionnement")) &&
-    identical(utils::tail(s, 4L), c("convolution_au_dela_n_max", "contraint_par_lissage", "non_etabli_sous_lissage",
-                                    "non_etabli_sous_positionnement"))
+  identical(utils::tail(g, 5L), c("contraint_par_positionnement", "contraint_par_lissage", "non_etabli_sous_lissage",
+                                  "non_etabli_sous_positionnement", "non_calcule_sous_ponderation")) &&
+    identical(utils::tail(s, 6L), c("convolution_au_dela_n_max", "contraint_par_lissage", "non_etabli_sous_lissage",
+                                    "non_etabli_sous_positionnement", "non_calcule_sous_ponderation",
+                                    "tests_non_calcules_sous_ponderation"))
 })
 # Éléments tete des jeux de la relation lissee (#460 : un jeu par porteur de
 # l'état de départ, élément tete inchangé ; élément contrat contrôlé dans
