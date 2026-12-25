@@ -1337,7 +1337,7 @@ Issues : #623, #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.
 
 ## Annotation du 25 décembre 2026 — point 5.4 et annotation du 17/10/2026, (d) : `valider_plan()` contrôle le codage de tout texte du plan (#634)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : proposée le 25/12/2026**, à l'acceptation du mainteneur (étape P de B74). Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : acceptée le 25/12/2026 (M1224)** par le mainteneur (étape P de B74, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
 
 **(a) Constat.** Un texte du plan que l'écrivain de la fiche refuse (codage « bytes », codage indéterminé, UTF-8 invalide) n'était arrêté qu'à l'empreinte du résultat, étapes exécutées. Dix-neuf champs y sont exposés (*rapporté*, spécification B74, § 6.2 ; onze *vérifiés* par `architect` sur les plans de référence).
 

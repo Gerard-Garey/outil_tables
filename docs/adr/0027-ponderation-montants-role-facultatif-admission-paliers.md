@@ -475,7 +475,7 @@ Issues : #628, #632, #633. Décisions M1183, M1209, M1213. ADR 0009 et 0012. Bra
 
 ## Annotation du 25 décembre 2026 — point 4.4 : le décès masqué par un autre motif de ligne, règle arrêtée (#630)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : proposée le 25/12/2026**, à l'acceptation du mainteneur (étape P de B74). Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : acceptée le 25/12/2026 (M1224)** par le mainteneur (étape P de B74, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
 
 **(a) Renvoi soldé.** Le point 4.4 disait que les autres motifs de ligne avaient « aujourd'hui ce même défaut », et l'annotation du 24/12/2026, (a), qu'un refus le corrigerait. La règle est fixée à l'ADR 0016, annotation du même jour, (a) à (e) : `tete_observee_apres_deces` lit aussi les lignes écartées pour un autre motif, dans les deux sens (décès masqué, observation postérieure masquée ; M1215).
 
