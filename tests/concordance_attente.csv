@@ -1,1 +1,5 @@
 type,nom,issue,motif
+entree,fonctions-donnees:faits_lignes_tete,#630,"décès et dernière observation attestés par une ligne ; documentée par docwriter en fin de branche"
+entree,fonctions-donnees:relire_deces_tetes,#630,"relecture des lignes écartées pour un autre motif ; documentée par docwriter en fin de branche"
+entree,fonctions-donnees:avertir_deces_sans_date,#630,"avertissement deces_sans_date_utilisable ; documentée par docwriter en fin de branche"
+entree,fonctions-validation:statuts_importance,#630,"statuts de l'étape importance_exclusions, garde de réintégration ; documentée par docwriter en fin de branche"

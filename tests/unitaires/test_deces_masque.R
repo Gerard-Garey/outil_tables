@@ -1,0 +1,191 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_deces_masque.R : décès, ou observation qui le suit,
+#  portés par une ligne écartée pour un autre motif (issue #630 ;
+#  spécification d'actuary-approfondi,
+#  docs/recherche/2026-12-25-b74-specification-actuary.md, § 1, § 3.3 et
+#  § 5.1 ; ADR 0016, annotation du 25/12/2026 ; M1215, M1217, M1222)
+#
+#  Recette des lignes. Objets éprouvés, par construire_table() et
+#  rejouer_fiche() : tete_observee_apres_deces sur les lignes relues, phrase
+#  du refus et details$lignes_relues, avertissement deces_sans_date_utilisable.
+#  Garde de réintégration : test_importance_exclusions.R, T5 (unité tête) ; ici,
+#  son absence en unité contrat.
+#  Attendus : valeurs calculées à la main (décès, jours, numéros de ligne).
+# -----------------------------------------------------------------------------
+
+D <- as.Date
+TOD <- "tete_observee_apres_deces"
+ROLES <- c(id_contrat = "contrat", id_tete = "tete", date_naissance = "naissance", date_entree = "entree",
+           date_sortie = "sortie", cause_sortie = "cause", segment = "segment", annee_naissance = "an", sexe = "sexe")
+# A : décès de T1 le 01/03/2021 ; B : second contrat de T1 ; C : T2 en cours.
+BASE <- data.frame(contrat = c("A", "B", "C"), tete = c("T1", "T1", "T2"),
+                   naissance = D(c("1950-05-05", "1950-05-05", "1960-01-01")), entree = D("2019-01-01"),
+                   sortie = D(c("2021-03-01", NA, NA)), cause = c("deces", "en_cours", "en_cours"), segment = "a",
+                   an = c(1950L, 1950L, 1960L), sexe = "H", stringsAsFactors = FALSE)
+# BASE dont la ligne i reçoit les valeurs nommées de `...`.
+modif <- function(i, ..., d = BASE) { l <- list(...); for (n in names(l)) d[[n]][i] <- l[[n]]; d }
+l1 <- function(...) modif(1L, ...)
+l2 <- function(...) modif(2L, ...)
+plus <- function(d, ...) rbind(d, modif(1L, ...)[1L, ])   # ligne de plus, modèle : ligne 1
+plan <- function(exclusions, transition = c("vivant", "deces"))
+  list(transition = list(depart = transition[1L], arrivee = transition[2L]),
+       periode = list(debut = D("2020-01-01"), fin = D("2022-12-31")), delai_declaration = 0, segmentation = "segment",
+       validite_usage = list(date_certification = D(character(0)), echeance_validite = D(character(0)),
+                             usage_declare = character(0)),
+       etapes = list(donnees = list(exclusions = exclusions), exposition = list(convention = "plus_fine", par_annee = FALSE)))
+attrape <- function(expr) tryCatch(expr, refus_tablexp = function(r) r)
+# « refus <lignes marquées> (<lignes relues>) » si le seul motif refusé est
+# tete_observee_apres_deces ; sinon « <événements>, <jours> », puis
+# « ; D3 = n » si deces_sans_date_utilisable est émis.
+issue <- function(x) {
+  cite <- function(v) paste(v, collapse = ", ")
+  if (inherits(x, "refus_tablexp"))
+    return(if (identical(names(x$details$lignes), TOD))
+             sprintf("refus %s (%s)", cite(x$details$lignes[[TOD]]), cite(x$details$lignes_relues))
+           else paste("refus", x$motif, cite(names(x$details$lignes))))
+  e <- x$etapes$exposition$resultat$exposition
+  a <- x$avertissements[x$avertissements$code == "deces_sans_date_utilisable", ]
+  paste0(sum(e$evenements), ", ", sum(e$exposition_jours), if (nrow(a)) paste(" ; D3 =", a$nombre))
+}
+RACHAT <- c("en_cours", "rachat")
+SEG <- "segment_manquant"
+SEG_L1 <- l1(segment = NA)
+E_RACHAT <- list(contrat = "E", sortie = D("2020-07-01"), cause = "rachat")
+# Jours : 1 096 (période), 425 (jusqu'au 01/03/2021), 182 (jusqu'au
+# 01/07/2020). Cas : nom, données, exclusions, attendu, transition (décès).
+CAS <- list(
+  list("L1", l1(contrat = NA), "id_contrat_manquant", "refus 2 (1)"),
+  list("L2", l1(naissance = D(NA)), "naissance_manquante", "refus 2 (1)"),
+  list("L3", l1(entree = D(NA)), "entree_manquante", "refus 2 (1)"),
+  list("L4", l1(sexe = NA), "sexe_manquant", "refus 2 (1)"),
+  list("L5", l1(sexe = "Z"), "sexe_hors_modalites", "refus 2 (1)"),
+  list("L6", SEG_L1, SEG, "refus 2 (1)"),
+  list("L7", l1(an = 1951L), "annee_naissance_incoherente", "refus 2 (1)"),
+  list("L8", l1(naissance = D("1850-01-01"), an = 1850L), "age_aberrant", "refus 2 (1)"),
+  list("L9", l1(naissance = D("2020-05-05"), an = 2020L), "naissance_apres_entree", "refus 2 (1)"),
+  list("L10", BASE[c(1L, 1:3), ], "contrat_duplique", "refus 3 (1, 2)"),
+  list("L11", l1(segment = NA, an = 1951L), c(SEG, "annee_naissance_incoherente"), "refus 2 (1)"),
+  list("L12", l1(segment = NA, sortie = D(NA)), c(SEG, "sortie_manquante"), "0, 2192 ; D3 = 1"),
+  list("L13", l1(sortie = D(NA)), "sortie_manquante", "0, 2192 ; D3 = 1"),
+  list("L14", l1(entree = D("2021-06-01")), "sortie_avant_entree", "0, 2192 ; D3 = 1"),
+  list("L15, cause absente", l1(cause = NA), "cause_manquante", "0, 2192"),
+  list("L15, cause DECES", l1(cause = "DECES"), "cause_hors_modalites", "0, 2192"),
+  list("L15, tête absente", l1(tete = NA), "id_tete_manquant", "0, 2192"),
+  list("L16", SEG_L1, c(SEG, TOD), "0, 1096"),
+  list("D1-1, segment", l2(segment = NA), SEG, "refus 1 (2)"),
+  list("D1-1, contrat", l2(contrat = NA), "id_contrat_manquant", "refus 1 (2)"),
+  list("D1-1, entrée", l2(entree = D(NA)), "entree_manquante", "refus 1 (2)"),
+  list("D1-2, cause absente", l2(cause = NA, sortie = D("2022-06-30")), "cause_manquante", "refus 1 (2)"),
+  list("D1-2, cause RACHAT", l2(cause = "RACHAT", sortie = D("2022-06-30")), "cause_hors_modalites", "refus 1 (2)"),
+  list("D1-3", l2(cause = NA, sortie = D("2021-02-01")), "cause_manquante", "1, 1521"),
+  list("D1-4", l2(sortie = D("2022-06-30")), "en_cours_avant_fin", "refus 1 (2)"),
+  list("D1-5", l2(sortie = D("2021-02-01")), "en_cours_avant_fin", "1, 1521"),
+  list("D1-6", l2(cause = "rachat"), "sortie_manquante", "1, 1521"),
+  list("D1-7", l2(cause = "rachat", entree = D("2021-06-01")), "sortie_manquante", "refus 1 (2)"),
+  list("D1-8", l2(cause = "rachat", sortie = D("2018-06-30")), "sortie_avant_entree", "1, 1521"),
+  list("D1-9, sortie avant l'entrée, après le décès",
+       l2(cause = "rachat", entree = D("2022-12-01"), sortie = D("2022-06-30")), "sortie_avant_entree", "1, 1521"),
+  list("B1", l1(segment = NA, sortie = D("2022-12-31")), SEG, "refus 2 (1)"),
+  list("B2", l1(segment = NA, sortie = D("2023-01-01")), SEG, "0, 2192"),
+  list("B3", modif(2L, cause = "rachat", sortie = D("2021-03-01"), d = SEG_L1), SEG, "0, 1521"),
+  list("B4", modif(2L, cause = "rachat", sortie = D("2021-03-02"), d = SEG_L1), SEG, "refus 2 (1)"),
+  list("B5, décès conservé à la borne", do.call(plus, c(list(modif(2L, segment = NA, d = l1(sortie = D("2023-01-01")))), E_RACHAT)),
+       SEG, "0, 2192"),
+  list("B6, en cours, sortie et décès le dernier jour",
+       modif(2L, segment = NA, sortie = D("2022-12-31"), d = l1(sortie = D("2022-12-31"))), SEG, "refus 1 (2)"),
+  list("M1", do.call(plus, c(list(modif(2L, segment = NA, d = SEG_L1)), E_RACHAT)), SEG, "0, 1278"),
+  list("M2", plus(BASE, contrat = "B"), "contrat_duplique", "1, 1521"),
+  list("M3, contrat A sur deux têtes",
+       modif(2L, tete = "T2", naissance = D("1960-01-01"), an = 1960L, sortie = D("2020-05-01"), d = BASE[c(1L, 1:3), ]),
+       "contrat_duplique", "refus 3, 4 (1, 2)"),
+  list("M4, deux lignes sans contrat", modif(2:3, contrat = NA, d = BASE[c(1L, 1:3), ]), "id_contrat_manquant", "refus 1 (3)"),
+  list("R1r", SEG_L1, SEG, "refus 2 (1)", RACHAT),
+  list("R1r, tête exclue", SEG_L1, c(SEG, TOD), "0, 1096", RACHAT),
+  list("R2r", l1(sortie = D(NA)), "sortie_manquante", "0, 2192 ; D3 = 1", RACHAT),
+  list("W1", plus(l1(sortie = D(NA)), contrat = "E")[-2L, ], "sortie_manquante", "1, 1521"),
+  list("W2", l1(sortie = D(NA))[-2L, ], "sortie_manquante", "0, 1096"))
+for (k in CAS)
+  verifier(sprintf("#630 %s, exclusion %s (valeur calculée à la main) : %s", k[[1L]], paste(k[[3L]], collapse = ", "), k[[4L]]), {
+    lu <- issue(attrape(construire_table(k[[2L]], ROLES, plan(k[[3L]], if (length(k) > 4L) k[[5L]] else c("vivant", "deces")))))
+    if (identical(lu, k[[4L]])) TRUE else lu
+  })
+
+# --- refus : phrase, détails, rejeu ----------------------------------------------
+
+X6 <- attrape(construire_table(SEG_L1, ROLES, plan(SEG)))
+PHRASE <- paste(" Pour « tete_observee_apres_deces », le décès, ou l'observation qui le suit, est porté aussi par des lignes qui",
+                "ont un autre motif, ou dont le contrat en a un : %s. Les exclure pour cet autre motif ne lève pas",
+                "l'incohérence : corriger les données à la source, ou exclure aussi « tete_observee_apres_deces », ce qui",
+                "écarte les autres lignes de ces têtes ; si la transition étudiée est le décès, celui-ci n'est alors pas compté.")
+verifier("#630 refus (texte de la spécification, § 1.7, fin amendée par actuary) : message complet ; details, lignes_relues en integer", {
+  identical(conditionMessage(X6), paste0(
+    "Lignes invalides, sans règle d'exclusion déclarée pour leur motif (E2.7) : « tete_observee_apres_deces » : 1 ligne(s), ",
+    "premières lignes 2. Total : 1 ligne(s) distincte(s).", sprintf(PHRASE, "1 ligne(s), premières lignes 1"))) &&
+    identical(X6$module, "donnees") && identical(X6$motif, "ligne_invalide") &&
+    identical(X6$details, list(decompte = c(tete_observee_apres_deces = 1L), premieres_lignes = list(tete_observee_apres_deces = 2L),
+                               lignes = list(tete_observee_apres_deces = 2L), total_lignes = 1L, lignes_relues = 1L))
+})
+verifier("#630 refus, 12 lignes relues (valeur écrite à la main) : dix numéros cités, « et suivantes », tous dans details", {
+  x <- attrape(construire_table(BASE[c(rep(1L, 12L), 2:3), ], ROLES, plan("contrat_duplique")))
+  endsWith(conditionMessage(x), sprintf(PHRASE, "12 ligne(s), premières lignes 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 et suivantes")) &&
+    identical(x$details$lignes_relues, 1:12)
+})
+verifier("#630 lignes_relues absent, message sans la phrase (valeur écrite à la main) : incohérence entre lignes propres ; motif de tête déclaré, autre motif non déclaré", {
+  sans <- function(x) inherits(x, "refus_tablexp") && !("lignes_relues" %in% names(x$details)) &&
+    !grepl("Pour « tete", conditionMessage(x), fixed = TRUE)
+  sans(attrape(construire_table(BASE, ROLES, plan(character(0))))) && sans(attrape(construire_table(SEG_L1, ROLES, plan(TOD))))
+})
+verifier("#630 rejouer_fiche(), fiche au plan sans la règle de tête (identité exacte) : même refus que construire_table()", {
+  f <- construire_table(SEG_L1, ROLES, plan(c(SEG, TOD)))$fiche
+  f$plan$etapes$donnees$exclusions <- SEG
+  x <- attrape(rejouer_fiche(SEG_L1, f))
+  inherits(x, "refus_tablexp") && identical(unclass(x)[c("message", "module", "motif", "details")],
+                                            unclass(X6)[c("message", "module", "motif", "details")])
+})
+
+# --- lignes écartées, avertissement -------------------------------------------------
+
+verifier("#630 L16 (valeur calculée à la main) : une ligne par règle, la ligne relue sous son seul motif ; lignes_relues hors du résultat et des diagnostics", {
+  e <- construire_table(SEG_L1, ROLES, plan(c(SEG, TOD)))$etapes$donnees
+  identical(e$resultat$lignes_exclues, list(segment_manquant = 1L, tete_observee_apres_deces = 2L)) &&
+    !any(grepl("relues", c(names(e$resultat), names(e$diagnostics))))
+})
+verifier("#630 deces_sans_date_utilisable (texte d'actuary) : message complet, le même sous le décès et sous le rachat, une tête, douze lignes en cause ; sans rôle id_tete, aucun avertissement", {
+  d <- rbind(l1(sortie = D(NA))[rep(1L, 12L), ], BASE[2:3, ])
+  d$contrat <- LETTERS[1:14]
+  a <- function(r, ...) { v <- construire_table(d, r, plan("sortie_manquante", ...))$avertissements
+                          v[v$code == "deces_sans_date_utilisable", c("message", "nombre")] }
+  attendu <- paste(
+    "Relevé : 1 tête(s) dont une ligne écartée déclare le décès sans date utilisable (date de sortie absente, ou",
+    "antérieure à la date d'entrée), et dont d'autres lignes sont conservées ; premières lignes en cause : 1, 2, 3, 4,",
+    "5, 6, 7, 8, 9, 10 et suivantes. La date du décès n'étant pas connue, ces autres lignes comptent comme si la",
+    "personne vivait : l'exposition peut être trop longue et, si la transition étudiée est le décès, celui-ci n'est pas",
+    "compté. Les taux peuvent donc être sous-estimés. Rechercher la date du décès à la source.")
+  !nrow(a(ROLES[names(ROLES) != "id_tete"])) &&
+    all(vapply(list(a(ROLES), a(ROLES, RACHAT)), function(x) identical(x$nombre, 1L) && identical(x$message, attendu), NA))
+})
+
+# Unité contrat : aucune garde de réintégration. Ligne 2 (T1, en cours, sans
+# segment) prise seule : 1 096 jours retirés, dont ceux qui suivent le décès
+# déclaré par la ligne 1 ; conservée : T2, 1 096 jours.
+verifier("#630 importance_exclusions sous le rachat, id_tete déclaré (valeur calculée à la main) : aucune garde, 1 096 jours conservés et 1 096 retirés, 0 événement, décomptes de têtes NA ; statuts non complétés", {
+  p <- plan(c(SEG, TOD), RACHAT); p$etapes$importance_exclusions <- list(niveau = 0.95)
+  x <- construire_table(l2(segment = NA), ROLES, p); i <- x$etapes$importance_exclusions
+  r <- i$resultat$retraits
+  s <- r[r$ensemble == SEG & r$niveau == "A", ]
+  identical(issue(x), "0, 1096") &&
+    identical(x$etapes$donnees$resultat$lignes_exclues, list(segment_manquant = 2L, tete_observee_apres_deces = 1L)) &&
+    identical(s$etat, "produite") && identical(s$evenements_retires, 0L) && s$exposition_jours_retiree == 1096 &&
+    all(is.na(r[c("tetes_touchees", "tetes_indeterminees", "lignes_indeterminees")])) &&
+    identical(i$parametres$statuts, tablexp:::selon_etat_de(tablexp:::STATUTS_IMPORTANCE_PAR_ETAT_DE, "contrat"))
+})
+
+# --- sans ligne porteuse d'un motif de ligne --------------------------------------------
+
+verifier("#630 sans motif de ligne (identité exacte) : motifs identical() à ceux de l'évaluation qui ne relit rien (lignes_tete = toutes les lignes), lignes_relues vide", {
+  p <- tablexp:::valeurs_parametres_donnees(plan(SEG)$transition, plan(SEG)$periode, 0)
+  ev <- function(d, ...) tablexp:::evaluer_motifs(d, ROLES, p$debut, p$fin, p$borne, "segment", "tete", ...)
+  all(vapply(list(BASE, BASE[-2L, ], l2(cause = "rachat", sortie = D("2021-03-01")), l1(sortie = D("2023-01-01"))), function(d)
+    identical(ev(d), ev(d, lignes_tete = seq_len(nrow(d)))) && identical(ev(d)$lignes_relues, integer(0)), NA)) &&
+    identical(ev(BASE)$motifs[[TOD]], 1:2)
+})

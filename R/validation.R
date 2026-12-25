@@ -4644,7 +4644,7 @@ ETATS_IMPORTANCE <- texte_moteur(data.frame(
 # (bornes, rapport_variance), même règle que STATUTS_VALIDATION_PAR_ETAT_DE, par
 # mention_independance() (#330). Un jeu par porteur de l'état de départ
 # (jeux_par_etat_de(), R/brut.R ; #403, F403 (c)), lu par selon_etat_de()
-# dans calculer_importance_exclusions(), sur p$transition$etat_de.
+# dans statuts_importance(), sur p$transition$etat_de.
 STATUTS_IMPORTANCE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   l <- list(
     c("volumes", "lignes", paste("décompte exact ; identité lignes_recues = lignes_conservees + lignes_exclues",
@@ -4794,10 +4794,13 @@ exposition_lignes <- function(lignes, cles, ctx) {
 # porteur de l'état de départ (ctx$p$transition$etat_de, #380) de la
 # construction, seuls ses motifs de tête lus (ses motifs de ligne, dont
 # contrat_duplique, dépendent du jeu entier) ; une tête qui porte un motif de
-# tête est indéterminée et sort entièrement ; puis deux passages, R_t u S et
-# R_t, sur les têtes restantes. Lignes extraites par la méthode « [ » de la
-# classe de l'entrée et contrôlées par controler_lignes_extraites() (#320 ;
-# texte d'actuary, Q-A1) : sous l'unité tête, l'étape fait, pour chaque
+# tête est indéterminée et sort entièrement, comme une tête dont une ligne est
+# exclue par la règle tete_observee_apres_deces (#630 : ses lignes propres ne
+# sont plus dans R_t, et la ligne relue de S, réintégrée seule, l'exposerait
+# après son décès) ; puis deux passages, R_t u S et R_t, sur les têtes
+# restantes. Lignes extraites par la méthode « [ » de la classe de l'entrée
+# et contrôlées par controler_lignes_extraites() (#320 ; texte d'actuary,
+# Q-A1) : sous l'unité tête, l'étape fait, pour chaque
 # ensemble d'exclusions, jusqu'à trois extractions contrôlées : R_t u S (avant
 # evaluer_motifs()), puis ses lignes hors têtes indéterminées, puis les lignes
 # conservées (R) des têtes restantes (exposition_lignes(), aucune extraction
@@ -4841,6 +4844,7 @@ retrait_contrefactuel <- function(S, cles, ctx) {
     ev <- evaluer_motifs(extraites, ctx$roles, ctx$p$debut, ctx$p$fin, ctx$p$borne,
                          ctx$segmentation, ctx$p$transition$etat_de, lignes_tete = seq_along(L))
     ti <- unique(idt[L[unique(unlist(ev$motifs[MOTIFS_TETE], use.names = FALSE))]])
+    ti <- union(ti, intersect(tt, idt[ctx$lignes_exclues[["tete_observee_apres_deces"]]]))
     garde <- !(idt[L] %in% ti)
     t_rs <- exposition_lignes(L[garde], cles, ctx)
     t_r <- exposition_lignes(L[garde & L %in% ctx$R], cles, ctx)
@@ -5311,12 +5315,27 @@ calculer_importance_exclusions <- function(donnees, roles, etape_donnees, etape_
   list(parametres = list(niveau = niveau, unite_observation = unite, segmentation = segmentation,
                          par_annee = par_annee, classes_motifs = classes_motifs, comparateurs = comparateurs,
                          etats = ETATS_IMPORTANCE,
-                         statuts = selon_etat_de(STATUTS_IMPORTANCE_PAR_ETAT_DE, p$transition$etat_de)),
+                         statuts = statuts_importance(p$transition$etat_de, unite, le)),
        resultat = list(volumes = volumes, motifs = motifs, evenements_declares = evenements, retraits = retraits,
                        cellules_niveau_a = cellules$A, cellules_niveau_b = cellules$B, smr_comparateur_1 = smr1,
                        smr_comparateur_2 = smr2),
        diagnostics = list(calculs_contrefactuels = length(cache)),
        avertissements = avertissements_vides())
+}
+
+# Statuts de l'étape : ceux de la transition, la ligne retraits/tetes_
+# indeterminees complétée si l'unité d'observation est la tête (décompte NA en
+# unité contrat) et si la règle d'exclusion tete_observee_apres_deces écarte au
+# moins une ligne (#630 ; garde de retrait_contrefactuel()).
+statuts_importance <- function(etat_de, unite, lignes_exclues) {
+  s <- selon_etat_de(STATUTS_IMPORTANCE_PAR_ETAT_DE, etat_de)
+  if (identical(unite, "tete") && length(lignes_exclues[["tete_observee_apres_deces"]])) {
+    k <- which(s$table == "retraits" & s$grandeur == "tetes_indeterminees")
+    s$statut[k] <- paste0(s$statut[k], texte_moteur(
+      paste(" ; compte aussi les têtes touchées écartées par la règle d'exclusion « tete_observee_apres_deces »,",
+            "dont la trajectoire est indéterminée")))
+  }
+  s
 }
 
 # Total des événements retirés d'un ensemble, en integer (#174). La somme est
