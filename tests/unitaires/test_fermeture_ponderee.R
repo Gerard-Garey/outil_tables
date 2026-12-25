@@ -426,9 +426,9 @@ verifier("critères 10 et 15 : lignes en montants et non calculées sans « exac
   length(t) == 42L && !any(grepl("exact", c(t, unlist(m)), ignore.case = TRUE)) && !any(grepl("[0-9] ?%", t)) &&
     !any(grepl("borne[^.]*exacte", a))
 })
-# Empreintes relevées le 25/12/2026 (#632), comme MD5_STATUTS_PONDERES
+# Empreintes relevées le 25/12/2026 (#632 ; montants : #633), comme MD5_STATUTS_PONDERES
 # (test_positionnement_pondere.R) : un texte visé ne change pas sans avis.
-MD5_STATUTS_FERMETURE <- c(montants = "48f293db49228f409b93306cfdd70d8b", coale_kisker = "405da2c13b9b5aaee45ce9ce02974893",
+MD5_STATUTS_FERMETURE <- c(montants = "c12f4bada7beeda35561ad28ee0c9e6f", coale_kisker = "405da2c13b9b5aaee45ce9ce02974893",
                            non_calcule = "a88945838e61b5cdaf7a651d09b38de4")
 verifier("textes de STATUTS_FERMETURE_MONTANTS, de STATUTS_BORNES_MONTANTS_COALE_KISKER et de NON_CALCULE au MD5 épinglé", {
   o <- function(x) tablexp:::md5_octets(charToRaw(enc2utf8(paste(c(names(x), unname(x)), collapse = "\n"))))

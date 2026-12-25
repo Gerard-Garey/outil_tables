@@ -541,7 +541,7 @@ statuts_sommes_montants <- function(ou) c(
                                 "; estime la variance de D^w"),
   montant_maximal = paste("descriptif : w_M, plus grand montant", ou, "(maximum des cellules, jamais leur somme)"),
   concentration_montant = paste("descriptif : w_M^2 / V ; d'autant plus petit que le régime asymptotique est proche ;",
-                                "aucun seuil ; NA à D = 0"),
+                                "peut dépasser 1 (plus grand montant exposé sans événement) ; aucun seuil ; NA à D = 0"),
   deces_effectifs = paste("descriptif : (D^w)^2 / V, nombre d'événements de même montant qui donnerait à D^w le même",
                           "coefficient de variation estimé ; trompeur tant qu'aucun des plus grands montants exposés",
                           "n'est celui d'un événement ; aucun seuil ; NA à D = 0"))

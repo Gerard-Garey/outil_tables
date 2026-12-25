@@ -380,9 +380,9 @@ verifier("critère 15 : sans id_tete, l'ajout « carrés … par contrat » suit
             bornes = all(endsWith(s$statut[s$grandeur %in% BORNES[1:2]], "les contrats d'une même tête sont nombreux")),
             avec = !any(grepl("par contrat", ST$statut, fixed = TRUE))))
 })
-# Empreintes relevées le 24/12/2026 (#632), sur les noms puis les textes, comme
+# Empreintes relevées le 24/12/2026 (#632 ; smr_pondere : 25/12/2026, #633), sur les noms puis les textes, comme
 # MD5_MENTIONS_RAPPORT (test_rejeu.R) : un texte visé ne change pas sans avis.
-MD5_STATUTS_PONDERES <- c(smr_pondere = "33766c57d664d3c1a56000f7e3461396", table_positionnee = "19d7a29571c09067417a06432d0f23f1")
+MD5_STATUTS_PONDERES <- c(smr_pondere = "bece1daba629f9c6f492fc6a5902e750", table_positionnee = "19d7a29571c09067417a06432d0f23f1")
 verifier("textes de STATUTS_SMR_PONDERE et de STATUTS_TABLE_POSITIONNEE_PONDEREE au MD5 épinglé", {
   o <- function(x) tablexp:::md5_octets(charToRaw(enc2utf8(paste(c(names(x), unname(x)), collapse = "\n"))))
   m <- c(o(tablexp:::STATUTS_SMR_PONDERE), o(tablexp:::STATUTS_TABLE_POSITIONNEE_PONDEREE))
