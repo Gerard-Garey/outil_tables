@@ -16,14 +16,15 @@
 #  (#15) : plan R6 (R1 avec kaplan_meier) identical() hors `execution`,
 #  rejeu de la fiche, même objet dans un autre processus R, invariance du
 #  plan sans kaplan_meier ; non-régression (#17, ADR 0009, points 3.6 à
-#  3.8) : plans R1 à R32 sur l'entrée de chaque plan (jeu_reference(),
+#  3.8) : plans R1 à R33 sur l'entrée de chaque plan (jeu_reference(),
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14, stocks_multi_reference() pour R30,
-#  multi_reference() pour R31, montants_reference() pour R32), aplatis,
+#  multi_reference() pour R31, montants_reference() pour R32 et R33), aplatis,
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : vide depuis la création de R32 (#627) à l'étape (R) de
+#  SANS_REFERENCE : R33 (#632, #633) jusqu'à l'étape (R2) de B73 ; vide
+#  auparavant, depuis la création de R32 (#627) à l'étape (R) de
 #  B72, sur la CI, exécution 51571668481 sur 8acd0be ; vide aussi depuis
 #  la création de R30 et R31 (#190) à l'étape (R)
 #  de B70, sur la CI, exécution 51137398988 sur bfddf7d ; vide aussi de
@@ -53,7 +54,8 @@
 #  référence (#169) ; R14 : recette stocks successifs sur la forme stocks de
 #  l'entrée de référence (#180) ; R30 et R31 : plusieurs contrats par tête,
 #  réunis par tête, le même jeu propre en stocks successifs et en lignes
-#  (#190) ; R32 : taux bruts pondérés par les montants (#627) ; R15 à R17 :
+#  (#190) ; R32 : taux bruts pondérés par les montants (#627) ; R33 : table
+#  finale pondérée par les montants (#632, #633) ; R15 à R17 :
 #  lissage de Whittaker-Henderson
 #  (a) et (b), coherence_regularite et validation de la table lissée (#223,
 #  #225, #144, #224) ; témoins sur des copies temporaires (jamais sur
@@ -384,7 +386,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R32, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R33, aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -469,7 +471,11 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # d'actuary-approfondi ; le commit de référence de la
 # création l'a retiré d'ici : vide depuis (exécution 51571668481 sur
 # 8acd0be).
-SANS_REFERENCE <- character(0)
+# R33 (#632, #633, B73, claude/ponderation-positionnement ; spécification
+# d'actuary-approfondi du 24/12/2026, § 8) : première table finale pondérée par
+# les montants ; création à l'étape (R2) de B73, sur la CI, après visa du
+# mainteneur ; le commit de référence de la création le retire d'ici.
+SANS_REFERENCE <- c(R33 = "#633")
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1213,12 +1219,13 @@ controler_rapport_fige <- function(x, l, id) {
 # entrée (permutation, R6) lisent.
 entrees_ref <- entrees_des_plans(plans_reference())
 jeu_ref <- entrees_ref[["reference"]]
-verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21, R23 à R29 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference`, R30 sur `stocks_multi_reference`, R31 sur `multi_reference`, R32 sur `montants_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
+verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21, R23 à R29 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference`, R30 sur `stocks_multi_reference`, R31 sur `multi_reference`, R32 et R33 sur `montants_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
   e <- unname(vapply(plans_reference(), function(p) p$entree, ""))
   attendu <- c(rep("reference", 8L), "reference_defauts", rep("reference", 3L), "agregats_reference", "stocks_reference",
                rep("reference", 2L), "agregats_reference", "reference", "reference", "reference", "reference",
                "reference_defauts", "reference", "reference", "reference", "reference", "reference",
-               "reference", "reference", "stocks_multi_reference", "multi_reference", "montants_reference")
+               "reference", "reference", "stocks_multi_reference", "multi_reference", "montants_reference",
+               "montants_reference")
   if (!identical(e, attendu))
     paste0("entrées des plans obtenues (", paste(e, collapse = ", "), ") contre attendues (", paste(attendu, collapse = ", "), ")")
   else if (!identical(names(entrees_ref), c("reference", "reference_defauts", "agregats_reference", "stocks_reference",
@@ -1443,15 +1450,18 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # Étape (R) de B72 (#627 ; avis d'actuary-approfondi des 23 et 24/12/2026) : 23
 # clés des grandeurs pondérées par les montants, toutes à 1e-12, ajoutées avant
 # la création de R32 : 489 clés, 1e-12 181.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 489 clés dont 161 exactes, 41 à 1e-14, 181 à 1e-12, 29 à 1e-10, 77 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10)", {
+# Étape (R2) de B73 (#632, #633 ; spécification d'actuary-approfondi du
+# 24/12/2026, § 8) : 71 clés ajoutées avant la création de R33 (59 à 1e-12, 4 à
+# 1e-10, 8 en optimisation) : 560 clés, 1e-12 240, 1e-10 33, optimisation 85.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 560 clés dont 161 exactes, 41 à 1e-14, 240 à 1e-12, 33 à 1e-10, 85 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 161L, "1e-14" = 41L, "1e-12" = 181L, "1e-10" = 29L, optimisation = 77L)
+  attendu_ <- c(exacte = 161L, "1e-14" = 41L, "1e-12" = 240L, "1e-10" = 33L, optimisation = 85L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 489L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 489 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 560L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 560 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -1787,7 +1797,18 @@ EXCEPTIONS_DENOMBREMENT <- c(
   # montants en double, non des dénombrements ; nommées comme tels par
   # MOTIF_DENOMBREMENT (evenements.*) ; la colonne evenements reste contrôlée.
   "etapes/exposition/resultat/exposition/evenements_ponderes", "etapes/exposition/diagnostics/evenements_ponderes",
-  "etapes/brut/resultat/poisson_pondere/evenements_ponderes")
+  "etapes/brut/resultat/poisson_pondere/evenements_ponderes",
+  # Étapes positionnement, fermeture et validation (#632, #633 ; R33 ; étape
+  # (R2) de B73) : même nature (D^w en double).
+  "etapes/positionnement/resultat/smr_pondere/evenements_ponderes",
+  "etapes/positionnement/resultat/cellules_montants/evenements_ponderes",
+  "etapes/fermeture/resultat/observations_ages_ponderees/evenements_ponderes",
+  "etapes/fermeture/resultat/observations_groupes_ponderees/evenements_ponderes",
+  "etapes/validation/resultat/cellules_montants/evenements_ponderes",
+  "etapes/validation/resultat/rapport_oa_pondere/evenements_ponderes",
+  "etapes/validation/resultat/sous_groupes_ponderes/evenements_ponderes",
+  paste0("etapes/", rep(c("positionnement", "validation"), each = 3L), "/diagnostics/evenements_ponderes_",
+         c("sans_attendu", "hors_plage", "total")))
 denombrements_non_entiers <- function(g) {
   ch <- names(g$types)
   d <- ch[grepl(MOTIF_DENOMBREMENT, sub("^.*/", "", ch)) & !(ch %in% EXCEPTIONS_DENOMBREMENT)]
@@ -1893,6 +1914,9 @@ objets_b65 <- list()
 objets_b70 <- list()
 # Objets construits de R1 et de R32 (#627), comparés après la boucle.
 objets_b72 <- list()
+# Objet construit de R33 (#632, #633), comparé après la boucle à R32 et à R10
+# (objets_b65).
+objets_b73 <- list()
 # Relevé de la plateforme d'exécution, une fois (ADR 0009, annotation du
 # 26/11/2026, (f) 3) ; régime et comparaison de chaque plan.
 PLATEFORME <- identifiant_plateforme(RACINE)
@@ -1905,6 +1929,7 @@ for (p in plans_reference()) {
   if (id %in% PLANS_INVARIANTS_B65) objets_b65[[id]] <- x_ref
   if (id %in% c("R30", "R31")) objets_b70[[id]] <- x_ref
   if (id %in% c("R1", "R32")) objets_b72[[id]] <- x_ref
+  if (id == "R33") objets_b73[[id]] <- x_ref
   verifier(sprintf("%s : empreinte du résultat égale à celle de l'oracle d'avant #71 (écrivains des entiers et des dates par une chaîne par ligne)", id),
            grepl("^[0-9a-f]{32}$", x_ref$fiche$empreintes$resultat) &&
              identical(x_ref$fiche$empreintes$resultat, oracle_empreinte_resultat(x_ref)))
@@ -2407,6 +2432,84 @@ verifier("R32 contre R1 (identité exacte) : même jeu, aux montants près ; tab
   identical(names(d), c(names(j), "montant")) && is.integer(d$montant) &&
     all(vapply(names(j), function(n) identical(d[[n]], j[[n]]), NA)) &&
     identical(a$brut$resultat$poisson, b$brut$resultat$poisson) && identical(ea[names(eb)], eb)
+})
+# R33 (#632, #633), sur l'objet construit, indépendamment du fichier. Valeurs
+# attendues d'actuary-approfondi (spécification du 24/12/2026, § 8, prototype
+# hors du moteur), recopiées à leur précision : cinq chiffres significatifs.
+VALEURS_R33 <- list(
+  F = list(deces = 1667L, smr = "0.97847", theta = c("0.92973", "0.81304", "1.0648", "0.81663", "1.0585"),
+           tranches = list(c("1.4912", "0.74864", "2.6692"), c("0.80405", "0.62678", "1.0239"), c("1.0461", "0.94313", "1.1366")),
+           fermes = list(remplacee = c("24", "0.76016"), extrapolee = c("9", "0.86919"))),
+  H = list(deces = 2541L, smr = "0.96696", theta = c("0.99589", "0.89576", "1.1085", "0.89825", "1.1041"),
+           tranches = list(c("0.84682", "0.47392", "1.4798"), c("1.0368", "0.87692", "1.2128"), c("0.99562", "0.91021", "1.0754")),
+           fermes = list(remplacee = c("89", "0.50332"), extrapolee = c("11", "0.88483"))))
+verifier("R33 : décès, SMR en nombres, SMR en montants et ses quatre bornes, rapports des six tranches et leurs bornes de Fay-Feuer, rapports de la zone fermée égaux aux valeurs de la spécification, à cinq chiffres significatifs (#632, #633, § 8)", {
+  et <- objets_b73$R33$etapes; po <- et$positionnement$resultat
+  bornes <- c("borne_inf_fay_feuer", "borne_sup_fay_feuer", "borne_inf_asymptotique", "borne_sup_asymptotique")
+  cinq <- function(v) sprintf("%.5g", unlist(v, use.names = FALSE))
+  ecarts <- character(0)
+  juger <- function(nom, obtenu, attendu)
+    if (!identical(obtenu, attendu))
+      ecarts <<- c(ecarts, sprintf("%s : %s au lieu de %s", nom, paste(obtenu, collapse = ", "), paste(attendu, collapse = ", ")))
+  for (s in names(VALEURS_R33)) {
+    a <- VALEURS_R33[[s]]
+    n <- po$smr[po$smr$sexe == s, ]; m <- po$smr_pondere[po$smr_pondere$sexe == s, ]
+    juger(paste(s, "décès"), c(n$observes, m$evenements), rep(a$deces, 2L))
+    juger(paste(s, "SMR en nombres"), cinq(n$smr), a$smr)
+    juger(paste(s, "SMR en montants"), cinq(m[c("smr", bornes)]), a$theta)
+    sg <- et$validation$resultat$sous_groupes_ponderes
+    sg <- sg[sg$regroupement == "segment_tranche" & sg$sexe %in% s, ]
+    juger(paste(s, "tranches"), sg$tranche_debut, c(20L, 50L, 70L))
+    for (k in seq_along(a$tranches))
+      juger(paste(s, "tranche", k), cinq(sg[k, c("rapport_oa", bornes[1:2])]), a$tranches[[k]])
+    g <- et$fermeture$resultat$observations_groupes_ponderees
+    for (gr in names(a$fermes)) {
+      l <- g[g$sexe == s & g$groupe == gr, ]
+      juger(paste(s, gr), c(as.character(l$evenements), cinq(l$rapport_oa)), a$fermes[[gr]])
+    }
+  }
+  if (length(ecarts)) ecarts else TRUE
+})
+verifier("R33 : table finale pondérée (élément ponderation égal à la définition du plan), fermée à 130 ans (F) et 125 ans (H) ; aucun tirage ; ensemble et segments contraint_par_positionnement, rapport 1 à 1e-12 ; avertissements fenetres_vides et validation_ponderee_sans_tirage (#632, #633)", {
+  x <- objets_b73$R33; v <- x$etapes$validation$resultat
+  d <- plans_reference()$R33$plan$definition_montant
+  z <- x$table$zone_fermee; sg <- v$sous_groupes_ponderes
+  tot <- rbind(v$rapport_oa_pondere[c("rapport_oa", "etat")], sg[sg$regroupement == "segment", c("rapport_oa", "etat")])
+  if (!identical(x$table$ponderation, c(list(role = "montant"), d))) "élément ponderation"
+  else if (!identical(z$age_fin_table[match(c("F", "H"), z$sexe)], c(130L, 125L))) "âges de fin de table"
+  else if (!identical(v$monte_carlo$tirages_effectues, 0L)) "tirages effectués"
+  else if (nrow(tot) != 3L || any(abs(tot$rapport_oa - 1) > 1e-12) || !all(tot$etat == "contraint_par_positionnement")) "ensemble et segments"
+  else if (!identical(x$avertissements$code, c("fenetres_vides", "validation_ponderee_sans_tirage")))
+    paste(x$avertissements$code, collapse = ", ")
+  else TRUE
+})
+# Recalcul indépendant du moteur, de la table d'exposition et de la table de R8
+# seules : theta^w = D^w / somme E^w mu~, puis q = 1 - (1 - q~)^theta^w aux
+# âges estimés de la table finale ; à 100 ans, âge extrapolé, loi de fermeture
+# ln q = c (omega - x)^2, c par moindres carrés sur les q positionnés (82 à 90 ans
+# pour F, 80 à 90 pour H), à la tolérance de la classe `optimisation`, et valeurs
+# d'audit (25/12/2026).
+FERMETURE_R33 <- list(F = list(ages = 82:90, omega = 130, q100 = 0.252957696), H = list(ages = 80:90, omega = 125, q100 = 0.382191357))
+verifier("R33 contre R32 et R10 (identité exacte) : données, exposition et brut de R32, SMR en nombres de R10 ; q_x estimés de la table finale recalculés depuis l'exposition pondérée et la table de R8, à 1e-12 en relatif ; q_100 fermé recalculé de même par la loi de Denuit-Goderniaux, à 1e-3 en relatif (#632, #633)", {
+  x <- objets_b73$R33; ea <- x$etapes; eb <- objets_b72$R32$etapes
+  ex <- ea$exposition$resultat$exposition; tv <- tables_reference_r8()$tv; val <- x$table$valeurs
+  if (!all(vapply(c("donnees", "exposition", "brut"), function(e) identical(ea[[e]], eb[[e]]), NA))) return("étapes de R32")
+  if (!identical(ea$positionnement$resultat$smr, objets_b65$R10$etapes$positionnement$resultat$smr)) return("SMR en nombres de R10")
+  ecart <- vapply(c("F", "H"), function(s) {
+    r <- tv[tv$sexe == s, ]; e <- ex[ex$sexe == s & ex$age %in% r$age, ]
+    theta <- sum(e$evenements_ponderes) / sum(e$exposition_centrale_ponderee * -log1p(-r$qx[match(e$age, r$age)]))
+    t_ <- val[val$sexe == s & val$etat == "estimee", ]
+    if (!nrow(t_)) return(c(Inf, Inf))
+    fe <- FERMETURE_R33[[s]]; q <- -expm1(theta * log1p(-r$qx)); d2 <- (fe$omega - fe$ages)^2
+    c_ <- sum(d2 * log(q[match(fe$ages, r$age)])) / sum(d2^2)
+    q100 <- val$qx[val$sexe == s & val$age == 100L & val$etat == "extrapolee"]
+    if (length(q100) != 1L) return(c(Inf, Inf))
+    c(max(abs(t_$qx / q[match(t_$age, r$age)] - 1)), max(abs(q100 / c(exp(c_ * (fe$omega - 100)^2), fe$q100) - 1)))
+  }, c(0, 0))
+  if (any(!(ecart[1L, ] <= 1e-12))) paste("écart relatif des q_x estimés :", paste(format(ecart[1L, ]), collapse = ", "))
+  else if (any(!(ecart[2L, ] <= CLASSES_TOLERANCE[["optimisation"]])))
+    paste("écart relatif de q_100 fermé :", paste(format(ecart[2L, ]), collapse = ", "))
+  else TRUE
 })
 # Régimes et verdicts par plan (ADR 0009, annotation du 26/11/2026, (g) 1).
 cat("  Régimes de comparaison et verdicts par plan (identique / sous tolérance / constat / écart) :\n")
@@ -4759,9 +4862,10 @@ local({
   # paramètre, rendu c(1, 2, 3).
   for (id in names(plans_reference())) {
     p <- plans_reference()[[id]]$plan
-    if (id %in% c("R15", "R18", "R19", "R20", "R21")) {
+    if (id %in% c("R15", "R18", "R19", "R20", "R21", "R33")) {
       # R18 (#430), R19 (#431), R20 (#433) et R21 (#450, plan de R19) reprennent
-      # le plan de R15, ordres compris.
+      # le plan de R15, ordres compris ; R33 (#632, #633) en reprend l'étape
+      # coherence_regularite.
       q <- p
       q$etapes$coherence_regularite$ordres <- c(1, 2, 3)
       verifier(sprintf("%s : plan de référence canonique hors ordres déclaré c(3, 2, 1), que canoniser_plan() trie en c(1, 2, 3) (TRI_NUMERIQUE, #144)", id),
@@ -4810,13 +4914,13 @@ local({
 })
 
 
-# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R32 ---
+# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R33 ---
 
 # Aller-retour texte <-> objet identical() du plan et de la fiche ; rejeu
 # construire_table() sur le plan relu de la fiche écrite, identical() hors
 # execution à l'objet comparé aux références ci-dessus (même entrée, même
 # plan) ; le plan relu passe par valider_plan() (ADR 0011, point 9.2).
-fichier_courant("sérialisation (#50) : plans et fiches de R1 à R32, aller-retour identical(), rejeu depuis le texte")
+fichier_courant("sérialisation (#50) : plans et fiches de R1 à R33, aller-retour identical(), rejeu depuis le texte")
 local({
   for (p in plans_reference()) {
     id <- p$identifiant
