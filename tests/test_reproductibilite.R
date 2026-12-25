@@ -23,8 +23,9 @@
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R33 (#632, #633) jusqu'à l'étape (R2) de B73 ; vide
-#  auparavant, depuis la création de R32 (#627) à l'étape (R) de
+#  SANS_REFERENCE : vide depuis la création de R33 (#632, #633) à l'étape
+#  (R2) de B73, sur la CI, exécution 51787662344 sur a8e0cdc ; vide aussi
+#  depuis la création de R32 (#627) à l'étape (R) de
 #  B72, sur la CI, exécution 51571668481 sur 8acd0be ; vide aussi depuis
 #  la création de R30 et R31 (#190) à l'étape (R)
 #  de B70, sur la CI, exécution 51137398988 sur bfddf7d ; vide aussi de
@@ -473,9 +474,9 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # 8acd0be).
 # R33 (#632, #633, B73, claude/ponderation-positionnement ; spécification
 # d'actuary-approfondi du 24/12/2026, § 8) : première table finale pondérée par
-# les montants ; création à l'étape (R2) de B73, sur la CI, après visa du
-# mainteneur ; le commit de référence de la création le retire d'ici.
-SANS_REFERENCE <- c(R33 = "#633")
+# les montants ; créée à l'étape (R2) de B73, sur la CI (exécution 51787662344,
+# sur a8e0cdc), après visa du mainteneur (M1213).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
