@@ -464,3 +464,15 @@ Aucune des deux réponses ne change R1 à R33.
 - **Décisions non résolues** : Q1 et Q2, au mainteneur ; annotations d'ADR, à `architect`.
 - **Critères déclenchés** : changement de résultat au sens où des constructions admises seront refusées (aucune référence touchée). Aucun désaccord entre agents : l'hypothèse sur `cause_*` et le nombre de champs de #634 sont précisés par la mesure.
 - **Prochaine action** : poser Q1 et Q2, faire annoter les ADR, puis confier #630 à `coder-approfondi`.
+
+## 9. Annotation du 25/12/2026, étape (1) : ce qui a changé depuis
+
+*Rédigée par la session principale (IA), d'après trois avis d'`actuary-approfondi` du même jour, rendus sur les questions de `coder` et d'`audit`. Le texte ci-dessus n'est pas réécrit ; sur les points suivants, la présente annotation l'emporte.*
+
+- **Q1 et Q2 (§ 7)** : (a) et (a), réponses du mainteneur (M1222, M1223).
+- **§ 1.7, fin de la phrase du refus** : « ; si la transition étudiée est le décès, celui-ci n'est alors pas compté. »
+- **§ 3.1, texte de statut** : l'ajout ne s'écrit que si l'unité d'observation est la tête ; en unité contrat, les décomptes de têtes valent `NA`.
+- **§ 3.1, unité contrat** : aucune garde de réintégration, comme avant #630. Limite à documenter : si la tête est écartée par `tete_observee_apres_deces`, l'exposition retirée peut comprendre du temps postérieur au décès déclaré.
+- **§ 3.3, fin de l'avertissement** : « La date du décès n'étant pas connue, ces autres lignes comptent comme si la personne vivait : l'exposition peut être trop longue et, si la transition étudiée est le décès, celui-ci n'est pas compté. Les taux peuvent donc être sous-estimés. Rechercher la date du décès à la source. »
+- **§ 4.1, segment porté par un facteur** : la valeur est le libellé de la ligne. Elle est manquante si le code est `NA`, si le libellé est `NA` (niveau `NA` d'un facteur, admis à tort à `b9d8d34`) ou si le libellé est vide. Un niveau inutilisé n'est jamais jugé ; le refus du § 4.3 ignore un libellé `NA`.
+- **§ 4.1, portée** : `segment_manquant` est évalué dès que le rôle `segment` est déclaré, employé ou non par la segmentation (M1225).
