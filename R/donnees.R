@@ -24,8 +24,9 @@
 #  - evaluer_motifs() : motifs de ligne et motifs de tête (liste fermée
 #    MOTIFS_LIGNES, MOTIFS_TETE), évaluation exhaustive, sans court-circuit ;
 #    lignes d'évaluation des motifs de tête désignables (#69) ;
-#    faits_lignes_tete() et relire_deces_tetes() : décès et observation
-#    postérieure lus aussi sur les lignes écartées pour un autre motif (#630) ;
+#    faits_lignes_tete(), faits_lignes_stocks() et relire_deces_tetes() : décès
+#    et observation postérieure lus aussi sur les lignes écartées pour un autre
+#    motif, recettes des lignes et des stocks successifs (#630) ;
 #  - CONDITIONS_EVALUATION_MOTIFS et motifs_non_evalues() : règle
 #    d'évaluabilité des motifs, écrite une fois, lue par les trois
 #    évaluateurs et par l'avertissement exclusion_motif_non_evalue (#404) ;
@@ -2225,13 +2226,31 @@ faits_unites_stocks <- function(g, inv, evt, k, s, cause, G) {
        s_min = s_min, s_max = s_max, cause = cause_u)
 }
 
+# Ce qu'atteste chaque ligne de la recette `stocks_successifs` (#630 ;
+# spécification de B74, § 2.2), lu sur ses valeurs, non sur ses motifs :
+#   deces     : date de sortie d'une ligne de cause « deces », quel que soit son
+#               type, même manquant ; +Inf sans cette cause ou sans date ;
+#   presence  : date d'inventaire d'une ligne d'inventaire sans date de sortie,
+#               de cause absente ou « en_cours » ; -Inf sinon ;
+#   evenement : date de sortie, quelle que soit la cause ; -Inf sans date.
+# inv : lignes d'inventaire (logical, sans NA) ; dinv, sor : jours depuis
+# 1970-01-01.
+faits_lignes_stocks <- function(inv, dinv, sor, cause) {
+  deces <- rep(Inf, length(sor)); presence <- evenement <- rep(-Inf, length(sor))
+  k <- which(cause == "deces" & !is.na(sor)); deces[k] <- sor[k]
+  k <- which(inv & !is.na(dinv) & is.na(sor) & (is.na(cause) | cause == "en_cours")); presence[k] <- dinv[k]
+  k <- which(!is.na(sor)); evenement[k] <- sor[k]
+  list(deces = deces, presence = presence, evenement = evenement)
+}
+
 # Évalue tous les motifs de la recette `stocks_successifs` (spécification de
 # #180, § 7.2 et § 7.3 ; #190, § 2) sur toutes les lignes, sans court-circuit ;
 # un motif de comparaison n'est pas levé sur une valeur manquante. Trois
 # niveaux, ligne, unité, tête, chacun sur les seules unités exemptes de motif
-# des niveaux précédents (ADR 0016, annotation du 22/12/2026, (d)) ; l'unité
-# est le contrat si id_contrat est déclaré (identifiant_stocks()). Motifs de
-# ligne (MOTIFS_LIGNES_STOCKS) :
+# des niveaux précédents (ADR 0016, annotation du 22/12/2026, (d)), sauf
+# tete_observee_apres_deces, qui lit aussi les autres lignes de la tête (#630 ;
+# annotation du 25/12/2026, (a)) ; l'unité est le contrat si id_contrat est
+# déclaré (identifiant_stocks()). Motifs de ligne (MOTIFS_LIGNES_STOCKS) :
 #   - toute ligne : type_ligne manquant ou hors de MODALITES_TYPE_LIGNE ;
 #     identifiant déclaré manquant, chacun lu sur sa colonne ; naissance
 #     manquante ; sexe et segment (rôles déclarés) ; annee_naissance_incoherente (rôle déclaré) ;
@@ -2267,28 +2286,33 @@ faits_unites_stocks <- function(g, inv, evt, k, s, cause, G) {
 # Motifs de tête (MOTIFS_TETE ; deux identifiants déclarés,
 # CONDITIONS_EVALUATION_MOTIFS), évalués sur les contrats exempts de motif de
 # ligne et de motif d'unité, et marqués sur toutes les lignes de ces contrats
-# de la tête : ils ne dépendent pas des exclusions du plan et ne sont jamais
-# levés sur l'artefact d'un contrat fautif :
+# de la tête : ils ne dépendent pas des exclusions du plan, et les trois
+# premiers ne sont jamais levés sur l'artefact d'un contrat fautif :
 #   - dates de naissance, sexes ou segments (segment employé par la
 #     segmentation, transition de la personne : E2.4) différents au sein de
 #     la tête ;
 #   - tete_observee_apres_deces : s_d, plus petite date de sortie de cause
 #     « deces » de la tête, précède p$borne, et la tête a une date
 #     d'inventaire >= s_d ou un événement, quelle que soit sa cause, daté
-#     > s_d ; une autre sortie le jour de s_d n'est pas une incohérence.
+#     > s_d ; une autre sortie le jour de s_d n'est pas une incohérence. Il
+#     est levé aussi quand l'un des deux faits est sur une ligne relue, ligne
+#     d'un contrat porteur d'un motif de ligne ou d'unité, et l'autre sur un
+#     contrat exempt (faits_lignes_stocks(), relire_deces_tetes() ; #630) ;
+#     les lignes relues ne sont pas marquées.
 #   donnees, roles : data.frame et vecteur nommé rôle -> colonne ;
 #   p              : valeurs validées (valeurs_parametres_donnees()), dont
 #                    p$inventaires (grille du plan canonique, requise),
 #                    p$borne et p$transition$etat_de ;
 #   segmentation   : sous-ensemble de c("sexe", "segment"), vide admis.
-# Rend list(motifs, lignes_propagation, unites_propagation) : motifs, liste
-# nommée code -> numéros de ligne (1-based, croissants), dans l'ordre
-# MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS puis MOTIFS_TETE (integer(0) pour
+# Rend list(motifs, lignes_propagation, unites_propagation, lignes_relues) :
+# motifs, liste nommée code -> numéros de ligne (1-based, croissants), dans
+# l'ordre MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS puis MOTIFS_TETE (integer(0) pour
 # un motif sans objet) ; lignes_propagation, numéros (1-based, croissants)
 # des lignes sans motif de ligne d'une unité porteuse (amendement A1, § 7.6, étape 4 :
 # calculées sans le plan ; preparer_donnees() les exclut avec les lignes des
 # motifs exclus, tout motif de ligne présent étant alors déclaré) ;
-# unites_propagation, nombre d'identifiants distincts parmi ces lignes.
+# unites_propagation, nombre d'identifiants distincts parmi ces lignes ;
+# lignes_relues, comme evaluer_motifs().
 # sexe_table_unique : comme evaluer_motifs() (#484).
 evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_unique = FALSE) {
   if (is.null(p$inventaires))
@@ -2390,6 +2414,7 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   # (CONDITIONS_EVALUATION_MOTIFS) : le bloc ne s'exécute que si l'un d'eux
   # est évalué.
   t <- stats::setNames(rep(list(logical(n)), length(MOTIFS_TETE)), MOTIFS_TETE)
+  relues <- integer(0)
   if (any(vapply(MOTIFS_TETE, evalue, logical(1L)))) {
     retenues <- propres[!Reduce(`|`, u)[propres]]
     h <- match(id_t[retenues], unique(id_t[retenues]))
@@ -2401,17 +2426,29 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
     if (evalue("tete_segment_incoherent"))
       t$tete_segment_incoherent <- marquer_tetes(groupes_heterogenes(h, as.character(segment[retenues])))
     if (evalue("tete_observee_apres_deces")) {
-      # Par tête : premier décès s_d (+Inf sans décès), dernière date
-      # d'inventaire et dernier événement (-Inf sans aucun).
-      extreme <- function(x, absent, cote) { x[is.na(x)] <- absent; extremes_par_groupe(h, x)[[cote]] }
-      s_d <- extreme(ifelse(evt & vrai(cause == "deces"), sor, NA_real_)[retenues], Inf, "min")
-      d_inv <- extreme(dinv[retenues], -Inf, "max")
-      d_evt <- extreme(sor[retenues], -Inf, "max")
-      t$tete_observee_apres_deces <- marquer_tetes(which(s_d < p$borne & (d_inv >= s_d | d_evt > s_d)))
+      # Par tête, sur les contrats exempts (h est 1, 2, ... : indice de tete) :
+      # premier décès s_d (+Inf sans décès), dernière présence et dernier
+      # événement (-Inf sans aucun).
+      faits <- faits_lignes_stocks(inv, dinv, sor, cause)
+      extreme <- function(x, cote) extremes_par_groupe(h, x[retenues])[[cote]]
+      tete <- list(deces = extreme(faits$deces, "min"), presence = extreme(faits$presence, "max"),
+                   evenement = extreme(faits$evenement, "max"))
+      en_faute <- which(tete$deces < p$borne & (tete$presence >= tete$deces | tete$evenement > tete$deces))
+      # Lignes relues (#630) : les autres lignes des têtes de ces contrats.
+      h_relue <- match(id_t, unique(id_t[retenues]))
+      h_relue[retenues] <- NA
+      a_relire <- which(!is.na(h_relue))
+      if (length(a_relire)) {
+        lu <- relire_deces_tetes(c(list(tete = h_relue[a_relire], contrat = id[a_relire]),
+                                   lapply(faits, `[`, a_relire)), tete, p$borne)
+        en_faute <- c(en_faute, lu$tetes)
+        relues <- a_relire[lu$lignes]
+      }
+      t$tete_observee_apres_deces <- marquer_tetes(en_faute)
     }
   }
   list(motifs = lapply(c(m, u, t), which), lignes_propagation = propagation,
-       unites_propagation = length(unique(id[propagation])))
+       unites_propagation = length(unique(id[propagation])), lignes_relues = relues)
 }
 
 # Observations de la recette `stocks_successifs` sur les lignes retenues
@@ -3452,7 +3489,7 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                              releves$unites_exclues_par_propagation, releves$lignes_exclues_par_propagation),
                      releves$unites_exclues_par_propagation)
   # Décès exclu sans date utilisable (#630 ; M1217).
-  if (recette$recette == "lignes_dates_completes")
+  if (recette$recette %in% c("lignes_dates_completes", "stocks_successifs"))
     avert <- avertir_deces_sans_date(avert, donnees, roles, numeros)
   avert <- switch(recette$recette,
     lignes_dates_completes = avertir_periode_apres_donnees(avertir_releves_lignes(avert, releves, unite), conservees,

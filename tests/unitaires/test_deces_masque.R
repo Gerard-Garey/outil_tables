@@ -2,10 +2,10 @@
 #  tests/unitaires/test_deces_masque.R : décès, ou observation qui le suit,
 #  portés par une ligne écartée pour un autre motif (issue #630 ;
 #  spécification d'actuary-approfondi,
-#  docs/recherche/2026-12-25-b74-specification-actuary.md, § 1, § 3.3 et
-#  § 5.1 ; ADR 0016, annotation du 25/12/2026 ; M1215, M1217, M1222)
+#  docs/recherche/2026-12-25-b74-specification-actuary.md, § 1, § 2, § 3.3 et
+#  § 5 ; ADR 0016, annotation du 25/12/2026 ; M1215 à M1217, M1222)
 #
-#  Recette des lignes. Objets éprouvés, par construire_table() et
+#  Recette des lignes, puis recette des stocks successifs. Objets éprouvés, par construire_table() et
 #  rejouer_fiche() : tete_observee_apres_deces sur les lignes relues, phrase
 #  du refus et details$lignes_relues, avertissement deces_sans_date_utilisable.
 #  Garde de réintégration : test_importance_exclusions.R, T5 (unité tête) ; ici,
@@ -188,4 +188,159 @@ verifier("#630 sans motif de ligne (identité exacte) : motifs identical() à ce
   all(vapply(list(BASE, BASE[-2L, ], l2(cause = "rachat", sortie = D("2021-03-01")), l1(sortie = D("2023-01-01"))), function(d)
     identical(ev(d), ev(d, lignes_tete = seq_len(nrow(d)))) && identical(ev(d)$lignes_relues, integer(0)), NA)) &&
     identical(ev(BASE)$motifs[[TOD]], 1:2)
+})
+
+# --- stocks successifs à deux identifiants (spécification, § 2 et § 5.2) -----------------
+
+GI <- D(c("2019-12-31", "2020-12-31", "2021-12-31", "2022-12-31"))
+ROLES_ST <- c(ROLES[c("id_contrat", "id_tete", "date_naissance", "date_sortie", "cause_sortie", "segment",
+                      "annee_naissance", "sexe")], type_ligne = "type", date_inventaire = "inv")
+# Lignes d'inventaire (dates `inv`) puis, si `sortie` est donnée, une ligne d'événement.
+bloc <- function(contrat, tete, inv = D(character(0)), sortie = NULL, cause = "deces") {
+  k <- length(inv); e <- length(sortie); t1 <- tete == "T1"
+  data.frame(contrat = contrat, tete = tete, type = rep(c("inventaire", "evenement"), c(k, e)), inv = c(inv, D(rep(NA, e))),
+             naissance = D(if (t1) "1950-05-05" else "1960-01-01"), sortie = D(c(rep(NA, k), sortie)),
+             cause = c(rep(NA, k), rep(cause, e)), segment = "a", an = if (t1) 1950L else 1960L, sexe = "H",
+             stringsAsFactors = FALSE)
+}
+# Lignes 1 à 3 : contrat A de T1, décès le 01/03/2021 ; 4 à 7 : contrat B de T1 ; 8 à 11 : contrat C de T2.
+ST <- rbind(bloc("A", "T1", GI[1:2], "2021-03-01"), bloc("B", "T1", GI), bloc("C", "T2", GI))
+m <- function(i, ..., d = ST) modif(i, ..., d = d)
+plan_st <- function(exclusions, transition = c("vivant", "deces")) {
+  p <- plan(exclusions, transition)
+  p$inventaires <- GI
+  p$etapes$exposition$entree_entre_inventaires <- "milieu"
+  p
+}
+# B vu à deux inventaires, puis ligne 6 modifiée (sans ligne 7 ; C : lignes 7 à 10).
+b6 <- function(...) m(6L, ...)[-7L, ]
+evt6 <- function(sortie, cause, ...) b6(type = "evenement", inv = D(NA), sortie = D(sortie), cause = cause, ...)
+IAS <- "inventaire_avec_sortie"
+SNR <- "sortie_non_renseignee"
+PAE <- "presence_apres_evenement"
+MASQUE <- "refus 4, 5, 6, 7 (3)"
+B_CLOS <- bloc("B", "T1", GI[1:3], "2021-03-01")   # décès, puis inventaire du 31/12/2021
+# A inventorié après son décès (lignes 1 à 5), dont la ligne de décès (5) porte la tête `tete` ; B (6 à 8) retenu.
+a5 <- function(tete) modif(5L, tete = tete, d = rbind(bloc("A", "T1", GI, "2021-03-01"), bloc("B", "T1", GI[1:2], "2021-03-01"), ST[8:11, ]))
+UTI <- "unite_tete_incoherente"
+# Jours : comme plus haut (1 096, 425, 182).
+CAS_ST <- list(
+  list("S0", ST, character(0), "refus 1, 2, 3, 4, 5, 6, 7 ()"),
+  list("S1, segment", m(3L, segment = NA), SEG, MASQUE),
+  list("S1, naissance", m(3L, naissance = D(NA)), "naissance_manquante", MASQUE),
+  list("S1, date d'inventaire", m(3L, inv = GI[3L]), "evenement_avec_date_inventaire", MASQUE),
+  list("S1, naissance après la sortie", m(3L, naissance = D("2021-06-01"), an = 2021L), "naissance_apres_sortie", MASQUE),
+  list("S1, type absent", m(3L, type = NA), "type_ligne_manquant", MASQUE),
+  list("S1, type evt", m(3L, type = "evt"), "type_ligne_hors_modalites", MASQUE),
+  list("S2, décès sur une ligne de propagation", m(1L, segment = NA), SEG, MASQUE),
+  list("S3", m(3L, type = "inventaire", inv = GI[3L]), IAS, MASQUE),
+  list("S4", m(3L, contrat = NA), c("id_contrat_manquant", SNR), MASQUE),
+  list("S5, segment", m(2L, segment = "b"), "unite_segment_incoherent", MASQUE),
+  list("S5, naissance", m(2L, naissance = D("1951-05-05"), an = 1951L), "unite_naissance_incoherente", MASQUE),
+  list("S6, rachat en plus", rbind(ST, bloc("A", "T1", sortie = "2021-06-01", cause = "rachat")), "evenements_multiples", MASQUE),
+  list("S6, second décès, plus tardif", rbind(ST, bloc("A", "T1", sortie = "2021-06-01")), "evenements_multiples", MASQUE),
+  list("S6, inventaire en plus", rbind(ST, bloc("A", "T1", GI[3L])), PAE, MASQUE),
+  list("S7", m(1:2, tete = "T9"), "unite_tete_incoherente", MASQUE),
+  list("S8", m(3L, sortie = D(NA)), "sortie_manquante", "0, 2192 ; D3 = 1"),
+  list("S8, rachat", m(3L, sortie = D(NA)), "sortie_manquante", "0, 2192 ; D3 = 1", RACHAT),
+  list("S8, ligne d'inventaire", m(3L, type = "inventaire", inv = GI[3L], sortie = D(NA)), IAS, "0, 2192 ; D3 = 1"),
+  list("S8, décès daté sur un autre contrat", rbind(m(3L, sortie = D(NA))[-(4:7), ], bloc("E", "T1", GI[1:2], "2021-03-01")),
+       "sortie_manquante", "1, 1521"),
+  list("S8, aucun autre contrat", m(3L, sortie = D(NA))[-(4:7), ], "sortie_manquante", "0, 1096"),
+  list("S9, cause absente", m(3L, cause = NA), "cause_manquante", "0, 2192"),
+  list("S9, cause en_cours", m(3L, cause = "en_cours"), "cause_en_cours", "0, 2192"),
+  list("S9, tête absente", m(3L, tete = NA), "id_tete_manquant", "0, 2192"),
+  list("S10", m(3L, segment = NA), c(SEG, TOD), "0, 1096"),
+  list("S11", m(4L, segment = NA), SEG, "refus 1, 2, 3 (6, 7)"),
+  list("S12", m(7L, inv = D("2023-06-30")), "inventaire_hors_grille", "refus 1, 2, 3 (6, 7)"),
+  list("S13", ST[-(6:7), ], SNR, "1, 1521"),
+  list("S14", rbind(ST[1:3, ], B_CLOS, ST[8:11, ]), PAE, "1, 1521"),
+  list("S15", rbind(bloc("A", "T1", GI[1L], "2020-07-01", "rachat"), B_CLOS, ST[8:11, ]), PAE, "0, 1278"),
+  # Groupe par (tête, contrat) : le décès d'une autre tête, ou sans tête, ne fait pas taire le contrat.
+  list("S19, décès sans tête", a5(NA), "id_tete_manquant", "refus 6, 7, 8 (3, 4)"),
+  list("S19, tête exclue", a5(NA), c("id_tete_manquant", TOD), "0, 1096"),
+  list("S20, décès sous T9", a5("T9"), c(PAE, UTI), "refus 6, 7, 8 (3, 4)"),
+  list("S20, tête exclue", a5("T9"), c(PAE, UTI, TOD), "0, 1096"),
+  list("S16", m(3L, segment = NA), SEG, MASQUE, RACHAT),
+  list("S17, id_tete seul", m(3L, segment = NA)[-(4:7), ], SEG, "0, 1096", NULL, "id_contrat"),
+  list("S17, id_contrat seul", m(3L, segment = NA), SEG, "0, 2192", NULL, "id_tete"),
+  # Motifs marqués « hypothèse » au § 2.4 et motifs mesurés sans cas S.
+  list("sexe absent", m(3L, sexe = NA), "sexe_manquant", MASQUE),
+  list("sexe Z", m(3L, sexe = "Z"), "sexe_hors_modalites", MASQUE),
+  list("année de naissance", m(3L, an = 1951L), "annee_naissance_incoherente", MASQUE),
+  list("âge aberrant", m(3L, naissance = D("1850-01-01"), an = 1850L), "age_aberrant", MASQUE),
+  list("naissance après l'inventaire", m(2L, naissance = D("2021-01-01"), an = 2021L), "naissance_apres_inventaire", MASQUE),
+  list("inventaire sans date, contrat du décès", m(2L, inv = D(NA)), "inventaire_sans_date", MASQUE),
+  list("inventaire sans date, autre contrat", b6(inv = D(NA)), "inventaire_sans_date", "1, 1521"),
+  list("cause DECES", m(3L, cause = "DECES"), "cause_hors_modalites", "0, 2192"),
+  list("deux sexes", m(2L, sexe = "F"), "unite_sexe_incoherent", MASQUE),
+  list("décès après une absence", ST[-2L, ], "evenement_apres_absence", "refus 3, 4, 5, 6 (2)"),
+  list("présence interrompue", rbind(bloc("A", "T1", GI[c(1L, 3L)], "2022-02-01"), ST[-(1:3), ]), "presence_interrompue", MASQUE),
+  list("inventaire dupliqué, contrat du décès", rbind(ST, ST[2L, ]), "inventaire_duplique", MASQUE),
+  list("inventaire dupliqué, autre contrat", rbind(ST, ST[7L, ]), "inventaire_duplique", "refus 1, 2, 3 (6, 7, 12)"),
+  # Lecture d'une ligne relue (§ 2.2) : présence, puis événement.
+  list("présence, type absent", b6(type = NA), "type_ligne_manquant", "1, 1521"),
+  list("présence, sortie antérieure au décès", b6(sortie = D("2021-02-01")), IAS, "1, 1521"),
+  list("présence, cause rachat sans date", b6(cause = "rachat"), IAS, "1, 1521"),
+  list("présence, cause en_cours", b6(cause = "en_cours"), IAS, "refus 1, 2, 3 (6)"),
+  list("événement, sur une ligne d'inventaire", b6(sortie = D("2021-06-01"), cause = "rachat"), IAS, "refus 1, 2, 3 (6)"),
+  list("événement, cause absente", evt6("2021-06-01", NA), "cause_manquante", "refus 1, 2, 3 (6)"),
+  list("événement, cause RACHAT", evt6("2021-06-01", "RACHAT"), "cause_hors_modalites", "refus 1, 2, 3 (6)"),
+  list("événement, cause en_cours", evt6("2021-06-01", "en_cours"), "cause_en_cours", "refus 1, 2, 3 (6)"),
+  # Comparaisons : jour du décès, lendemain, borne (01/01/2023) ; deux faits relus (M1222).
+  list("rachat relu le jour du décès", evt6("2021-03-01", "rachat", segment = NA), SEG, "1, 1521"),
+  list("rachat relu le lendemain", evt6("2021-03-02", "rachat", segment = NA), SEG, "refus 1, 2, 3 (6)"),
+  list("rachat retenu le jour du décès relu", modif(3L, segment = NA, d = evt6("2021-03-01", "rachat")), SEG, "0, 1521"),
+  list("rachat retenu le lendemain", modif(3L, segment = NA, d = evt6("2021-03-02", "rachat")), SEG, "refus 4, 5, 6 (3)"),
+  list("présence retenue le jour du décès relu", m(3L, sortie = GI[4L], segment = NA), SEG, MASQUE),
+  list("présence relue le jour du décès", rbind(bloc("A", "T1", GI[1:3], "2022-12-31"), modif(4L, segment = NA, d = ST[4:7, ]), ST[8:11, ]),
+       SEG, "refus 1, 2, 3, 4 (8)"),
+  list("décès relu à la borne", rbind(m(3L, sortie = D("2023-01-01"), segment = NA), bloc("B", "T1", sortie = "2023-06-01", cause = "rachat")),
+       SEG, "0, 2192"),
+  list("décès retenu à la borne", rbind(bloc("A", "T1", GI, "2023-01-01"), m(7L, segment = NA)[4:11, ],
+                                        bloc("B", "T1", sortie = "2023-06-01", cause = "rachat")), SEG, "0, 2192"),
+  list("deux faits relus", rbind(m(c(3L, 7L), segment = NA), bloc("E", "T1", GI[1L], "2020-07-01", "rachat")), SEG, "0, 1278"),
+  # Sans motif de ligne ni de contrat : rien n'est relu.
+  list("base propre, un contrat", ST[-(4:7), ], character(0), "1, 1521"),
+  list("base propre, rachat le jour du décès", evt6("2021-03-01", "rachat"), character(0), "1, 1521"))
+for (k in CAS_ST)
+  verifier(sprintf("#630 stocks, %s, exclusion %s (valeur calculée à la main) : %s", k[[1L]], paste(k[[3L]], collapse = ", "), k[[4L]]), {
+    roles <- if (length(k) > 5L) ROLES_ST[names(ROLES_ST) != k[[6L]]] else ROLES_ST
+    lu <- issue(attrape(construire_table(k[[2L]], roles, plan_st(k[[3L]], if (length(k) > 4L && length(k[[5L]])) k[[5L]] else c("vivant", "deces")))))
+    if (identical(lu, k[[4L]])) TRUE else lu
+  })
+
+verifier("#630 stocks, faits_lignes_stocks() (valeur écrite à la main) : décès lu sous tout type ; présence d'une ligne d'inventaire datée, sans sortie, de cause absente ou en_cours ; événement sous toute cause", {
+  f <- tablexp:::faits_lignes_stocks(
+    inv = c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE), dinv = c(1, 1, 1, 1, NA, 1, NA, NA, NA),
+    sor = c(NA, NA, NA, 5, NA, 5, 5, NA, 5), cause = c(NA, "en_cours", "deces", NA, NA, "deces", NA, "deces", "rachat"))
+  identical(f, list(deces = c(Inf, Inf, Inf, Inf, Inf, 5, Inf, Inf, Inf),
+                    presence = c(1, 1, -Inf, -Inf, -Inf, -Inf, -Inf, -Inf, -Inf),
+                    evenement = c(-Inf, -Inf, -Inf, 5, -Inf, 5, 5, -Inf, 5)))
+})
+verifier("#630 stocks, refus (valeur écrite à la main) : même phrase, lignes_relues en integer ; même refus par rejouer_fiche() ; sans ligne relue, ni phrase ni élément", {
+  d <- m(3L, segment = NA)
+  x <- attrape(construire_table(d, ROLES_ST, plan_st(SEG)))
+  f <- construire_table(d, ROLES_ST, plan_st(c(SEG, TOD)))$fiche
+  f$plan$etapes$donnees$exclusions <- SEG
+  y <- attrape(rejouer_fiche(d, f)); z <- attrape(construire_table(ST, ROLES_ST, plan_st(character(0))))
+  champs <- c("message", "module", "motif", "details")
+  identical(conditionMessage(x), paste0(
+    "Lignes invalides, sans règle d'exclusion déclarée pour leur motif (E2.7) : « tete_observee_apres_deces » : 4 ligne(s), ",
+    "premières lignes 4, 5, 6, 7. Total : 4 ligne(s) distincte(s).", sprintf(PHRASE, "1 ligne(s), premières lignes 3"))) &&
+    identical(x$details$lignes_relues, 3L) && inherits(y, "refus_tablexp") && identical(unclass(y)[champs], unclass(x)[champs]) &&
+    !("lignes_relues" %in% names(z$details)) && !grepl("Pour « tete", conditionMessage(z), fixed = TRUE)
+})
+verifier("#630 stocks, S10 (valeur calculée à la main ; identité exacte) : une ligne par règle de ligne, quatre par règle de tête ; exposition identical() à celle de la base privée de T1 ; lignes_relues hors du résultat et des diagnostics", {
+  x <- construire_table(m(3L, segment = NA), ROLES_ST, plan_st(c(SEG, TOD)))
+  e <- x$etapes$donnees
+  identical(e$resultat$lignes_exclues, list(segment_manquant = 3L, tete_observee_apres_deces = 4:7)) &&
+    identical(x$etapes$exposition$resultat, construire_table(ST[8:11, ], ROLES_ST, plan_st(character(0)))$etapes$exposition$resultat) &&
+    !any(grepl("relues", c(names(e$resultat), names(e$diagnostics), names(e$diagnostics$releves))))
+})
+verifier("#630 stocks, avertissement (texte d'actuary) : lignes en cause et message, une tête, deux contrats sans date", {
+  d <- rbind(m(3L, sortie = D(NA)), bloc("E", "T1", GI[1L], NA))
+  v <- construire_table(d, ROLES_ST, plan_st("sortie_manquante"))$avertissements
+  v <- v[v$code == "deces_sans_date_utilisable", ]
+  identical(v$nombre, 1L) && grepl("premières lignes en cause : 3, 13. La date du décès n'étant pas connue", v$message, fixed = TRUE)
 })
