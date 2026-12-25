@@ -17577,7 +17577,9 @@ construction refusée au premier défaut, dans cet ordre~:\par}
 {\sloppy\hbadness=10000 \textbf{Garde de sortie} (\code{controler\_rapports\_montants()}).
 Chaque rapport produit et ses bornes doivent être finis, et vérifier $0 \le$ borne
 inférieure $\le$ rapport $\le$ borne supérieure, à $10^{-12}$ près en relatif~; une borne
-\code{NA} n'est pas produite et n'est pas jugée. Les deux gardes lèvent
+\code{NA} n'est pas produite et n'est pas jugée. À l'étape \code{validation}, sous la
+relation \code{positionnee}, la borne supérieure d'une partie d'un seul segment ne peut en
+outre dépasser $1/\pi$, à la même tolérance (section~\ref{sec:validation-ponderee}). Les deux gardes lèvent
 \code{ponderation\_hors\_plage} sous le \emph{module de l'étape appelante}, avec un texte
 unique (\code{refuser\_montants\_hors\_plage()}) et les \code{details} \code{grandeur} et
 \code{valeur}. L'intervalle \code{PLAGE\_ATTENDUS}, propre aux attendus en nombres
