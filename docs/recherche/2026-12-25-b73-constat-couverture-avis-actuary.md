@@ -131,3 +131,11 @@ Cette correction revient à `coder`, avant l'étape (7), car la documentation ci
 - **Décisions non résolues** : visa de R33 (mainteneur) ; ordre de (5) et (R2) (session, `architect`).
 - **Critères déclenchés** : validité sous le modèle de survie établie par simulation seule, déjà signalée. Aucun désaccord, aucun changement de résultat.
 - **Prochaine action recommandée** : verser cet avis et le relevé dans un commit `docs:` ; confier à `coder` la phrase de `ponderation_intervalles`, avec l'étape (5) ; demander le visa de R33 ; donner à `docwriter` les §§ 2 et 4.
+
+## Complément du 25 décembre 2026
+
+*Même agent, même statut ; transcrit par la session principale, abrégé sans changement de fond.*
+
+- **Avertissement `ponderation_unite_contrat`** (`R/donnees.R`) : même affirmation trop générale que la mention, à changer. L'avertissement se lit seul : il dit ce qu'est le régime. Texte : « Rôle « montant » sans identifiant de tête : les carrés des montants sont sommés par contrat. Si une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée. Les intervalles sont alors trop étroits dans le régime asymptotique (aucun montant ne domine), même sur une grande base ; hors de ce régime, la largeur de l'intervalle de Fay-Feuer peut masquer ce défaut sans le corriger. Le plus grand montant d'une cellule est celui d'un contrat, non d'une tête. » Aucune référence ne porte cet avertissement (*lu*) ; l'empreinte du résultat change pour toute construction pondérée sans `id_tete`, aucun taux, table ni verdict. Les statuts `SANS_TETE` restent inchangés.
+- **#628, refus des deux motifs ensemble** : l'ordre des orientations, unité puis tête, est approuvé ; la voie donnée pour l'unité, renoncer à la segmentation, lève les deux motifs.
+- **#628, décompte de `exclusion_segments_multiples`** : compter les seules lignes du motif est juste ; la propagation ne vient que de motifs de ligne, jamais de segment (*lu*, `evaluer_motifs_stocks()`). Les nombres de deux avertissements ne s'additionnent pas, une ligne pouvant porter plusieurs motifs d'unité.
