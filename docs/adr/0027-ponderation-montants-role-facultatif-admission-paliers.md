@@ -466,8 +466,8 @@ Issues : #623, #628, #630, #632, #633. Décisions M1204 à M1206, M1208 à M1211
 
 **(e) Sans identifiant de tête.** La mention `ponderation_intervalles` et l'avertissement `ponderation_unite_contrat` limitent désormais au régime asymptotique l'affirmation « intervalles trop étroits » (texte : avis du constat, § 3 et complément). L'avertissement étant dans l'objet, l'empreinte du résultat change pour toute construction pondérée sans `id_tete` ; aucune référence ne le porte (*vérifié*).
 
-**(f) Point 11 — R33** : ADR 0009, annotation du 25/12/2026. Création et visa du mainteneur : *à compléter*.
+**(f) Point 11 — R33** : ADR 0009, annotation du 25/12/2026. Créée sur la CI le 25/12/2026 (exécution 51787662344, sur `a8e0cdc` ; commit de référence `db5f818`) ; visa du mainteneur donné le même jour (**M1213**).
 
 **Effet sur les résultats** : aucun taux, aucune table, aucun verdict ; R1 à R32 inchangées (*rapporté*, messages de `cc3cdd0` et `3252a02` ; relevé de l'étape (R2) pour #628, *vérifié*). **Contrat partagé** : inchangé.
 
-Issues : #628, #632, #633. Décisions M1183, M1209. ADR 0009 et 0012. Branche `claude/ponderation-positionnement` (B73), PR #636.
+Issues : #628, #632, #633. Décisions M1183, M1209, M1213. ADR 0009 et 0012. Branche `claude/ponderation-positionnement` (B73), PR #636.
