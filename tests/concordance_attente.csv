@@ -1,3 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-donnees:EXCLUSION_SEGMENTS_MULTIPLES,#628,textes des têtes ou contrats à plusieurs segments exclus (ADR 0027 annotation du 24/12/2026 (i)) : entrée du catalogue écrite par docwriter en fin de branche
-entree,fonctions-donnees:ORIENTATION_SEGMENTS_MULTIPLES,#628,complément du refus ligne_invalide (ADR 0027 annotation du 24/12/2026 (i)) : entrée du catalogue écrite par docwriter en fin de branche
