@@ -2286,3 +2286,33 @@ Issues : #190 ; #212, #216 (références identiques). Commits `c55910a`, `e3afb9
 **(e) Création sur la CI** : exécution 51571668481, mode `creation`, sur `8acd0be` ; commit de référence `f3a2a5c` ; `SANS_REFERENCE` = `c(R32 = "#627")` à `8acd0be`, vide ensuite. Visa d'`actuary-approfondi` du 24/12/2026 ; visa du mainteneur non requis (aucune table finale, aucun verdict, aucune valeur de table homologuée).
 
 **Effet sur les résultats** : aucun sur R1 à R31 du fait de R32 et de ses clés ; R32 est nouvelle. **Contrat partagé** : critère de non-régression (clés ajoutées, aucune classe existante changée).
+
+## Annotation du 25/12/2026 — points 3.4, 4.3 et 9.6, (f) : plan R33 (première table finale pondérée par les montants) ; 71 clés nouvelles de `TOLERANCES` (489 → 560) ; treize exceptions de dénombrement (#632, #633)
+
+*Rédigée par `architect` le 25/12/2026, sur `claude/ponderation-positionnement` (B73, PR #636), avant la création de R33 : le plan et les clés ne sont pas encore commités. Annotation de **constat** ; rien de ce qui précède n'est réécrit. Décomptes relus sur le code et sur le fichier de mesure (*vérifié*).*
+
+**(a) Point 4.3 : un plan nouveau.** **R33** : entrée de R32 (`montants_reference()`) ; étapes `donnees`, `exposition` et `brut` de R32, positionnement par SMR sur la table de R8 (paramètres de R10), fermeture de Denuit-Goderniaux de R18, cohérence de R15, validation sous la relation `positionnee` de R10. La graine 22520001 et les réplications sont déclarées et sans effet : aucun tirage (ADR 0027, point 13.3). Trois contrôles de `tests/test_reproductibilite.R` portent sur l'objet construit, sans lire le fichier : valeurs de la spécification à cinq chiffres significatifs ; table, tirages et avertissements ; identité avec R32 et R10, et q_x estimés recalculés hors du moteur à 1e-12 en relatif. R33 n'entre pas dans les plans que balaie `tests/unitaires/test_export.R`, qui éprouve l'export d'une table pondérée sur une construction propre.
+
+**(b) Point 3.4 : `TOLERANCES`, 489 → 560 clés**, 71 nouvelles, 0 retirée, 0 reclassée.
+
+| Classe | Avant | Ajoutées | Après | Clés ajoutées |
+|---|---|---|---|---|
+| exacte | 161 | 0 | 161 | |
+| 1e-14 | 41 | 0 | 41 | |
+| 1e-12 | 181 | 59 | 240 | sommes, rapports, bornes et concentrations des tables en montants ; bornes de Fay-Feuer de `table_positionnee` ; six diagnostics |
+| 1e-10 | 29 | 4 | 33 | les quatre bornes de `validation/resultat/sous_groupes_ponderes` (quantiles bêta) |
+| `optimisation` | 77 | 8 | 85 | attendus, rapports et bornes en montants de la zone fermée, classe de leurs homologues en nombres |
+
+Par étape : `positionnement` 21, `fermeture` 18, `validation` 32. Les quatre bornes de `rapport_oa_pondere` valent `NA` dans R33, dont le rapport d'ensemble vaut 1 par construction : leur classe est de complétude (point 3.4). La classe 1e-10 est confirmée par `actuary` : une perturbation des entrées de 2e-14 déplace une borne de 2,1e-13, soit une marge de 5 seulement à 1e-12 (`docs/recherche/2026-12-25-b73-r33-avis-actuary.md`, § 2, « l'avis R33 »).
+
+**(c) Constat de mesure**, hors plateforme de référence, non une borne (*vérifié* sur le fichier de mesure ; exécution *rapportée*) : sur 23 permutations des lignes et 8 perturbations relatives d'au plus 2^-52 (de l'ordre d'un ulp) des montants et des q_x de la table lue, écart relatif maximal des **71 clés nouvelles** 5,8e-15. Cette valeur ne vaut pas pour les clés anciennes que R33 emploie : `coherence_regularite/resultat/regularite/regularite_r` atteint 1,9e-11 pour une classe à 1e-10, soit une marge de 5,2, la plus petite de R33 parmi les clés relatives non exactes.
+
+**(d) Recopies de q_x en classe exacte.** `ages/qx`, `ordre_segments/g_superieure` et `g_inferieure` de `coherence_regularite` recopient des q_x calculés à partir de θ^w ; elles bougent d'au plus 9,1e-16 sous les mêmes permutations. Limite acceptée par `actuary` (avis R33, § 1) : ni reclassement, les clés étant communes à toutes les références, ni extension de `CONSTATS_HORS_PLATEFORME` à R33 (point 9.3) sans écart constaté. Sur la CI, la comparaison reste stricte. *À compléter après la création* : `tests/test_reproductibilite.R` rejoué sur un autre poste ; si ces trois chemins, et eux seuls, sont en écart d'arrondi, extension à R33 par annotation datée.
+
+**(e) Point 9.6, (f) : treize exceptions de plus à `EXCEPTIONS_DENOMBREMENT`** (9 → 22) : `evenements_ponderes` dans sept tables (`smr_pondere` ; `cellules_montants` du positionnement et de la validation ; `observations_ages_ponderees` ; `observations_groupes_ponderees` ; `rapport_oa_pondere` ; `sous_groupes_ponderes`) et six diagnostics (`evenements_ponderes_sans_attendu`, `_hors_plage` et `_total`, au positionnement et à la validation). Ce sont des sommes de montants, en `double`, non des dénombrements : même motif que pour R32.
+
+**(f) Inchangés** : `ECHELLES_ABSOLUES`, `CONSTATS_HORS_PLATEFORME`, `RESUMES_PAR_EMPREINTE`. `SANS_REFERENCE` = `c(R33 = "#633")` jusqu'au commit de référence.
+
+**(g) Création sur la CI** : *à compléter* (exécution, commit visé, commit de référence). **Visa du mainteneur**, requis (première table finale pondérée) : *à compléter* ; avis d'`actuary` favorable (avis R33, § 4). Le même avis, § 3, demande de compléter, avant la création, le statut de `concentration_montant`, dont le texte entre dans la référence.
+
+**Effet sur les résultats** : aucun sur R1 à R32 (relevé hors plateforme de référence, comparaisons réussies, *vérifié*) ; R33 est nouvelle. **Contrat partagé** : critère de non-régression (clés ajoutées, aucune classe existante changée).

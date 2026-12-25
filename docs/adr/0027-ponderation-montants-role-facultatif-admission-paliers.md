@@ -436,3 +436,38 @@ Les octets du rapport figé et du CSV de toute table finale de décès changent 
 **Contrat partagé** : objet résultat (ajouts compatibles, ADR 0007, point 6.3). Catalogue des rôles, format du plan et de la fiche, signatures publiques, graphe : inchangés. ADR annotés le même jour, acceptés avec elle : 0012, 0015, 0020, 0023, 0024, 0025. Les écarts aux ADR 0007 et 0016 déclarés au point 13.3 sont inchangés.
 
 Issues : #623, #628, #630, #632, #633. Décisions M1204 à M1206, M1208 à M1211. Branche `claude/ponderation-positionnement` (B73), PR #636.
+
+## Annotation du 25 décembre 2026 — points 3.2, 8 et 13, et annotation du 24/12/2026, (b), (e), (g), (h) et (i) : constat des étapes (3) à (6) de B73 (#632, #633, #628)
+
+*Rédigée par `architect` le 25/12/2026, sur `claude/ponderation-positionnement` (B73, PR #636). Annotation de **constat** : aucune décision nouvelle ; rien de ce qui précède n'est réécrit. Avis d'`actuary-approfondi` du 25/12/2026, sous `docs/recherche/` : `2026-12-25-b73-etape-3-reponses-actuary.md`, `…-etape-4-reponses-actuary.md`, `…-plan-couverture-precision-actuary.md`, `…-constat-couverture-avis-actuary.md` et `…-628-textes-actuary.md`. Ils passent en tête de l'ordre de priorité, chacun pour les points qu'il traite.*
+
+**(a) Point 3.2 — état d'`ADMISSION_PONDERATION`** (*vérifié* sur le paquet installé). Les étapes `positionnement`, `fermeture`, `marge`, `coherence_regularite`, `validation` et `comparaison` sont admises ; `lissage`, `table_unique`, `homogeneite` et `importance_exclusions` restent refusées. Valeurs refusées : `binomial` et `kaplan_meier` (`brut`), `brass` et `glm_reference` (`positionnement`), `kannisto_k2` comme méthode et comme variante (`fermeture`), `lissee` (`validation`).
+
+**(b) Motif `ponderation_etape_non_admise`** (question d'`audit`). Depuis #633, aucune ligne ne le porte. Il est gardé, avec son texte, pour une étape future dont la forme pondérée ne serait pas mise en œuvre : une étape ajoutée au moteur doit avoir sa ligne (points 3.1 et 3.4). Aucune construction ne pouvant le lever, il est éprouvé en appel direct, par injection d'une table d'admission modifiée (`tests/unitaires/test_ponderation_montants.R`).
+
+**(c) Précisions des formes de l'annotation du 24/12/2026.**
+- **(b), garde d'entrée de la fermeture** : « sans âge exposé, l'état `attendus_nuls` demeure, sans refus » a une limite. Un tel groupe garde `concentration_montant` et `deces_effectifs`, qui ne dépendent pas de A^w ; si (D^w)² n'est pas fini, `ponderation_hors_plage` est levé (grandeur `evenements_ponderes`). L'absence d'exposition ne provoque toujours aucun refus par elle-même.
+- **(e), statuts** : une ligne `exposition_centrale_ponderee` s'ajoute à ceux de la fermeture.
+- **(h), mentions** : `validation_reference_ponderee` s'ajoute, à la place de `validation_reference` ; liste et décompte : ADR 0012, mention du 25/12/2026.
+- **(i), #628** : deux textes des corrections B73, § 6, sont remplacés, le refus `tete_segment_incoherent` (C13) et `table_du_moment` (C12). Le premier demandait de déclarer le recodage dans la provenance, qui ne l'admet pas : il renvoie au rapport sur le nettoyage des données, établi hors de l'outil.
+
+**(d) Constat de couverture (étape (6)) : passé** au commit `314e565`, passage unique sous les graines définitives, 126 scénarios, hors plateforme de référence (relevé : `docs/recherche/2026-12-25-b73-constat-couverture-releve.md`). *Constats de simulation* pour R1 à R3 ; R0 est sans aléa.
+
+| Règle d'arrêt | Comparaisons | Dépassements |
+|---|---|---|
+| R0, montants égaux | 54 (écart relatif maximal 1,3e-15) | 0 |
+| R1, log-normal, partie A, g = 0 | 20 | 0 |
+| R2, Fay-Feuer du rapport d'un sous-groupe à son segment | 126 (minimum 95,16 %) | 0 |
+| R3, Fay-Feuer du SMR agrégé | 44 (minimum 95,01 %) | 0 |
+
+- **w_M des règles R2 et R3**, parties B et B+ : plus grand montant exposé **du groupe** (sous-groupe, reste du segment) dans la réplication, comme le moteur ; pour le SMR agrégé, le plus grand des deux. « Plus grand palier du portefeuille », en B+, était une erreur de rédaction du plan, corrigée avant le passage ; cette variante est imprimée hors règle.
+- **Conséquences** : la variante (a) de M1209, deux intervalles côte à côte, est maintenue ; le repli (b) n'est pas employé ; M1183 n'est pas rouverte.
+- **Portée** : aucune couverture de Fay-Feuer inférieure à 94,5 % n'est établie dans ces scénarios, au niveau 95 %. Ce n'est pas une garantie : une grille finie n'établit pas de minimum. L'intervalle log-normal descend à 42,79 % pour le rapport et à 56,71 % pour le SMR.
+
+**(e) Sans identifiant de tête.** La mention `ponderation_intervalles` et l'avertissement `ponderation_unite_contrat` limitent désormais au régime asymptotique l'affirmation « intervalles trop étroits » (texte : avis du constat, § 3 et complément). L'avertissement étant dans l'objet, l'empreinte du résultat change pour toute construction pondérée sans `id_tete` ; aucune référence ne le porte (*vérifié*).
+
+**(f) Point 11 — R33** : ADR 0009, annotation du 25/12/2026. Création et visa du mainteneur : *à compléter*.
+
+**Effet sur les résultats** : aucun taux, aucune table, aucun verdict ; R1 à R32 inchangées (*rapporté*, messages de `cc3cdd0` et `3252a02` ; relevé de l'étape (R2) pour #628, *vérifié*). **Contrat partagé** : inchangé.
+
+Issues : #628, #632, #633. Décisions M1183, M1209. ADR 0009 et 0012. Branche `claude/ponderation-positionnement` (B73), PR #636.
