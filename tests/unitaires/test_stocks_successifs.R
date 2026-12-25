@@ -770,6 +770,77 @@ verifier("diagnostics des motifs sous les stocks : un code par motif des stocks,
     identical(d$nature, rep(c("ligne", "unite", "tete"), c(21L, 9L, 4L))) && all(d$nombre == 0L) && !any(d$exclu)
 })
 dn <- function(d, exclusions, roles = RS) construire_table(d, roles, plan_st(exposition = FALSE, exclusions = exclusions))
+# #628 (textes d'actuary et de regulatory, B73 ; valeurs écrites à la main) :
+# unités ou têtes à plusieurs segments. B_U : segment de C changé entre ses
+# deux inventaires (lignes 7 et 8 de 12) ; B_U2 : celui de B (lignes 4 à 6,
+# dont l'événement, un décès) ; B_2 : base BT, contrat K2
+# dans un autre segment que K1 (tête T1, lignes 1 à 5) et contrat de la tête T4
+# changeant de segment (lignes 15 à 17).
+AV_628 <- function(x) { a <- x$avertissements[x$avertissements$code == "exclusion_segments_multiples", ]; rownames(a) <- NULL; a }
+MSS <- c("unite_segment_incoherent", "tete_segment_incoherent")
+B_U <- modif("seg", "b", 8L)
+B_U2 <- modif("seg", "a", 5L)
+B_2 <- poser(17L, seg = "b", d = poser(4:5, seg = "b"))
+RA_S <- list(depart = "en_cours", arrivee = "rachat")
+FIN_628 <- list(
+  tete = paste("Si le segment est une caractéristique du contrat (produit, réseau) et non de la personne, cette exclusion biaise",
+               "les taux : elle écarte de préférence des personnes observées assez longtemps pour avoir plusieurs segments, effet qui",
+               "surestime la mortalité ; un effet de composition, de sens inconnu, peut s'y ajouter. Ce biais n'est pas mesuré, ni par",
+               "cette étape ni par l'étape importance_exclusions. Voie sans cette exclusion : former avant l'outil un identifiant de",
+               "tête par couple tête et segment (documentation, section de l'unité d'observation)."),
+  unite = paste("Si le segment a changé pendant l'observation, cette exclusion biaise les taux : elle écarte de préférence des",
+                "personnes observées assez longtemps pour changer de segment, effet qui surestime la mortalité ; un effet de composition,",
+                "de sens inconnu, peut s'y ajouter. Ce biais n'est pas mesuré, ni par cette étape ni par l'étape importance_exclusions.",
+                "Voie sans cette exclusion : renoncer à cette segmentation (documentation, section de l'unité d'observation)."))
+ORI_628 <- list(
+  tete = paste(" Si le segment est une caractéristique du contrat (produit, réseau) et non de la personne, exclure ces lignes",
+               "biaise la table : l'effet de survie surestime la mortalité, et un effet de composition, de sens inconnu, peut s'y",
+               "ajouter. Former avant l'outil un identifiant de tête par couple tête et segment et consigner ce recodage dans le",
+               "rapport sur le nettoyage des données, établi hors de l'outil, ou renoncer à cette segmentation (documentation,",
+               "section de l'unité d'observation)."),
+  unite = paste(" Si le segment a changé pendant l'observation, exclure ces lignes biaise la table : l'effet de survie surestime la",
+                "mortalité, et un effet de composition, de sens inconnu, peut s'y ajouter. Renoncer à cette segmentation",
+                "(documentation, section de l'unité d'observation)."))
+verifier("#628 exclusion_segments_multiples, unite_segment_incoherent exclu, décès (texte d'actuary, valeur écrite à la main) : « têtes » sous id_tete seul, « contrats » sous id_contrat, quatre nombres, texte exact", {
+  a <- AV_628(dn(B_U, MSS[1L])); b <- AV_628(dn(B_U, MSS[1L], roles = RS_C)); e <- AV_628(dn(B_U2, MSS[1L]))
+  t <- function(sujet, k, dk) paste(sprintf("Exclusion de %s à segments différents d'un inventaire à l'autre : %d ligne(s) sur 12, dont %d porte(nt) un décès sur 2.",
+                                            sujet, k, dk), FIN_628$unite)
+  identical(a$message, t("têtes", 2L, 0L)) && identical(b$message, t("contrats", 2L, 0L)) &&
+    identical(e$message, t("têtes", 3L, 1L)) && identical(c(a$nombre, b$nombre, e$nombre), c(2L, 2L, 3L)) &&
+    identical(a$etape, "donnees")
+})
+verifier("#628 deux identifiants, les deux motifs exclus (valeur écrite à la main) : un avertissement par motif, dans l'ordre des avertissements exclusion, chacun sur ses lignes et avec sa voie ; un seul motif présent : un seul avertissement", {
+  a <- AV_628(dn(B_2, MSS, roles = RT)); b <- AV_628(dn(poser(4:5, seg = "b"), MSS, roles = RT))
+  tt <- paste("Exclusion de têtes à segments différents : 5 ligne(s) sur 17, dont 0 porte(nt) un décès sur 2.", FIN_628$tete)
+  tu <- paste("Exclusion de contrats à segments différents d'un inventaire à l'autre : 3 ligne(s) sur 17, dont 0 porte(nt) un décès sur 2.",
+              FIN_628$unite)
+  identical(a$message, c(tt, tu)) && identical(a$nombre, c(5L, 3L)) && identical(b$message, tt)
+})
+verifier("#628 refus ligne_invalide (valeur écrite à la main) : orientation du motif unite_segment_incoherent ; les deux motifs présents : les deux orientations se suivent, dans l'ordre des motifs du message ; orientation existante vers id_contrat d'abord ; un seul des deux motifs exclu : l'orientation de l'autre seule", {
+  m <- function(...) conditionMessage(rf(dn(...)))
+  fin <- function(s, k) paste0("Total : ", k, " ligne(s) distincte(s).", s)
+  multiple <- m(rbind(B_U, B_U[1L, ]), character(0))
+  endsWith(m(B_U, character(0)), fin(ORI_628$unite, 2L)) &&
+    endsWith(m(B_2, character(0), roles = RT), fin(paste0(ORI_628$unite, ORI_628$tete), 8L)) &&
+    endsWith(m(B_2, MSS[1L], roles = RT), fin(ORI_628$tete, 5L)) &&
+    endsWith(multiple, paste0("Exclure ces lignes écarterait les têtes à plusieurs contrats.", ORI_628$unite)) &&
+    !grepl("section de l'unité d'observation", m(rbind(BS, BS[1L, ]), character(0)), fixed = TRUE)
+})
+verifier("#628 rachat (transition du contrat), unite_segment_incoherent évalué (valeur écrite à la main) : exclu, aucun avertissement exclusion_segments_multiples ; non exclu, refus sans orientation", {
+  c_ <- function(ex) construire_table(B_U, RS_C, plan_st(exposition = FALSE, exclusions = ex, transition = RA_S))
+  x <- c_(MSS[1L])
+  identical(x$etapes$donnees$resultat$lignes_exclues, list(unite_segment_incoherent = 7:8)) && !nrow(AV_628(x)) &&
+    endsWith(conditionMessage(rf(c_(character(0)))), "Total : 2 ligne(s) distincte(s).")
+})
+verifier("#628 voies nommées par les messages (valeur écrite à la main) : tete_segment_incoherent sous deux identifiants, identifiant par couple tête et segment : construction acceptée sans exclusion ; unite_segment_incoherent : le même couple est refusé (sortie_non_renseignee), renoncer à la segmentation est accepté", {
+  d <- poser(4:5, seg = "b"); d$tt <- paste(d$tt, d$seg, sep = "|")
+  u <- B_U; u$id <- paste(u$id, u$seg, sep = "|")
+  r <- rf(dn(u, character(0)))
+  s <- construire_table(B_U, RS, plan_st(exposition = FALSE, segmentation = character(0)))
+  identical(dn(d, character(0), roles = RT)$etapes$donnees$resultat$nombre_lignes_exclues, 0L) &&
+    isTRUE(controle(r, "donnees", "ligne_invalide")) && identical(names(r$details$lignes), "sortie_non_renseignee") &&
+    identical(s$etapes$donnees$resultat$nombre_lignes_exclues, 0L) && !nrow(AV_628(s))
+})
 B_P1 <- modif("t", NA, 1L)
 X_P1 <- dn(B_P1, "type_ligne_manquant")
 verifier("C16, P1 : inventaire t_1 de A à type_ligne manquant, exclu -> lignes 1 à 3 exclues, A absente des observations ; relevé 1 unité, 2 lignes ; avertissements exclusion puis unites_exclues_par_propagation (texte exact) ; aucune entrée ajoutée par rapport à la base privée de A (valeur écrite à la main)", {

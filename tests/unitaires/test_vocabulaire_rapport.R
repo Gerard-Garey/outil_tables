@@ -177,7 +177,7 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # #633 : section etape_validation (validation_ponderee est dans
                   # MENTIONS_588_VOCABULAIRE).
                   "validation_reference_ponderee")
-# Entrées ajoutées par #588, #589, #627, #632 et #633 qui portent le vocabulaire de la
+# Entrées ajoutées par #588, #589, #627, #628, #632 et #633 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
 # contrôlées par SUBST_RAPPORT (T3).
@@ -186,7 +186,9 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
                               "positionnement_forme_ponderee", "table_ponderee_1",
                               "table_ponderee_certification", "comparaison_table_ponderee",
                               # #633 : section etape_validation.
-                              "validation_ponderee")
+                              "validation_ponderee",
+                              # #628 : section table_finale.
+                              "table_du_moment")
 # Entrées d'avant #479 modifiées depuis, hors du témoin d'empreinte des
 # entrées, épinglées à part :
 #  - lecture_5 (#524 : détail des q_x de l'étape comparaison en structure
@@ -239,8 +241,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # table pondérée (#632), dont quatre dans MENTIONS_588_VOCABULAIRE ; 193 et
     # 95 : trois entrées des étapes fermeture et comparaison (#632), dont une
     # dans MENTIONS_588_VOCABULAIRE ; 195 et 97 : validation_ponderee, dans
-    # MENTIONS_588_VOCABULAIRE, et validation_reference_ponderee (#633).
-    nombre = length(MT) == 195L && sum(!k) == 97L && all(MENTIONS_450 %in% names(MT)) &&
+    # MENTIONS_588_VOCABULAIRE, et validation_reference_ponderee (#633) ;
+    # 196 et 98 : table_du_moment (#628), dans MENTIONS_588_VOCABULAIRE.
+    nombre = length(MT) == 196L && sum(!k) == 98L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -286,6 +289,8 @@ SUBST_RAPPORT <- list(
                                       "à la pondération, si l'intensité de transition dépend du montant")),
   table_ponderee_certification = list(c(unname(MT[["table_ponderee_certification"]]),
                                         "Sans objet : pondération par les montants refusée sous une transition du contrat.")),
+  # #628 : même règle, jamais rendue sous le contrat.
+  table_du_moment = list(c(unname(MT[["table_du_moment"]]), "Sans objet : mention propre à la transition de la personne.")),
   # #610 (M1134) : force de la référence, comme positionnement_methode, et
   # transposition de la méthode de la note sous le contrat (précédent M772).
   positionnement_ecart_note = list(

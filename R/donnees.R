@@ -3173,6 +3173,11 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                      "« id_contrat » : les contrats d'une même tête sont alors suivis séparément, puis réunis (E2.4).",
                      "Exclure ces lignes écarterait les têtes à plusieurs contrats."))
     else ""
+    # Orientation des têtes ou contrats à plusieurs segments (#628), à la suite,
+    # une par motif présent, transition de la personne seulement.
+    if (p$transition$etat_de == "tete")
+      orientation <- paste0(c(orientation, texte_moteur(
+        ORIENTATION_SEGMENTS_MULTIPLES[intersect(non_declares, names(ORIENTATION_SEGMENTS_MULTIPLES))])), collapse = "")
     refuser("donnees", "ligne_invalide",
             formuler(paste("Lignes invalides, sans règle d'exclusion déclarée pour leur motif",
                            "(E2.7) : %s. Total : %d ligne(s) distincte(s).%s"),
@@ -3325,6 +3330,19 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                              length(sur_montant), n, sum(deces[sur_montant]), sum(deces)),
                      length(sur_montant))
   }
+  # Têtes ou contrats à plusieurs segments exclus (#628), transition de la
+  # personne seulement : un avertissement par motif exclu avec au moins une
+  # ligne ; lignes du motif et parmi elles celles de cause `deces`, face aux
+  # mêmes nombres sur toutes les lignes reçues.
+  if (p$transition$etat_de == "tete")
+    for (x in intersect(exclusions[lengths(motifs[exclusions]) > 0L], names(EXCLUSION_SEGMENTS_MULTIPLES))) {
+      deces <- as.character(lire_champ(donnees, roles[["cause_sortie"]])) %in% "deces"
+      sujet <- if (x == "unite_segment_incoherent" && "id_contrat" %in% names(roles)) "contrats" else "têtes"
+      avert <- avertir(avert, "donnees", "exclusion_segments_multiples",
+                       sprintf(EXCLUSION_SEGMENTS_MULTIPLES[[x]], sujet, length(motifs[[x]]), n,
+                               sum(deces[motifs[[x]]]), sum(deces)),
+                       length(motifs[[x]]))
+    }
   # Propagation d'une exclusion de ligne (amendement A1, § 7.5), juste après
   # les avertissements `exclusion` (texte du mainteneur et d'actuary).
   if (!is.null(ev$lignes_propagation) && releves$unites_exclues_par_propagation > 0L)
@@ -3390,6 +3408,39 @@ UNITE_AGREGAT <- c(
                   "de dépendance positive entre contrats d'une même tête, ils sont faussés, dans un sens propre à",
                   "chaque grandeur (colonne statut des résultats ; à attendus grands, résultat asymptotique,",
                   "intervalles de confiance trop étroits et tests fondés sur la loi de Poisson anti-conservateurs)."))
+
+# Têtes ou contrats à plusieurs segments, transition de la personne (#628 ;
+# textes d'actuary et de regulatory, B73), par motif : la voie sans exclusion
+# n'est pas la même (un identifiant par couple tête et segment est refusé quand
+# le segment change d'un inventaire à l'autre). Avertissement
+# exclusion_segments_multiples (gabarits : têtes ou contrats, lignes exclues,
+# lignes reçues, puis les mêmes de cause `deces`), et complément du refus
+# ligne_invalide.
+EXCLUSION_SEGMENTS_MULTIPLES <- c(
+  tete_segment_incoherent = paste(
+    "Exclusion de %s à segments différents : %d ligne(s) sur %d, dont %d porte(nt) un décès sur %d. Si le segment",
+    "est une caractéristique du contrat (produit, réseau) et non de la personne, cette exclusion biaise les taux : elle",
+    "écarte de préférence des personnes observées assez longtemps pour avoir plusieurs segments, effet qui surestime la",
+    "mortalité ; un effet de composition, de sens inconnu, peut s'y ajouter. Ce biais n'est pas mesuré, ni par cette étape",
+    "ni par l'étape importance_exclusions. Voie sans cette exclusion : former avant l'outil un identifiant de tête par",
+    "couple tête et segment (documentation, section de l'unité d'observation)."),
+  unite_segment_incoherent = paste(
+    "Exclusion de %s à segments différents d'un inventaire à l'autre : %d ligne(s) sur %d, dont %d porte(nt) un décès",
+    "sur %d. Si le segment a changé pendant l'observation, cette exclusion biaise les taux : elle écarte de préférence des",
+    "personnes observées assez longtemps pour changer de segment, effet qui surestime la mortalité ; un effet de",
+    "composition, de sens inconnu, peut s'y ajouter. Ce biais n'est pas mesuré, ni par cette étape ni par l'étape",
+    "importance_exclusions. Voie sans cette exclusion : renoncer à cette segmentation (documentation, section de l'unité",
+    "d'observation)."))
+ORIENTATION_SEGMENTS_MULTIPLES <- c(
+  tete_segment_incoherent = paste(
+    " Si le segment est une caractéristique du contrat (produit, réseau) et non de la personne, exclure ces lignes biaise la",
+    "table : l'effet de survie surestime la mortalité, et un effet de composition, de sens inconnu, peut s'y ajouter. Former avant",
+    "l'outil un identifiant de tête par couple tête et segment et consigner ce recodage dans le rapport sur le nettoyage des données,",
+    "établi hors de l'outil, ou renoncer à cette segmentation (documentation, section de l'unité d'observation)."),
+  unite_segment_incoherent = paste(
+    " Si le segment a changé pendant l'observation, exclure ces lignes biaise la table : l'effet de survie surestime la",
+    "mortalité, et un effet de composition, de sens inconnu, peut s'y ajouter. Renoncer à cette segmentation (documentation, section",
+    "de l'unité d'observation)."))
 
 # Avertissements des relevés de la recette `agregats` (§ 2 et § 6.3), sur les
 # cellules conservées, quand les deux expositions sont déclarées : E^i < E^c,

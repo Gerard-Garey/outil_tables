@@ -271,7 +271,7 @@ verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans
   if (length(X) != 17L) e <- c(e, paste(length(X), "plans"))
   ecarts_ou_vrai(e)
 })
-verifier("T2 (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 11 ; ADR 0025, annotation du 24/12/2026, (a) \u00e0 (c)) : table pond\u00e9r\u00e9e XP, nature \u00e0 tabulation, guillemet et fin de ligne : quatre lignes table/ponderation/, aller-retour identical() ; table_ponderee, qui nomme la d\u00e9finition \u00e9chapp\u00e9e, puis table_ponderee_certification, une ligne chacune, apr\u00e8s table_non_fermee, \u00e0 l'export et au rapport fig\u00e9 ; section etape_positionnement du rapport : positionnement_pondere, positionnement_forme_ponderee, positionnement_ecart_note, dans cet ordre, ni positionnement_methode ni positionnement_forme ; sans pond\u00e9ration, l'inverse ; aucune \u00e0 l'export", {
+verifier("T2 (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 11 ; ADR 0025, annotation du 24/12/2026, (a) \u00e0 (c)) : table pond\u00e9r\u00e9e XP, nature \u00e0 tabulation, guillemet et fin de ligne : quatre lignes table/ponderation/, aller-retour identical() ; table_ponderee, qui nomme la d\u00e9finition \u00e9chapp\u00e9e, puis table_ponderee_certification, puis table_du_moment (#628), une ligne chacune, apr\u00e8s table_non_fermee, \u00e0 l'export et au rapport fig\u00e9 ; section etape_positionnement du rapport : positionnement_pondere, positionnement_forme_ponderee, positionnement_ecart_note, dans cet ordre, ni positionnement_methode ni positionnement_forme ; sans pond\u00e9ration, l'inverse ; aucune \u00e0 l'export", {
   f <- tempfile(fileext = ".csv")
   writeBin(OP, f)
   l <- strsplit(texte_de(OP), "\n", fixed = TRUE)[[1L]]
@@ -290,13 +290,13 @@ verifier("T2 (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main ; #632
   r10 <- strsplit(RAPPORTS$R10, "\n", fixed = TRUE)[[1L]]
   tous(list(lignes = all(vapply(chemins, function(q) sum(startsWith(l, paste0("# ", q, "\tcharacter\t1\t"))) == 1L, NA)),
             aller = ecarts_ou_vrai(aller), element = identical(lu$objet$table$ponderation$nature, NATURE_XP),
-            ordre = identical(k[match("table_non_fermee", k) + 0:2],
-                              c("table_non_fermee", "table_ponderee", "table_ponderee_certification")) &&
+            ordre = identical(k[match("table_non_fermee", k) + 0:3],
+                              c("table_non_fermee", "table_ponderee", "table_ponderee_certification", "table_du_moment")) &&
               sum(k %in% c("table_ponderee", "table_ponderee_certification")) == 2L,
             texte = if (identical(tp, paste0("table_ponderee : ", attendue))) TRUE else tp,
             certification = identical(lu$textes[k == "table_ponderee_certification"],
                                       paste0("table_ponderee_certification : ", MP[["table_ponderee_certification"]])),
-            rapport = identical(r[d + 3:4], paste0("<p>", html(c(attendue, MP[["table_ponderee_certification"]])), "</p>")),
+            rapport = identical(r[d + 3:5], paste0("<p>", html(c(attendue, MP[["table_ponderee_certification"]], MP[["table_du_moment"]])), "</p>")),
             etape = identical(r[po + 2:4], par(c("positionnement_pondere", "positionnement_forme_ponderee", "positionnement_ecart_note"))) &&
               !any(r %in% par(c("positionnement_methode", "positionnement_forme"))) &&
               !any(MP[c("positionnement_pondere", "positionnement_forme_ponderee")] %in% sub("^[^:]* : ", "", lu$textes)),
@@ -319,8 +319,10 @@ ATTENDUES <- list(
   validite_usage_l111_7 = c("R23", "R24", "R25", "R27"),
   table_unique_mention_a = c("R21", "R26"),
   table_unique_mention_b = "R22",
-  table_unique_rappel_b = "R22")
-verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B), dans les plans R10 \u00e0 R29 \u00e0 table finale", {
+  table_unique_rappel_b = "R22",
+  # #628 : toute table finale d'une transition d'arrivée deces.
+  table_du_moment = names(X))
+verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B, table du moment), dans les plans R10 \u00e0 R29 \u00e0 table finale", {
   e <- character(0)
   for (k in names(ATTENDUES)) for (id in names(X)) {
     present <- k %in% cles_textes(LUS[[id]])
@@ -647,6 +649,49 @@ verifier("T9 (identit\u00e9 exacte) : la section table_finale du rapport fig\u00
   ecarts_ou_vrai(e)
 })
 
+verifier("#628 (valeur calcul\u00e9e \u00e0 la main ; ADR 0025, annotation du 24/12/2026, (b)) : table_du_moment, derni\u00e8re mention de mentions_table_finale(), une fois \u00e0 l'export et une fois au rapport fig\u00e9 pour chaque table finale d'arriv\u00e9e deces ; absente de la construction \u00e0 transition contrat (texte des deux jeux) et du rapport d'une construction sans table finale", {
+  p <- function(jeu) paste0("<p>", html(unname(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE[[jeu]][["table_du_moment"]])), "</p>")
+  fois <- function(h, l) sum(strsplit(h, "\n", fixed = TRUE)[[1L]] == l)
+  p0 <- P15$plan
+  p0$etapes <- p0$etapes[c("donnees", "exposition", "brut")]
+  p0$graine <- NULL
+  sans <- texte_de(ecrire_rapport(construire(P15, plan = p0, tables = NULL)))
+  rx <- texte_de(ecrire_rapport(XR))
+  e <- character(0)
+  for (id in names(X)) {
+    n <- names(tablexp:::mentions_table_finale(X[[id]], MENTIONS[[id]]))
+    if (!identical(n[length(n)], "table_du_moment") || sum(n == "table_du_moment") != 1L) e <- c(e, paste(id, ": ordre"))
+    if (sum(LUS[[id]]$textes == paste0("table_du_moment : ", MP[["table_du_moment"]])) != 1L) e <- c(e, paste(id, ": export"))
+    if (fois(RAPPORTS[[id]], p("tete")) != 1L) e <- c(e, paste(id, ": rapport"))
+  }
+  if (any(startsWith(lire_export(FR)$textes, "table_du_moment"))) e <- c(e, "contrat : export")
+  if (fois(rx, p("tete")) + fois(rx, p("contrat")) + fois(sans, p("tete")) != 0L) e <- c(e, "contrat ou sans table finale : rapport")
+  ecarts_ou_vrai(e)
+})
+
+verifier("#628 (identit\u00e9 exacte ; ADR 0025, annotation du 24/12/2026, (d)) : avertissement exclusion_segments_multiples port\u00e9 par le rapport fig\u00e9 et par l'export (fiche/avertissements) ; exclure la t\u00eate \u00e0 deux segments (lignes 1 et 100001) donne la m\u00eame table finale que retirer ces deux lignes de la base, sans avertissement", {
+  d <- ENTREES[[P15$entree]]$donnees
+  d$segment <- c("a", "b")[d$id_tete %% 2L + 1L]
+  n <- nrow(d)
+  d <- rbind(d, d[1L, ])
+  d$id_contrat[n + 1L] <- max(d$id_contrat) + 1L
+  d$segment[n + 1L] <- setdiff(c("a", "b"), d$segment[1L])
+  rs <- c(ENTREES[[P15$entree]]$roles, segment = "segment")
+  plan <- P15$plan
+  plan$segmentation <- "segment"
+  plan$graine <- NULL
+  plan$etapes <- plan$etapes[c("donnees", "exposition", "brut", "lissage")]
+  y0 <- construire(P15, donnees = d[-c(1L, n + 1L), ], roles = rs, plan = plan, tables = NULL)
+  plan$etapes$donnees$exclusions <- "tete_segment_incoherent"
+  y <- construire(P15, donnees = d, roles = rs, plan = plan, tables = NULL)
+  a <- y$avertissements[y$avertissements$code == "exclusion_segments_multiples", ]
+  porte <- function(o, t) grepl(t, texte_de(o), fixed = TRUE)
+  tous(list(avertissement = identical(a$nombre, 2L) && startsWith(a$message, "Exclusion de t\u00eates \u00e0 segments diff\u00e9rents : 2 ligne(s) sur 100001, "),
+            rapport = porte(ecrire_rapport(y), html(a$message)), export = porte(ecrire_table_finale(y), a$message),
+            table = identical(y$table, y0$table),
+            temoin = !porte(ecrire_rapport(y0), "exclusion_segments_multiples") && !porte(ecrire_table_finale(y0), "exclusion_segments_multiples")))
+})
+
 # --- T10 : contrôle statique de la section de l'export ------------------------
 
 MARQUEUR_EXPORT <- "# --- Export de la table finale (ADR 0025 ; #437) ---"
@@ -676,13 +721,14 @@ verifier("T10 (valeur calcul\u00e9e \u00e0 la main) : R/rapport.R : marqueur de 
 # mentions reprises par l'export qui citent une source, dans
 # MENTIONS_RAPPORT_PAR_ETAT_DE (M2, M3, M7, M8 ; table_unique_mention_a, #577,
 # qui cite l'article A132-18-1 et l'arrêté du 18 novembre 2024 ;
-# table_ponderee_certification, #632, lue sur l'export pondéré XP) ; aucun texte de
+# table_ponderee_certification, #632, lue sur l'export pondéré XP ;
+# table_du_moment, #628) ; aucun texte de
 # MENTIONS_EXPORT ni de CONVENTIONS_TEXTE n'en cite. Motifs d'inv.R de
 # regulatory-approfondi.
 SOURCES_DECLAREES <- c("zone_fin_2", "zone_fermee_best_estimate", "validite_usage_l111_7", "table_unique_mention_a",
-                       "table_unique_mention_b", "table_ponderee_certification")
+                       "table_unique_mention_b", "table_ponderee_certification", "table_du_moment")
 MOTIF_SOURCE <- "article|A1[0-9][0-9]-|L111|r\u00e8glement|directive|Commission d'agr|Lignes directrices|ANC|arr\u00eat\u00e9 du|II1291"
-verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b, table_ponderee_certification) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
+verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b, table_ponderee_certification, table_du_moment) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
   trouvees <- character(0)
   for (id in names(X)) {
     m <- MENTIONS[[id]]
@@ -715,7 +761,7 @@ verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : premi\u00e8re ligne de tex
     n6 <- match("validite_usage", k)
     mentions <- which(k %in% c("table_non_fermee", "zone_fermee", "hypothese_zone_fermee", "zone_fermee_best_estimate",
                                "table_apres_marge", "marge_usage", "validite_usage_l111_7", "table_unique_mention_b",
-                               "table_unique_rappel_b", "table_unique_mention_a"))
+                               "table_unique_rappel_b", "table_unique_mention_a", "table_du_moment"))
     if (is.na(n6) || !length(mentions) || any(mentions < n6)) e <- c(e, paste(id, ": N6 apr\u00e8s une mention"))
     for (i in which(k %in% names(m))) if (nchar(v[i]) != nchar(m[[k[i]]])) e <- c(e, paste(id, k[i], ": tronqu\u00e9e"))
     for (cle in c("zone_fermee_best_estimate", "validite_usage_l111_7")) {
@@ -881,17 +927,17 @@ verifier("T12 (valeur calcul\u00e9e \u00e0 la main ; #581) : export de la constr
 
 # Sélection du jeu de mentions par l'état de départ (#581 ; avis d'actuary) :
 # l'export garde la sélection (ecrire_table_finale() lit
-# selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x, "export"))),
-# mais aucun texte qu'il écrit ne diffère aujourd'hui entre les jeux tete et
-# contrat. Forcer le jeu tete dans ecrire_table_finale() est donc un mutant
-# équivalent (mesuré au codage de #581 : aucun échec) : aucun test ne le
-# « détecte ». Les deux tests suivants gardent cette équivalence. Un échec de
-# (b), ou de (a) sur « clés divergentes écrites », veut dire qu'un texte de
-# l'export dépend désormais de l'état de départ : il faut alors remplacer le
-# test (b) par un test qui discrimine le jeu contrat, non mettre une
-# référence à jour. Un échec de (a) sur « clé inconnue » signale une ligne
-# nouvelle de l'export : l'ajouter à HORS_JEU_581 si elle n'est la clé
-# d'aucun jeu de mentions.
+# selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x, "export"))).
+# Depuis #628, un texte de l'export dépend de l'état de départ :
+# table_du_moment, écrite pour toute table finale d'arrivée deces. Le test (a)
+# exige qu'elle soit la seule, et (b) discrimine les jeux : forcer le jeu
+# contrat dans ecrire_table_finale() est détecté. Forcer le jeu tete reste un
+# mutant équivalent : sous une transition du contrat, aucune ligne écrite ne
+# diffère entre les jeux. Un échec de (a) sur « clés divergentes écrites » ou
+# de (b) signale un autre texte dépendant de l'état de départ : compléter (a)
+# et (b), non mettre une référence à jour. Un échec de (a) sur « clé inconnue »
+# signale une ligne nouvelle de l'export : l'ajouter à HORS_JEU_581 si elle
+# n'est la clé d'aucun jeu de mentions.
 J581 <- tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE
 JEU_TETE <- tablexp:::selon_etat_de(J581, "tete")
 JEU_CONTRAT <- tablexp:::selon_etat_de(J581, "contrat")
@@ -907,7 +953,7 @@ HORS_JEU_581 <- local({
     "doubles", "corps", "export", "etats", "validite_usage", "zone_fermee", "hypothese_zone_fermee")
 })
 
-verifier("T12 (identit\u00e9 exacte ; #581 ; a) : disjonction des jeux de mentions : les cl\u00e9s qui diff\u00e8rent entre les jeux tete et contrat de MENTIONS_RAPPORT_PAR_ETAT_DE (calcul\u00e9es \u00e0 l'ex\u00e9cution) ne sont la cl\u00e9 d'aucune ligne de texte d'aucun export (r\u00e9f\u00e9rences \u00e0 table finale, modalit\u00e9s adverses, voie A en q_x, transition contrat) ; au pr\u00e9alable, chaque ligne porte le nom de sa cl\u00e9 de mention et son texte est identical() \u00e0 l'\u00e9l\u00e9ment du jeu de son \u00e9tat de d\u00e9part, ou sa cl\u00e9 est celle d'une ligne propre \u00e0 l'export ou compos\u00e9e par mentions_table_finale() (zone_fermee, hypothese_zone_fermee ; leur composition est couverte par (b)). Un \u00e9chec sur \u00ab cl\u00e9s divergentes \u00e9crites \u00bb (comme un \u00e9chec de (b)) signifie qu'un texte de l'export d\u00e9pend d\u00e9sormais de l'\u00e9tat de d\u00e9part : remplacer (b) par un test qui discrimine le jeu contrat, ne pas mettre une r\u00e9f\u00e9rence \u00e0 jour ; un \u00e9chec sur \u00ab cl\u00e9 inconnue \u00bb signale une ligne nouvelle de l'export : l'ajouter \u00e0 HORS_JEU_581 si elle n'est la cl\u00e9 d'aucun jeu", {
+verifier("T12 (identit\u00e9 exacte ; #581, #628 ; a) : chaque ligne de texte porte le nom de sa cl\u00e9 de mention et son texte est identical() \u00e0 l'\u00e9l\u00e9ment du jeu de son \u00e9tat de d\u00e9part, ou sa cl\u00e9 est celle d'une ligne propre \u00e0 l'export ou compos\u00e9e par mentions_table_finale() (zone_fermee, hypothese_zone_fermee ; leur composition est couverte par (b)) ; parmi les cl\u00e9s qui diff\u00e8rent entre les jeux tete et contrat de MENTIONS_RAPPORT_PAR_ETAT_DE (calcul\u00e9es \u00e0 l'ex\u00e9cution), seule table_du_moment est \u00e9crite, sous chaque transition d'arriv\u00e9e deces, et aucune sous la transition contrat (r\u00e9f\u00e9rences \u00e0 table finale, modalit\u00e9s adverses, voie A en q_x, transition contrat)", {
   differentes <- names(JEU_TETE)[!mapply(identical, JEU_TETE, JEU_CONTRAT[names(JEU_TETE)])]
   e <- character(0)
   if (!identical(names(JEU_TETE), names(JEU_CONTRAT))) e <- c(e, "les deux jeux n'ont pas les m\u00eames cl\u00e9s")
@@ -921,17 +967,23 @@ verifier("T12 (identit\u00e9 exacte ; #581 ; a) : disjonction des jeux de mentio
         if (!identical(v[i], m[[k[i]]])) e <- c(e, sprintf("%s : ligne %s diff\u00e9rente de l'\u00e9l\u00e9ment de m\u00eame cl\u00e9", id, k[i]))
       } else if (!(k[i] %in% HORS_JEU_581)) e <- c(e, sprintf("%s : ligne %s de cl\u00e9 inconnue", id, k[i]))
     }
-    if (length(c_ <- intersect(differentes, k))) e <- c(e, sprintf("%s : cl\u00e9s divergentes \u00e9crites : %s", id, paste(c_, collapse = ", ")))
+    if (!identical(c_ <- intersect(differentes, k), if (id == "contrat") character(0) else "table_du_moment"))
+      e <- c(e, sprintf("%s : cl\u00e9s divergentes \u00e9crites : %s", id, paste(c_, collapse = ", ")))
   }
   if (length(c_ <- intersect(differentes, HORS_JEU_581))) e <- c(e, paste("cl\u00e9s divergentes parmi les lignes propres :", paste(c_, collapse = ", ")))
   ecarts_ou_vrai(e)
 })
 
-verifier("T12 (identit\u00e9 exacte ; #581 ; b) : fil-pi\u00e8ge : textes_export() rend les m\u00eames lignes avec le jeu tete et avec le jeu contrat de MENTIONS_RAPPORT_PAR_ETAT_DE, pour la construction \u00e0 transition contrat et pour chaque autre construction du fichier (compos\u00e9es de la zone ferm\u00e9e comprises). L'\u00e9chec de (a) ou de (b) signifie qu'un texte de l'export d\u00e9pend d\u00e9sormais de l'\u00e9tat de d\u00e9part : remplacer (b) par un test qui discrimine le jeu contrat, ne pas mettre une r\u00e9f\u00e9rence \u00e0 jour", {
+verifier("T12 (identit\u00e9 exacte ; #581, #628 ; b) : textes_export() sous le jeu tete et sous le jeu contrat de MENTIONS_RAPPORT_PAR_ETAT_DE : m\u00eames lignes pour la construction \u00e0 transition contrat ; pour chaque autre construction du fichier (compos\u00e9es de la zone ferm\u00e9e comprises), seule la ligne table_du_moment diff\u00e8re ; ecrire_table_finale() \u00e9crit celles du jeu de l'\u00e9tat de d\u00e9part", {
   e <- character(0)
-  for (id in names(CONSTRUCTIONS_581))
-    if (!identical(tablexp:::textes_export(CONSTRUCTIONS_581[[id]], JEU_TETE), tablexp:::textes_export(CONSTRUCTIONS_581[[id]], JEU_CONTRAT)))
-      e <- c(e, paste(id, ": lignes de l'export diff\u00e9rentes entre les jeux tete et contrat"))
+  for (id in names(CONSTRUCTIONS_581)) {
+    a <- tablexp:::textes_export(CONSTRUCTIONS_581[[id]], JEU_TETE)
+    b <- tablexp:::textes_export(CONSTRUCTIONS_581[[id]], JEU_CONTRAT)
+    if (!identical(names(a), names(b)) || !identical(names(a)[a != b], if (id == "contrat") character(0) else "table_du_moment"))
+      e <- c(e, paste(id, ": lignes diff\u00e9rentes entre les jeux tete et contrat"))
+    if (id != "contrat" && !(paste0("table_du_moment : ", a[["table_du_moment"]]) %in% LUS_581[[id]]$textes))
+      e <- c(e, paste(id, ": jeu tete non \u00e9crit"))
+  }
   ecarts_ou_vrai(e)
 })
 

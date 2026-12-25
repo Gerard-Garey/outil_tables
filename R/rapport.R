@@ -2422,6 +2422,23 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "(2006, chap. 1, II.1) signalent que, pour des montants nets de réassurance, « un changement du programme de",
     "réassurance peut rendre la table de mortalité d'expérience caduque ».")
   else "Sans objet : pondération par les montants refusée sous une transition du contrat.",
+  # Section table_finale et export, pour toute table finale dont l'état
+  # d'arrivée est le décès (#628 ; ADR 0012, annotation du 24/12/2026 ; textes
+  # d'actuary et de regulatory) ; jamais rendue sous une transition du contrat.
+  table_du_moment = if (identical(etat_de, "tete")) paste(
+    "Table du moment : elle décrit la mortalité de la période d'observation déclarée (fiche/plan/periode) et ne comporte",
+    "aucune évolution future de la mortalité, hors ce qu'une marge déclarée (table/marge) représenterait. L'outil suppose",
+    "la mortalité stable sur cette période et ne le teste pas ; les Lignes directrices mortalité de l'Institut des",
+    "actuaires (2006, chap. 1, I) demandent de vérifier « qu'il n'y a pas d'évolution sensible de la mortalité sur la",
+    "période retenue ». Le découpage par année (paramètre par_annee de l'étape exposition) donne les taux bruts par âge et",
+    "par année et, si l'étape validation est au plan, un rapport observé / attendu par année, tous segments réunis : ces",
+    "éléments aident à la vérification sans la remplacer. Il demande une construction sans étape lissage, avec le seul",
+    "estimateur poisson et, si les données sont agrégées, avec le rôle annee.",
+    "Quand la table sert au calcul d'une meilleure estimation, ce calcul « tient compte des évolutions futures attendues",
+    "susceptibles d'avoir une incidence importante sur les entrées et sorties de trésorerie nécessaires pour régler les",
+    "engagements d'assurance et de réassurance sur toute leur durée de vie » (règlement délégué (UE) 2015/35, article 29) :",
+    "l'outil n'évalue pas ces évolutions. Leur appréciation et leur prise en compte incombent à l'utilisateur de la table.")
+  else "Sans objet : mention propre à la transition de la personne.",
   # Section etape_lissage (#223 ; spécification de forme (0')(b)
   # d'actuary-approfondi, § 5) : mentions de la méthode wh_quadratique ;
   # aucune mention d'unité (amendement d'actuary du 11/11/2026, point 6).
@@ -4167,8 +4184,9 @@ mentions_fermetures_comparaison <- function(r, m) {
 # zone_fermee_best_estimate, une fois ; sous l'étape marge (table/marge non
 # NULL ; #530), table_apres_marge ; si table/ponderation n'est pas NULL (#632),
 # table_ponderee, qui nomme la définition du montant (la nature, texte libre,
-# par l'écrivain), puis table_ponderee_certification. corps_table_finale() les
-# balise par
+# par l'écrivain), puis table_ponderee_certification ; enfin, si l'état
+# d'arrivée de la transition est le décès (TRANSITIONS$arrivee ; #628),
+# table_du_moment. corps_table_finale() les balise par
 # paragraphe(), ecrire_table_finale() les écrit en lignes d'en-tête. Valeurs
 # lues dans table/zone_fermee, écrites par l'écrivain (texte_valeurs()) ;
 # aucun calcul. `x` : objet contrôlé dont la table finale n'est pas NULL ;
@@ -4218,6 +4236,9 @@ mentions_table_finale <- function(x, m) {
   # après les mentions de zone fermée (phrase neutre comprise) et avant
   # table_apres_marge.
   drapeau_be <- lire_chemin(x, c("fiche", "validite_usage", "mention_best_estimate_zone_fermee"))$valeur
+  # Table du moment (#628) : code de transition déjà contrôlé (etat_de_rapport()).
+  arrivee <- .subset2(TRANSITIONS, "arrivee")[match(lire_chemin(x, c("fiche", "transition_code"))$valeur,
+                                                    .subset2(TRANSITIONS, "code"))]
   # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
   # par lecture de table/marge (non NULL), après les mentions de zone fermée.
   c(mentions,
@@ -4228,7 +4249,8 @@ mentions_table_finale <- function(x, m) {
                                 texte_valeurs(lire_champ(po, "nature"), "table/ponderation/nature")$texte,
                                 m[["table_ponderee_2"]], lire_champ(po, "date_mesure"), m[["table_ponderee_3"]],
                                 lire_champ(po, "reassurance"), m[["table_ponderee_4"]]),
-        table_ponderee_certification = m[["table_ponderee_certification"]]))
+        table_ponderee_certification = m[["table_ponderee_certification"]]),
+    if (identical(arrivee, "deces")) c(table_du_moment = m[["table_du_moment"]]))
 }
 
 # Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
@@ -4527,7 +4549,7 @@ champs_csv <- function(v, chemin) {
 # export_corps, chemins export/… ; N5 ; N6 ; mentions de la table finale
 # (mentions_table_finale() : table non fermée ou zone fermée par ligne,
 # zone_fermee_best_estimate sous son drapeau, table_apres_marge, table_ponderee
-# et table_ponderee_certification) ;
+# et table_ponderee_certification, puis table_du_moment) ;
 # marge_usage si table/marge n'est pas NULL ; validite_usage_l111_7 si le
 # drapeau fiche/validite_usage/mention_l111_7 vaut TRUE ; en fin d'en-tête,
 # table_unique_mention_b et table_unique_rappel_b sous la voie B, ou

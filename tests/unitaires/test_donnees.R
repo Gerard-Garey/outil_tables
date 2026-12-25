@@ -1938,6 +1938,46 @@ r <- prep(d = d, roles = R_SEG, segmentation = c("sexe", "segment"), transition 
           exclusions = "tete_segment_incoherent")
 verifier("#380 (c1), rachat, règle d'exclusion tete_segment_incoherent déclarée : sans objet, aucune ligne exclue",
          identical(r$resultat$numeros_conserves, 1:4) && identical(r$resultat$nombre_lignes_exclues, 0L))
+# #628 (textes d'actuary et de regulatory, B73 ; valeurs écrites à la main) :
+# têtes à plusieurs segments exclues, transition de la personne ; même jeu
+# (T3, lignes 3 et 4, deux des quatre lignes, seuls décès).
+AV_628 <- function(r) { a <- r$avertissements[r$avertissements$code == "exclusion_segments_multiples", ]; rownames(a) <- NULL; a }
+SEG2 <- c("sexe", "segment")
+verifier("#628 exclusion_segments_multiples, tete_segment_incoherent exclu avec deux lignes, décès (texte d'actuary, valeur écrite à la main) : un avertissement de l'étape donnees, texte exact, nombre 2", {
+  a <- AV_628(prep(d = d, roles = R_SEG, segmentation = SEG2, exclusions = "tete_segment_incoherent"))
+  identical(a, data.frame(etape = "donnees", code = "exclusion_segments_multiples", message = paste(
+    "Exclusion de têtes à segments différents : 2 ligne(s) sur 4, dont 2 porte(nt) un décès sur 2. Si le segment est une",
+    "caractéristique du contrat (produit, réseau) et non de la personne, cette exclusion biaise les taux : elle écarte de",
+    "préférence des personnes observées assez longtemps pour avoir plusieurs segments, effet qui surestime la mortalité ;",
+    "un effet de composition, de sens inconnu, peut s'y ajouter. Ce biais n'est pas mesuré, ni par cette étape ni par",
+    "l'étape importance_exclusions. Voie sans cette exclusion : former avant l'outil un identifiant de tête par couple tête",
+    "et segment (documentation, section de l'unité d'observation)."), nombre = 2L, stringsAsFactors = FALSE))
+})
+verifier("#628 exclusion_segments_multiples absent (valeur écrite à la main) : règle déclarée sans ligne touchée, autre motif de tête exclu avec des lignes, rachat (transition du contrat), aucune règle", {
+  n <- function(...) nrow(AV_628(prep(...)))
+  identical(n(d = avec(segment = c("a", "a", "b", "b")), roles = R_SEG, segmentation = SEG2, exclusions = "tete_segment_incoherent"), 0L) &&
+    identical(n(d = avec(sexe = c("H", "F", "H", "F")), exclusions = "tete_sexe_incoherent"), 0L) &&
+    identical(n(d = d, roles = R_SEG, segmentation = SEG2, transition = RA, exclusions = "tete_segment_incoherent"), 0L) &&
+    identical(n(d = avec(segment = c("a", "a", "b", "b")), roles = R_SEG, segmentation = SEG2), 0L)
+})
+verifier("#628 refus ligne_invalide, tete_segment_incoherent (texte d'actuary, valeur écrite à la main) : message complet, orientation comprise ; un autre motif de tête seul : aucune orientation", {
+  m <- conditionMessage(refus(prep(d = d, roles = R_SEG, segmentation = SEG2)))
+  s <- conditionMessage(refus(prep(d = avec(sexe = c("H", "F", "H", "F")))))
+  identical(m, paste("Lignes invalides, sans règle d'exclusion déclarée pour leur motif (E2.7) : « tete_segment_incoherent » :",
+                     "2 ligne(s), premières lignes 3, 4. Total : 2 ligne(s) distincte(s). Si le segment est une caractéristique du",
+                     "contrat (produit, réseau) et non de la personne, exclure ces lignes biaise la table : l'effet de survie",
+                     "surestime la mortalité, et un effet de composition, de sens inconnu, peut s'y ajouter. Former avant l'outil",
+                     "un identifiant de tête par couple tête et segment et consigner ce recodage dans le rapport sur le nettoyage",
+                     "des données, établi hors de l'outil, ou renoncer à cette segmentation (documentation, section de l'unité",
+                     "d'observation).")) &&
+    endsWith(s, "Total : 2 ligne(s) distincte(s).")
+})
+verifier("#628 voies nommées par le message (valeur écrite à la main) : identifiant par couple tête et segment, ou segmentation sans le segment : aucun refus, aucune ligne exclue, aucun avertissement exclusion_segments_multiples", {
+  dc <- d; dc$tete <- paste(d$tete, d$segment, sep = "|")
+  a <- prep(d = dc, roles = R_SEG, segmentation = SEG2); b <- prep(d = d, roles = R_SEG, segmentation = "sexe")
+  identical(a$resultat$nombre_lignes_exclues, 0L) && identical(b$resultat$nombre_lignes_exclues, 0L) &&
+    !nrow(AV_628(a)) && !nrow(AV_628(b))
+})
 # Table construite (exposition, brut) sous le rachat : identical() avec et
 # sans id_tete (identité exacte).
 PLAN_380 <- list(transition = RA, periode = PER, delai_declaration = 0,
