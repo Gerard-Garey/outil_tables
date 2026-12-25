@@ -173,15 +173,20 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   "table_ponderee_2", "table_ponderee_3", "table_ponderee_4",
                   # puis section etape_fermeture (section
                   # etape_comparaison : motif ci-dessus).
-                  "fermeture_ponderee")
-# Entrées ajoutées par #588, #589, #627 et #632 qui portent le vocabulaire de la
+                  "fermeture_ponderee",
+                  # #633 : section etape_validation (validation_ponderee est dans
+                  # MENTIONS_588_VOCABULAIRE).
+                  "validation_reference_ponderee")
+# Entrées ajoutées par #588, #589, #627, #632 et #633 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
 # contrôlées par SUBST_RAPPORT (T3).
 MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_reference", "positionnement_glm_reference_forme",
                               "ponderation_brut", "ponderation_concentration", "positionnement_pondere",
                               "positionnement_forme_ponderee", "table_ponderee_1",
-                              "table_ponderee_certification", "comparaison_table_ponderee")
+                              "table_ponderee_certification", "comparaison_table_ponderee",
+                              # #633 : section etape_validation.
+                              "validation_ponderee")
 # Entrées d'avant #479 modifiées depuis, hors du témoin d'empreinte des
 # entrées, épinglées à part :
 #  - lecture_5 (#524 : détail des q_x de l'étape comparaison en structure
@@ -233,8 +238,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # transition (MENTIONS_588_VOCABULAIRE) ; 190 et 92 : sept entrées de la
     # table pondérée (#632), dont quatre dans MENTIONS_588_VOCABULAIRE ; 193 et
     # 95 : trois entrées des étapes fermeture et comparaison (#632), dont une
-    # dans MENTIONS_588_VOCABULAIRE.
-    nombre = length(MT) == 193L && sum(!k) == 95L && all(MENTIONS_450 %in% names(MT)) &&
+    # dans MENTIONS_588_VOCABULAIRE ; 195 et 97 : validation_ponderee, dans
+    # MENTIONS_588_VOCABULAIRE, et validation_reference_ponderee (#633).
+    nombre = length(MT) == 195L && sum(!k) == 97L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -264,7 +270,7 @@ SUBST_RAPPORT <- list(
   ponderation_brut = list(c("la même grandeur si la force de mortalité dépend", "la même grandeur si l'intensité de transition dépend")),
   ponderation_concentration = list(c("« non défini : aucun décès dans la cellule »",
                                      "« non défini : aucun événement de la transition dans la cellule »")),
-  # #632 (textes d'actuary-approfondi du 24/12/2026) ; la certification, jamais
+  # #632, #633 (textes d'actuary-approfondi du 24/12/2026) ; la certification, jamais
   # rendue sous le contrat, y est remplacée par « Sans objet ».
   positionnement_pondere = list(
     c("la somme des montants des décès observés", "la somme des montants des événements de la transition observés"),
@@ -273,6 +279,8 @@ SUBST_RAPPORT <- list(
     c("la même grandeur si la mortalité dépend", "la même grandeur si l'intensité de transition dépend")),
   positionnement_forme_ponderee = list(c("suppose que la mortalité du segment, pondérée",
                                          "suppose que l'intensité de transition du segment, pondérée")),
+  validation_ponderee = list(c("le rapport des montants des décès observés",
+                               "le rapport des montants des événements de la transition observés")),
   table_ponderee_1 = list(c("les montants des décès aux", "les montants des événements de la transition aux")),
   comparaison_table_ponderee = list(c("à la pondération, si la mortalité dépend du montant",
                                       "à la pondération, si l'intensité de transition dépend du montant")),

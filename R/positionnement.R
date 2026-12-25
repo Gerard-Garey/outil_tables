@@ -40,7 +40,9 @@
 #    avertissement positionnement_ages_sans_cellule_retenue ; #592) ; sous une
 #    pondération par les montants (smr seule ; ADR 0027 ; #632), SMR pondéré
 #    theta^w = D^w / A^w, dont la table positionnée est l'image, à côté du SMR en
-#    nombres, inchangé ; statuts_positionnement_ponderes() : ses statuts.
+#    nombres, inchangé ; statuts_positionnement_ponderes() : ses statuts ;
+#    former_cellules_montants() : table cellules_montants, partagée avec l'étape
+#    `validation` (#633).
 #
 #  Notations : celles de R/validation.R (M217) ; theta = O / A par segment
 #  (smr) ; eta = alpha + beta logit q~, mu = ln(1 + e^eta) (brass) ; eta =
@@ -1285,6 +1287,36 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
   list(coefficients = co, covariance = cv, ajustement = aj)
 }
 
+# Grandeurs pondérées par les montants de chaque cellule de la grille des étapes
+# `positionnement` et `validation` (table cellules_montants ; #632, #633).
+#   exposition, segmentation, par_annee, plage_ages : comme grille_plage() ;
+#   cellules          : grille appariée (apparier_table()$cellules), mêmes
+#                       lignes, même ordre ; taux_table, etat : mu~ et état de
+#                       chaque cellule (attendus_cellules()).
+# Colonnes de l'exposition recopiées, 0 pour une cellule sans ligne ;
+# attendus_ponderes : E^w mu~, 0 si E^w = 0. Rend list(cellules,
+# evenements_ponderes_hors_plage (D^w des lignes hors de la plage d'âges)).
+former_cellules_montants <- function(exposition, segmentation, par_annee, plage_ages, cellules, taux_table, etat) {
+  ligne <- grille_plage(exposition, segmentation, par_annee, plage_ages)$ligne
+  lire <- function(colonne) {
+    v <- numeric(nrow(cellules))
+    v[!is.na(ligne)] <- exposition[[colonne]][ligne[!is.na(ligne)]]
+    v
+  }
+  cm <- cellules[c(segmentation, "age", if (isTRUE(par_annee)) "annee", "evenements")]
+  cm$evenements_ponderes <- lire("evenements_ponderes")
+  cm$exposition_centrale_ponderee <- lire("exposition_centrale_ponderee")
+  cm$attendus_ponderes <- numeric(nrow(cellules))
+  e_w <- cm$exposition_centrale_ponderee > 0
+  cm$attendus_ponderes[e_w] <- cm$exposition_centrale_ponderee[e_w] * taux_table[e_w]
+  cm$somme_carres_montants <- lire("somme_carres_montants")
+  cm$montant_maximal <- lire("montant_maximal")
+  cm$etat <- etat
+  list(cellules = cm,
+       evenements_ponderes_hors_plage =
+         sum(exposition$evenements_ponderes[!(seq_len(nrow(exposition)) %in% ligne)]))
+}
+
 # Fonction d'étape `positionnement` (#167), méthodes `smr`, `brass` (#588)
 # et `glm_reference` (#589) (avis de forme (0'') de B65, G1 à G4).
 #   exposition       : table de l'étape `exposition` (cellules) ; segments
@@ -1407,21 +1439,8 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   # Grandeurs pondérées de chaque cellule de la grille, 0 sans ligne
   # d'exposition, puis de chaque segment, sur les mêmes cellules retenues (#632).
   if (ponderee) {
-    ligne <- grille_plage(exposition, segmentation, par_annee, plage_ages)$ligne
-    lire <- function(colonne) {
-      v <- numeric(nrow(cel))
-      v[!is.na(ligne)] <- exposition[[colonne]][ligne[!is.na(ligne)]]
-      v
-    }
-    cm <- cel[c(segmentation, "age", if (isTRUE(par_annee)) "annee", "evenements")]
-    cm$evenements_ponderes <- lire("evenements_ponderes")
-    cm$exposition_centrale_ponderee <- lire("exposition_centrale_ponderee")
-    cm$attendus_ponderes <- numeric(nrow(cel))
-    e_w <- cm$exposition_centrale_ponderee > 0
-    cm$attendus_ponderes[e_w] <- cm$exposition_centrale_ponderee[e_w] * at$taux_table[e_w]
-    cm$somme_carres_montants <- lire("somme_carres_montants")
-    cm$montant_maximal <- lire("montant_maximal")
-    cm$etat <- at$etat
+    fm <- former_cellules_montants(exposition, segmentation, par_annee, plage_ages, cel, at$taux_table, at$etat)
+    cm <- fm$cellules
     ag <- agreger_montants(cm, ifelse(ret, g, NA_integer_), n_seg)
   }
   sans_a <- which(!(A > 0))
@@ -1818,7 +1837,7 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     stop("calculer_positionnement() : décomptes d'événements incohérents (erreur de programmation).", call. = FALSE)
   dm <- if (ponderee)
     identite_montants(sum(ag$evenements_ponderes), sum(cm$evenements_ponderes[sans_attendu]),
-                      sum(exposition$evenements_ponderes[!(seq_len(nrow(exposition)) %in% ligne)]),
+                      fm$evenements_ponderes_hors_plage,
                       sum(exposition$evenements_ponderes), nrow(exposition), "positionnement")
   # Rangement en integer après l'identité, vérifiée en double (#199 ; ADR 0009,
   # point 9.6, (iii)) : garde défensive, le total de l'étape exposition étant

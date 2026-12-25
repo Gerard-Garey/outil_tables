@@ -838,14 +838,16 @@ controler_sommes_montants <- function(groupes, etape) {
 # leurs bornes. `bornes` : liste de couples (inf, sup) de vecteurs, éventuellement
 # vide ; une borne NA n'est pas produite, NaN est un défaut. Chaque valeur est
 # finie, et 0 <= inf <= rapport <= sup à 1e-12 près en relatif. `grandeur` : nom
-# du rapport, cité par le refus. Rend NULL, invisible.
-controler_rapports_montants <- function(rapport, bornes, etape, grandeur) {
+# du rapport, cité par le refus ; `plafond` : valeur que ni le rapport ni ses
+# bornes ne peuvent dépasser, à la même tolérance (1 / pi, partie d'un seul segment
+# sous la relation positionnee ; #633). Rend NULL, invisible.
+controler_rapports_montants <- function(rapport, bornes, etape, grandeur, plafond = Inf) {
   t <- 1 + 1e-12
   hors <- !is.finite(rapport)
   for (b in bornes) {
     inf <- b[[1L]]; sup <- b[[2L]]
     hors <- hors | is.nan(inf) | is.nan(sup) | is.infinite(inf) | is.infinite(sup) |
-      (!is.na(inf) & !(inf >= 0 & inf <= rapport * t)) | (!is.na(sup) & !(rapport <= sup * t))
+      (!is.na(inf) & !(inf >= 0 & inf <= rapport * t)) | (!is.na(sup) & !(rapport <= sup * t & sup <= plafond * t))
   }
   hors <- hors %in% TRUE
   if (any(hors)) refuser_montants_hors_plage(etape, grandeur, rapport[hors])

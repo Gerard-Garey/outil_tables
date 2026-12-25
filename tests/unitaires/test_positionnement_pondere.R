@@ -256,9 +256,9 @@ CAS <- list(
   "ordre des conditions" = list(groupe(1, 1e154, 1, 1e307, 1e154), "evenements_ponderes", 1e154),
   "carrés sous-normaux" = list(groupe(1, 1e-160, 1, 1e-320, 1e-160), "somme_carres_montants", 1e-320),
   "concentration infinie" = list(groupe(1, 1e-150, 1e150, 1e-300, 1e10), "somme_carres_montants", 1e-300))
-PREFIXES <- c(positionnement = "Positionnement", fermeture = "Fermeture")
+PREFIXES <- c(positionnement = "Positionnement", fermeture = "Fermeture", validation = "Validation")
 for (n in names(CAS))
-  verifier(sprintf("garde d'entrée, cas %s (corrections d'actuary, § 1.3 et 1.5) : refus ponderation_hors_plage sous les modules positionnement et fermeture, grandeur et valeur citées, un groupe ordinaire à côté", n), {
+  verifier(sprintf("garde d'entrée, cas %s (corrections d'actuary, § 1.3 et 1.5) : refus ponderation_hors_plage sous les modules positionnement, fermeture et validation, grandeur et valeur citées, un groupe ordinaire à côté", n), {
     k <- CAS[[n]]; g <- Map(c, groupe(3, 300, 400, 30000, 100), k[[1L]])
     tous(lapply(stats::setNames(names(PREFIXES), names(PREFIXES)), function(m) {
       r <- refus_de(tablexp:::controler_sommes_montants(g, m))

@@ -360,25 +360,26 @@ completude <- function(a) {
   if (length(e)) e else TRUE
 }
 verifier("ADMISSION_PONDERATION, complétude contre TRANSITIONS, ETAPES, PARAMETRES_ETAPES (tout paramètre non double des étapes admises) et les catalogues de méthodes ; aucun motif sans texte", completude(ADM))
-verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut, positionnement, fermeture, marge, coherence_regularite et comparaison admises ; refus par valeur : binomial, kaplan_meier, brass, glm_reference et, comme méthode et comme variante de fermeture, kannisto_k2 ; motif de chaque étape", {
+verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut, positionnement, fermeture, marge, coherence_regularite, validation et comparaison admises ; refus par valeur : binomial, kaplan_meier, brass, glm_reference, comme méthode et comme variante de fermeture, kannisto_k2, et la relation lissee ; motif de chaque étape", {
   et <- ADM[ADM$dimension == "etape", ]
   propres <- c(lissage = "lissage_pondere", table_unique = "table_unique_ponderee", homogeneite = "homogeneite_ponderee",
                importance_exclusions = "importance_exclusions_ponderee")
   attendu <- ifelse(et$etape %in% names(propres), unname(propres[et$etape]), "ponderation_etape_non_admise")
   attendu[et$etape %in% c("donnees", "exposition", "brut", "positionnement", "fermeture", "marge", "coherence_regularite",
-                          "comparaison")] <- NA
+                          "validation", "comparaison")] <- NA
   va <- ADM[ADM$dimension == "valeur", ]; non <- va[va$admis == "non", ]
   identical(paste(non$etape, non$parametre, non$valeur, non$motif),
             c("brut estimateurs binomial binomial_pondere", "brut estimateurs kaplan_meier kaplan_meier_pondere",
               "positionnement methode brass positionnement_modele_pondere",
               "positionnement methode glm_reference positionnement_modele_pondere",
               "fermeture methode kannisto_k2 kannisto_k2_pondere",
-              "fermeture variante_methode kannisto_k2 kannisto_k2_pondere")) &&
+              "fermeture variante_methode kannisto_k2 kannisto_k2_pondere", "validation relation_table lissee lissage_pondere")) &&
     identical(paste(va$etape, va$parametre, va$valeur)[!is.na(va$valeur) & va$admis == "oui"],
               c("brut estimateurs poisson", "positionnement methode smr",
                 paste("fermeture methode", c("denuit_goderniaux", "kannisto_k1", "coale_kisker")),
                 paste("fermeture variante_methode", c("aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker")),
                 paste("marge echelle", c("qx", "intensite")),
+                paste("validation relation_table", c("independante", "ajustee_hors_outil", "positionnee")),
                 paste("comparaison methode_fermeture_comparaison", c("aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker")))) &&
     identical(ADM$valeur[1:2], c("tete", "contrat")) && identical(ADM$admis[1:2], c("oui", "non")) &&
     identical(ADM$motif[1:2], c(NA, "ponderation_transition_contrat")) && identical(et$motif, attendu)
@@ -387,14 +388,16 @@ ligne <- function(etape, parametre, valeur, admis = "oui", motif = NA_character_
   data.frame(dimension = "valeur", etape = etape, parametre = parametre, valeur = valeur, admis = admis, motif = motif,
              stringsAsFactors = FALSE)
 admettre <- function(a, etapes) { k <- a$etape %in% etapes; a$admis[k] <- "oui"; a$motif[k] <- NA; a }
-ADM_E <- rbind(admettre(ADM, "validation"), ligne("validation", "relation_table", names(tablexp:::RELATIONS_TABLE)),
-               ligne("validation", "table_reference", NA_character_))
+Q_TU <- tablexp:::PARAMETRES_ETAPES$table_unique
+Q_TU <- setdiff(Q_TU$parametre[Q_TU$type != "double"], "voie")
+ADM_E <- rbind(admettre(ADM, "table_unique"), ligne("table_unique", "voie", tablexp:::VOIES_TABLE_UNIQUE),
+               ligne("table_unique", Q_TU, NA_character_))
 verifier("complétude, témoins : table injectée complète acceptée ; étape, paramètre logique ou estimateur sans ligne, porteur en double, motif sans texte rejetés", {
   sans <- function(k) ADM_E[!k %in% TRUE, ]
   inconnu <- ADM; inconnu$motif[6L] <- "motif_inconnu"
   isTRUE(completude(ADM_E)) && !any(vapply(list(
     sans(ADM_E$dimension == "etape" & ADM_E$etape == "comparaison"), sans(ADM_E$parametre == "par_annee"),
-    sans(ADM_E$valeur == "kaplan_meier"), rbind(ADM, ADM[1L, ]), inconnu, admettre(ADM, "validation")),
+    sans(ADM_E$valeur == "kaplan_meier"), rbind(ADM, ADM[1L, ]), inconnu, admettre(ADM, "table_unique")),
     function(a) isTRUE(completude(a)), NA))
 })
 
@@ -441,15 +444,13 @@ ATTEINTES <- list(
   lissage = list(methode = "wh_poisson", plage_ages = c(50, 60), ordre_difference = 2, critere_lissage = "declare",
                  niveau = 0.95, parametre_lissage = 100),
   homogeneite = list(plage_ages = c(50, 60), tranches_age = 50, replications = 999),
-  validation = list(table_reference = "tr", relation_table = "independante", plage_ages = c(50, 60), tranches_age = 50,
-                    replications = 999, niveau = 0.95),
   importance_exclusions = list(niveau = 0.95))
 for (e in names(ATTEINTES))
   verifier(sprintf("étape %s sous le rôle, après les étapes admises (texte d'actuary) : refusée sous son motif ; construction et rejeu", e), {
     p <- plan_de(DM)
     if (e == "lissage") p$etapes$brut <- list(estimateurs = "poisson", niveau = 0.95)
     p$etapes[[e]] <- ATTEINTES[[e]]
-    if (e %in% c("homogeneite", "validation")) p$graine <- 1L
+    if (e == "homogeneite") p$graine <- 1L
     est(refus_double(p), "donnees", ADM$motif[ADM$etape %in% e],
         if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e))
   })
@@ -464,14 +465,11 @@ FERM_M <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "
                variante_methode = "aucune")
 APRES_POSITIONNEMENT <- list(
   table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                      provenance_poids_hommes = "test", effet_structure = "aucune"),
-  validation = list(table_reference = "tr", relation_table = "positionnee", plage_ages = c(40, 90),
-                    tranches_age = c(40, 60), replications = 999, niveau = 0.95))
+                      provenance_poids_hommes = "test", effet_structure = "aucune"))
 for (e in names(APRES_POSITIONNEMENT))
   verifier(sprintf("étape %s sous le rôle, après le positionnement par SMR (texte d'actuary) : refusée sous son motif, avec et sans fermeture ; construction et rejeu", e), {
     p <- plan_de(DM)
     p$etapes$positionnement <- POS_M
-    if (e == "validation") p$graine <- 1L
     # Âges communs aux deux sexes : exigés par la combinaison en q_x.
     q <- p; q$etapes$fermeture <- modifyList(FERM_M, list(age_raccordement = c(86, 86), age_fin_table = c(110, 110)))
     p$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]; q$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]
@@ -480,6 +478,28 @@ for (e in names(APRES_POSITIONNEMENT))
           if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e)))
     if (isTRUE(r[[1L]])) r[[2L]] else r[[1L]]
   })
+# Relation lissee de `validation` (#633, critère 9) : valider_plan() exige l'étape
+# lissage au plan, refusée avant elle, sous le même motif ; la ligne de la relation
+# est éprouvée en appel direct.
+verifier("relation lissee de l'étape validation sous le rôle (texte d'actuary) : lissage_pondere, par l'étape lissage qu'elle exige ; construction et rejeu ; en appel direct, par la valeur ; les trois autres relations admises", {
+  v <- list(relation_table = "lissee", plage_ages = c(50, 60), tranches_age = 50, niveau = 0.95, replications = 999)
+  p <- plan_de(DM); p$graine <- 1L
+  p$etapes$brut <- list(estimateurs = "poisson", niveau = 0.95); p$etapes$lissage <- ATTEINTES$lissage; p$etapes$validation <- v
+  a <- est(refus_double(p), "donnees", "lissage_pondere", MSG_PROPRES$lissage, de("etape", "lissage"))
+  if (!isTRUE(a)) return(a)
+  b <- est(admission(list(validation = v)), "donnees", "lissage_pondere", MSG_PROPRES$lissage,
+           de("valeur", "validation", "relation_table", "lissee"))
+  if (!isTRUE(b)) return(b)
+  all(vapply(c("independante", "ajustee_hors_outil", "positionnee"), function(r)
+    is.null(admission(list(validation = c(list(table_reference = "tr"), modifyList(v, list(relation_table = r)))))), NA))
+})
+verifier("ponderation_etape_non_admise (appel direct, constante injectée ; aucune étape sous ce motif depuis #633) : texte réservé à une étape dont la forme pondérée n'est pas mise en œuvre", {
+  a <- ADM; k <- a$dimension == "etape" & a$etape %in% "validation"
+  a$admis[k] <- "non"; a$motif[k] <- "ponderation_etape_non_admise"
+  !any(ADM$motif %in% "ponderation_etape_non_admise") &&
+    est(admission(list(validation = list()), a), "donnees", "ponderation_etape_non_admise", sprintf(MSG_ETAPE, "validation"),
+        de("etape", "validation"))
+})
 verifier("kannisto_k2 sous le rôle, comme méthode puis comme variante de la fermeture (texte d'actuary) : kannisto_k2_pondere, même texte, paramètre en cause dans les détails ; construction et rejeu", {
   p <- plan_de(DM); p$etapes$positionnement <- POS_M
   m <- p; m$etapes$fermeture <- modifyList(FERM_M, list(methode = "kannisto_k2"))

@@ -2475,7 +2475,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                        replications = pe[["replications"]], graine = plan[["graine"]],
                                        positionnement = etapes[["positionnement"]],
                                        construite = construite$table, ddl_effectifs = construite$ddl_effectifs,
-                                       etat_de = p$transition$etat_de),
+                                       etat_de = p$transition$etat_de, recette = recette),
       importance_exclusions = calculer_importance_exclusions(donnees, roles, etapes[["donnees"]],
                                                              etapes[["exposition"]], etapes[["validation"]],
                                                              table = table_validation, p = p,

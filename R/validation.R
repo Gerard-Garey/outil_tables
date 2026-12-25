@@ -41,7 +41,12 @@
 #  - statistiques_validation() : S1 à S12 sur les cellules (cœur partagé avec
 #    #69 et le futur suivre_experience(), ADR 0015, point 7.5) ;
 #  - sous_groupes_validation(), sous_groupes_positionnee(),
-#    segments_complets() : S5 par regroupement ;
+#    segments_complets(), regroupements_validation() : S5 par regroupement ;
+#  - statistiques_validation_ponderee(), sous_groupes_sans_tests() : grandeurs en
+#    décomptes gardées sous une pondération par les montants ;
+#    rapports_montants(), bornes_sous_groupe() : rapports D^w / A^w et leurs
+#    intervalles ; statuts_validation_montants() : leurs statuts (ADR 0027, point
+#    13.3 ; #633) ;
 #  - calculer_validation() : fonction d'étape `validation` ;
 #  - controler_parametres_homogeneite() : paramètres de l'étape
 #    `homogeneite` ; appelée par valider_plan() seule ;
@@ -125,10 +130,14 @@
 #  former_observations(), evaluer_motifs(), MOTIFS_TETE, MODALITES_CAUSE ; pour #144 :
 #  citer(), MODALITES_SEXE, SEXES_TABLE),
 #  `exposition` (calculer_exposition(), #69 ; controler_plage_ages() ;
-#  grille_plage(), relation lissee, #224), `lissage`
+#  grille_plage(), relation lissee, #224 ; agreger_montants(),
+#  controler_sommes_montants(), controler_rapports_montants(),
+#  refuser_montants_hors_plage() et identite_montants(), #633), `lissage`
 #  (somme_differences_carrees(), #144 ; ADR 0017, point 10.3), `brut`
-#  (taux_poisson()) et `positionnement` (controler_cle_table(),
-#  apparier_table(), attendus_cellules(), smr_poisson()) ; le
+#  (taux_poisson() ; taux_poisson_pondere(), loi_gamma_montants() et les textes de
+#  statut des montants, #633) et `positionnement` (controler_cle_table(),
+#  apparier_table(), attendus_cellules(), smr_poisson() ;
+#  former_cellules_montants() et STATUTS_SMR_PONDERE, #633) ; le
 #  niveau est contrôlé ici sous le code niveau_invalide de `brut` (M253)
 #  (ADR 0007, point 2.1 et seconde annotation du 06/11/2026, (d)). Les
 #  arêtes vers donnees::table_reference relevées par graphe_modules.R sont
@@ -282,10 +291,14 @@ ETATS_CELLULE_VALIDATION <- c("retenue", "sans_exposition", "taux_table_nul", "e
 # sous brass, lien non canonique) ; contraint_par_positionnement l'emporte
 # quand ddl = n - p S = 0, et pour les grandeurs sous H0 du SMR global sous
 # glm_reference (#589 : O = A à la convergence près, lien canonique).
+# Sous une pondération par les montants (#633) : non_calcule_sous_ponderation,
+# toute grandeur en décomptes hors du SMR (sous positionnee, hors du nombre
+# d'événements).
 ETATS_GRANDEUR_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule_retenue", "aucun_residu_non_nul",
                                "variance_nulle", "ex_aequo", "effectif_au_dela_n_max", "aucun_deces",
                                "variance_observee_nulle", "contraint_par_positionnement", "contraint_par_lissage",
-                               "non_etabli_sous_lissage", "non_etabli_sous_positionnement")
+                               "non_etabli_sous_lissage", "non_etabli_sous_positionnement",
+                               "non_calcule_sous_ponderation")
 # États d'une ligne de resultat$sous_groupes : produite ; ddl_non_etabli
 # (ajustee_hors_outil) ; aucune_cellule_retenue ; sous la relation
 # positionnee : contraint_par_positionnement (regroupement segment, et tout
@@ -308,9 +321,16 @@ ETATS_GRANDEUR_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule_ret
 # entier dans le groupe ou saturé (règle C1), non_etabli_sous_positionnement
 # pour les autres.
 # Les colonnes p_*_asymptotique sont NA dans tout autre état.
+# Sous une pondération par les montants (#633) : tests_non_calcules_sous_ponderation
+# (independante : SMR et bornes produits, p-valeurs NA),
+# non_calcule_sous_ponderation (positionnee : nombre d'événements seul). Les deux
+# tables en montants, rapport_oa_pondere et sous_groupes_ponderes, n'emploient que
+# produite, ddl_non_etabli, aucune_cellule_retenue, contraint_par_positionnement et
+# bornes_non_definies (rapports_montants()).
 ETATS_SOUS_GROUPES_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule_retenue",
                                    "contraint_par_positionnement", "bornes_non_definies", "convolution_au_dela_n_max",
-                                   "contraint_par_lissage", "non_etabli_sous_lissage", "non_etabli_sous_positionnement")
+                                   "contraint_par_lissage", "non_etabli_sous_lissage", "non_etabli_sous_positionnement",
+                                   "non_calcule_sous_ponderation", "tests_non_calcules_sous_ponderation")
 
 # Phrases des statuts des p asymptotiques sur attendus faibles (#179, #200),
 # posées une fois pour STATUTS_VALIDATION_PAR_ETAT_DE et
@@ -941,6 +961,101 @@ statuts_validation <- function(relation_table, etat_de, methode_positionnement) 
                                 selon_etat_de(STATUTS_VALIDATION_POSITIONNEE_GLM_REFERENCE_PAR_ETAT_DE, etat_de)),
          lissee = selon_etat_de(STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE, etat_de),
          stop("statuts_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
+}
+
+# --- étape `validation` sous une pondération par les montants (#633 ; ADR 0027,
+# point 13.3 et annotation du 24/12/2026, (b) et (g) ; textes d'actuary du même
+# jour, sans chiffre de simulation)
+
+# Statuts des deux tables en montants, par grandeur : RAPPORT_OA_MONTANTS,
+# ATTENDUS_OA_MONTANTS_POSITIONNEE (hors positionnee : texte de
+# STATUTS_SMR_PONDERE) et BORNES_OA_MONTANTS selon la relation ;
+# BORNES_OA_MONTANTS$positionnee_ensemble : rapport_oa_pondere seul ;
+# $positionnee_sous_groupes : sous_groupes_ponderes, où deux intervalles se lisent
+# côte à côte pour la partie d'un seul segment (M1209).
+RAPPORT_OA_MONTANTS <- texte_moteur(c(
+  independante = "descriptif : D^w / A^w, montants des événements observés sur montants attendus sous la table validée",
+  ajustee_hors_outil = "descriptif : D^w / A^w, montants des événements observés sur montants attendus sous la table validée",
+  positionnee = paste("descriptif : D^w / A^w, montants des événements observés sur montants attendus sous la table",
+                      "positionnée ; valeur calculée, égale à 1 par construction, à l'arrondi près, pour un segment entier",
+                      "et pour l'ensemble")))
+ATTENDUS_OA_MONTANTS_POSITIONNEE <- texte_moteur(paste(
+  "descriptif : A^w = somme sur les cellules retenues de E^w theta^w mu~, attendus de la table positionnée"))
+BORNES_OA_MONTANTS <- local({
+  regime_groupe <- paste("asymptotique (plus grand montant au carré négligeable devant la variance des montants",
+                         "d'événements, dans le sous-groupe et dans le reste du segment)")
+  non_produites <- paste("; non produites pour un segment entier ou une réunion de segments entiers",
+                         "(contraint_par_positionnement), ni pour un sous-groupe de plusieurs segments dont un partiel",
+                         "(bornes_non_definies) ; NA ;")
+  ddl <- "non produites : nombre de paramètres estimés sur ces données non établi (ddl_non_etabli) ; NA"
+  contraint <- "non produites : rapport égal à 1 par construction (contraint_par_positionnement) ; NA"
+  lapply(list(
+    independante = c(
+      bornes_fay_feuer = paste(REGIME_MONTANTS, ": table prise telle quelle ; quantiles gamma de mêmes moyenne et variance",
+                               "estimées, borne supérieure augmentée du plus grand montant, divisés par A^w ;", HORS_REGIME_FF,
+                               INDEP_MONTANTS),
+      bornes_asymptotiques = paste(REGIME_MONTANTS, ": table prise telle quelle ; (D^w / A^w) exp(-+ z sqrt(V) / D^w) ;",
+                                   HORS_REGIME_LN, INDEP_MONTANTS)),
+    ajustee_hors_outil = c(bornes_fay_feuer = ddl, bornes_asymptotiques = ddl),
+    positionnee_ensemble = c(bornes_fay_feuer = contraint, bornes_asymptotiques = contraint),
+    positionnee_sous_groupes = c(
+      bornes_fay_feuer = paste(regime_groupe, ": partie d'un seul segment ; intervalle du rapport du sous-groupe au segment",
+                               "entier, qui tient compte de l'estimation de theta^w sur les mêmes montants : quantiles de la",
+                               "part p = G_b / (G_b + G_r), G_b et G_r lois gamma de mêmes moyenne et variance que les",
+                               "montants d'événements du sous-groupe et du reste du segment, l'une augmentée du plus grand",
+                               "montant selon la borne, divisés par part_attendus ; à montants par unité d'observation tous",
+                               "égaux, intervalle binomial conditionnel des décomptes ; hors de ce régime, couverture non",
+                               "garantie, le plus souvent supérieure au niveau (constat de simulation) ; il porte sur l'écart",
+                               "de forme, non sur le niveau de la table ; aucune correction de multiplicité", non_produites,
+                               INDEP_MONTANTS),
+      bornes_asymptotiques = paste(regime_groupe, ": partie d'un seul segment ; même rapport, quotient des montants",
+                                   "d'événements du sous-groupe et du reste du segment de loi approchée log-normale ; hors de ce",
+                                   "régime, l'intervalle peut être beaucoup trop étroit quand les montants sont dispersés",
+                                   "(constat de simulation) ; non défini sans événement dans le sous-groupe ou dans le reste ;",
+                                   "il porte sur l'écart de forme, non sur le niveau de la table ; aucune correction de",
+                                   "multiplicité", non_produites, INDEP_MONTANTS))), texte_moteur)
+})
+AUTRES_SOUS_GROUPES_MONTANTS <- texte_moteur(c(
+  part_attendus = paste("descriptif : pi, part du sous-groupe dans les attendus pondérés de son segment ; NA hors d'une partie",
+                        "d'un seul segment"),
+  concentration_montant_reste = paste("descriptif : w_M^2 / V du reste du segment ; aucun seuil ; NA hors d'une partie d'un",
+                                      "seul segment, ou sans événement dans le reste")))
+# Hypothèses des intervalles en montants, à la place de l'hypothèse nulle.
+HYPOTHESE_VALIDATION_PONDEREE <- texte_moteur(paste(
+  "Aucune hypothèse nulle n'est testée : construction pondérée par les montants. Hypothèses des intervalles pondérés :",
+  "montants connus avant l'exposition qu'ils pondèrent, troncature à gauche et censure non informatives, unités",
+  "d'observation indépendantes (les têtes ; les contrats, sans identifiant de tête) ; cellule [x, x+1) de la convention",
+  "dernier_anniversaire."))
+
+# parametres$statuts_montants (table, grandeur, statut) : une ligne par colonne de
+# rapport_oa_pondere, puis de sous_groupes_ponderes, dans l'ordre des colonnes,
+# clés et etat exclus. `par_tete` : montants d'une même tête sommés ; sinon, ajout
+# de SANS_TETE aux bornes produites et aux grandeurs que la somme des carrés
+# détermine, reste du segment compris.
+statuts_validation_montants <- function(relation_table, par_tete) {
+  positionnee <- identical(relation_table, "positionnee")
+  bornes <- c(borne_inf_fay_feuer = "bornes_fay_feuer", borne_sup_fay_feuer = "bornes_fay_feuer",
+              borne_inf_asymptotique = "bornes_asymptotiques", borne_sup_asymptotique = "bornes_asymptotiques")
+  lignes <- function(table, jeu, groupes) {
+    textes <- c(texte_moteur(statuts_sommes_montants("des cellules retenues")),
+                attendus_ponderes = if (positionnee) ATTENDUS_OA_MONTANTS_POSITIONNEE
+                                    else STATUTS_SMR_PONDERE[["attendus_ponderes"]],
+                AUTRES_SOUS_GROUPES_MONTANTS, rapport_oa = RAPPORT_OA_MONTANTS[[relation_table]],
+                BORNES_OA_MONTANTS[[jeu]])
+    g <- c("evenements", "evenements_ponderes", "attendus_ponderes", "somme_carres_montants", "montant_maximal",
+           if (groupes) "part_attendus", "rapport_oa", names(bornes), "concentration_montant",
+           if (groupes) "concentration_montant_reste", "deces_effectifs")
+    borne <- g %in% names(bornes)
+    s <- unname(textes[ifelse(borne, bornes[g], g)])
+    if (!par_tete) {
+      ajout <- ifelse(borne, "bornes", sub("_reste$", "", g))
+      k <- ajout %in% names(SANS_TETE) & (!borne | jeu %in% c("independante", "positionnee_sous_groupes"))
+      s[k] <- paste(s[k], texte_moteur(SANS_TETE)[ajout[k]])
+    }
+    data.frame(table = table, grandeur = g, statut = s, stringsAsFactors = FALSE)
+  }
+  rbind(lignes("rapport_oa_pondere", if (positionnee) "positionnee_ensemble" else relation_table, FALSE),
+        lignes("sous_groupes_ponderes", if (positionnee) "positionnee_sous_groupes" else relation_table, TRUE))
 }
 
 # Méthode du positionnement lue sous la relation positionnee (#588, G3) :
@@ -1836,7 +1951,8 @@ annees_groupe <- function(an_g, n_g) {
 # de même, contraint_par_positionnement aussi pour un groupe dont chaque
 # segment touché est entier dans le groupe (segments_complets() ; O_s = A_s
 # à la convergence près). parametres_estimes :
-# requis sous positionnee et une méthode autre que smr.
+# requis sous positionnee et une méthode autre que smr. Regroupements :
+# regroupements_validation().
 sous_groupes_validation <- function(cellules, segment, segments_cles, tranche, tranches, plage_ages, D, A, ret,
                                     par_annee, niveau, relation_table, methode_positionnement = NULL,
                                     parametres_estimes = NULL) {
@@ -1930,24 +2046,33 @@ sous_groupes_validation <- function(cellules, segment, segments_cles, tranche, t
     d$etat <- etat
     d
   }
-  n_tr <- length(tranches)
-  na <- NA_integer_
-  morceaux <- list()
-  if (length(names(segments_cles))) {
-    morceaux$segment_tranche <- groupe("segment_tranche", (segment - 1L) * n_tr + tranche, n_seg * n_tr,
-                                       rep(seq_len(n_seg), each = n_tr), rep(seq_len(n_tr), times = n_seg), rep(na, n_seg * n_tr))
-  }
-  morceaux$tranche <- groupe("tranche", tranche, n_tr, rep(na, n_tr), seq_len(n_tr), rep(na, n_tr))
-  if (length(names(segments_cles)))
-    morceaux$segment <- groupe("segment", segment, n_seg, seq_len(n_seg), rep(na, n_seg), rep(na, n_seg))
-  if (par_annee) {
-    an <- sort(unique(cellules$annee))
-    morceaux$annee <- groupe("annee", match(cellules$annee, an), length(an), rep(na, length(an)),
-                             rep(na, length(an)), an)
-  }
-  r <- do.call(rbind, unname(morceaux))
+  r <- do.call(rbind, lapply(regroupements_validation(cellules, segment, segments_cles, tranche, length(tranches), par_annee),
+                             function(g) do.call(groupe, g)))
   rownames(r) <- NULL
   r
+}
+
+# Regroupements des sous-groupes, dans l'ordre des lignes restituées : segment x
+# tranche, tranche, segment (si la segmentation n'est pas vide), année (si
+# par_annee). Rend une liste ; élément : nom, cle (groupe de chaque cellule, de 1 à
+# n_g), n_g, puis, par groupe, seg_g, tr_g et an_g (indice de segment, indice de
+# tranche, année ; NA si sans objet). Commune aux sous-groupes en décomptes
+# (sous_groupes_validation()) et en montants (calculer_validation() ; #633).
+regroupements_validation <- function(cellules, segment, segments_cles, tranche, n_tr, par_annee) {
+  n_seg <- nrow(segments_cles)
+  na <- function(n) rep(NA_integer_, n)
+  par_segment <- length(names(segments_cles)) > 0L
+  c(if (par_segment)
+      list(list(nom = "segment_tranche", cle = (segment - 1L) * n_tr + tranche, n_g = n_seg * n_tr,
+                seg_g = rep(seq_len(n_seg), each = n_tr), tr_g = rep(seq_len(n_tr), times = n_seg), an_g = na(n_seg * n_tr))),
+    list(list(nom = "tranche", cle = tranche, n_g = n_tr, seg_g = na(n_tr), tr_g = seq_len(n_tr), an_g = na(n_tr))),
+    if (par_segment)
+      list(list(nom = "segment", cle = segment, n_g = n_seg, seg_g = seq_len(n_seg), tr_g = na(n_seg), an_g = na(n_seg))),
+    if (par_annee) {
+      an <- sort(unique(cellules$annee))
+      list(list(nom = "annee", cle = match(cellules$annee, an), n_g = length(an), seg_g = na(length(an)),
+                tr_g = na(length(an)), an_g = an))
+    })
 }
 
 # Sous-groupes sous la relation positionnee (#167, spécification, § 8) :
@@ -2051,6 +2176,172 @@ segments_complets <- function(dans, segment, ret) {
          vapply(sk, function(s_) sum(ret & segment == s_), 0L))
 }
 
+# --- étape `validation` sous une pondération par les montants (#633) : calcul
+
+# Résultats en décomptes sous une pondération, à la place de
+# statistiques_validation() (mêmes éléments, mêmes lignes, mêmes colonnes) : seul le
+# SMR en nombres est calculé, sur les mêmes cellules et dans le même ordre, donc
+# identical() à la construction sans le rôle ; sous positionnee, le seul nombre
+# d'événements, un attendu y rapportant des décomptes à une table pondérée. Toute
+# autre grandeur vaut NA sous non_calcule_sous_ponderation et prend le statut
+# NON_CALCULE ; sans cellule retenue, aucune_cellule_retenue l'emporte comme état.
+# Aucun test, aucun tirage. `A` : attendus en nombres sous la table de référence.
+statistiques_validation_ponderee <- function(D, Ec, A, etat, sequence, age, niveau, relation_table, etat_de,
+                                             methode_positionnement) {
+  positionnee <- switch(relation_table, independante = , ajustee_hors_outil = FALSE, positionnee = TRUE,
+                        stop("statistiques_validation_ponderee() : relation non admise (erreur de programmation).",
+                             call. = FALSE))
+  s <- statuts_validation(relation_table, etat_de, methode_positionnement)
+  s <- s[s$statistique != "sous_groupes", , drop = FALSE]
+  bornes <- c("borne_inf_exacte", "borne_sup_exacte")
+  gardees <- c("observes", if (!positionnee) c("attendus", "smr", "ecart", bornes))
+  k <- s$statistique == "smr" & s$grandeur %in% gardees
+  stat <- data.frame(statistique = s$statistique, grandeur = s$grandeur, valeur = NA_real_,
+                     etat = ifelse(k, "produite", "non_calcule_sous_ponderation"),
+                     statut = ifelse(k, s$statut, texte_moteur(NON_CALCULE)), stringsAsFactors = FALSE)
+  ret <- etat == "retenue"
+  if (any(ret)) {
+    # Ordre des sommes de statistiques_validation() : séquence, puis âge.
+    o <- which(ret)[order(sequence[ret], age[ret], method = "radix")]
+    O <- sum(as.numeric(D[o])); At <- sum(A[o])
+    sm <- smr_poisson(O, At, niveau)
+    v <- c(observes = O, attendus = At, smr = sm$smr, ecart = O - At, borne_inf_exacte = sm$borne_inf,
+           borne_sup_exacte = sm$borne_sup)
+    stat$valeur[k] <- unname(v[stat$grandeur[k]])
+    if (identical(relation_table, "ajustee_hors_outil")) {
+      b <- k & stat$grandeur %in% bornes
+      stat$valeur[b] <- NA_real_
+      stat$etat[b] <- "ddl_non_etabli"
+    }
+  } else stat$etat[] <- "aucune_cellule_retenue"
+  na <- rep(NA_real_, length(D))
+  mu_hat <- taux_poisson(D, Ec, niveau)$taux
+  list(statistiques = stat,
+       cellules = list(attendus = if (positionnee) na else A, taux_brut = mu_hat, probabilite_brute = -expm1(-mu_hat),
+                       residu_reponse = na, residu_pearson = na, residu_deviance = na, fluctuation_inf_exacte = na,
+                       fluctuation_sup_exacte = na, fluctuation_inf_asymptotique = na, fluctuation_sup_asymptotique = na),
+       sequences = data.frame(sequence = integer(0), positifs = integer(0), negatifs = integer(0), runs = integer(0)),
+       tirages_effectues = 0L)
+}
+
+# Sous-groupes en décomptes sous une pondération, d'après `sg`
+# (sous_groupes_validation() ; sous positionnee, appelée sous
+# ajustee_hors_outil : décomptes seuls, aucune loi) : sous independante, p-valeurs
+# NA (tests_non_calcules_sous_ponderation) ; sous positionnee, attendus, SMR et
+# bornes NA (non_calcule_sous_ponderation) ; aucune_cellule_retenue l'emporte.
+sous_groupes_sans_tests <- function(sg, relation_table) {
+  if (identical(relation_table, "ajustee_hors_outil")) return(sg)
+  positionnee <- identical(relation_table, "positionnee")
+  for (c_ in c(if (positionnee) c("attendus", "smr", "borne_inf_exacte", "borne_sup_exacte"),
+               "p_inferieure", "p_superieure", "p_centrale"))
+    sg[[c_]][] <- NA_real_
+  sg$etat[sg$etat != "aucune_cellule_retenue"] <-
+    if (positionnee) "non_calcule_sous_ponderation" else "tests_non_calcules_sous_ponderation"
+  sg
+}
+
+# Intervalles du rapport (D^w_b / A^w_b) / (D^w_s / A^w_s) d'un sous-groupe b,
+# partie d'un seul segment s, à ce segment, theta^w étant estimé sur les mêmes
+# montants (ADR 0027, annotation du 24/12/2026, (b) ; formule d'actuary,
+# corrections du même jour, § 1.2, dérivée et non attribuée). y, v, w : D^w, V et
+# w_M ; suffixe b : sous-groupe, r : reste du segment ; pi_b : part des attendus
+# pondérés du segment ; niveau. Vecteurs, yb + yr > 0, valeurs admises par
+# controler_sommes_montants(). Fay-Feuer : quantiles de la part p = G_b / (G_b +
+# G_r), rapport de deux lois gamma (loi_gamma_montants()), divisés par pi_b, donc au
+# plus 1 / pi_b ; à montants égaux, bornes binomiales de sous_groupes_positionnee().
+# Asymptotique : log-normal du quotient D^w_b / D^w_r, NA sans événement dans b ou
+# dans r. Rend list(fay_feuer_inf, fay_feuer_sup, asymptotique_inf,
+# asymptotique_sup).
+bornes_sous_groupe <- function(yb, vb, wb, yr, vr, wr, pi_b, niveau) {
+  alpha <- 1 - niveau
+  z <- stats::qnorm(alpha / 2, lower.tail = FALSE)
+  fi <- fs <- li <- ls <- rep(NA_real_, length(yb))
+  kb <- yb > 0; kr <- yr > 0
+  part <- function(q, qc, eb, er) eb * q / (eb * q + er * qc)
+  fi[!kb] <- 0
+  g <- loi_gamma_montants(yb[kb], vb[kb])
+  h <- loi_gamma_montants(yr[kb], vr[kb], wr[kb])
+  fi[kb] <- part(stats::qbeta(alpha / 2, g$forme, h$forme),
+                 stats::qbeta(alpha / 2, h$forme, g$forme, lower.tail = FALSE), g$echelle, h$echelle)
+  fs[!kr] <- 1
+  h <- loi_gamma_montants(yb[kr], vb[kr], wb[kr])
+  g <- loi_gamma_montants(yr[kr], vr[kr])
+  fs[kr] <- part(stats::qbeta(alpha / 2, h$forme, g$forme, lower.tail = FALSE),
+                 stats::qbeta(alpha / 2, g$forme, h$forme), h$echelle, g$echelle)
+  k <- kb & kr
+  s <- z * sqrt((sqrt(vb[k]) / yb[k])^2 + (sqrt(vr[k]) / yr[k])^2)
+  u <- yr[k] / yb[k]
+  li[k] <- 1 / (1 + exp(s) * u)
+  ls[k] <- 1 / (1 + exp(-s) * u)
+  list(fay_feuer_inf = fi / pi_b, fay_feuer_sup = fs / pi_b, asymptotique_inf = li / pi_b, asymptotique_sup = ls / pi_b)
+}
+
+# Rapports D^w / A^w de groupes de cellules (#633 ; ADR 0027, annotation du
+# 24/12/2026, (g)).
+#   cellules : table cellules_montants, attendus_ponderes sous la table validée ;
+#   groupe, n : groupe de chaque cellule, de 1 à n ; segment : indice de segment ;
+#   ret : cellules retenues, seules agrégées ; relation_table, niveau.
+# Rapport toujours calculé, jamais posé. Intervalles et état : independante,
+# taux_poisson_pondere(), produite ; ajustee_hors_outil, sans borne,
+# ddl_non_etabli ; positionnee, réunion de segments entiers (segments_complets(),
+# par décompte), sans borne, contraint_par_positionnement ; partie d'un seul
+# segment, bornes_sous_groupe(), produite, part_attendus et
+# concentration_montant_reste renseignées ; plusieurs segments dont un partiel, sans
+# borne, bornes_non_definies. Groupe sans cellule retenue : sommes nulles, rapport
+# NA, aucune_cellule_retenue. Refus ponderation_hors_plage, module validation :
+# garde d'entrée sur chaque groupe à cellule retenue, par décompte, puis sur le
+# reste du segment si l'intervalle est calculé, puis 1 / part_attendus fini ; garde
+# de sortie sur chaque rapport. Rend un data.frame de n lignes.
+rapports_montants <- function(cellules, groupe, n, segment, ret, relation_table, niveau) {
+  prendre <- function(l, k) lapply(l, `[`, k)
+  b <- agreger_montants(cellules, ifelse(ret, groupe, NA_integer_), n)
+  retenu <- seq_len(n) %in% groupe[ret]
+  controler_sommes_montants(prendre(b, retenu), "validation")
+  t <- taux_poisson_pondere(b$evenements, b$evenements_ponderes, b$attendus_ponderes, b$somme_carres_montants,
+                            b$montant_maximal, niveau)
+  noms_bornes <- c("borne_inf_fay_feuer", "borne_sup_fay_feuer", "borne_inf_asymptotique", "borne_sup_asymptotique")
+  na <- rep(NA_real_, n)
+  bornes <- stats::setNames(rep(list(na), 4L), noms_bornes)
+  part <- reste <- na
+  plafond <- rep(Inf, n)
+  etat <- rep("aucune_cellule_retenue", n)
+  switch(relation_table,
+    independante = {
+      bornes <- t[noms_bornes]
+      etat[retenu] <- "produite"
+    },
+    ajustee_hors_outil = etat[retenu] <- "ddl_non_etabli",
+    positionnee = {
+      for (k in which(retenu)) {
+        dans <- ret & groupe == k
+        sc <- segments_complets(dans, segment, ret)
+        etat[k] <- if (all(sc$complet)) "contraint_par_positionnement"
+                   else if (length(sc$segments) > 1L) "bornes_non_definies" else "produite"
+        if (identical(etat[k], "produite")) {
+          du_segment <- ret & segment == sc$segments
+          r <- agreger_montants(cellules, ifelse(du_segment, 1L + (groupe != k), NA_integer_), 2L)
+          controler_sommes_montants(prendre(r, 2L), "validation")
+          part[k] <- r$attendus_ponderes[1L] / sum(r$attendus_ponderes)
+          plafond[k] <- 1 / part[k]
+          if (!is.finite(plafond[k])) refuser_montants_hors_plage("validation", "part_attendus", part[k])
+          v <- bornes_sous_groupe(r$evenements_ponderes[1L], r$somme_carres_montants[1L], r$montant_maximal[1L],
+                                  r$evenements_ponderes[2L], r$somme_carres_montants[2L], r$montant_maximal[2L], part[k],
+                                  niveau)
+          for (j in 1:4) bornes[[j]][k] <- v[[j]]
+          if (r$evenements[2L] > 0) reste[k] <- r$montant_maximal[2L]^2 / r$somme_carres_montants[2L]
+        }
+      }
+    },
+    stop("rapports_montants() : relation non admise (erreur de programmation).", call. = FALSE))
+  v <- prendre(bornes, retenu)
+  controler_rapports_montants(t$taux[retenu], list(v[1:2], v[3:4]), "validation", "rapport_oa", plafond[retenu])
+  data.frame(evenements = denombrement_entier(b$evenements, "validation", "rapports_montants/evenements"),
+             b[c("evenements_ponderes", "attendus_ponderes", "somme_carres_montants", "montant_maximal")],
+             part_attendus = part, rapport_oa = t$taux, bornes, concentration_montant = t$concentration_montant,
+             concentration_montant_reste = reste, deces_effectifs = t$deces_effectifs, etat = etat,
+             stringsAsFactors = FALSE)
+}
+
 # Étape `validation` du plan (#4).
 #   exposition       : table de l'étape `exposition`
 #                      (etapes$exposition$resultat$exposition) ;
@@ -2091,7 +2382,21 @@ segments_complets <- function(dans, segment, ret) {
 #                      construire_table() ; #403, F403 (d)), qui choisit les
 #                      statuts et l'hypothèse nulle (selon_etat_de(),
 #                      R/brut.R) ; aucune fonction appelée ne lit
-#                      p$transition.
+#                      p$transition ;
+#   recette          : recette validée (deduire_recette()), dont sont lues les
+#                      propriétés ponderation_montants et montants_par_tete
+#                      (ADR 0027, point 2.2 ; #633) ; NULL (appel direct) : sans
+#                      pondération. Son désaccord avec les colonnes pondérées de
+#                      `exposition` ou avec le positionnement, comme la relation
+#                      lissee (refusée avant toute étape, ADMISSION_PONDERATION),
+#                      est une erreur de programmation.
+# Sous une pondération par les montants (#633 ; ADR 0027, annotation du
+# 24/12/2026, (g)) : aucun test, aucun tirage, replications et graine sans effet
+# (avertissement validation_ponderee_sans_tirage) ; resultat porte en plus
+# cellules_montants, rapport_oa_pondere (une ligne) et sous_groupes_ponderes, et
+# parametres, statuts_montants ; diagnostics, trois totaux de montants. En
+# décomptes ne restent que le SMR et ses bornes exactes, comme sans le rôle ; sous
+# positionnee, dont theta est alors theta^w (smr_pondere), que les événements.
 # Relation positionnee : la grille (clés, âges, E^c, D, q~) est celle du
 # positionnement (même exposition, même table, même plage : contrôlé,
 # erreur de programmation sinon) ; attendus A_c = theta^_s A~_c, force
@@ -2113,11 +2418,12 @@ segments_complets <- function(dans, segment, ret) {
 # (valider_plan()), la table (contrôle 1.3) et les entrées
 # (controler_entrees_validation()) une fois, dans controler_entrees().
 # Rend list(parametres, resultat (cellules, statistiques, sous_groupes,
-# sequences_runs, monte_carlo), diagnostics, avertissements). Aucune copie de
+# sequences_runs, monte_carlo ; tables en montants sous une pondération),
+# diagnostics, avertissements). Aucune copie de
 # la table (ADR 0015, point 5).
 calculer_validation <- function(exposition, segmentation, par_annee, convention, table, table_reference,
                                 relation_table, plage_ages, tranches_age, niveau, replications, graine,
-                                positionnement, construite, ddl_effectifs, etat_de) {
+                                positionnement, construite, ddl_effectifs, etat_de, recette = NULL) {
   if (missing(etat_de))
     stop("calculer_validation() : etat_de absent (erreur de programmation).", call. = FALSE)
   if (!etat_de_mention_admis(etat_de))
@@ -2134,6 +2440,11 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   if (positionnee && is.null(positionnement))
     stop("calculer_validation() : étape positionnement requise sous la relation positionnee (erreur de programmation).",
          call. = FALSE)
+  ponderee <- isTRUE(recette$ponderation_montants)
+  if (ponderee != ("evenements_ponderes" %in% names(exposition)) || (ponderee && lissee) ||
+      (positionnee && ponderee != !is.null(positionnement$resultat$smr_pondere)))
+    stop(paste("calculer_validation() : recette, relation, positionnement et colonnes pondérées de la table d'exposition",
+               "incompatibles (erreur de programmation)."), call. = FALSE)
   # p : constante de la relation, ou, sous positionnee, lu du positionnement
   # (RELATIONS_TABLE[["positionnee"]] NA : « lu du positionnement » ; #588,
   # G3, P2).
@@ -2214,8 +2525,10 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
     colonnes <- c(segmentation, "age", if (isTRUE(par_annee)) "annee", "exposition_centrale", "evenements", "qx_table")
     smr_m <- identical(methode_pos, "smr")
     # Table des segments du positionnement : smr sous smr, ajustement sous
-    # brass et glm_reference (#588, #589, G2).
-    sm <- if (smr_m) positionnement$resultat$smr else positionnement$resultat$ajustement
+    # brass et glm_reference (#588, #589, G2) ; sous une pondération,
+    # smr_pondere, dont la table positionnée est l'image (#633).
+    sm <- if (ponderee) positionnement$resultat$smr_pondere
+          else if (smr_m) positionnement$resultat$smr else positionnement$resultat$ajustement
     seg_cles <- cel[!duplicated(ap$segment), segmentation, drop = FALSE]
     rownames(seg_cles) <- NULL
     if (!identical(cel[colonnes], pc[colonnes]) || !identical(at$etat, pc$etat) ||
@@ -2253,10 +2566,14 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   # Séquence des suites : segment x année.
   sequence <- if (isTRUE(par_annee)) (ap$segment - 1L) * length(unique(cel$annee)) + match(cel$annee, sort(unique(cel$annee)))
               else ap$segment
-  s <- statistiques_validation(cel$evenements, cel$exposition_centrale, qx_v, mu_v, A_v,
-                               at$etat, sequence, cel$age, niveau, relation_table, replications, graine,
-                               if (positionnee) ap$segment, if (lissee) sum(retenus), etat_de = etat_de,
-                               methode_positionnement = methode_pos, parametres_estimes = if (positionnee) pe)
+  s <- if (ponderee)
+         statistiques_validation_ponderee(cel$evenements, cel$exposition_centrale, at$attendus, at$etat, sequence,
+                                          cel$age, niveau, relation_table, etat_de, methode_pos)
+       else
+         statistiques_validation(cel$evenements, cel$exposition_centrale, qx_v, mu_v, A_v,
+                                 at$etat, sequence, cel$age, niveau, relation_table, replications, graine,
+                                 if (positionnee) ap$segment, if (lissee) sum(retenus), etat_de = etat_de,
+                                 methode_positionnement = methode_pos, parametres_estimes = if (positionnee) pe)
   tranche <- findInterval(cel$age, tranches_age)
   cel$taux_table <- at$taux_table
   # smr_positionnement sous smr seulement ; taux_positionne sous les deux
@@ -2270,9 +2587,36 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   cel$etat <- at$etat
   segments_cles <- cel[!duplicated(ap$segment), segmentation, drop = FALSE]
   rownames(segments_cles) <- NULL
-  sg <- sous_groupes_validation(cel, ap$segment, segments_cles, tranche, tranches_age, plage_ages, cel$evenements,
-                                A_v, ret, isTRUE(par_annee), niveau, relation_table, methode_pos,
-                                if (positionnee && !smr_m) pe)
+  sg <- if (ponderee)
+          sous_groupes_sans_tests(
+            sous_groupes_validation(cel, ap$segment, segments_cles, tranche, tranches_age, plage_ages, cel$evenements,
+                                    at$attendus, ret, isTRUE(par_annee), niveau,
+                                    if (positionnee) "ajustee_hors_outil" else relation_table),
+            relation_table)
+        else
+          sous_groupes_validation(cel, ap$segment, segments_cles, tranche, tranches_age, plage_ages, cel$evenements,
+                                  A_v, ret, isTRUE(par_annee), niveau, relation_table, methode_pos,
+                                  if (positionnee && !smr_m) pe)
+  # Grandeurs en montants (#633) : attendus sous la table validée, theta^w E^w mu~
+  # sous positionnee ; ensemble des cellules retenues, puis mêmes sous-groupes,
+  # dans le même ordre, que sous_groupes.
+  if (ponderee) {
+    fm <- former_cellules_montants(exposition, segmentation, par_annee, plage_ages, cel, at$taux_table, at$etat)
+    cm <- fm$cellules
+    if (positionnee) cm$attendus_ponderes <- theta * cm$attendus_ponderes
+    cm$etat <- NULL
+    cm$tranche_age <- cel$tranche_age
+    cm$etat <- at$etat
+    rapport <- function(cle, n) rapports_montants(cm, cle, n, ap$segment, ret, relation_table, niveau)
+    ensemble <- rapport(rep(1L, nrow(cm)), 1L)
+    ensemble <- ensemble[setdiff(names(ensemble), c("part_attendus", "concentration_montant_reste"))]
+    rg <- regroupements_validation(cel, ap$segment, segments_cles, tranche, length(tranches_age), isTRUE(par_annee))
+    sgp <- cbind(sg[seq_len(match("cellules_retenues", names(sg)))],
+                 do.call(rbind, lapply(rg, function(g) rapport(g$cle, g$n_g))))
+    dm <- identite_montants(ensemble$evenements_ponderes, sum(cm$evenements_ponderes[sans_attendu]),
+                            fm$evenements_ponderes_hors_plage, sum(exposition$evenements_ponderes), nrow(exposition),
+                            "validation")
+  }
   # Séquences : clés du segment (et année).
   seq_cles <- cel[match(s$sequences$sequence, sequence), c(segmentation, if (isTRUE(par_annee)) "annee"), drop = FALSE]
   rownames(seq_cles) <- NULL
@@ -2293,6 +2637,14 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
                                    "non comptés dans O."),
                              sum(sans_attendu), ev_sans),
                      sum(sans_attendu))
+  if (ponderee)
+    avert <- avertir(avert, "validation", "validation_ponderee_sans_tirage",
+                     paste("Étape validation sous le rôle « montant » : aucun test n'est défini sur des montants et aucun",
+                           "tirage n'est effectué. Les paramètres replications et graine, exigés par la forme du plan, sont",
+                           "sans effet sur les résultats. Les tests relèvent d'une construction sans le rôle « montant » sur",
+                           "les mêmes données ; ils y portent sur des décomptes et, sous la relation « positionnee », sur la",
+                           "table positionnée non pondérée, non sur la table pondérée."),
+                     1)
   etats <- data.frame(etat = ETATS_CELLULE_VALIDATION,
                       cellules = vapply(ETATS_CELLULE_VALIDATION, function(e) sum(at$etat == e), 0L, USE.NAMES = FALSE),
                       evenements = denombrement_entier(vapply(ETATS_CELLULE_VALIDATION, function(e)
@@ -2319,7 +2671,7 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
                        tranches_age = tranches_age, niveau = niveau, replications = replications,
                        convention = convention, appariement_sexe = ap$appariement_sexe,
                        n_max_wilcoxon_exact = N_MAX_WILCOXON_EXACT, n_max_runs_exact = N_MAX_RUNS_EXACT,
-                       hypothese_nulle = switch(relation_table,
+                       hypothese_nulle = if (ponderee) HYPOTHESE_VALIDATION_PONDEREE else switch(relation_table,
                                                 independante = , ajustee_hors_outil =
                                                   selon_etat_de(HYPOTHESE_VALIDATION_PAR_ETAT_DE, etat_de),
                                                 positionnee =
@@ -2335,17 +2687,28 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
                        reference_methode = REFERENCE_METHODE_VALIDATION,
                        statuts_sous_groupes = texte_moteur(statuts_validation(relation_table, etat_de, methode_pos)[
                          statuts_validation(relation_table, etat_de, methode_pos)$statistique == "sous_groupes",
-                         c("grandeur", "statut")])))
+                         c("grandeur", "statut")])),
+                  if (ponderee) list(statuts_montants = statuts_validation_montants(relation_table,
+                                                                                    recette$montants_par_tete)))
   rownames(parametres$statuts_sous_groupes) <- NULL
+  if (ponderee) {
+    # Grandeurs en décomptes non calculées : toutes sous positionnee, les
+    # p-valeurs sous independante.
+    k <- switch(relation_table, independante = c("p_valeurs", "p_valeurs_asymptotiques"),
+                positionnee = parametres$statuts_sous_groupes$grandeur)
+    parametres$statuts_sous_groupes$statut[parametres$statuts_sous_groupes$grandeur %in% k] <- texte_moteur(NON_CALCULE)
+  }
   list(parametres = parametres,
-       resultat = list(cellules = cel, statistiques = texte_moteur(s$statistiques), sous_groupes = sg,
-                       sequences_runs = sequences_runs,
-                       monte_carlo = list(replications = replications, tirages_effectues = s$tirages_effectues,
-                                          graine = graine)),
-       diagnostics = list(cellules = nrow(cel), cellules_retenues = sum(ret), etats = etats,
+       resultat = c(list(cellules = cel, statistiques = texte_moteur(s$statistiques), sous_groupes = sg,
+                         sequences_runs = sequences_runs,
+                         monte_carlo = list(replications = replications, tirages_effectues = s$tirages_effectues,
+                                            graine = graine)),
+                    if (ponderee) list(cellules_montants = cm, rapport_oa_pondere = ensemble, sous_groupes_ponderes = sgp)),
+       diagnostics = c(list(cellules = nrow(cel), cellules_retenues = sum(ret), etats = etats,
                           evenements_sans_attendu = ev_sans, cellules_hors_plage = ap$hors_plage$cellules,
                           evenements_hors_plage = ev_hors,
                           exposition_hors_plage = ap$hors_plage$exposition, evenements_total = total),
+                       if (ponderee) dm),
        avertissements = avert)
 }
 

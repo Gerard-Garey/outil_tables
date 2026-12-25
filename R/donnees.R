@@ -421,25 +421,27 @@ MATRICE_RECETTES <- data.frame(
 #   admis     : "oui" ou "non" ;
 #   motif     : motif du refus (NA si admis ; texte : RAISONS_REFUS_PONDERATION).
 # ponderation_etape_non_admise : étape dont la forme pondérée n'est pas mise en
-# œuvre dans cette version du moteur ; les autres motifs disent une raison de
-# fond. Une étape, une méthode ou un paramètre non double ajoutés au moteur
-# n'y sont pas admis par défaut : complétude contrôlée par
+# œuvre dans cette version du moteur (aucune ligne depuis #633) ; les autres
+# motifs disent une raison de fond. Une étape, une méthode ou un paramètre non
+# double ajoutés au moteur n'y sont pas admis par défaut : complétude contrôlée par
 # tests/unitaires/test_ponderation_montants.R (ETAPES, PARAMETRES_ETAPES et les
 # catalogues de méthodes ne sont pas lisibles depuis ce module, ADR 0007,
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 54L)),
+  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 59L)),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
             "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
             "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut", rep("positionnement", 4L),
-            rep("fermeture", 14L), rep("marge", 6L), rep("coherence_regularite", 4L), rep("comparaison", 19L)),
+            rep("fermeture", 14L), rep("marge", 6L), rep("coherence_regularite", 4L), rep("validation", 5L),
+            rep("comparaison", 19L)),
   parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
                 "estimateurs", "estimateurs", "estimateurs", "methode", "methode", "methode", "table_reference",
                 rep("methode", 4L), "cle_sexe", "cle_segment", "provenance_age_fin_table", "provenance_force_terminale",
                 "convention_paiement", rep("variante_methode", 5L),
                 "echelle", "echelle", "cle_sexe", "cle_segment", "provenance_facteur", "convention_paiement",
                 "tables_reference", "ordre_variable", "ordre_superieur", "ordre_inferieur",
+                "table_reference", rep("relation_table", 4L),
                 "comparaison", "cle_sexe", "cle_segment", "nature", "domaine", "table", "sexe_table", "decalages",
                 "cellules_tarif", "cellules_provisions", "convention_paiement", rep("methode_fermeture_comparaison", 4L),
                 "fermeture_table", "fermeture_sexe_table", "fermeture_provenance_age_fin_table",
@@ -448,17 +450,19 @@ ADMISSION_PONDERATION <- data.frame(
              "glm_reference", NA,
              "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker", rep(NA, 5L),
              "aucune", "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker",
-             "qx", "intensite", rep(NA, 19L),
+             "qx", "intensite", rep(NA, 8L),
+             NA, "independante", "ajustee_hors_outil", "positionnee", "lissee", rep(NA, 11L),
              "aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker", rep(NA, 4L)),
-  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", "oui", "non", "oui", "non", "oui", "non", "non", "oui",
+  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", "oui", "non", "oui", "non", "oui", "oui", "non", "oui",
             rep("oui", 5L), "non", "non", "oui", "non", "non", "oui",
-            "oui", "non", rep("oui", 9L), "non", rep("oui", 31L)),
+            "oui", "non", rep("oui", 9L), "non", rep("oui", 16L), "non", rep("oui", 19L)),
   motif = c(NA, "ponderation_transition_contrat", NA, NA, NA, "lissage_pondere",
             NA, NA, "table_unique_ponderee", NA,
-            "homogeneite_ponderee", NA, "ponderation_etape_non_admise", "importance_exclusions_ponderee",
+            "homogeneite_ponderee", NA, NA, "importance_exclusions_ponderee",
             NA, rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere", NA,
             rep("positionnement_modele_pondere", 2L), NA,
-            NA, "kannisto_k2_pondere", rep(NA, 9L), "kannisto_k2_pondere", rep(NA, 31L)),
+            NA, "kannisto_k2_pondere", rep(NA, 9L), "kannisto_k2_pondere", rep(NA, 16L), "lissage_pondere",
+            rep(NA, 19L)),
   stringsAsFactors = FALSE
 )
 

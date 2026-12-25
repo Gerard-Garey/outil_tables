@@ -2381,6 +2381,23 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "l'incertitude sur ce facteur, non l'écart de forme. Ils se lisent comme ceux des taux pondérés de l'étape brut : lire",
     "concentration_montant avant les bornes. Aucun verdict ni seuil. L'écart à la note de méthode, décrit ci-après pour",
     "theta et E^c, vaut de même pour theta^w et E^w."),
+  # Section etape_validation, sous la même condition (#633 ; ADR 0012, annotation
+  # du 24/12/2026, (a) ; texte d'actuary) : en tête de la section, à la place des
+  # mentions de relation, d'hypothèse nulle, d'hypothèses des tests, de
+  # multiplicité et de Monte-Carlo.
+  validation_ponderee = paste(
+    "Pondération par les montants : cette étape restitue le rapport des montants des", vt("pluriel"), "observés aux",
+    "montants attendus (etapes/validation/resultat/rapport_oa_pondere et sous_groupes_ponderes), sans aucun test. Une",
+    "table pondérée n'est donc pas testée par cette construction. Les tests et les autres statistiques en nombres",
+    "(résidus, écarts moyens, intervalles de fluctuation) se lisent dans une construction sans le rôle « montant » ; sous",
+    "la relation « positionnee », ils y portent sur la table positionnée non pondérée. Sous les relations « independante »",
+    "et « ajustee_hors_outil », le rapport en nombres reste donné ici (etapes/validation/resultat/statistiques,",
+    "statistique smr, et sous_groupes). Aucun tirage n'est effectué : replications et graine sont sans effet. Un rapport",
+    "en montants est souvent plus variable qu'un rapport en nombres. Là où des intervalles sont donnés, ils sont deux,",
+    "côte à côte : celui de Fay-Feuer est le plus souvent trop large, le log-normal peut être beaucoup trop étroit ;",
+    "plus ils diffèrent, plus l'incertitude tient à quelques montants. Lire concentration_montant, et",
+    "concentration_montant_reste sous la relation « positionnee », avant les bornes. Sous cette relation, ils comparent un",
+    "sous-groupe à son segment : ils portent sur l'écart de forme, non sur le niveau de la table."),
   # Section table_finale et export, si table/ponderation n'est pas NULL (#632 ;
   # ADR 0025, annotation du 24/12/2026, (b) ; textes d'actuary et de
   # regulatory, M1210). Les quatre premières entourent les trois éléments de la
@@ -2741,6 +2758,13 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Référence de méthode : etapes/validation/parametres/reference_methode (référence de place) ; statistiques",
     "sous leur forme usuelle, écarts à la note documentés ; le statut de chaque grandeur est dans la colonne",
     "statut de etapes/validation/resultat/statistiques."),
+  # À la place de validation_reference sous une pondération par les montants
+  # (#633 ; texte d'actuary) : statuts des rapports en montants compris.
+  validation_reference_ponderee = paste(
+    "Référence de méthode des grandeurs en nombres : etapes/validation/parametres/reference_methode (référence de",
+    "place) ; les intervalles des rapports en montants n'en sont pas tirés. Statut de chaque grandeur : pour les",
+    "rapports en montants, etapes/validation/parametres/statuts_montants ; pour les grandeurs en nombres, colonne",
+    "statut de etapes/validation/resultat/statistiques et etapes/validation/parametres/statuts_sous_groupes."),
   validation_unite_contrat = paste(
     "Unité d'observation contrat, sans identifiant de tête (fiche/avertissement_unite) : la variance des décès",
     "est sur-dispersée d'un facteur phi = somme k^2 E / somme k E >= 1 (k nombre de contrats d'une tête) ; dès",
@@ -3826,6 +3850,16 @@ corps_section <- function(x, k, m) {
                       h0 = "validation_h0_lissee", tests = TRUE, hyp = "validation_hypotheses_tests_lissee",
                       mc = "validation_monte_carlo_lissee"),
         stop("corps_section() : relation de l'étape validation sans mentions (erreur de programmation).", call. = FALSE))
+      # Sous une pondération par les montants (#633) : validation_ponderee en
+      # tête ; ni relation, ni hypothèse nulle, ni hypothèses des tests, ni
+      # multiplicité, ni Monte-Carlo, qui décriraient des tests non calculés.
+      if (rapport_pondere(x))
+        return(c(paragraphe(m[["validation_ponderee"]]),
+                 r$verdict,
+                 mention_unite(x, m),
+                 if (identical(lire_champ(pv, "appariement_sexe"), "ensemble_par_sexe")) paragraphe(m[["validation_ensemble"]]),
+                 paragraphe(m[["validation_reference_ponderee"]]),
+                 lignes_racines(x, racines, m)))
       return(c(r$verdict,
                paragraphe(m[[r$relation]]),
                if (!is.null(r$complement)) paragraphe(m[[r$complement]]),
