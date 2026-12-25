@@ -402,9 +402,9 @@ verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet re
 })
 
 # Élément `ponderation` (#632, critère 9 ; ADR 0027, annotation du 24/12/2026,
-# (f)) : la fermeture, la table unique et la marge ne sont pas encore admises
-# sous le rôle montant ; les fonctions sont éprouvées en appel direct sur les étapes d'objets non
-# pondérés, l'élément écrit à la main.
+# (f)) : les fonctions sont éprouvées ici en appel direct sur les étapes
+# d'objets non pondérés, l'élément écrit à la main ; par construction sous le
+# rôle montant, dans test_fermeture_ponderee.R.
 COMPLEMENT <- tablexp:::texte_moteur(tablexp:::COMPLEMENT_SORTIES_PONDERATION)
 une_fois <- function(t) all(lengths(regmatches(t$sorties$statut, gregexpr(COMPLEMENT, t$sorties$statut, fixed = TRUE))) == 1L)
 PO <- list(role = "montant", nature = "capital restant d\u00fb", date_mesure = "constant", reassurance = "brut")

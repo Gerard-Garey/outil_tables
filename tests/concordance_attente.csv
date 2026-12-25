@@ -16,3 +16,8 @@ entree,fonctions-fermeture:COMPLEMENT_SORTIES_PONDERATION,#632,complément de st
 entree,fonctions-positionnement:STATUTS_SMR_PONDERE,#632,statuts du positionnement pondéré (ADR 0027 annotation du 24/12/2026 (d)) : entrée du catalogue écrite par docwriter en fin de branche
 entree,fonctions-positionnement:STATUTS_TABLE_POSITIONNEE_PONDEREE,#632,statuts du positionnement pondéré (ADR 0027 annotation du 24/12/2026 (d)) : entrée du catalogue écrite par docwriter en fin de branche
 entree,fonctions-positionnement:statuts_positionnement_ponderes,#632,statuts du positionnement pondéré (ADR 0027 annotation du 24/12/2026 (d)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:NON_CALCULE,#632,texte de statut d'une grandeur non calculée sous pondération (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-fermeture:STATUTS_FERMETURE_MONTANTS,#632,statuts des observations de la zone fermée en montants (ADR 0027 annotation du 24/12/2026 (e)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-fermeture:STATUTS_BORNES_MONTANTS_COALE_KISKER,#632,statuts des observations de la zone fermée en montants (ADR 0027 annotation du 24/12/2026 (e)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-fermeture:statuts_fermeture_ponderes,#632,statuts des observations de la zone fermée en montants (ADR 0027 annotation du 24/12/2026 (e)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-fermeture:observations_zone_fermee_ponderees,#632,observations de la zone fermée en montants (ADR 0027 annotation du 24/12/2026 (e)) : entrée du catalogue écrite par docwriter en fin de branche

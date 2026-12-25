@@ -429,21 +429,36 @@ MATRICE_RECETTES <- data.frame(
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 11L)),
+  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 54L)),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
             "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
-            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut", rep("positionnement", 4L)),
+            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut", rep("positionnement", 4L),
+            rep("fermeture", 14L), rep("marge", 6L), rep("coherence_regularite", 4L), rep("comparaison", 19L)),
   parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
-                "estimateurs", "estimateurs", "estimateurs", "methode", "methode", "methode", "table_reference"),
+                "estimateurs", "estimateurs", "estimateurs", "methode", "methode", "methode", "table_reference",
+                rep("methode", 4L), "cle_sexe", "cle_segment", "provenance_age_fin_table", "provenance_force_terminale",
+                "convention_paiement", rep("variante_methode", 5L),
+                "echelle", "echelle", "cle_sexe", "cle_segment", "provenance_facteur", "convention_paiement",
+                "tables_reference", "ordre_variable", "ordre_superieur", "ordre_inferieur",
+                "comparaison", "cle_sexe", "cle_segment", "nature", "domaine", "table", "sexe_table", "decalages",
+                "cellules_tarif", "cellules_provisions", "convention_paiement", rep("methode_fermeture_comparaison", 4L),
+                "fermeture_table", "fermeture_sexe_table", "fermeture_provenance_age_fin_table",
+                "fermeture_provenance_force_terminale"),
   valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier", "smr", "brass",
-             "glm_reference", NA),
-  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", rep("non", 8L), rep("oui", 5L), "non", "non", "oui",
-            "non", "non", "oui"),
+             "glm_reference", NA,
+             "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker", rep(NA, 5L),
+             "aucune", "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker",
+             "qx", "intensite", rep(NA, 19L),
+             "aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker", rep(NA, 4L)),
+  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", "oui", "non", "oui", "non", "oui", "non", "non", "oui",
+            rep("oui", 5L), "non", "non", "oui", "non", "non", "oui",
+            "oui", "non", rep("oui", 9L), "non", rep("oui", 31L)),
   motif = c(NA, "ponderation_transition_contrat", NA, NA, NA, "lissage_pondere",
-            NA, "ponderation_etape_non_admise", "table_unique_ponderee", "ponderation_etape_non_admise",
-            "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
-            "ponderation_etape_non_admise", rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere", NA,
-            rep("positionnement_modele_pondere", 2L), NA),
+            NA, NA, "table_unique_ponderee", NA,
+            "homogeneite_ponderee", NA, "ponderation_etape_non_admise", "importance_exclusions_ponderee",
+            NA, rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere", NA,
+            rep("positionnement_modele_pondere", 2L), NA,
+            NA, "kannisto_k2_pondere", rep(NA, 9L), "kannisto_k2_pondere", rep(NA, 31L)),
   stringsAsFactors = FALSE
 )
 
@@ -467,6 +482,9 @@ RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
   positionnement_modele_pondere = paste(
     "la méthode « %s » est refusée : son inférence repose sur la vraisemblance de Poisson de décomptes, qui ne vaut",
     "pas pour des montants ; retenir « smr »."),
+  kannisto_k2_pondere = paste(
+    "la méthode « %s » est refusée, comme méthode et comme variante : elle maximise une vraisemblance de Poisson de",
+    "décomptes, qui ne vaut pas pour des montants."),
   lissage_pondere = paste(
     "l'étape « lissage » est refusée : sous wh_poisson, la vraisemblance et le choix du paramètre de lissage",
     "portent sur des décomptes et dépendraient de l'unité monétaire ; wh_quadratique exige l'estimateur binomial,",

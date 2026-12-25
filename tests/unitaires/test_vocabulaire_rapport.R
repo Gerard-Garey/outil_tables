@@ -122,8 +122,10 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # d'état d'arrivée deces : ses mentions ne sont jamais
                   # émises sous le contrat).
                   # #529 (ADR 0024, point 8.4) : entrées comparaison_fermee_*,
-                  # comprises dans ce motif.
-                  grep("^comparaison_", names(tablexp:::MENTIONS_RAPPORT), value = TRUE),
+                  # comprises dans ce motif. #632 : comparaison_rente_ponderee
+                  # aussi ; comparaison_table_ponderee, qui porte un mot de la
+                  # transition, est dans MENTIONS_588_VOCABULAIRE.
+                  setdiff(grep("^comparaison_", names(tablexp:::MENTIONS_RAPPORT), value = TRUE), "comparaison_table_ponderee"),
                   # #530 (ADR 0024, points 6.3 et 10) : sections etape_marge,
                   # table_finale et etape_coherence_regularite, mêmes règles
                   # (l'étape marge n'est admise que sous une transition d'état
@@ -168,7 +170,10 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # table_finale, mêmes règles (table_ponderee_1,
                   # table_ponderee_certification, positionnement_pondere et
                   # positionnement_forme_ponderee sont dans MENTIONS_588_VOCABULAIRE).
-                  "table_ponderee_2", "table_ponderee_3", "table_ponderee_4")
+                  "table_ponderee_2", "table_ponderee_3", "table_ponderee_4",
+                  # puis section etape_fermeture (section
+                  # etape_comparaison : motif ci-dessus).
+                  "fermeture_ponderee")
 # Entrées ajoutées par #588, #589, #627 et #632 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
@@ -176,7 +181,7 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
 MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_reference", "positionnement_glm_reference_forme",
                               "ponderation_brut", "ponderation_concentration", "positionnement_pondere",
                               "positionnement_forme_ponderee", "table_ponderee_1",
-                              "table_ponderee_certification")
+                              "table_ponderee_certification", "comparaison_table_ponderee")
 # Entrées d'avant #479 modifiées depuis, hors du témoin d'empreinte des
 # entrées, épinglées à part :
 #  - lecture_5 (#524 : détail des q_x de l'étape comparaison en structure
@@ -226,8 +231,10 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # 179 et 81 : sept entrées de la pondération par les montants (#626) ;
     # 183 et 85 : quatre autres (#627), dont deux au vocabulaire de la
     # transition (MENTIONS_588_VOCABULAIRE) ; 190 et 92 : sept entrées de la
-    # table pondérée (#632), dont quatre dans MENTIONS_588_VOCABULAIRE.
-    nombre = length(MT) == 190L && sum(!k) == 92L && all(MENTIONS_450 %in% names(MT)) &&
+    # table pondérée (#632), dont quatre dans MENTIONS_588_VOCABULAIRE ; 193 et
+    # 95 : trois entrées des étapes fermeture et comparaison (#632), dont une
+    # dans MENTIONS_588_VOCABULAIRE.
+    nombre = length(MT) == 193L && sum(!k) == 95L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -267,6 +274,8 @@ SUBST_RAPPORT <- list(
   positionnement_forme_ponderee = list(c("suppose que la mortalité du segment, pondérée",
                                          "suppose que l'intensité de transition du segment, pondérée")),
   table_ponderee_1 = list(c("les montants des décès aux", "les montants des événements de la transition aux")),
+  comparaison_table_ponderee = list(c("à la pondération, si la mortalité dépend du montant",
+                                      "à la pondération, si l'intensité de transition dépend du montant")),
   table_ponderee_certification = list(c(unname(MT[["table_ponderee_certification"]]),
                                         "Sans objet : pondération par les montants refusée sous une transition du contrat.")),
   # #610 (M1134) : force de la référence, comme positionnement_methode, et

@@ -360,32 +360,41 @@ completude <- function(a) {
   if (length(e)) e else TRUE
 }
 verifier("ADMISSION_PONDERATION, complétude contre TRANSITIONS, ETAPES, PARAMETRES_ETAPES (tout paramètre non double des étapes admises) et les catalogues de méthodes ; aucun motif sans texte", completude(ADM))
-verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut et positionnement seules admises à ce stade ; toute valeur des paramètres des deux premières ; estimateur poisson seul ; méthode smr seule, toute table de référence ; motif de chaque étape", {
+verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut, positionnement, fermeture, marge, coherence_regularite et comparaison admises ; refus par valeur : binomial, kaplan_meier, brass, glm_reference et, comme méthode et comme variante de fermeture, kannisto_k2 ; motif de chaque étape", {
   et <- ADM[ADM$dimension == "etape", ]
   propres <- c(lissage = "lissage_pondere", table_unique = "table_unique_ponderee", homogeneite = "homogeneite_ponderee",
                importance_exclusions = "importance_exclusions_ponderee")
   attendu <- ifelse(et$etape %in% names(propres), unname(propres[et$etape]), "ponderation_etape_non_admise")
-  attendu[et$etape %in% c("donnees", "exposition", "brut", "positionnement")] <- NA
-  identical(ADM$admis, c("oui", "non", "oui", "oui", "oui", "non", "oui", rep("non", 8L), rep("oui", 5L), "non", "non", "oui", "non", "non", "oui")) &&
-    identical(utils::tail(ADM$motif, 7L), c(NA, "binomial_pondere", "kaplan_meier_pondere", NA, rep("positionnement_modele_pondere", 2L), NA)) &&
-    identical(paste(ADM$etape, ADM$parametre, ADM$valeur)[ADM$dimension == "valeur"],
-              c("donnees exclusions NA", "exposition convention NA", "exposition par_annee NA",
-                "exposition entree_entre_inventaires NA", paste("brut estimateurs", c("poisson", "binomial", "kaplan_meier")),
-                paste("positionnement methode", c("smr", "brass", "glm_reference")), "positionnement table_reference NA")) && identical(ADM$valeur[1:2], c("tete", "contrat")) &&
+  attendu[et$etape %in% c("donnees", "exposition", "brut", "positionnement", "fermeture", "marge", "coherence_regularite",
+                          "comparaison")] <- NA
+  va <- ADM[ADM$dimension == "valeur", ]; non <- va[va$admis == "non", ]
+  identical(paste(non$etape, non$parametre, non$valeur, non$motif),
+            c("brut estimateurs binomial binomial_pondere", "brut estimateurs kaplan_meier kaplan_meier_pondere",
+              "positionnement methode brass positionnement_modele_pondere",
+              "positionnement methode glm_reference positionnement_modele_pondere",
+              "fermeture methode kannisto_k2 kannisto_k2_pondere",
+              "fermeture variante_methode kannisto_k2 kannisto_k2_pondere")) &&
+    identical(paste(va$etape, va$parametre, va$valeur)[!is.na(va$valeur) & va$admis == "oui"],
+              c("brut estimateurs poisson", "positionnement methode smr",
+                paste("fermeture methode", c("denuit_goderniaux", "kannisto_k1", "coale_kisker")),
+                paste("fermeture variante_methode", c("aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker")),
+                paste("marge echelle", c("qx", "intensite")),
+                paste("comparaison methode_fermeture_comparaison", c("aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker")))) &&
+    identical(ADM$valeur[1:2], c("tete", "contrat")) && identical(ADM$admis[1:2], c("oui", "non")) &&
     identical(ADM$motif[1:2], c(NA, "ponderation_transition_contrat")) && identical(et$motif, attendu)
 })
 ligne <- function(etape, parametre, valeur, admis = "oui", motif = NA_character_)
   data.frame(dimension = "valeur", etape = etape, parametre = parametre, valeur = valeur, admis = admis, motif = motif,
              stringsAsFactors = FALSE)
 admettre <- function(a, etapes) { k <- a$etape %in% etapes; a$admis[k] <- "oui"; a$motif[k] <- NA; a }
-ADM_E <- rbind(admettre(ADM, "marge"), ligne("marge", "echelle", tablexp:::ECHELLES_MARGE),
-               ligne("marge", c("cle_sexe", "cle_segment", "provenance_facteur", "convention_paiement"), NA_character_))
+ADM_E <- rbind(admettre(ADM, "validation"), ligne("validation", "relation_table", names(tablexp:::RELATIONS_TABLE)),
+               ligne("validation", "table_reference", NA_character_))
 verifier("complétude, témoins : table injectée complète acceptée ; étape, paramètre logique ou estimateur sans ligne, porteur en double, motif sans texte rejetés", {
   sans <- function(k) ADM_E[!k %in% TRUE, ]
   inconnu <- ADM; inconnu$motif[6L] <- "motif_inconnu"
   isTRUE(completude(ADM_E)) && !any(vapply(list(
     sans(ADM_E$dimension == "etape" & ADM_E$etape == "comparaison"), sans(ADM_E$parametre == "par_annee"),
-    sans(ADM_E$valeur == "kaplan_meier"), rbind(ADM, ADM[1L, ]), inconnu, admettre(ADM, "marge")),
+    sans(ADM_E$valeur == "kaplan_meier"), rbind(ADM, ADM[1L, ]), inconnu, admettre(ADM, "validation")),
     function(a) isTRUE(completude(a)), NA))
 })
 
@@ -454,26 +463,35 @@ FERM_M <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "
                taux_techniques = c(0, 0.02), convention_paiement = "a_echoir", variantes_age_fin_table = numeric(0),
                variante_methode = "aucune")
 APRES_POSITIONNEMENT <- list(
-  fermeture = FERM_M,
   table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
                       provenance_poids_hommes = "test", effet_structure = "aucune"),
-  marge = list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.2),
-               provenance_facteur = c("a", "b"), taux_techniques = c(0, 0.02), convention_paiement = "a_echoir"),
-  coherence_regularite = list(tables_reference = character(0), plage_ages = c(40, 90), ordres = 1, ordre_variable = "sexe",
-                              ordre_superieur = "H", ordre_inferieur = "F"),
-  comparaison = list(comparaison = c("H_rente", "F_rente"), cle_sexe = c("H", "F"), cle_segment = character(0),
-                     nature = c("rente_viagere", "rente_viagere"), domaine = c("tarif", "tarif"), table = c("cmp", "cmp"),
-                     sexe_table = c("H", "F"), decalages = c("aucun", "aucun"), cellules_tarif = "ages",
-                     ages_tarif = c(60, 65), taux_tarif = c(0, 0.02), cellules_provisions = "aucune",
-                     convention_paiement = "a_echoir", durees = c(1, 10), methode_fermeture_comparaison = "aucune"))
+  validation = list(table_reference = "tr", relation_table = "positionnee", plage_ages = c(40, 90),
+                    tranches_age = c(40, 60), replications = 999, niveau = 0.95))
 for (e in names(APRES_POSITIONNEMENT))
-  verifier(sprintf("étape %s sous le rôle, après le positionnement par SMR (texte d'actuary) : refusée sous son motif ; construction et rejeu", e), {
+  verifier(sprintf("étape %s sous le rôle, après le positionnement par SMR (texte d'actuary) : refusée sous son motif, avec et sans fermeture ; construction et rejeu", e), {
     p <- plan_de(DM)
     p$etapes$positionnement <- POS_M
-    p$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]
-    est(refus_double(p), "donnees", ADM$motif[ADM$etape %in% e & ADM$dimension == "etape"],
-        if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e))
+    if (e == "validation") p$graine <- 1L
+    # Âges communs aux deux sexes : exigés par la combinaison en q_x.
+    q <- p; q$etapes$fermeture <- modifyList(FERM_M, list(age_raccordement = c(86, 86), age_fin_table = c(110, 110)))
+    p$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]; q$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]
+    r <- lapply(list(p, q), function(k)
+      est(refus_double(k), "donnees", ADM$motif[ADM$etape %in% e & ADM$dimension == "etape"],
+          if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e)))
+    if (isTRUE(r[[1L]])) r[[2L]] else r[[1L]]
   })
+verifier("kannisto_k2 sous le rôle, comme méthode puis comme variante de la fermeture (texte d'actuary) : kannisto_k2_pondere, même texte, paramètre en cause dans les détails ; construction et rejeu", {
+  p <- plan_de(DM); p$etapes$positionnement <- POS_M
+  m <- p; m$etapes$fermeture <- modifyList(FERM_M, list(methode = "kannisto_k2"))
+  v <- p; v$etapes$fermeture <- c(modifyList(FERM_M, list(variante_methode = "kannisto_k2")),
+                                  list(variante_age_raccordement = c(86, 88), variante_age_fin_table = c(110, 115),
+                                       variante_age_min_ajustement = c(80, 82), variante_age_max_ajustement = c(90, 90)))
+  texte <- paste("Rôle « montant » : la méthode « kannisto_k2 » est refusée, comme méthode et comme variante : elle maximise",
+                 "une vraisemblance de Poisson de décomptes, qui ne vaut pas pour des montants.")
+  r <- lapply(list(list(m, "methode"), list(v, "variante_methode")), function(k)
+    est(refus_double(k[[1L]]), "donnees", "kannisto_k2_pondere", texte, de("valeur", "fermeture", k[[2L]], "kannisto_k2")))
+  if (isTRUE(r[[1L]])) r[[2L]] else r[[1L]]
+})
 for (q in c("brass", "glm_reference"))
   verifier(sprintf("méthode %s du positionnement sous le rôle (texte d'actuary) : positionnement_modele_pondere ; construction et rejeu", q), {
     p <- plan_de(DM); p$etapes$positionnement <- modifyList(POS_M, list(methode = q))
@@ -483,7 +501,7 @@ for (q in c("brass", "glm_reference"))
         de("valeur", "positionnement", "methode", q))
   })
 # Appel direct, chaque étape refusée seule.
-for (e in setdiff(tablexp:::ETAPES$etape, c("donnees", "exposition", "brut", "positionnement", names(ATTEINTES))))
+for (e in setdiff(tablexp:::ETAPES$etape, c(ADM$etape[ADM$dimension == "etape" & ADM$admis == "oui"], names(ATTEINTES))))
   verifier(sprintf("étape %s seule sous le rôle (texte d'actuary) : refusée sous son motif", e),
            est(admission(stats::setNames(list(list()), e)), "donnees", ADM$motif[ADM$etape %in% e],
                if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e)))

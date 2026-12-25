@@ -1251,15 +1251,20 @@ verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec l
     interdits = !grepl("art. 22|best estimate", h, ignore.case = TRUE),
     octets = identical(ecrire_rapport(XK2), ecrire_rapport(construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2))))))
 })
-verifier("T67 graphe : fermeture n'appelle que outils et donnees, brut pour mention_independance() seule (#443 : statut intervalle) et exposition pour calculer_exposition() seule, par structure_par_sexe() (#491 : structure par sexe de la voie B ; ADR 0022, points 5.3 et 11) (stats par ::)", {
+verifier("T67 graphe : fermeture n'appelle que outils et donnees, brut pour mention_independance() (#443 : statut intervalle), taux_poisson_pondere() et les textes de statut des montants (#632), et exposition pour calculer_exposition(), par structure_par_sexe() (#491 : structure par sexe de la voie B ; ADR 0022, points 5.3 et 11), et pour l'agrégation et les gardes des montants, par observations_zone_fermee_ponderees() (#632 ; ADR 0027, annotation du 24/12/2026, (b)) (stats par ::)", {
   sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), shQuote(file.path(RACINE, "R")))
   l <- grep("^ *fermeture -> ", sortie$sortie, value = TRUE)
   cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", l))
   brut <- grep("^ *fermeture -> brut ", l, value = TRUE)
   expo <- grep("^ *fermeture -> exposition ", l, value = TRUE)
   identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees", "brut", "exposition")) && length(brut) > 0L &&
-    all(grepl("-> mention_independance)$", brut)) && length(expo) > 0L &&
-    all(grepl("[(]structure_par_sexe -> calculer_exposition[)]$", expo))
+    setequal(sub("^.*-> (.*)[)]$", "\\1", brut),
+             c("mention_independance", "taux_poisson_pondere", "statuts_sommes_montants", "REGIME_MONTANTS", "INDEP_MONTANTS",
+               "HORS_REGIME_FF", "HORS_REGIME_LN", "NON_CALCULE", "SANS_TETE")) &&
+    setequal(sub("^.*[(](.*)[)]$", "\\1", expo),
+             c("structure_par_sexe -> calculer_exposition",
+               paste("observations_zone_fermee_ponderees ->",
+                     c("agreger_montants", "controler_sommes_montants", "controler_rapports_montants", "refuser_montants_hors_plage"))))
 })
 # Phrase de C2 (suites de l'audit de #431 ; spécification de #236, § 7), mot
 # pour mot, à la fin de survie_loi_fin_sur_raccordement sous K2 et sous K1.

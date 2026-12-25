@@ -241,9 +241,14 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    table_ponderee_1 à _4 et table_ponderee_certification, section
 #    table_finale, ajoutées, soit 190 entrées ; les 183 autres inchangées, MD5
 #    sans les sept ajouts
-#    1a31a6def621c868713dfdce86943221) : fdedb943cda92ecaaed88b1af3707dda.
+#    1a31a6def621c868713dfdce86943221) : fdedb943cda92ecaaed88b1af3707dda ;
+#    puis, même issue, fermeture_ponderee (section etape_fermeture),
+#    comparaison_table_ponderee et comparaison_rente_ponderee (section
+#    etape_comparaison) ajoutées, soit 193 entrées ; les 190 autres inchangées,
+#    MD5 sans les trois ajouts fdedb943cda92ecaaed88b1af3707dda :
+#    9df9c81d34881609fcb539044e069614.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "fdedb943cda92ecaaed88b1af3707dda"
+MD5_MENTIONS_RAPPORT <- "9df9c81d34881609fcb539044e069614"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

@@ -14,8 +14,8 @@
 #    deux intervalles asymptotiques et statuts, sous le rôle montant (E2.8 ;
 #    ADR 0027, point 8 ; #627) ; loi_gamma_montants() : forme et échelle de ses
 #    lois gamma ; REGIME_MONTANTS, INDEP_MONTANTS, HORS_REGIME_FF,
-#    HORS_REGIME_LN, SANS_TETE, statuts_sommes_montants() : textes de statut
-#    communs aux étapes qui agrègent des montants (#632) ;
+#    HORS_REGIME_LN, SANS_TETE, NON_CALCULE, statuts_sommes_montants() : textes
+#    de statut communs aux étapes qui agrègent des montants (#632) ;
 #  - taux_kaplan_meier() : estimateur de Kaplan-Meier sur l'âge (#15),
 #    tables par cellule et par instant d'événement ;
 #  - calculer_taux_bruts() : fonction d'étape `brut`.
@@ -518,7 +518,8 @@ statuts_ponderes <- function(par_tete) {
 # Autres textes de statut communs aux étapes qui agrègent des montants (#632 ;
 # textes d'actuary du 24/12/2026, sans chiffre de simulation) : réserves hors du
 # régime de chaque intervalle ; SANS_TETE, ajouts sans identifiant de tête, par
-# grandeur (`bornes` : toute borne en montants produite) ;
+# grandeur (`bornes` : toute borne en montants produite) ; NON_CALCULE, statut
+# d'une grandeur en décomptes non calculée sous pondération ;
 # statuts_sommes_montants() : sommes et descriptifs d'un groupe, `ou` disant ses
 # cellules.
 HORS_REGIME_FF <- paste("hors de ce régime, couverture non garantie, le plus souvent supérieure au niveau (constat de",
@@ -531,6 +532,8 @@ SANS_TETE <- c(
                  "les contrats d'une même tête sont nombreux"),
   somme_carres_montants = "; carrés sommés par contrat : variance sous-estimée si une tête a plusieurs contrats",
   AJOUT_PONDERE_SANS_TETE[c("concentration_montant", "deces_effectifs")])
+NON_CALCULE <- paste("non calculé : construction pondérée par les montants ; grandeur établie sur des décomptes, à lire dans",
+                     "une construction sans le rôle « montant »")
 statuts_sommes_montants <- function(ou) c(
   evenements = paste0("descriptif : D, nombre d'événements ", ou, ", non pondéré"),
   evenements_ponderes = paste("descriptif : D^w, somme des montants des événements", ou),

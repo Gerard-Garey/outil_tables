@@ -2893,6 +2893,21 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "lecture du règlement ANC n° 2015-11, art. 142-4 (tables homologuées seules, ou aussi une table",
     "certifiée), n'est pas tranchée, et la comparaison ne la tranche pas ; l'appréciation reste au",
     "certificateur."),
+  # Table d'expérience pondérée par les montants (#632 ; ADR 0023, annotation du
+  # 24/12/2026 ; textes d'actuary, confirmés par regulatory) : toute nature de
+  # comparaison ; puis, en plus, nature rente viagère, quel que soit son domaine.
+  comparaison_table_ponderee = paste(
+    "Table d'expérience pondérée par les montants (table/ponderation) : un écart avec une table de comparaison peut",
+    "tenir en partie à la pondération, si", vt("mortalite"), "dépend du montant. L'étape comparaison ne mesure pas cette",
+    "part et n'en donne pas le sens. Le facteur pondéré rapporté au facteur non pondéré (colonne smr de",
+    "etapes/positionnement/resultat/smr_pondere et de etapes/positionnement/resultat/smr) dit, par segment et aux âges",
+    "estimés, l'écart entre les deux mesures sur ces données, hasard compris."),
+  comparaison_rente_ponderee = paste(
+    "Règle des rentes viagères et table d'expérience pondérée par les montants : A132-18, neuvième alinéa, du Code des",
+    "assurances, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale ne distinguent pas selon la",
+    "pondération de la table certifiée ; la comparaison est restituée comme pour une table non pondérée, sans verdict.",
+    "L'arrêté du 1er août 2006 (art. 2) ne dit pas si les tables qu'il désigne pour les contrats de rente viagère sont",
+    "pondérées."),
   comparaison_informative = paste(
     "Comparaisons d'une autre nature (autre contrat en cas de vie, décès), et conjonction de ces comparaisons :",
     "comparaison informative ; A132-18 n'impose pas de règle d'inégalité à une table certifiée pour ces natures."),
@@ -3199,6 +3214,14 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
     "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
     "pas modifi\u00e9e."),
+  # Même section, sous une pondération par les montants (#632 ; ADR 0012,
+  # annotation du 24/12/2026, (a) ; textes d'actuary et de regulatory), à la
+  # suite de fermeture_portee.
+  fermeture_ponderee = paste(
+    "Pond\u00e9ration par les montants : les observations de la zone ferm\u00e9e sont rapproch\u00e9es de la table en montants",
+    "(etapes/fermeture/resultat/observations_ages_ponderees et observations_groupes_ponderees) ; les tables en",
+    "d\u00e9comptes ne portent ni attendu ni rapport, la table \u00e9tant pond\u00e9r\u00e9e. Sous cette pond\u00e9ration, aucun test statistique",
+    "de fid\u00e9lit\u00e9 aux observations n'est calcul\u00e9, ni dans la zone ferm\u00e9e ni en de\u00e7\u00e0."),
   # Étape marge (#530 ; ADR 0024, points 6.3, 10.1 à 10.3) : mention fixe
   # marge_usage (texte de l'arbitrage d'actuary-approfondi, commentaire
   # 7626722408, M919), dans la section etape_marge dès que l'étape est au plan,
@@ -3854,8 +3877,10 @@ corps_section <- function(x, k, m) {
     }
     if (identical(e, "fermeture")) {
       # Étape fermeture : paragraphe fixe de portée (#430 ; ADR 0020, point
-      # 16.12, R10), sans mention d'unité.
-      return(c(paragraphe(m[["fermeture_portee"]]), lignes_racines(x, racines, m)))
+      # 16.12, R10), sans mention d'unité ; sous une pondération par les
+      # montants, fermeture_ponderee (#632).
+      return(c(paragraphe(m[["fermeture_portee"]]),
+               if (rapport_pondere(x)) paragraphe(m[["fermeture_ponderee"]]), lignes_racines(x, racines, m)))
     }
     if (identical(e, "table_unique")) {
       # Étape table_unique (#450 ; ADR 0022, point 8.2) : mentions choisies par
@@ -3989,7 +4014,10 @@ corps_section <- function(x, k, m) {
 # choisies par lecture de valeurs de etapes/comparaison/resultat (colonnes
 # nature, domaine, etat_experience de comparaisons ; statut,
 # regle_comparaison, decalages_appliques, designation_sexe, sexe_concordant
-# de tables), jamais par un calcul ni par un nom de table : portée ; règle
+# de tables) et de table/ponderation (non NULL : table d'expérience pondérée,
+# mentions comparaison_table_ponderee et, si une comparaison est de nature rente
+# viagère, comparaison_rente_ponderee ; #632), jamais par un calcul ni par un nom
+# de table : portée ; règle
 # des rentes viagères si une comparaison est de cette nature au domaine des
 # tarifs (M891), plancher sur les provisions si une comparaison est de cette
 # nature au domaine provisions (M891 ; formule de M897), l'une et l'autre
@@ -4045,9 +4073,12 @@ mentions_comparaison <- function(x, m) {
       return(m[[if (is.na(d)) "comparaison_rente_sans_designation" else paste0("comparaison_rente_", d)]])
     m[["comparaison_rente_non_homologuee"]]
   }
+  ponderee <- !is.null(lire_chemin(x, c("table", "ponderation"))$valeur)
   c(paragraphe(m[["comparaison_portee"]]),
+    if (ponderee) paragraphe(m[["comparaison_table_ponderee"]]),
     if (any(natures == "rente_viagere" & domaines == "tarif")) paragraphe(m[["comparaison_rente_viagere"]]),
     if (any(natures == "rente_viagere" & domaines == "provisions")) paragraphe(m[["comparaison_provisions"]]),
+    if (ponderee && any(natures == "rente_viagere")) paragraphe(m[["comparaison_rente_ponderee"]]),
     if (any(natures != "rente_viagere")) paragraphe(m[["comparaison_informative"]]),
     paragraphe(m[["comparaison_ordre"]]), paragraphe(m[["comparaison_r1"]]),
     if (any(lire_champ(cp, "etat_experience") != "fermee")) paragraphe(m[["comparaison_non_fermee"]]),
