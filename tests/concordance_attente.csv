@@ -7,3 +7,4 @@ entree,fonctions-donnees:faits_lignes_stocks,#630,"décès, présence et événe
 entree,fonctions-donnees:libelles_colonne,#569,"libellé de chaque ligne d'une colonne, facteur compris ; documentée par docwriter en fin de branche"
 entree,fonctions-donnees:lire_sans_vide,#569,"segment ou identifiant lu pour les contrôles, valeur vide manquante ; documentée par docwriter en fin de branche"
 entree,fonctions-donnees:controler_caracteres_segment,#576,"refus d'une modalité de segment à caractère de commande ; documentée par docwriter en fin de branche"
+entree,fonctions-construire-table:controler_textes_plan,#634,"textes du plan non convertibles en UTF-8 ; documentée par docwriter en fin de branche"
