@@ -24,6 +24,10 @@
 #    [, année civile]) en jours et en unité d'exposition, événements de la
 #    transition étudiée, compléments de l'exposition initiale, sorties
 #    concurrentes (censures à droite à leur instant) ;
+#  - sommer_contributions(), rangs_tetes() : colonnes additives de la table
+#    d'exposition, formées, sous le seam « fenêtres », par une seule fonction,
+#    sans poids à la construction et sous les poids de tirage du bootstrap par
+#    têtes ; rang de la tête de chaque observation (E2.14 ; ADR 0028, points 2.3 et 4 ; #643) ;
 #  - sommes_ponderees(), controler_plage_ponderation(),
 #    hypotheses_ponderation() : sous le rôle montant (E2.8 ; ADR 0027, points
 #    6, 7 et 9 ; #626), colonnes pondérées par cellule, refus
@@ -293,6 +297,58 @@ somme_par_cellule <- function(cellule, v, n_cellules) {
   r
 }
 
+# Colonnes additives de la table d'exposition, seul lieu où elles sont sommées
+# sous le seam « fenêtres » (exposition_cellules() somme les cellules reçues ;
+# ADR 0028, point 2.3 ; #643) : la construction appelle cette fonction sans
+# poids, une réplication du bootstrap par têtes avec les siens.
+#   contributions : morceaux, evenements, sorties_concurrentes et cellules de
+#                   l'objet contributions_exposition (exposition_fenetres()) ;
+#                   sous des poids, aussi tete et unites ;
+#   poids         : NULL, ou nombre de tirages de chaque unité de la population
+#                   tirée (integer, dans l'ordre de contributions$unites).
+# Chaque terme est multiplié par le poids de la tête de son observation, chaque
+# événement ou sortie compté autant de fois. Des poids tous égaux à 1 rendent
+# les mêmes colonnes au bit près : mêmes termes, sommés dans le même ordre.
+# Rend la liste des colonnes, dans l'ordre de la table ; les compléments de
+# l'exposition initiale n'y sont que si les événements les portent (sans
+# par_annee) ; les décomptes sont integer.
+sommer_contributions <- function(contributions, poids = NULL) {
+  n_cel <- contributions$cellules
+  peser <- function(v, observation) v
+  repeter <- function(cellule, observation) cellule
+  if (!is.null(poids)) {
+    if (!is.integer(poids) || length(poids) != length(contributions$unites) || anyNA(poids) || any(poids < 0L))
+      stop(paste("sommer_contributions() : poids autres qu'un entier positif ou nul par unité de la population tirée",
+                 "(erreur de programmation)."), call. = FALSE)
+    w <- integer(max(0L, contributions$tete))
+    w[contributions$unites] <- poids
+    w <- w[contributions$tete]
+    peser <- function(v, observation) w[observation] * v
+    repeter <- function(cellule, observation) rep.int(cellule, w[observation])
+  }
+  m <- contributions$morceaux; e <- contributions$evenements; s <- contributions$sorties_concurrentes
+  colonnes <- list(exposition_jours = somme_par_cellule(m$cellule, peser(m$jours, m$observation), n_cel),
+                   exposition_centrale = somme_par_cellule(m$cellule, peser(m$exposition, m$observation), n_cel))
+  for (k in intersect(c("complement_initial_cellule", "complement_initial_fenetre"), names(e)))
+    colonnes[[k]] <- somme_par_cellule(e$cellule, peser(e[[k]], e$observation), n_cel)
+  colonnes$evenements <- tabulate(repeter(e$cellule, e$observation), nbins = n_cel)
+  colonnes$sorties_concurrentes <- tabulate(repeter(s$cellule, s$observation), nbins = n_cel)
+  colonnes
+}
+
+# Rang de la tête de chaque observation, dans l'ordre de première apparition
+# (integer ; ADR 0027, point 14.2 ; ADR 0028, point 4.3), lu dans les
+# observations de l'étape donnees : colonne id_tete si elle y est (unité
+# contrat, rôle id_tete déclaré), sinon unite (unité tête) ; le rang de
+# l'observation si les contrats sont tirés (aucun id_tete déclaré).
+#   unite_tiree : propriété de la recette validée (deduire_recette()) ;
+#   lignes      : lignes des observations du seam, dans leur ordre.
+rangs_tetes <- function(observations, unite_tiree, lignes = seq_len(nrow(observations))) {
+  if (identical(unite_tiree, "contrat")) return(seq_along(lignes))
+  id <- observations[[if ("id_tete" %in% names(observations)) "id_tete" else "unite"]][lignes]
+  match(id, unique(id))
+}
+
 # Nombre de cellules de la table, en integer (#37) : somme, sur les segments,
 # des âges de la plage par le nombre d'années. Le produit est formé en double,
 # où il ne déborde pas ; au-delà de .Machine$integer.max la recette refuse
@@ -427,7 +483,11 @@ position_dans_cellule <- function(cal, cn, t, convention) {
 #   paliers           : paliers de montant de l'étape `donnees`
 #                       (resultat$paliers, paliers_montant()), requis si
 #                       recette$ponderation_montants (E2.8 ; ADR 0027, points
-#                       6.3 et 7), NULL sinon.
+#                       6.3 et 7), NULL sinon ;
+#   contributions     : TRUE pour rendre aussi les contributions à la table
+#                       d'exposition (bootstrap par têtes ; ADR 0028, point
+#                       4), FALSE (défaut) sinon ; sans effet sous le seam
+#                       « cellules », qui n'en rend pas.
 # Aucun contrôle (#82 ; ADR 0007, annotation du 17/10/2026, (c) et (d)) : les
 # valeurs sont celles que construire_table() a validées (controler_entrees())
 # et inscrites dans la fiche ; une seule source pour la recette et la
@@ -447,6 +507,21 @@ position_dans_cellule <- function(cal, cn, t, convention) {
 # la fiche. Aucune copie : les vecteurs sont ceux de f et sg. Les positions
 # dans la cellule n'y figurent pas : seul Kaplan-Meier les emploie, et il
 # les calcule une fois.
+# Si contributions = TRUE, élément contributions de plus, objet de classe
+# `contributions_exposition` (ADR 0028, point 4.2 ; #643), ni dans l'objet
+# résultat, ni dans la fiche ; vecteurs de la construction, dans son ordre :
+#   tete        : rang de la tête de chaque observation du seam (rangs_tetes()) ;
+#   unite_tiree : « tete » ou « contrat » (recette$unite_tiree) ;
+#   unites      : population tirée : rangs, croissants, des têtes dont une
+#                 observation porte un morceau exposé, un événement ou une
+#                 sortie concurrente ;
+#   morceaux    : observation, cellule (ligne de resultat$exposition), jours,
+#                 exposition (jours rapportés à la longueur de la cellule) ;
+#   evenements  : observation, cellule, et sans par_annee
+#                 complement_initial_cellule et complement_initial_fenetre ;
+#   sorties_concurrentes : observation, cellule ;
+#   cellules    : nombre de lignes de resultat$exposition.
+# Les colonnes pondérées par les montants n'y sont pas (point 7.2).
 # resultat$exposition : une ligne par cellule (clés de segmentation, age
 # [, annee]) sur la plage contiguë des âges, par segment, des cellules qui
 # ont une exposition > 0, un événement ou une sortie concurrente ; zéros
@@ -466,10 +541,10 @@ position_dans_cellule <- function(cal, cn, t, convention) {
 # (exposition_fenetres() ou exposition_cellules()), puis, dans le seam
 # « fenêtres », sur le nom de la recette pour former les fenêtres.
 calculer_exposition <- function(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires,
-                                refuser_vide = TRUE, paliers = NULL) {
+                                refuser_vide = TRUE, paliers = NULL, contributions = FALSE) {
   res <- switch(recette$seam,
     fenetres = exposition_fenetres(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires,
-                                   paliers),
+                                   paliers, contributions),
     cellules = exposition_cellules(observations, p, segmentation, recette, conv, par_annee),
     stop(sprintf("calculer_exposition() : seam « %s » inconnu (erreur de programmation).", recette$seam),
          call. = FALSE))
@@ -511,13 +586,15 @@ calculer_exposition <- function(observations, p, segmentation, recette, conv, pa
 # découpage en cellules, les segments, les sommes et l'objet
 # `fenetres_exposition` sont communs.
 exposition_fenetres <- function(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires,
-                                paliers = NULL) {
+                                paliers = NULL, contributions = FALSE) {
   cv <- conv$retenue
   cible <- p$transition$arrivee
   debut_p <- p$debut; borne <- p$borne
   fs <- switch(recette$recette,
-    lignes_dates_completes = list(observations = observations, avertissements = avertissements_vides()),
-    stocks_successifs = fenetres_stocks_successifs(observations, p, segmentation, entree_entre_inventaires),
+    lignes_dates_completes = list(observations = observations, avertissements = avertissements_vides(),
+                                  tete = if (contributions) rangs_tetes(observations, recette$unite_tiree)),
+    stocks_successifs = fenetres_stocks_successifs(observations, p, segmentation, entree_entre_inventaires,
+                                                   if (contributions) recette$unite_tiree),
     stop(sprintf("exposition_fenetres() : recette « %s » sans fenêtres (erreur de programmation).", recette$recette),
          call. = FALSE))
   observations <- fs$observations
@@ -609,21 +686,29 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
     if (n_age[k]) rep(seq(age_min[k], age_max[k]), each = n_an) else numeric(0)))
   table_exp$age <- as.integer(age)
   if (par_annee) table_exp$annee <- as.integer(rep(annees, length.out = n_cel))
-  table_exp$exposition_jours <- somme_par_cellule(im, m$jours, n_cel)
-  table_exp$exposition_centrale <- somme_par_cellule(im, m$jours / m$longueur, n_cel)
-  if (!par_annee) {
-    # Compléments de l'exposition initiale (A.3), en unité d'exposition :
-    # c1 jusqu'à la fin de la cellule, c2 jusqu'à min(fin de la cellule, B).
-    table_exp$complement_initial_cellule <-
-      somme_par_cellule(ie, (e$haut - sortie[ev]) / e$longueur, n_cel)
-    table_exp$complement_initial_fenetre <-
-      somme_par_cellule(ie, (pmin(e$haut, borne) - sortie[ev]) / e$longueur, n_cel)
-  }
-  table_exp$evenements <- tabulate(ie, nbins = n_cel)
-  # Sorties concurrentes : toutes les sorties dans la fenêtre dont la cause
-  # n'est pas la cible (hors observation en cours), censures programmées
-  # comprises (terme, fin de garantie ; composante de tête close sans décès).
-  table_exp$sorties_concurrentes <- tabulate(is_, nbins = n_cel)
+  # Termes des colonnes additives, au grain du morceau, de l'événement et de la
+  # sortie : les regrouper par tête changerait l'ordre des sommes (ADR 0028,
+  # point 4.6).
+  termes <- list(
+    morceaux = list(observation = m$obs, cellule = im, jours = m$jours, exposition = m$jours / m$longueur),
+    evenements = c(list(observation = ev, cellule = ie),
+                   # Compléments de l'exposition initiale (A.3), en unité d'exposition :
+                   # c1 jusqu'à la fin de la cellule, c2 jusqu'à min(fin de la cellule, B).
+                   if (!par_annee)
+                     list(complement_initial_cellule = (e$haut - sortie[ev]) / e$longueur,
+                          complement_initial_fenetre = (pmin(e$haut, borne) - sortie[ev]) / e$longueur)),
+    # Sorties concurrentes : toutes les sorties dans la fenêtre dont la cause
+    # n'est pas la cible (hors observation en cours), censures programmées
+    # comprises (terme, fin de garantie ; composante de tête close sans décès).
+    sorties_concurrentes = list(observation = sc, cellule = is_),
+    cellules = n_cel)
+  colonnes <- sommer_contributions(termes)
+  for (k in names(colonnes)) table_exp[[k]] <- colonnes[[k]]
+  rendues <- if (contributions)
+    structure(c(list(tete = fs$tete, unite_tiree = recette$unite_tiree,
+                     unites = which(tabulate(fs$tete[c(exposees, ev, sc)], nbins = max(0L, fs$tete)) > 0L)), termes),
+              class = "contributions_exposition")
+  rm(termes)
 
   jours_exposes <- sum(m$jours)
   # Pondération par les montants (ADR 0027, points 6.4, 6.5 et 7) : seconde
@@ -654,7 +739,7 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
     avert <- avertir(avert, "exposition", fs$avertissements$code[k], fs$avertissements$message[k],
                      fs$avertissements$nombre[k])
 
-  list(
+  c(list(
     parametres = c(list(recette = recette$recette, convention = conv,
                         # Texte du moteur marqué UTF-8 en toute locale (#50).
                         unite_exposition = texte_moteur(UNITES_EXPOSITION[[cv]]), par_annee = par_annee,
@@ -678,7 +763,7 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
                            list(debut = debut_p, borne = borne, transition = p$transition$code, convention = cv,
                                 segmentation = segmentation)),
                          class = "fenetres_exposition")
-  )
+  ), if (contributions) list(contributions = rendues))
 }
 
 # --- pondération par les montants (E2.8 ; ADR 0027, points 6, 7 et 9) ------------
@@ -1228,7 +1313,11 @@ hypotheses_stocks <- function(entree, deux_identifiants, reunion) {
 #   observations : observations de l'étape donnees (observations_stocks()) ;
 #   p            : valeurs validées, dont p$inventaires (grille canonique) ;
 #   segmentation : clés de segmentation du plan ;
-#   entree       : hypothèse d'entrée validée.
+#   entree       : hypothèse d'entrée validée ;
+#   unite_tiree  : NULL, ou propriété de la recette, pour rendre aussi, en
+#                  élément tete, le rang de la tête de chaque observation formée
+#                  (rangs_tetes()), qui n'y porte plus d'identifiant (ADR 0028,
+#                  point 4.3).
 # Rend list(observations, parametres (entree_entre_inventaires,
 # hypotheses_recette), diagnostics (unites_sans_fenetre : ES écartées et HF ;
 # fenetres_vides : unités gardées de fenêtre vide, max(â, D) >= min(ŝ, B),
@@ -1249,7 +1338,7 @@ hypotheses_stocks <- function(entree, deux_identifiants, reunion) {
 # deces_tetes_sans_fenetre (têtes dont un contrat porte un décès daté dans
 # ]t_1, t_M] et dont aucune fenêtre ne finit par ce décès : 0 sous
 # « milieu ») ; et les avertissements chevauchements et disjoints.
-fenetres_stocks_successifs <- function(observations, p, segmentation, entree) {
+fenetres_stocks_successifs <- function(observations, p, segmentation, entree, unite_tiree = NULL) {
   if (is.null(p$inventaires) || !chaine_unique(entree) || !(entree %in% VALEURS_ENTREE_ENTRE_INVENTAIRES))
     stop(paste("fenetres_stocks_successifs() : grille des inventaires absente de p ou hypothèse d'entrée hors des",
                "valeurs admises (erreur de programmation)."), call. = FALSE)
@@ -1352,7 +1441,8 @@ fenetres_stocks_successifs <- function(observations, p, segmentation, entree) {
        diagnostics = c(list(unites_sans_fenetre = sum(!garder), exposition_imputee_jours = imputee,
                             fenetres_vides = sum(pmax(debut, p$debut) >= pmin(fin_inf, p$borne))),
                        par_tete),
-       avertissements = avert)
+       avertissements = avert,
+       tete = if (!is.null(unite_tiree)) rangs_tetes(observations, unite_tiree, lignes))
 }
 
 # --- plage d'âges et grille des cellules (ADR 0017, point 10.1) ---------------

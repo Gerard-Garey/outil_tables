@@ -846,7 +846,9 @@ controler_recettes_concurrentes <- function(roles, catalogue) {
 # 0027, point 2), montants_par_tete (pondération avec le rôle id_tete déclaré :
 # montants d'une même tête sommés, sinon pris contrat par contrat ; ADR 0027,
 # point 6.6), montants_par_ligne (pondération sans le rôle id_contrat : chaque
-# ligne comptée comme un contrat ; ADR 0027, point 6.6)) ; les étapes lisent
+# ligne comptée comme un contrat ; ADR 0027, point 6.6), unite_tiree (unité
+# que tire le bootstrap de la table finale : « tete » si le rôle id_tete est
+# déclaré, « contrat » sinon ; ADR 0028, point 4.4 ; #643)) ; les étapes lisent
 # ses propriétés, non son nom (ADR 0016, point 4.4).
 deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MATRICE_RECETTES) {
   controler_recettes_concurrentes(roles, catalogue)
@@ -873,7 +875,8 @@ deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MAT
        roles_requis = catalogue$requis[[k]], roles_employes = roles_recette(catalogue, k),
        seam = catalogue$seam[k], motifs = c(catalogue$motifs_ligne[[k]], catalogue$motifs_unite[[k]]),
        matrice = m, ponderation_montants = ponderation, montants_par_tete = ponderation && "id_tete" %in% r,
-       montants_par_ligne = ponderation && !("id_contrat" %in% r))
+       montants_par_ligne = ponderation && !("id_contrat" %in% r),
+       unite_tiree = if ("id_tete" %in% r) "tete" else "contrat")
 }
 
 # Assistants de décompte de lignes, partagés par controler_lignes_donnees()

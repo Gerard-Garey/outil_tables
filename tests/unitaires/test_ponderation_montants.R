@@ -1084,14 +1084,15 @@ verifier("diagnostics (valeur écrite à la main) : totaux 559 630 et 1 190, hui
                                     paliers_exposes = 8L)) && identical(a[g[3:4]], list(paliers = 8L, paliers_exposes = 5L)) &&
     identical(XE$diagnostics[setdiff(names(XE$diagnostics), g)], y$diagnostics) && identical(XE$avertissements, y$avertissements)
 })
-verifier("calculer_exposition() : dernier argument paliers, NULL par défaut ; recette pondérée sans paliers, ou paliers d'autres observations : erreur de programmation", {
+verifier("calculer_exposition() : derniers arguments paliers, NULL par défaut, et contributions (#643), FALSE par défaut ; recette pondérée sans paliers, ou paliers d'autres observations : erreur de programmation", {
   f <- formals(tablexp:::calculer_exposition); r <- res(XJ)
   rec <- tablexp:::deduire_recette(RJ); P2 <- tablexp:::valeurs_parametres_donnees(list(depart = "vivant", arrivee = "deces"),
     list(debut = D("2021-01-01"), fin = D("2022-12-31")), 0, definition_montant = DM)
   ap <- function(paliers) tryCatch(tablexp:::calculer_exposition(r$observations, P2, character(0), rec,
     tablexp:::resoudre_convention("plus_fine", rec$convention_native), FALSE, NULL, paliers = paliers), error = function(e) e)
   prog <- function(e) inherits(e, "error") && grepl("erreur de programmation", conditionMessage(e), fixed = TRUE)
-  identical(names(f)[length(f)], "paliers") && is.null(f$paliers) && prog(ap(NULL)) && prog(ap(r$paliers[-8L, ])) &&
+  identical(utils::tail(names(f), 2L), c("paliers", "contributions")) && is.null(f$paliers) &&
+    isFALSE(f$contributions) && prog(ap(NULL)) && prog(ap(r$paliers[-8L, ])) &&
     identical(ap(r$paliers)$resultat$exposition, TE)
 })
 verifier("étape exposition, rejeu et rapport figé (textes d'actuary) : objet identical() hors execution ; mentions ponderation_exposition et ponderation_hypotheses avant les tables, absentes sans le rôle ; colonnes pondérées écrites", {

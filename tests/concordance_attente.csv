@@ -6,3 +6,5 @@ entree,fonctions-donnees:lignes_ecritures,#642,"lignes des identifiants relevés
 entree,fonctions-donnees:rendre_bords_visibles,#642,"espaces de bord écrits <U+XXXX> dans les messages ; documentée par docwriter en fin de branche"
 entree,fonctions-donnees:controler_identifiants,#642,"refus des identifiants à caractère de commande ou ambigus ; documentée par docwriter en fin de branche"
 entree,fonctions-donnees:avertir_espaces_de_bord,#642,"avertissement d'un espace de bord sans ambiguïté ; documentée par docwriter en fin de branche"
+entree,fonctions-exposition:sommer_contributions,#643,"colonnes additives de la table d'exposition, sans poids ou sous des poids de tirage ; documentée par docwriter en fin de branche"
+entree,fonctions-exposition:rangs_tetes,#643,"rang de la tête de chaque observation du seam ; documentée par docwriter en fin de branche"
