@@ -9,13 +9,16 @@ date: 2026-12-26
 
 *Proposé par `architect-approfondi` le 26/12/2026, à l'étape (0″) de `claude/bootstrap` (B75, PR brouillon #645, tête `61448f6`), sur Fable (consultation 2/3 de la branche ; `docs/agents/routage.md`, § 4.1, cas 3). **La décision revient au mainteneur** (étape P) : points à trancher en fin d'ADR. Aucun code de #643 ni de #644 n'est écrit avant ; #642 et #641 n'en dépendent pas.*
 
+*Examen de fond d'`actuary-approfondi`, 26/12/2026, sur `d787fc5` : **validé avec corrections**, C1 à C8, intégrées au corps le même jour. C1 (point 3.6) attend le mainteneur : question F.*
+
 *Sources : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-26-b75-specification-643-644-actuary.md` (« la spécification »), qui **fait foi sur le fond** : formules, domaines, textes des refus, des avertissements et du statut ne sont pas recopiés ici ; plan de B75 (`docs/feuille-de-route.md`, § 1.78) et sa relecture sous Fable (C1 à C14) ; décisions M1233, M1235 et M1237 ; issues #643, #644, #531 (spécification, commentaire 7625842360). Noms de fonctions, d'arguments et de constantes **indicatifs** ; le nom de l'étape, ceux de ses paramètres et les codes de la spécification sont fixés. Renvois au code relevés à `61448f6` ; le nom de l'objet fait foi.*
 
 *Mesures propres à cet ADR (R 4.3.3, copie `git archive 61448f6`, hors plateforme de référence ; scripts au bloc-notes de la session, non versés) :*
 - ***G, graphe des modules.** `tests/controles/graphe_modules.R` sur une copie de `R/` où `fermeture` gagne une fonction qui appelle son argument `rejouer`, et l'orchestration une chaîne passée dans cet argument : « OK », quatre arêtes de plus, toutes autorisées (`construire_table` → `brut`, `exposition`, `fermeture` ; `fermeture` → `outils`), aucune de `fermeture` vers `construire_table`. Si l'argument porte le nom de la fonction de l'orchestration : « ECHEC : appel interdit fermeture -> construire_table ». Appel direct par le nom : même échec.*
 - ***F, flux.** Sous un seul `sous_graine()`, les cinq premiers tirages sont `identical()` pour 5 et pour 8 réplications ; ils le restent si la chaîne appelle elle-même `sous_graine()` entre deux tirages ; un tirage nu dans la chaîne les décale dès la deuxième réplication ; l'état du générateur de l'appelant est restauré.*
-- ***P, plan de réplication.** Six plans : R10 (SMR, sans étape `brut`), R16 (LAML), R18 et R20 (variantes Kannisto K1 et K2, deux ω′), R19 (Kannisto K2), R21 (table unique en l_x). Sous le plan du point 3.2 — un seul estimateur brut, ni variante de méthode, ni ω′, ni effet de structure déclaré, ni étape après la chaîne —, `x$table` est `identical()` à celle du plan entier.*
-- ***O, ordre.** Après permutation des lignes, l'ordre des unités des observations change sous la recette des lignes (R31), et ne change pas sous les stocks (R30), où les observations sont triées par identifiant.*
+- ***P, plan de réplication.** Six plans : R10 (SMR, sans étape `brut`), R16 (LAML), R18 et R20 (variantes Kannisto K1 et K2, deux ω′), R19 (Kannisto K2), R21 (table unique en l_x). Sous le plan du point 3.2 — un seul estimateur brut, ni variante de méthode, ni ω′, ni effet de structure déclaré, ni étape après la chaîne —, `x$table` est `identical()` à celle du plan entier. Même constat sur R25 à R29, face au plan sans étape aval (`actuary`, examen de fond).*
+- ***O, ordre.** Après permutation des lignes, l'ordre des unités des observations change sous la recette des lignes (R31), et ne change pas sous les stocks (R30), où les observations sont triées par identifiant. Sur l'entrée de R30, quatre permutations des lignes, identifiants entiers puis texte accentué : observations (hors numéro de ligne), exposition et `x$table` `identical()` (`actuary`, examen de fond).*
+- ***U, q^U arrondi à 1** (sur `d787fc5`). Plan composé d'`actuary` (LAML de R16, fermeture de R20, table unique de R21), 3 000 têtes, 150 tirages ordinaires : 94 tables, 54 refus, **2 erreurs de programmation** ; avec un prototype du refus du point 3.6 : 94, 54 et 2 refus `qx_unique_un_avant_fin`. Sous une fermeture, sur 20 000 couples de tables tirés au hasard, 6 755 ont q^U = 1 avant la fin, toujours au plus petit des deux âges de fin de table. Sans fermeture, `construire_table()` **admet** aujourd'hui une table unique à q^U = 1 à 80 ans, avant son dernier âge de 90 ans (référence artificielle).*
 
 ## Contexte
 
@@ -23,7 +26,7 @@ E2.14 demande, pour les tables lissées et positionnées, un bootstrap par tête
 
 **Ce qui est acquis.**
 - Multiplier chaque morceau d'exposition et chaque événement par le nombre de tirages de sa tête, resommer, puis refaire la table donne la même issue que construire sur la base où les têtes tirées sont dupliquées : 472 réplications, neuf plans, 472 issues identiques, table ou refus au même motif (*rapporté*, relecture sous Fable). Les données ne sont donc pas relues.
-- Cette équivalence vaut pour la table et pour les refus de la chaîne. Elle ne vaut ni pour le nombre de cellules, ni pour les diagnostics, ni pour les refus des étapes `donnees` et `exposition` qui dépendent de la base entière.
+- Cette équivalence vaut pour la table et pour les refus de la chaîne, mesurée sous la recette des lignes à un contrat par tête ; les stocks, plusieurs contrats par tête, le rachat, `combinaison_qx` et `population_regroupee` restent à tester (critère 2 de #643). Elle ne vaut ni pour le nombre de cellules, ni pour les diagnostics, ni pour les refus des étapes `donnees` et `exposition` qui dépendent de la base entière.
 - Sans identifiant de tête, le tirage se fait par contrats, avec un avertissement (M1235).
 
 **Ce qui rend la décision nécessaire.**
@@ -42,13 +45,13 @@ Proposée le 26/12/2026 ; à arrêter par le mainteneur à l'étape P.
 
 1.2. **Deux paramètres sans défaut**, `replications` et `niveau`, de type `double` ; domaines : spécification, § 5. Le module de l'étape les contrôle, sur appel de `valider_plan()`. La graine est celle du plan, requise par la règle existante (`graine_manquante`).
 
-1.3. **L'étape porte sur la table avant marge et ne la modifie pas.** Elle reçoit `x$table` en valeur, comme `marge`. Avec l'étape, `x$table` et le triplet de chaque autre étape sont identiques à ceux du plan sans elle ; la fiche diffère par le plan, la graine et les avertissements.
+1.3. **L'étape porte sur la table avant marge et ne la modifie pas.** Elle reçoit `x$table` en valeur, comme `marge`, avec les valeurs énumérées au point 2.2. Avec l'étape, `x$table` et le triplet de chaque autre étape sont identiques à ceux du plan sans elle ; la fiche diffère par le plan, la graine et les avertissements.
 
 ### 2. Trois lieux
 
 2.1. **La chaîne, dans `R/construire_table.R`.** Le corps de la boucle de `construire_table()` devient une fonction (`executer_etape()` : un nom d'étape et un état, rend l'état suivant), **en une seule copie**. La construction l'appelle pour chaque étape du plan. Une réplication l'appelle pour les seules étapes de la chaîne (point 3.1), à partir d'un état fait des étapes `donnees` et `exposition` de la construction, où la table d'exposition est remplacée par la table resommée. L'orchestration ne calcule toujours rien (ADR 0007, point 3.1).
 
-2.2. **La fonction d'étape, dans `fermeture`.** Elle reçoit la chaîne **en argument de type fonction** (`rejouer` : un vecteur de poids, un par unité tirée ; rend la table avant marge de la réplication, ou lève une condition). Elle tire, appelle, compte les refus et calcule les intervalles. C'est un seam à deux adapters : la chaîne réelle, et un substitut dans les tests, qui impose le nombre de refus. Elle ne voit ni les morceaux, ni l'exposition, ni le plan.
+2.2. **La fonction d'étape, dans `fermeture`.** Elle reçoit la chaîne **en argument de type fonction** (`rejouer` : un vecteur de poids, un par unité tirée ; rend la table avant marge de la réplication, ou lève une condition). Elle tire, appelle, compte les refus et calcule les intervalles. C'est un seam à deux adapters : la chaîne réelle, et un substitut dans les tests, qui impose le nombre de refus. Elle ne voit ni les morceaux, ni la table d'exposition. Elle reçoit en valeur, de l'orchestration : la table avant marge, `replications`, `niveau`, la graine, `unite_tiree`, le nombre d'unités de la population tirée, celui des unités à plusieurs observations, la méthode et le critère de lissage, et les événements de chaque table lissée (`etapes$lissage$resultat$segments` ; NULL sous un positionnement).
 
 2.3. **La somme pondérée, dans `exposition`.** Une seule fonction (`sommer_contributions(contributions, poids = NULL)`) forme les colonnes additives de la table d'exposition. La construction l'appelle sans poids, la chaîne avec. Aucune autre ligne ne somme.
 
@@ -68,15 +71,21 @@ Proposée le 26/12/2026 ; à arrêter par le mainteneur à l'étape P.
 | `table_unique` | `effet_structure` | `aucune` ; les paramètres `structure_*` sont retirés |
 | `table_unique` | étape entière | omise sous `population_regroupee`, où elle ne détermine pas la table |
 
-Complétude testée dans `tests/` : chaque paramètre de `PARAMETRES_ETAPES` des étapes de la chaîne est classé « détermine la table » ou « restitution ». Un paramètre ajouté fait échouer le test tant qu'il n'est pas classé. Invariant testé sur chaque plan de référence à table finale : sous le plan de réplication, `x$table` est `identical()` (mesure P).
+Complétude testée dans `tests/` : chaque paramètre de `PARAMETRES_ETAPES` des étapes de la chaîne est classé « détermine la table (états compris) », « restitution neutralisée » ou « restitution calculée puis jetée ». Un paramètre ajouté fait échouer le test tant qu'il n'est pas classé. Le `niveau` du lissage et celui du positionnement sont de la première classe : ils fixent `etat_construite`, par l'état `qx_arrondi_un`.
 
-3.3. **Ne sont donc pas rejoués** : les variantes de la fermeture, l'effet de structure déclaré, Kaplan-Meier, la table unique sous la population regroupée, et toute étape hors de la chaîne. **Restent calculées puis jetées** les restitutions qui n'ont pas de valeur neutre au plan : sensibilité de base de la fermeture (`ages_sensibilite`, `taux_techniques`), observations en zone fermée, intervalles des taux bruts, effet de structure sur le portefeuille observé. Condition : aucune ne lève de `refus_tablexp`. C'est une *hypothèse* (lecture de `sensibilite_fermeture()` et de `calculer_table_unique()` : leurs refus portent sur la table, sur le plan ou sur une variante) ; `coder` l'établit en (3b), `audit` la vérifie. Si elle tombe, la question revient à `architect`.
+Invariant testé sur chaque plan de référence à table finale admis sous l'étape : la chaîne, appelée à poids tous égaux à 1 à partir des étapes `donnees` et `exposition` de la construction, rend une table `identical()` à la table avant marge. Le test passe par la chaîne, non par `construire_table()` sur un plan réduit : sous `population_regroupee`, l'étape `donnees` dépend de `table_unique`, et le plan réduit est refusé (`sexe_manquant`, mesuré sur R22).
+
+3.3. **Ne sont donc pas rejoués** : les variantes de la fermeture, l'effet de structure déclaré, Kaplan-Meier, la table unique sous la population regroupée, et toute étape hors de la chaîne. **Restent calculées puis jetées** les restitutions qui n'ont pas de valeur neutre au plan : sensibilité de base de la fermeture (`ages_sensibilite`, `taux_techniques`, `convention_paiement`), observations en zone fermée, intervalles des taux bruts, effet de structure sur le portefeuille observé. Condition : aucune ne lève de `refus_tablexp`. **Établi par `actuary` le 26/12/2026.** Trois restitutions contiennent un refus, inatteignable quand la table est admise : la série non tronquée de Kannisto (q_t croissant, première valeur contrôlée, q_t ≤ 1 − e⁻¹), la survie de la loi de Kannisto (au moins e^−(ω − x_r)) et les décomptes entiers (total des événements tirés inférieur à 2³¹). Constat : environ 2 300 réplications, dont 1 700 à poids extrêmes, aucune condition levée par les restitutions surveillées. `coder` garde un test à poids extrêmes ; `audit` le vérifie.
 
 3.4. **Une réplication ne rend que la table.** Ses diagnostics et ses avertissements ne sont ni restitués ni comparés. Le bootstrap est conditionnel à l'étape `donnees` (contrôles, exclusions, grille) et à la structure de cellules de la construction.
 
 3.5. **Mêmes lignes.** La table d'une réplication utile a les lignes (clés, âge) de la table avant marge ; sinon, erreur de programmation et arrêt. Constaté sur 422 réplications de la relecture (*rapporté*).
 
-3.6. **Réplication refusée.** Seule une condition de classe `refus_tablexp` levée par l'appel de la chaîne est comptée, par module et motif. Toute autre erreur arrête la construction. Aucun tirage ne remplace une réplication refusée.
+3.6. **Réplication refusée.** Seule une condition de classe `refus_tablexp` levée par l'appel de la chaîne est comptée, par module et motif. Toute autre erreur arrête la construction ; elle cite le rang de la réplication. Aucun tirage ne remplace une réplication refusée.
+
+**Cas connu à fermer avant (3b) — *en attente du mainteneur, étape P, question F*.** Sous `combinaison_lx`, avec des âges de fin de table différents selon le sexe, q^U peut s'arrondir à 1 avant le dernier âge, au plus petit des deux âges de fin ; `controler_table_finale()` lève aujourd'hui une erreur de programmation (invariant (vi) ; mesure U : 2 tirages ordinaires sur 150 à 3 000 têtes, construction d'origine admise). Une étape facultative arrêterait donc une construction admise.
+- **Proposé** : `combiner_tables_sexe()` le refuse nommément, `qx_unique_un_avant_fin`, module `fermeture`. C'est là que vivent la règle unique de la combinaison (ADR 0022, point 1.5) et les deux refus voisins, `lx_unique_nul_avant_fin` et `arrondi_lx_nul_avant_fin` ; `controler_table_finale()` reste une garde de programmation (ADR 0007, point 6.4). Seul `arrondi = "aucun"` est concerné : sous `unite`, `arrondi_lx_nul_avant_fin` refuse déjà.
+- **Effet** : sous une fermeture, aucune construction admise ne change, le cas échouait déjà. **Sans fermeture**, le même q^U = 1 est admis aujourd'hui (mesure U), alors que le statut restitué de l'intensité dit qu'il est refusé. Le refus posé sans condition rend le statut vrai, mais refuse cette construction artificielle ; sa portée et son texte sans fermeture sont à confirmer par `actuary` avant le code.
 
 ### 4. Le seam : objet `contributions_exposition`
 
@@ -132,7 +141,9 @@ Les vecteurs sont ceux de la construction, sans copie et dans son ordre. Les col
 
 7.4. **Méthodes** : constante `ADMISSION_INCERTITUDE` du module `fermeture`, format long, une ligne par valeur de `METHODES_LISSAGE`, `CRITERES_LISSAGE`, `METHODES_POSITIONNEMENT`, `METHODES_FERMETURE` et `VOIES_TABLE_UNIQUE` (quatorze lignes). Complétude testée dans `tests/` (précédent : ADR 0027, point 3.4) : une méthode ajoutée fait échouer le test tant que sa ligne n'est pas écrite. Valeur proposée par la spécification, § 7 : `oui` partout, `combinaison_qx` et `population_regroupee` sous réserve que le test d'équivalence passe. Aucune construction ne levant alors `incertitude_methode_non_admise`, le refus est éprouvé par injection d'une table modifiée (précédent : `ponderation_etape_non_admise`).
 
-7.5. Chaque refus est éprouvé par `construire_table()` et par `rejouer_fiche()`.
+« oui » signifie que l'équivalence avec la base tirée est testée, non que la couverture est établie. Une couverture n'a été mesurée que pour `wh_quadratique`, `wh_poisson` sous LAML, `smr`, `denuit_goderniaux` et `kannisto_k1` (spécification, § 3.2). Pour `brass`, `glm_reference`, `kannisto_k2`, `coale_kisker` et la table unique, aucune ne l'est, et la documentation le dit. `combinaison_lx` suppose fermé le cas du point 3.6.
+
+7.5. Chaque refus **atteignable** est éprouvé par `construire_table()` et par `rejouer_fiche()` ; `incertitude_methode_non_admise` l'est par injection (point 7.4).
 
 ### 8. Règle des réplications refusées et minimum de réplications — *en attente du mainteneur, étape P*
 
@@ -155,9 +166,11 @@ Option recommandée par la spécification (§ 4.2 et § 5 ; décisions D1 à D3)
 - `resultat$refus` : `module`, `motif`, `nombre` ; zéro ligne admise.
 - `diagnostics` : quatre entiers.
 
+Précision à la spécification, § 2 : si un q_x utile vaut 0 ou 1 à un âge à dispersion non nulle, l'erreur type de ln m_x et son erreur Monte-Carlo sont `NA`, et l'état est `ln_intensite_infinie` (remplace `intensite_infinie`). La mention de `sans_dispersion` devient « aucune dispersion entre réplications : valeur fixée par le plan, par la table de référence ou par l'arrondi déclaré ».
+
 9.2. **q_x seul.** Espérances et rentes demandent la fonctionnelle de #531.
 
-9.3. **L'étape ne lit ni ne modifie aucun autre résultat.** Elle entre dans l'empreinte du résultat comme toute étape.
+9.3. **L'étape ne modifie aucun autre résultat ; elle n'en lit que les valeurs énumérées au point 2.2.** Elle entre dans l'empreinte du résultat comme toute étape.
 
 ### 10. Fiche, rejeu, version
 
@@ -189,7 +202,7 @@ Option recommandée par la spécification (§ 4.2 et § 5 ; décisions D1 à D3)
 
 ### 13. Invariants à tester, en plus des critères des issues
 
-(i) poids égaux à 1 : exposition et table `identical()` ; (ii) plan de réplication : `x$table` `identical()` sur chaque plan de référence à table finale ; (iii) complétude des points 3.2 et 7.4, de la matrice et de l'admission sous pondération ; (iv) préfixe stable, et générateur inchangé par la chaîne ; (v) lignes permutées : intervalles différents sous les lignes, `identical()` sous les stocks ; (vi) erreur ordinaire dans la chaîne : arrêt ; refus d'une variante de fermeture : réplication utile ; (vii) sans l'étape : empreinte du résultat de R1 à R33 identique à chacun des commits (3a-1), (3a-2) et (3b).
+(i) poids égaux à 1 : exposition et table `identical()` ; (ii) plan de réplication : la chaîne à poids 1 rend la table avant marge, `identical()`, dans les termes du point 3.2 ; (iii) complétude des points 3.2 et 7.4, de la matrice et de l'admission sous pondération ; (iv) préfixe stable, et générateur inchangé par la chaîne ; (v) lignes permutées : intervalles différents sous les lignes, `identical()` sous les stocks ; (vi) erreur ordinaire dans la chaîne : arrêt ; refus d'une variante de fermeture : réplication utile ; (vii) sans l'étape : empreinte du résultat de R1 à R33 identique à chacun des commits (3a-1), (3a-2) et (3b) ; (viii) poids extrêmes : aucune condition venue des restitutions, aucune erreur ordinaire de la chaîne ; (ix) q_x = 0 dans une partie des réplications, et q̃ = 0 dans la table de référence (point 9.1).
 
 ## Options écartées
 
@@ -210,7 +223,8 @@ Option recommandée par la spécification (§ 4.2 et § 5 ; décisions D1 à D3)
 
 ## Écarts et précisions
 
-- **À la spécification, § 7, point 2.** « Elle ne rejoue ni la sensibilité de la fermeture, ni l'effet de structure » est tenu pour les variantes et pour la structure déclarée. La sensibilité de base et l'effet de structure sur le portefeuille observé restent calculés, puis jetés (point 3.3). Le motif de la spécification, le refus d'une variante compté à tort, est servi. À viser par `actuary` à l'examen de fond.
+- **À la spécification, § 7, point 2.** « Elle ne rejoue ni la sensibilité de la fermeture, ni l'effet de structure » est tenu pour les variantes et pour la structure déclarée. La sensibilité de base et l'effet de structure sur le portefeuille observé restent calculés, puis jetés (point 3.3). Le motif de la spécification, le refus d'une variante compté à tort, est servi. **Écart accepté** par `actuary` à l'examen de fond.
+- **À la spécification, § 7, point 6, § 2 et § 6.** Valeurs lues par l'étape (points 2.2 et 9.3) ; état `ln_intensite_infinie` et mention de `sans_dispersion` (point 9.1). La spécification porte deux notes datées.
 - **À la spécification, § 2 et § 8.** « Lignes permutées : intervalles différents » ne vaut que sous la recette des lignes (point 5.3, mesure O).
 - **À l'ADR 0027, point 14.2.** `tete` change de porteur : `contributions_exposition`, non `fenetres_exposition`. Forme, formation et exclusions inchangées. Annotation proposée du même jour.
 - **À l'ADR 0007.** Aucun point n'est rouvert : tableau 2.1 et point 5.1 intacts ; le point 2.3 reçoit son premier emploi.
@@ -222,9 +236,9 @@ Annotations **proposées** le 26/12/2026, pour prendre effet à l'acceptation : 
 ## Conséquences
 
 - **Code** : `R/construire_table.R` (`ETAPES`, `PARAMETRES_ETAPES`, corps de boucle extrait, chaîne, plan de réplication, refus de `valider_plan()`) ; `R/fermeture.R` (fonction d'étape, contrôles, admission, règle des refus) ; `R/exposition.R` (somme unique, `contributions_exposition`, `tete`) ; `R/donnees.R` (trois lignes de matrice, une ligne d'admission, propriété `unite_tiree`) ; `R/rapport.R` en (4). `CLAUDE.md` ne change pas : aucun module nouveau.
-- **Ordre des commits** : (3a-1) seam et somme unique ; (3a-2) corps de boucle extrait ; (3b) étape. Les deux premiers ne changent aucun résultat.
+- **Ordre des commits** : (3a-1) seam et somme unique ; (3a-2) corps de boucle extrait ; (3b) étape. Les deux premiers ne changent aucun résultat. Avant (3b), si le mainteneur l'accepte (question F), un commit propre pour `qx_unique_un_avant_fin`, avec une annotation de l'ADR 0022 (points 1.5 et 13).
 - **Contrats partagés** : format du plan (une étape) ; objet résultat (`etapes$incertitude`) ; `MATRICE_RECETTES` (48 → 51 lignes) ; `ADMISSION_PONDERATION` ; `TOLERANCES` ; recette validée ; signature de `calculer_exposition()`.
-- **Effet sur les résultats** : aucun attendu sur R1 à R33 (à mesurer à chaque commit). Aucune construction admise aujourd'hui n'est refusée. Une table finale ne change jamais du fait de l'étape.
+- **Effet sur les résultats** : aucun attendu sur R1 à R33 (à mesurer à chaque commit). L'étape ne fait refuser aucune construction admise aujourd'hui ; le refus de la question F, commit distinct, n'en refuse que sans fermeture (point 3.6). Une table finale ne change jamais du fait de l'étape.
 - **Coût** : environ 40 ms par réplication à 10⁵ têtes, 230 ms sous LAML (*rapporté*) ; temps et mémoire à 10⁵ et 10⁶ têtes à consigner au commit de (3b).
 - **Branches suivantes** : `claude/bootstrap-suites` lit les réplications (#531) ; `claude/lissage-suite` écrit une ligne d'admission par méthode nouvelle.
 - **Ce que l'ADR ne règle pas** : les formules, les textes et le statut (spécification) ; la section du rapport figé et le constat de couverture (#644) ; la marge par quantile (#531) ; le bootstrap pondéré, celui des projections et celui des p-valeurs (#231, #241) ; le calcul sous `parallel`.
@@ -235,7 +249,8 @@ Annotations **proposées** le 26/12/2026, pour prendre effet à l'acceptation : 
 - **B. D1** (point 8.1) : seuil des réplications refusées. (a) **un quart** (recommandé) ; (b) 10 % ; (c) 50 %.
 - **C. D2** (point 8.2) : au-delà du seuil. (a) **table rendue sans intervalle, avec avertissement** (recommandé) ; (b) construction refusée.
 - **D. D3** (point 8.3) : minimum au niveau 0,95. (a) **400 exigées, 1 000 conseillées** (recommandé) ; (b) 1 000 exigées.
-- **E. D4** : corriger les critères 2, 6 et 8 de #643 (spécification, § 9). (a) **oui** (recommandé) ; (b) non.
+- **E. D4** : corriger les critères 2, 6 et 8 de #643 (spécification, § 9, textes précisés à l'examen de fond). (a) **oui** (recommandé) ; (b) non.
+- **F. Table unique dont q^U s'arrondit à 1 avant la fin** (point 3.6) : l'erreur de programmation devient le refus nommé `qx_unique_un_avant_fin`. (a) **issue nouvelle, ajoutée à B75, commit propre avant (3b)** (recommandé) ; (b) rattachement à #643 ; (c) rien : une construction admise peut alors s'arrêter sur cette erreur à cause de l'étape facultative.
 
 À savoir avant de répondre : sous le lissage quadratique de 20 à 90 ans, une base modeste peut ne recevoir aucun intervalle (à 12 000 têtes, la construction de R15 est elle-même refusée ; *rapporté*) ; l'intervalle ne couvre ni le biais de lissage, ni le choix de la loi de fermeture (spécification, § 3.2).
 

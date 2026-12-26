@@ -70,6 +70,8 @@ Avec p = α/2 ou 1 − α/2, α = 1 − niveau, et x_(1) ≤ … ≤ x_(U) les q
 | Réplication sans décès, ou à cellule de bord sans exposition | refus de la chaîne, compté par motif |
 | n < 2 | refus `incertitude_unites_insuffisantes` |
 
+> **Note du 26/12/2026** (examen de fond de l'ADR 0028, C5 ; `actuary-approfondi`, consignée par `architect`). Vaut pour ce § 2 et pour le § 6. Oubli : un q_x utile peut aussi valoir **0** dans une partie des réplications (table unique sous `arrondi = "unite"`) ; ln m_x vaut alors −∞. Si un q_x utile vaut 0 ou 1 à un âge à dispersion non nulle, l'erreur type de ln m_x et son erreur Monte-Carlo sont `NA`, et l'état est `ln_intensite_infinie`, qui **remplace `intensite_infinie`**. La mention de `sans_dispersion` devient « aucune dispersion entre réplications : valeur fixée par le plan, par la table de référence ou par l'arrondi déclaré ». Fait foi : ADR 0028, point 9.1.
+
 ## 3. Mesure exploratoire de couverture
 
 ### 3.1 Protocole
@@ -272,6 +274,8 @@ Le seuil de 600 ne vaut que sous lissage. Il vient d'un seul scénario [H], que 
 4. **Pour #531** : matrice des réplications utiles (lignes de la table avant marge × U), leurs rangs et l'état. Chaque réplication reste entière, pour qu'une rente se calcule réplication par réplication. #531 refuse si l'état est `non_produite`, et hérite de la condition d'acceptation.
 5. **Flux** : graine du plan, tirages en séquence, préfixe stable.
 6. L'étape ne lit ni ne modifie aucun autre résultat.
+
+> **Note du 26/12/2026** (examen de fond de l'ADR 0028, C2 ; `actuary-approfondi`, consignée par `architect`). Le point 6 est inexact pour la lecture : l'avertissement `incertitude_peu_evenements`, le complément du statut sous LAML et le diagnostic `unites_plusieurs_observations` demandent des valeurs d'autres étapes. L'étape ne **modifie** aucun autre résultat ; elle n'en lit que les valeurs énumérées par l'ADR 0028, points 2.2 et 9.3, qui font foi.
 
 ## 8. Tests et références
 
