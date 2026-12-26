@@ -1,42 +1,45 @@
-# Handoff — claude/refus-donnees-suites (25/12/2026, cours de branche)
+# Handoff — claude/refus-donnees-suites (26/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `39c17f8`. CI entièrement verte à ce commit : unitaires 8354 tests en C.UTF-8 et en C, reproductibilité 1086 (C.UTF-8) et 1085 (C), concordance `--strict` 932, 0 échec partout ; 8 échecs attendus en concordance (fonctions en liste d'attente, pour `docwriter`). Le présent commit ne change que ce fichier.
+> *Rédigé par la session principale (IA).* État mesuré : tête `ebc1513`. CI entièrement verte à `7ecc66b` (tout le code de la branche). Depuis : documentation et tests seulement (`82ab553`, `9ab129b`, `ebc1513`). À `9ab129b`, la CI était en cours quand la poussée du présent commit l'a annulée ; les trois fichiers de tests modifiés y passent en C.UTF-8 et en C (317 tests, 0 échec, *rapporté*). Concordance `--strict` à `ebc1513` : 909 tests, 0 échec, 0 échec attendu. La CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B74, PR brouillon #639, plan au § 1.77 de la feuille de route. Les étapes (0) à (3) sont faites : #630, #569 et #576 sont codées et auditées. Première action : **étape (4), #634**, circuit 3 (`coder`, puis `audit`), d'après la spécification, § 6, et la forme F6 du § 1.77. Ensuite : (5) #631, (6) documentation, (7) revue finale, (8) consignation et handoff de fin.
+B74 est terminée : #630, #569, #576, #634 et #631 sont codées, documentées et revues. La PR #639 attend la fusion par le mainteneur (commit de fusion). Première action après la fusion :
+
+1. vérifier que les cinq issues sont fermées ;
+2. point d'étape par `architect-approfondi`, premier commit de la branche suivante (M688). `claude/bootstrap` est prévue (feuille de route, § 2) ; sa création demande l'accord du mainteneur.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé ; arrêt après l'étape (3) à la demande du mainteneur. À savoir :
+Rien d'engagé. À savoir pour la suite :
 
-- **Spécification** : son § 9 (annotation) l'emporte sur les § 1.7, 3.1, 3.3 et 4.1.
-- **#634** : l'audit de #576 a trouvé un piège que #634 peut rencontrer. `x %in% y` lève une erreur R brute si `x` porte une chaîne « bytes » et que `y` porte du non-ASCII. `controler_caracteres_segment()` passe par les rangs des valeurs distinctes pour l'éviter.
-- **#631** : les lignes des trois gardes citées au § 1.77 datent de `b9d8d34` ; les retrouver par `grep`.
-- **Étape (6)** : la surface documentaire est dans les messages de `82f2ac5`, `b9538f3`, `33c5170` et `2d95127`. Deux limites à écrire : pas de garde sous le rachat (#640), et décès enregistré sous un autre identifiant (M1226).
-- **Audits** : chacun a trouvé, par mutation, des règles justes sans test, ou un défaut. Demander à `coder` un test par règle, vérifié par mutation, a réduit les reprises.
-- **Conteneur** : un seul processeur ; batterie unitaire d'environ 15 minutes. Lancer ici les fichiers touchés, en `LC_ALL=C.UTF-8` et en `C`, et laisser les batteries complètes à la CI (environ 30 minutes).
-- **CI** : une poussée annule la CI en cours, et « Tests (R 4.3.3) » passe alors au rouge sur le commit remplacé. Ce n'est pas un défaut.
+- **Avant le plan de `claude/bootstrap`** : lire l'issue B proposée ci-dessous et #640 ; l'unité tirée est la tête, et les deux la touchent.
+- **Mutations dès l'audit léger** : la revue finale a trouvé huit règles justes sans test que les audits légers n'avaient pas vues. La demande est à examiner au point d'étape.
+- **Conteneur** : un seul processeur ; TeX y a été installé par `apt-get` (paquets de `docs/latex/CONVENTIONS.md`, § 6), à refaire dans un conteneur neuf. `absence_java.R` n'y conclut pas (le proxy refuse `packagemanager.posit.co`) : la lire sur la CI.
 
 ## 3. En attente du mainteneur
 
-- Aucune décision ne bloque l'étape (4).
-- **#640** : branche à décider au prochain point d'étape ; `architect` la propose hors plan, reportable.
-- **Pièces à fournir si possible** (report du handoff précédent) : Fay et Feuer (1997), Fay (1999), Tiwari, Li et Zou ; notice ACPR du 01/12/2023.
+- **Fusion de la PR #639.**
+- **Issue A**, à créer ou non (`bug`) : attribut étranger sur quatre âges d'ajustement de l'étape `fermeture`, admis par `valider_plan()`, erreur de programmation à l'empreinte.
+- **Issue B**, à créer ou non (`enhancement`) : identifiant à caractère de commande ou à espace de bord, tête comptée deux fois sans signal.
+- **Extension de #640** à l'unité tête (commentaire et titre). Piste d'`actuary` : déclarer indéterminée une tête touchée si une ligne exclue hors de l'ensemble réintégré atteste un décès antérieur à l'observation réintégrée ; le cas inverse reste à spécifier.
+- **ADR 0027, point 2.2** : précision proposée pour les grandeurs pondérées dérivées (mention du 26/12/2026).
+- **Pièces à fournir si possible** (report) : Fay et Feuer (1997), Fay (1999), Tiwari, Li et Zou ; notice ACPR du 01/12/2023.
 - Prochain numéro de décision libre : M1228.
+
+Corps des propositions A, B et #640 : feuille de route, § 3, « Fin de B74 ». `actuary` et `architect` recommandent les trois.
 
 ## 4. Renvois
 
-- **PR #639** : état, effet sur les résultats, escalades, bilan du journal.
-- **Plan et avancement** : `docs/feuille-de-route.md`, § 1.77 ; décisions M1215 à M1227, § 4.
-- **Spécification** : `docs/recherche/2026-12-25-b74-specification-actuary.md`.
-- **ADR** 0007, 0016, 0025 et 0027, annotations du 25/12/2026, acceptées (M1224) ; 0016 précisé (M1226, M1227).
-- **Code** : #630, `82f2ac5` et `b9538f3` ; #569, `33c5170` ; #576, `2d95127`.
-- **Issues** : #640 créée (M1227) ; #569, #576 et #634 amendées en commentaire.
-- **Handoff précédent** : `37d5d12`.
+- **PR #639** : effet sur les résultats, escalades, bilans du journal.
+- **Consignation de fin** : `docs/feuille-de-route.md`, § 1.77 (étapes, critères, écarts au plan, calibration).
+- **Spécification** : `docs/recherche/2026-12-25-b74-specification-actuary.md` ; son § 9 l'emporte.
+- **ADR** 0007, 0016 et 0027 : mentions du 26/12/2026.
+- **Code** : #630, `82f2ac5` et `b9538f3` ; #569, `33c5170` ; #576, `2d95127` ; #634, `3e37418` ; #631, `3b39526`.
+- **Handoff précédent** : `4434870`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Étapes (4) et (5) : `coder`, puis `audit` ; ou le workflow `circuit-technique`, sur commande explicite du mainteneur seulement. `actuary` vise le texte du refus de #634 s'il s'écarte de la spécification, § 6.1.
-- Étape (6) : `docwriter`, une consultation neuve par issue, puis `actuary-approfondi`.
-- Étape (7) : `audit` avec l'effort `high`, et `/code-review`.
+- Point d'étape et plan de la branche suivante : `architect-approfondi`.
+- Issue B et #640, si elles sont retenues : `actuary-approfondi` spécifie d'abord, puis circuit 1.
+- Issue A, si elle est retenue : circuit 3 (`coder`, puis `audit`).
