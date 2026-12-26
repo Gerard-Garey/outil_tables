@@ -96,3 +96,13 @@ Rédigée par `architect-approfondi` le 07/12/2026, à l'acceptation de l'ADR 00
 **Effet sur les résultats** : aucun.
 
 Issues : #450, #491. Décisions M46, M781 à M783, M801, M809. ADR 0022. Branche `claude/table-unique`, PR #493.
+
+## Annotation du 26 décembre 2026 — « Conséquences », « Ce que l'ADR ne règle pas » : la place du bootstrap est une étape du plan (ADR 0028, proposé ; #643)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : proposée** ; elle prend effet à l'acceptation de l'ADR 0028 par le mainteneur (étape P). Rien de ce qui précède n'est réécrit.*
+
+La question laissée ouverte, « la place du bootstrap (Q31) comme étape ou comme option de l'étape "taux bruts" », est tranchée par l'ADR 0028, point 1 : une **étape facultative `incertitude`**, après `table_unique` et avant `marge`, à deux paramètres sans défaut (`replications`, `niveau` ; point 3 du présent ADR). Écartée : l'option de l'étape `brut`, parce que l'incertitude porte sur la table finale, après le lissage ou le positionnement, la fermeture et la table unique. Les intervalles analytiques des taux bruts (E2.14) restent ceux de l'étape `brut`.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #643. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.

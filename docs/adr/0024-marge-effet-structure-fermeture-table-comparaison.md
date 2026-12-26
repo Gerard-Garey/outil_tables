@@ -603,3 +603,17 @@ Annoté parce que le point 3.4 fixe « sept éléments ». Le huitième, `ponder
 **Effet sur les résultats** : aucun sans le rôle, hors l'élément `NULL` compté à l'ADR 0020.
 
 Issue : #632. ADR 0020 et 0027.
+
+## Annotation du 26 décembre 2026 — point 1.1 : rang de `marge` ; « Ce que l'ADR ne règle pas » : branche et voie de la marge par quantile (ADR 0028, proposé ; #643, #531 ; M1233)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : proposée** ; (a) et (c) prennent effet à l'acceptation de l'ADR 0028 ; (b) consigne M1233, déjà décidée. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 1.1.** L'étape `incertitude` s'insère entre `table_unique` et `marge` : `marge` passe du rang 8 de 13 au **rang 9 de 14**. « Fermeture, table unique, marge se suivent » se lit désormais : dans cet ordre, `incertitude` entre les deux dernières. Le commentaire d'`ETAPES` (`R/construire_table.R`) est repris au commit de l'étape. `marge` reçoit toujours la table avant marge, que `incertitude` ne modifie pas (point 1.5 inchangé).
+
+**(b) « Ce que l'ADR ne règle pas ».** La marge par quantile (#531) ne relève plus de `claude/bootstrap` mais d'une branche qui la suit, `claude/bootstrap-suites` (M1233, qui modifie M912).
+
+**(c) Voie réservée.** #531 lira les réplications utiles du bootstrap, que la fonction d'étape de `incertitude` lui rendra hors de l'objet et que l'orchestration passera en valeur à `calculer_marge()` (ADR 0028, point 11). Dans B75, `marge` ne lit rien de `incertitude`.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #531, #643. Décisions M912, M1233. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.

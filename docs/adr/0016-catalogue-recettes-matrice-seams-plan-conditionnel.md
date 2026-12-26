@@ -378,7 +378,7 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 
 **(e) Garde de réintégration d'`importance_exclusions`** (recette des lignes seule, l'étape restant refusée sous les stocks). Une tête touchée est aussi indéterminée si l'une de ses lignes est exclue par `tete_observee_apres_deces`. Sans cela, la ligne masquée, mesurable, serait réintégrée seule et exposerait une personne après son décès (*rapporté* : 456 jours retirés au lieu de 181 sur le jeu T5). La ligne de statut `retraits/tetes_indeterminees`, écrite dans R8, R9, R10, R28 et R29 (*vérifié*, `grep`), n'est complétée que si cette règle est déclarée et écarte une ligne.
 **Précisé le 25/12/2026** (avis d'`actuary`, spécification B74, § 9 ; M1227) : la garde et l'ajout au texte de statut ne valent que si l'unité d'observation est la **tête**. En unité contrat (rachat), les décomptes de têtes valent `NA`, le texte de statut est inchangé et il n'y a **aucune garde**, comme avant #630 : l'exposition retirée peut comprendre du temps postérieur au décès déclaré. Limite à documenter à l'étape (6) de B74, suite dans **#640**.
-**Constat du 26/12/2026** (revue finale de B74, C1 ; avis d'`actuary-approfondi`, *rapportés*) : en unité tête, la garde ne lit pas les lignes exclues hors de l'ensemble de motifs réintégré, sauf celles qu'écarte `tete_observee_apres_deces`. Quand le décès et l'observation qui le suit sont sur deux lignes exclues sous des motifs différents, ce motif n'est pas levé ((b) 4, M1222), et la seconde ligne, si elle est mesurable, est réintégrée sans le décès (914 jours retirés, dont 671 à partir du décès, dans le cas construit). Limite documentée (`82ab553`), règle inchangée ; l'extension de #640 à ce cas est **proposée** au mainteneur, non décidée.
+**Constat du 26/12/2026** (revue finale de B74, C1 ; avis d'`actuary-approfondi`, *rapportés*) : en unité tête, la garde ne lit pas les lignes exclues hors de l'ensemble de motifs réintégré, sauf celles qu'écarte `tete_observee_apres_deces`. Quand le décès et l'observation qui le suit sont sur deux lignes exclues sous des motifs différents, ce motif n'est pas levé ((b) 4, M1222), et la seconde ligne, si elle est mesurable, est réintégrée sans le décès (914 jours retirés, dont 671 à partir du décès, dans le cas construit). Limite documentée (`82ab553`), règle inchangée ; l'extension de #640 à ce cas est **proposée** au mainteneur, non décidée. ***Mention du 26/12/2026, point d'étape après B74*** : extension **décidée** (M1231 ; commentaire 8092225697 de #640) ; spécification et code avec `claude/suivi-experience` (M1233) ; règle inchangée d'ici là.
 
 **(f) Point 6.3 : sens de trois codes, sans code nouveau** (M1218, M1219, M1223). `segment_manquant`, `id_tete_manquant` et `id_contrat_manquant` couvrent la **valeur vide** : chaîne sans caractère, ou faite des seuls espaces U+0020. La valeur vide se lit comme manquante dans tous les contrôles qui suivent, clé de `cellule_dupliquee` comprise ; les données ne sont pas modifiées. Un segment vide est refusé, sauf exclusion déclarée, même si la segmentation du plan n'emploie pas la colonne déclarée : même règle que pour une valeur manquante (M1225). La table des motifs garde ses lignes sous les trois recettes.
 
@@ -393,3 +393,35 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 **Effet sur les résultats** : aucun par la présente annotation. Attendu du code : R1 à R33 identiques (*rapporté*, prototype complet de la spécification, § 6.4 ; hors plateforme de référence) ; des constructions admises aujourd'hui seront refusées. Contrats partagés : ni rôle, ni recette, ni plan, ni fiche ; `VERSION_FICHE` 8.
 
 Issues : #630, #569, #576 ; #190, #640. Décisions M1159, M1206, M1215 à M1219, M1222 à M1227. ADR 0025 et 0027, annotations du même jour. Branche `claude/refus-donnees-suites` (B74), PR #639.
+
+## Annotation du 26 décembre 2026 — point 2.2 et annotation du 25/12/2026, (f) et (g) : identifiants à caractère de commande, identifiants ambigus, identifiant fait d'espaces (#642 ; M1234, M1238) ; points 4.2 et 5.1 : étape `incertitude` (ADR 0028, proposé ; #643)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : proposée.** La partie I consigne des règles déjà décidées par le mainteneur (M1234, M1238), que le code de #642 suit sans attendre l'étape P ; la partie II prend effet à l'acceptation de l'ADR 0028. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécifications d'`actuary-approfondi` du 26/12/2026 (`docs/recherche/2026-12-26-b75-specification-642-actuary.md`, « la spécification #642 » ; `…-643-644-actuary.md`), qui font foi.*
+
+### I. #642
+
+**(a) Point 2.2, refus (6) : deux refus de contenu de plus**, après `segment_caractere_de_controle` et avant la sélection de la recette, pour les rôles `id_tete` et `id_contrat`, chacun jugé dans sa colonne :
+1. `identifiant_caractere_de_controle` : un identifiant porte un caractère de commande. L'ensemble est celui de `neutraliser_citation()` (`R/outils.R`), déjà employé pour le segment ; il n'en existe pas de seconde liste.
+2. `identifiants_ambigus` : deux identifiants distincts du même rôle sont égaux une fois leurs **espaces de bord** ôtés (catégorie Unicode Zs, en début ou en fin de chaîne). La clé rognée ne sert qu'à comparer ; elle n'est ni conservée ni rendue.
+
+Ce sont des défauts de la **base**, non d'une ligne : aucune règle d'exclusion ne s'y applique, comme pour `date_hors_domaine`. Toutes les lignes reçues sont jugées, y compris celles qu'un motif écarte. *Constat* (*rapporté*, spécification #642, § 1) : « T1 » et « T1 » suivi d'un espace comptaient pour deux têtes, 1 événement et 2 617 jours, sans signal.
+
+**(b) Avertissement `identifiant_espace_de_bord`** de l'étape `donnees`, un par rôle : identifiants à espace de bord sans ambiguïté. Aucun identifiant n'est rogné ni cité ; seuls des numéros de ligne le sont.
+
+**(c) Annotation du 25/12/2026, (f) : valeur vide d'un identifiant, étendue (M1238 ; précise M1223).** Pour `id_tete` et `id_contrat`, une chaîne faite des seuls espaces de catégorie Zs se lit comme manquante (`id_tete_manquant`, `id_contrat_manquant`), sauf exclusion déclarée. Le rôle `segment` garde sa règle : chaîne sans caractère, ou faite des seuls espaces U+0020. *Constat* (*rapporté*, spécification #642, § 9) : deux personnes de même date de naissance, identifiées par un espace insécable, étaient prises pour une seule.
+
+**(d) Hors de la règle**, et limite à documenter : casse, zéros de tête, espaces internes, accents décomposés, caractères de format. Un rôle entier est sans objet ; un facteur est déjà refusé.
+
+**Options écartées** : un motif de ligne excluable (exclure la ligne du décès laisserait la personne vivante sous l'autre écriture, ce que #630 a fermé ; et la table `diagnostics/motifs` des 33 références serait à régénérer) ; rogner l'identifiant (rien n'est corrigé en silence) ; refuser tout espace de bord (M1234).
+
+### II. Étape `incertitude` (ADR 0028)
+
+**(e) Point 5.1 : trois lignes de matrice.** `(recette, "incertitude", NA)` : `oui` sous les lignes et sous les stocks, `non` sous les agrégats (`incertitude_agregats` : aucune tête à tirer). La matrice passe de 48 à 51 lignes ; la complétude du point 5.4 la couvre.
+
+**(f) Point 4.2 : le seam « fenêtres » rend, sur demande, un objet `contributions_exposition`** (ADR 0028, point 4), à côté de `fenetres_exposition`, qui ne change pas. Sous les stocks, le bras existant de la recette rend l'identifiant de tête des observations qu'il forme. **Aucun branchement nouveau sur un nom de recette** : le point 4.1 tient.
+
+**(g) Propriété `unite_tiree` de la recette validée** (`tete` si `id_tete` est déclaré, `contrat` sinon), formée par `deduire_recette()`. Ce n'est pas une colonne du catalogue (point 1.2).
+
+**Effet sur les résultats** : aucun par la présente annotation. #642 : R1 à R33 identiques attendues, tous leurs identifiants étant des entiers (*rapporté*, spécification #642, § 8) ; des bases admises aujourd'hui seront refusées. Contrats partagés : ni rôle, ni recette, ni fiche ; `VERSION_FICHE` 8.
+
+Issues : #642, #643 ; #569, #576, #630. Décisions M1223, M1234, M1235, M1238. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.

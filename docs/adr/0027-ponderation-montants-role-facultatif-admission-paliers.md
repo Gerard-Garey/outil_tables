@@ -81,7 +81,7 @@ Proposée par `architect-approfondi`, **acceptée par le mainteneur le 23/12/202
 
 - *Point 2.3 : le script existe, `tests/controles/ponderation_hors_donnees.R` (`3b39526`, #631), exécuté par la CI ; il remplace le `grep` pour le rôle et les cinq colonnes du point 7. Trois lieux admis : les gardes de cohérence de `calculer_positionnement()`, `calculer_fermeture()` et `calculer_validation()`. Ses limites sont dans son en-tête : les grandeurs pondérées dérivées et les indirections par variable restent à l'audit.*
 - *Point 2.2, question d'`audit` : vise-t-il les grandeurs pondérées dérivées, telles que `poisson_pondere`, testé par `is.null()` dans `calculer_taux_bruts()` (`R/brut.R:1097`) ? À la lettre, non : il nomme le rôle et les colonnes. Ce lieu est conforme aussi à l'intention : la table y est formée dans la même fonction, sous `recette$ponderation_montants` et l'estimateur `poisson` retenu (`R/brut.R:1008` et `:1031`, seule affectation, *vérifié*, `grep`) ; le test dit « cette table a été produite », non « la construction est pondérée ». Aucune correction requise.*
-- *Précision **proposée, en attente du mainteneur** : « La règle vaut aussi pour une grandeur pondérée dérivée (`poisson_pondere`, `smr_pondere`, attendus pondérés) lue dans la sortie d'un **autre** module : sa présence ne décide d'aucun calcul, sauf dans une garde qui la confronte à la propriété. Le module qui la forme peut tester sa propre sortie ; le rapport figé, qui n'a pas la recette, lit le résultat. » Aucun lieu contraire connu (`grep` des `is.null()` et `%in%` de `R/`, non exhaustif pour les indirections). Étendre le script n'est pas proposé.*
+- *Précision **acceptée par le mainteneur le 26/12/2026** (M1232) : « La règle vaut aussi pour une grandeur pondérée dérivée (`poisson_pondere`, `smr_pondere`, attendus pondérés) lue dans la sortie d'un **autre** module : sa présence ne décide d'aucun calcul, sauf dans une garde qui la confronte à la propriété. Le module qui la forme peut tester sa propre sortie ; le rapport figé, qui n'a pas la recette, lit le résultat. » Aucun lieu contraire connu (`grep` des `is.null()` et `%in%` de `R/`, non exhaustif pour les indirections). Étendre le script n'est pas proposé.*
 
 ***Mention du 23/12/2026 (`architect-approfondi`, étape (2d) de #626) : deux choix non fixés par l'ADR, jugés conformes.***
 
@@ -490,3 +490,17 @@ Issues : #628, #632, #633. Décisions M1183, M1209, M1213. ADR 0009 et 0012. Bra
 **Effet sur les résultats** : aucun par la présente annotation ; R32 et R33 identiques attendues (*rapporté*, prototype).
 
 Issues : #630, #626. Décisions M1206, M1215. ADR 0016. Branche `claude/refus-donnees-suites` (B74), PR #639.
+
+## Annotation du 26 décembre 2026 — points 14.2 et 14.3 : `tete` est porté par l'objet `contributions_exposition` ; ligne d'admission de l'étape `incertitude` (ADR 0028, proposé ; #643)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : proposée** ; elle prend effet à l'acceptation de l'ADR 0028 (étape P). Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 14.2 : le porteur change, la forme non.** `tete` reste un `integer`, une valeur par observation, rang de la tête dans l'ordre de première apparition, formé par une seule fonction, hors d'`observations`, de l'objet résultat et de la fiche. Il est porté par un objet **`contributions_exposition`**, rendu par le seam « fenêtres » quand l'étape `incertitude` est au plan, et non par `fenetres_exposition` (ADR 0028, point 4). Raisons : `fenetres_exposition` sert Kaplan-Meier, qui n'est pas rejoué, et se libère après `brut` ; former `tete` à chaque construction en changerait le temps sans l'étape. Sous les stocks, les observations du seam ne portent plus d'identifiant (`fenetres_stocks_successifs()`) : le bras de la recette le rend avec elles.
+
+**(b) Point 14.3.** Le refus annoncé est la ligne d'étape `incertitude` de `ADMISSION_PONDERATION`, à `non`, motif `incertitude_ponderee` ; l'étape n'étant pas admise, elle n'a aucune ligne de valeur (point 3.4). L'unité tirée reste distincte de l'unité de fusion : ADR 0028, point 5.2.
+
+**(c) Point 2.1, par analogie.** La recette validée gagne la propriété `unite_tiree`, à côté de `montants_par_tete` : aucun module ne teste le rôle `id_tete` pour savoir ce que le bootstrap tire.
+
+**Effet sur les résultats** : aucun ; aucune référence ne change par ces seuls ajouts.
+
+Issues : #643. Décisions M1188, M1235. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.

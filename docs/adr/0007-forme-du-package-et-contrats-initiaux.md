@@ -1350,3 +1350,21 @@ Issues : #623, #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.
 **Effet sur les résultats** : aucun ; R1 à R33 identiques attendues (*rapporté*, prototype).
 
 Issues : #634 ; #417, #626. Décisions M1207, M1221. ADR 0015, annotation du 22/12/2026. Branche `claude/refus-donnees-suites` (B74), PR #639.
+
+## Annotation du 26 décembre 2026 — points 2.3, 3.1, 5.1, 5.2, 6.3 et 8.1 : étape `incertitude` ; la chaîne de l'orchestration est passée en argument à une fonction d'étape (ADR 0028, proposé ; #643)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : proposée** ; elle prend effet à l'acceptation de l'ADR 0028 par le mainteneur (étape P). Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+
+**(a) Point 2.3, « limite connue » : premier emploi.** La fonction d'étape de `incertitude` (module `fermeture`) appelle un argument de type fonction, dans lequel l'orchestration passe la chaîne qui refait la table. L'arête est attribuée à l'orchestration, qui passe l'argument : aucune arête de `fermeture` vers `R/construire_table.R`. *Vérifié* (ADR 0028, mesure G) : `tests/controles/graphe_modules.R` rend « OK », avec quatre arêtes de plus, toutes du tableau 2.1 ; il échoue si l'argument porte le nom d'un symbole de premier niveau du package. **Règle** : un argument de type fonction ne porte jamais un tel nom. Le tableau 2.1 ne change pas.
+
+**(b) Point 3.1.** Le corps de la boucle de `construire_table()` devient une fonction de `R/construire_table.R`, en une seule copie, appelée par la construction et par chaque réplication (ADR 0028, point 2.1). Le fichier gagne aussi la fonction qui dérive le plan de réplication (point 3.2). Il ne porte toujours aucun calcul : le tirage et les intervalles sont dans `fermeture`, la somme pondérée dans `exposition`.
+
+**(c) Points 5.1 et 5.2.** Étape `incertitude` : rang 8 de 14, module `fermeture`, aléatoire, préalables `donnees` et `exposition` ; paramètres `replications` et `niveau`. L'ordre des étapes reste compatible avec celui des modules.
+
+**(d) Point 6.3.** L'objet résultat porte `etapes$incertitude` quand l'étape est au plan. `x$table` n'en dépend pas.
+
+**(e) Point 8.1.** Le bootstrap par têtes tire sous un seul `sous_graine(graine du plan)`, réplication après réplication (ADR 0028, point 6). Il est séquentiel : la reproductibilité sous `parallel` (annotation du 06/12/2026, (d) ; ADR 0008) reste non réglée, et sans objet ici.
+
+**Effet sur les résultats** : aucun par la présente annotation ; R1 à R33 identiques attendues à chaque commit. **Contrats partagés** : format du plan (une étape), objet résultat.
+
+Issues : #643, #644. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
