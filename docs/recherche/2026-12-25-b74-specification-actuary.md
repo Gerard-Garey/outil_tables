@@ -476,3 +476,11 @@ Aucune des deux réponses ne change R1 à R33.
 - **§ 3.3, fin de l'avertissement** : « La date du décès n'étant pas connue, ces autres lignes comptent comme si la personne vivait : l'exposition peut être trop longue et, si la transition étudiée est le décès, celui-ci n'est pas compté. Les taux peuvent donc être sous-estimés. Rechercher la date du décès à la source. »
 - **§ 4.1, segment porté par un facteur** : la valeur est le libellé de la ligne. Elle est manquante si le code est `NA`, si le libellé est `NA` (niveau `NA` d'un facteur, admis à tort à `b9d8d34`) ou si le libellé est vide. Un niveau inutilisé n'est jamais jugé ; le refus du § 4.3 ignore un libellé `NA`.
 - **§ 4.1, portée** : `segment_manquant` est évalué dès que le rôle `segment` est déclaré, employé ou non par la segmentation (M1225).
+
+### Étape (4), 26/12/2026 (#634)
+
+*Rédigé par la session principale (IA), d'après l'avis d'`actuary` et l'audit léger du même jour.*
+
+- **§ 6.1, « aucun contrôle antérieur ne lève d'erreur de R sur ces chaînes »** : inexact. Un désignateur « bytes » de `fermeture/cle_segment`, face à un désignateur non ASCII de `table_unique/cle_segment`, levait `translating strings with "bytes" encoding is not allowed` dans `controler_parametres_table_unique()` ; le § 6.3 ne mentionne pas cette combinaison. Ce désignateur est désormais écarté de la comparaison, et `texte_plan_non_convertible` vient ensuite, sauf si un refus propre à un champ s'applique avant. Mesuré par `actuary` : aucun changement sur 192 combinaisons de désignateurs sans « bytes » ni sur les 33 plans de référence, et aucune erreur de R sur 3 420 plans où les dix-neuf champs sont fautifs, seuls ou par paires.
+- **§ 6.1, texte final** : au plus dix positions sont citées, suivies de « et suivants » au-delà ; `details$elements` les porte toutes.
+- **§ 6.2, « dix-neuf champs »** : vingt. `comparaison/cle_sexe` admettait aussi une chaîne non convertible, marquée UTF-8 ou sans marque, quand toutes les lignes de la comparaison portent la même chaîne fautive, en particulier une ligne seule (mesuré par `audit` sur le plan de R23, `cle_sexe[8]`, et `cle_sexe[1]` et `[2]` ensemble) ; « bytes » y garde `comparaison_lignes_invalides`. La règle, générique, couvrait déjà ce champ : seul le recensement était incomplet.
