@@ -840,6 +840,10 @@ texte_age_fermeture <- function(v) {
 #   après « Fermeture », détail objet = "variante") ; ck : NULL hors de la
 #   procédure, sinon list(age_terminal, decalage_debut, decalage_fin), valeurs
 #   du plan (double), de forme contrôlée avant.
+# En dernier, sous une méthode de METHODES_AVEC_PLAGE, la forme des deux
+# vecteurs de la plage (#641 ; plage_ajustement_invalide, paramètres en défaut
+# cités) : le contrôle par segment, par indexation, perd leurs attributs ;
+# placé après lui, il en garde les refus, leurs textes et leur ordre.
 # Rend TRUE, invisible.
 controler_segments_fermeture <- function(methode, segs_decl, xr, om, age_min_ajustement, age_max_ajustement,
                                          plage_table_construite, variante = NULL, ck = NULL) {
@@ -917,6 +921,18 @@ controler_segments_fermeture <- function(methode, segs_decl, xr, om, age_min_aju
                 c(list(segment = i, age_debut_fenetre_pente = l_, age_fin_fenetre_pente = u_,
                        plage_table_construite = plage_table_construite), objet))
     }
+  }
+  if (avec_plage) {
+    nom_xs <- if (is.null(variante)) "age_min_ajustement" else "variante_age_min_ajustement"
+    nom_xm <- if (is.null(variante)) "age_max_ajustement" else "variante_age_max_ajustement"
+    en_defaut <- c(nom_xs, nom_xm)[c(!valeurs_entieres_double(age_min_ajustement),
+                                     !valeurs_entieres_double(age_max_ajustement))]
+    if (length(en_defaut))
+      refuser("fermeture", "plage_ajustement_invalide",
+              formuler(paste("Fermeture (%s)%s : le(s) param\u00e8tre(s) %s de la plage d'ajustement doit(vent) \u00eatre un",
+                             "vecteur double de valeurs enti\u00e8res finies, sans attribut (un integer est refus\u00e9)."),
+                       texte_moteur(LIBELLES_METHODE_FERMETURE[[methode]]), mention, liste_guillemets(en_defaut)),
+              c(list(parametre = en_defaut), objet))
   }
   invisible(TRUE)
 }

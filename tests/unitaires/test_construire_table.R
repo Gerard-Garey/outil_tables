@@ -626,6 +626,9 @@ for (i in seq_along(cles_cat)) {
   for (t in setdiff(names(AUTRES_TYPES), ty))
     verifier(sprintf("PARAMETRES_ETAPES : %s de type %s, valeur de type %s -> refus %s", cle, ty, t, k[[2]]),
              leve_refus(valider_plan(poser(plan_de(cle), chemin, AUTRES_TYPES[[t]])), k[[2]]))
+  # #641 : tout le catalogue, au-delà des paramètres des plans de référence.
+  verifier(sprintf("PARAMETRES_ETAPES : %s, valeur valide à attribut étranger -> refus %s (#641)", cle, k[[2]]),
+           leve_refus(valider_plan(poser(plan_de(cle), chemin, structure(k[[1]], etranger = "x"))), k[[2]]))
 }
 
 # --- construire_table : refus et validation avant exécution ------------------
