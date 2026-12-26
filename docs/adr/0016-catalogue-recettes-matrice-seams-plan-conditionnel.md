@@ -393,3 +393,35 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 **Effet sur les résultats** : aucun par la présente annotation. Attendu du code : R1 à R33 identiques (*rapporté*, prototype complet de la spécification, § 6.4 ; hors plateforme de référence) ; des constructions admises aujourd'hui seront refusées. Contrats partagés : ni rôle, ni recette, ni plan, ni fiche ; `VERSION_FICHE` 8.
 
 Issues : #630, #569, #576 ; #190, #640. Décisions M1159, M1206, M1215 à M1219, M1222 à M1227. ADR 0025 et 0027, annotations du même jour. Branche `claude/refus-donnees-suites` (B74), PR #639.
+
+## Annotation du 26 décembre 2026 — point 2.2 et annotation du 25/12/2026, (f) et (g) : identifiants à caractère de commande, identifiants ambigus, identifiant fait d'espaces (#642 ; M1234, M1238) ; points 4.2 et 5.1 : étape `incertitude` (ADR 0028, proposé ; #643)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : proposée.** La partie I consigne des règles déjà décidées par le mainteneur (M1234, M1238), que le code de #642 suit sans attendre l'étape P ; la partie II prend effet à l'acceptation de l'ADR 0028. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécifications d'`actuary-approfondi` du 26/12/2026 (`docs/recherche/2026-12-26-b75-specification-642-actuary.md`, « la spécification #642 » ; `…-643-644-actuary.md`), qui font foi.*
+
+### I. #642
+
+**(a) Point 2.2, refus (6) : deux refus de contenu de plus**, après `segment_caractere_de_controle` et avant la sélection de la recette, pour les rôles `id_tete` et `id_contrat`, chacun jugé dans sa colonne :
+1. `identifiant_caractere_de_controle` : un identifiant porte un caractère de commande. L'ensemble est celui de `neutraliser_citation()` (`R/outils.R`), déjà employé pour le segment ; il n'en existe pas de seconde liste.
+2. `identifiants_ambigus` : deux identifiants distincts du même rôle sont égaux une fois leurs **espaces de bord** ôtés (catégorie Unicode Zs, en début ou en fin de chaîne). La clé rognée ne sert qu'à comparer ; elle n'est ni conservée ni rendue.
+
+Ce sont des défauts de la **base**, non d'une ligne : aucune règle d'exclusion ne s'y applique, comme pour `date_hors_domaine`. Toutes les lignes reçues sont jugées, y compris celles qu'un motif écarte. *Constat* (*rapporté*, spécification #642, § 1) : « T1 » et « T1 » suivi d'un espace comptaient pour deux têtes, 1 événement et 2 617 jours, sans signal.
+
+**(b) Avertissement `identifiant_espace_de_bord`** de l'étape `donnees`, un par rôle : identifiants à espace de bord sans ambiguïté. Aucun identifiant n'est rogné ni cité ; seuls des numéros de ligne le sont.
+
+**(c) Annotation du 25/12/2026, (f) : valeur vide d'un identifiant, étendue (M1238 ; précise M1223).** Pour `id_tete` et `id_contrat`, une chaîne faite des seuls espaces de catégorie Zs se lit comme manquante (`id_tete_manquant`, `id_contrat_manquant`), sauf exclusion déclarée. Le rôle `segment` garde sa règle : chaîne sans caractère, ou faite des seuls espaces U+0020. *Constat* (*rapporté*, spécification #642, § 9) : deux personnes de même date de naissance, identifiées par un espace insécable, étaient prises pour une seule.
+
+**(d) Hors de la règle**, et limite à documenter : casse, zéros de tête, espaces internes, accents décomposés, caractères de format. Un rôle entier est sans objet ; un facteur est déjà refusé.
+
+**Options écartées** : un motif de ligne excluable (exclure la ligne du décès laisserait la personne vivante sous l'autre écriture, ce que #630 a fermé ; et la table `diagnostics/motifs` des 33 références serait à régénérer) ; rogner l'identifiant (rien n'est corrigé en silence) ; refuser tout espace de bord (M1234).
+
+### II. Étape `incertitude` (ADR 0028)
+
+**(e) Point 5.1 : trois lignes de matrice.** `(recette, "incertitude", NA)` : `oui` sous les lignes et sous les stocks, `non` sous les agrégats (`incertitude_agregats` : aucune tête à tirer). La matrice passe de 48 à 51 lignes ; la complétude du point 5.4 la couvre.
+
+**(f) Point 4.2 : le seam « fenêtres » rend, sur demande, un objet `contributions_exposition`** (ADR 0028, point 4), à côté de `fenetres_exposition`, qui ne change pas. Sous les stocks, le bras existant de la recette rend l'identifiant de tête des observations qu'il forme. **Aucun branchement nouveau sur un nom de recette** : le point 4.1 tient.
+
+**(g) Propriété `unite_tiree` de la recette validée** (`tete` si `id_tete` est déclaré, `contrat` sinon), formée par `deduire_recette()`. Ce n'est pas une colonne du catalogue (point 1.2).
+
+**Effet sur les résultats** : aucun par la présente annotation. #642 : R1 à R33 identiques attendues, tous leurs identifiants étant des entiers (*rapporté*, spécification #642, § 8) ; des bases admises aujourd'hui seront refusées. Contrats partagés : ni rôle, ni recette, ni fiche ; `VERSION_FICHE` 8.
+
+Issues : #642, #643 ; #569, #576, #630. Décisions M1223, M1234, M1235, M1238. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.

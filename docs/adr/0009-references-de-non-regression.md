@@ -2345,3 +2345,17 @@ Par étape : `positionnement` 21, `fermeture` 18, `validation` 32. Les quatre bo
 **Effet sur les résultats** : aucun taux, aucune valeur de table finale, aucun verdict, aucune valeur de table homologuée. **Contrat partagé** : objet résultat (huitième élément de `x$table`) ; critère de non-régression inchangé.
 
 Issues : #632, #633. Commits `04829ca`, `2856b86`, `a8e0cdc`, `db5f818`. Décisions M1205, M1212, M1213. ADR 0027. Branche `claude/ponderation-positionnement` (B73), PR #636.
+
+## Annotation du 26/12/2026 — points 3.4 et 4.3 : plans R34 et R35 prévus (bootstrap par têtes) ; classes de tolérance ; double production avant le visa (ADR 0028, proposé ; #644)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : proposée** ; elle prend effet à l'acceptation de l'ADR 0028 (étape P). Annotation de **prévision** : rien n'est créé ; le constat viendra à l'étape (R). Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 4.3 : deux plans à créer**, R1 à R33 inchangées, aucune régénération (ADR 0028, point 12.1). **R34** : entrée de R30, positionnement par SMR de R10, étape `incertitude` au niveau 0,90, 200 réplications. **R35** : plan de R18, étape `incertitude` au niveau 0,95, 400 réplications ; environ 18 réplications refusées (*rapporté*, spécification d'`actuary-approfondi`, § 8, hors plateforme de référence). Ces nombres suivent le minimum de réplications, que le mainteneur fixe à l'étape P.
+
+**(b) Point 3.4 : classes proposées par `actuary-approfondi`** (spécification, § 6), clés préfixées `incertitude/` : `optimisation` pour `qx`, les bornes, les erreurs types et leurs erreurs Monte-Carlo, qui dérivent de `table/valeurs/qx` ; 1e-14 pour la part refusée, son erreur Monte-Carlo et les deux masses ; 1e-12 pour la borne supérieure de la part refusée ; exacte pour les échos de `replications` et de `niveau`. Aucune clé pour les décomptes, de type `integer`.
+
+**(c) Condition nouvelle, propre aux références à tirages.** Avant le visa, chaque référence est **produite deux fois sur la CI et les deux productions sont comparées** : les décomptes de réplications utiles et refusées, entiers, se comparent exactement, et un refus qui basculerait d'une production à l'autre doit être vu avant la création. Aucune de ces références ne choisit un paramètre de lissage par optimisation. La durée ajoutée à la batterie est mesurée.
+
+**Effet sur les résultats** : aucun par la présente annotation.
+
+Issues : #644, #643. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
