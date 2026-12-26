@@ -652,8 +652,10 @@ contrôles de forme appuyés sur \code{forme\_exacte()}, celui d'une graine,
 et la conversion des chaînes en UTF-8 selon la locale,
 \code{vers\_utf8\_locale()}~; s'y ajoute, depuis l'issue~\#417, la règle des
 chaînes que l'écrivain de la fiche admet, \code{etat\_chaines()}, lue par le
-module \code{rapport}, par le constructeur d'une table de référence et par le
-contrôle de la nature du montant (issue~\#626). Il porte aussi la règle d'acceptation des pas
+module \code{rapport}, par le constructeur d'une table de référence, par le
+contrôle de la nature du montant (issue~\#626), par celui des modalités de
+\code{segment} (issue~\#576) et par celui des textes du plan
+(issue~\#634). Il porte aussi la règle d'acceptation des pas
 des algorithmes itératifs à demi-pas, \code{hausse\_relative()} et
 \code{seuil\_decrement()}, et le prédicat \code{decrement\_sous\_seuil()}
 (issue~\#603), comparaisons numériques sans contenu métier dont
@@ -1107,7 +1109,9 @@ l'étape~6, tous nommés (un nom \code{bytes} dans \code{plan}~:
 \code{parametre\_inconnu}~; dans \code{plan/transition}~:
 \code{transition\_inconnue}~; dans \code{roles}~: \code{role\_inconnu}~;
 une classe \code{bytes} sur \code{plan/etapes}~:
-\code{etapes\_mal\_formees})~; ailleurs, témoin «~non déterminable~» ou
+\code{etapes\_mal\_formees}~; une valeur du plan de cet encodage qu'aucun
+refus propre à son champ n'arrête~: \code{texte\_plan\_non\_convertible},
+section~\ref{sec:plan}, «~Textes du plan non convertibles en UTF-8~»)~; ailleurs, témoin «~non déterminable~» ou
 «~différente~» (section~\ref{sec:rejeu}). Une classe d'encodage
 \code{bytes} est citée sous le repère de la règle ci-dessus.
 \textbf{Statut et limites}~: pour les données, les colonnes de rôle, une
@@ -1336,7 +1340,9 @@ l'ordre \code{chaine\_codage\_bytes}, \code{chaine\_codage\_indetermine}
 \code{motif} \code{NA}, \code{lignes} vide et \code{utf8} les chaînes
 converties~; \code{NA} passés~; lue par \code{octets\_chaines()},
 \code{table\_reference()} (ADR 0015, annotation du 22/12/2026~;
-issue~\#417) et le contrôle de la nature du montant (issue~\#626) \\
+issue~\#417), le contrôle de la nature du montant (issue~\#626), celui des
+modalités de \code{segment} (issue~\#576) et celui des textes du plan
+(issue~\#634) \\
 \catalogue{fonctions-outils}{noms\_bytes()} & interne & \code{x} &
 positions (\code{integer}, jamais \code{NA}) des noms de premier niveau
 d'encodage \code{bytes}, \code{integer(0)} si \code{x} n'a pas de noms ou
@@ -2096,8 +2102,10 @@ UTF-8, toutes les chaînes passant par \code{enc2utf8()}~; depuis
 l'issue~\#113, la condition de cette conversion est écrite une seule fois,
 dans \code{vers\_utf8\_locale()}, et, depuis l'issue~\#417, la condition de
 locale connue du refus \code{chaine\_codage\_indetermine} l'est dans
-\code{etat\_chaines()}, que lisent \code{octets\_chaines()} et
-\code{table\_reference()}. Aucune batterie ne
+\code{etat\_chaines()}, que lisent \code{octets\_chaines()},
+\code{table\_reference()}, les contrôles de la nature du montant et des
+modalités de \code{segment}, et, depuis l'issue~\#634, celui des textes du
+plan (section~\ref{sec:plan}). Aucune batterie ne
 s'exécute sous une telle locale, et \code{locale\_c.R} ne compare que C et
 UTF-8~: sans contrôle dédié, une régression de cette branche, qui
 toucherait l'empreinte des données, l'ordre des segments, la fiche ou le
@@ -2138,7 +2146,8 @@ ne fait échouer que le jeu mêlé, seul à la détecter~; la session UTF-8 pass
 dans les deux cas, et le contrôle sort avec le code~1. Depuis
 l'issue~\#417, la première mutation porterait sur \code{etat\_chaines()}, où
 la condition de locale connue du refus \code{chaine\_codage\_indetermine}
-est écrite, et toucherait donc aussi \code{table\_reference()}~; depuis
+est écrite, et toucherait donc aussi ses autres lecteurs, dont
+\code{table\_reference()}~; depuis
 l'issue~\#113, la seconde porterait désormais sur
 \code{vers\_utf8\_locale()}, que partagent la conversion de l'empreinte et
 l'ordre des segments, et toucherait donc les deux. Le constat, daté, n'a pas
@@ -7359,7 +7368,10 @@ domaine des étapes \code{fermeture}, \code{table\_unique}, \code{marge} et
 \code{comparaison\_transition\_hors\_deces}, levés dans la phase des valeurs
 (ci-dessous~; issues~\#461, \#450, \#530 et~\#524), plus les deux
 refus de forme et d'alignement de la grille d'inventaires
-(\code{inventaires\_invalides}, \code{inventaires\_periode}, ci-dessus).
+(\code{inventaires\_invalides}, \code{inventaires\_periode}, ci-dessus),
+et, après tous les autres refus, celui d'un texte du plan qui ne se convertit
+pas en UTF-8 (\code{texte\_plan\_non\_convertible}, ci-dessous, «~Textes du
+plan non convertibles en UTF-8~»~; issue~\#634).
 \textbf{Paramètre conditionnel à la recette} (ADR 0016, points~7.2 et~7.3~;
 décision M331)~: la colonne \code{recette} de \code{PARAMETRES\_ETAPES}
 vaut \code{NA} pour un paramètre requis sous toute recette, ou le nom de
@@ -7535,6 +7547,84 @@ domaine, jamais sous \code{parametre\_manquant} ou
 11/11/2026). Dans une construction, ces contrôles ne sont faits que là~: les
 fonctions d'étape ne les refont pas (section~\ref{sec:execution}).\par}
 
+\medskip
+{\sloppy\hbadness=10000 \textbf{Textes du plan non convertibles en UTF-8}
+(issue~\#634~; ADR 0007, annotation du 25/12/2026). Le plan s'écrit dans la
+fiche~: ses textes suivent la règle de l'écrivain de la fiche, lue dans
+\code{etat\_chaines()} (section~\ref{sec:fonctions-outils}).
+\code{controler\_textes\_plan()}, \textbf{dernier contrôle} de
+\code{valider\_plan()}, l'applique à tout le plan, valeurs de type
+\code{character} et noms, sans liste de champs~: un paramètre ajouté au plan
+est couvert d'office. Le contrôle parcourt le plan dans l'ordre reçu, les noms
+d'un objet avant ses valeurs, et refuse au premier champ en défaut, sous
+\code{texte\_plan\_non\_convertible}, module \code{construire\_table}.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Trois écarts}~: encodage \code{bytes}
+    (\code{chaine\_codage\_bytes})~; chaîne non ASCII sans encodage déclaré,
+    dans une session dont la locale n'est ni UTF-8 ni latin-1
+    (\code{chaine\_codage\_indetermine})~; UTF-8 invalide après conversion
+    (\code{chaine\_non\_utf8}). Un texte accentué en UTF-8, ou en latin-1
+    \emph{déclaré}, est admis, à la construction comme au rejeu. L'admission
+    d'un texte non déclaré dépend de la locale, avec la limite décrite pour les
+    tables de référence (section~\ref{sec:table-reference}, «~Effet selon la
+    locale de la session~»).
+  \item \emph{Message}~: «~Champ «~[chemin]~» du plan~: une chaîne ne se
+    convertit pas en UTF-8 valide sans deviner son encodage (élément(s)
+    [rangs])~: elle n'est pas retenue. Vérifier l'encodage déclaré de la chaîne
+    (fonction Encoding() de R), ou celui du fichier dont elle vient.~» Le
+    chemin part de la racine du plan
+    (\code{etapes/marge/}\allowbreak\code{provenance\_facteur})~; «~@noms~» y
+    désigne les noms d'un objet. Au plus dix rangs sont cités
+    (\code{NB\_LIGNES\_CITEES}), suivis de «~et suivants~» s'il y en a
+    d'autres. La chaîne fautive n'est jamais citée.
+  \item \code{details}~: \code{champ}, le chemin~; \code{elements}, les rangs,
+    tous, des chaînes du champ qui présentent l'écart~;
+    \code{motif\_ecriture}, l'écart, sous le motif de l'écrivain. Si un même
+    champ présente plusieurs écarts, seul le premier, dans l'ordre ci-dessus,
+    est rapporté.
+  \item \emph{Priorité}~: le contrôle venant en dernier, un refus propre à un
+    champ garde son motif et son texte. Ainsi une chaîne \code{bytes} sous
+    \code{comparaison}, \code{table}, \code{cle\_segment} ou \code{cle\_sexe}
+    de l'étape \code{comparaison} reste refusée sous
+    \code{comparaison\_lignes\_invalides}, et une nature du montant mal
+    encodée sous \code{definition\_montant\_invalide}
+    (section~\ref{sec:ponderation-montants}).
+  \item \emph{Aucune étape exécutée}~: \code{construire\_table()} refuse à la
+    validation du plan, et \code{rejouer\_fiche()} de même, à l'étape~6 du
+    rejeu (section~\ref{sec:rejeu}).
+\end{itemize}
+
+\emph{Champs exposés.} Vingt champs d'étape admettent une chaîne non
+convertible jusqu'à ce dernier contrôle~; pour les autres, un refus propre
+vient avant (\emph{constat} d'un recensement champ par champ, non une
+preuve)~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item huit textes libres~: \code{provenance\_facteur} de \code{marge}~;
+    \code{provenance\_age\_fin\_table} et
+    \code{provenance\_force\_terminale} de \code{fermeture}~;
+    \code{provenance\_poids\_hommes} et \code{structure\_provenance} de
+    \code{table\_unique}~; \code{comparaison},
+    \code{fermeture\_provenance\_age\_fin\_table} et
+    \code{fermeture\_provenance\_force\_terminale} de \code{comparaison}~;
+  \item quatre clés de table de référence~: \code{table\_reference} de
+    \code{positionnement} et de \code{validation}, \code{tables\_reference}
+    de \code{coherence\_regularite}, \code{table} de \code{comparaison}~;
+  \item sept désignateurs de segment~: \code{cle\_segment} de
+    \code{fermeture}, de \code{table\_unique}, de \code{marge} et de
+    \code{comparaison}, \code{structure\_cle\_segment} de
+    \code{table\_unique}, \code{ordre\_superieur} et
+    \code{ordre\_inferieur} de \code{coherence\_regularite}~;
+  \item un désignateur de sexe, \code{cle\_sexe} de \code{comparaison}, quand
+    toutes les lignes d'une même comparaison portent la même chaîne fautive.
+\end{itemize}
+
+\emph{Avant l'issue~\#634}, \code{valider\_plan()} admettait ces chaînes, et
+une provenance du facteur de marge en UTF-8 invalide n'était arrêtée qu'au
+calcul de l'empreinte du résultat, les quatre étapes du plan exécutées, par une
+erreur de programmation et non par un refus (\emph{constat} de mesure, code
+\code{9b211d6}, R~4.3.3). Aucun résultat d'un plan admis ne change
+(\emph{lecture} du code~: le contrôle ne fait que refuser).\par}
+
 \begin{encadre}
 \small
 Exemple de plan (vivant $\to$ décédé, par sexe, sans exclusion)~:\\[2pt]
@@ -7619,7 +7709,8 @@ de chaque table~; section~\ref{sec:comparaison}) et la valeur de
 écrira hors des données, valeurs des rôles (noms de colonnes) et champs de
 la provenance, par l'écrivain de l'empreinte (\code{octets\_chaines()},
 refus \code{chaine\_codage\_bytes}, \code{chaine\_non\_utf8} et
-\code{chaine\_codage\_indetermine}~; issue~\#106)~; calcul de l'empreinte
+\code{chaine\_codage\_indetermine}~; issue~\#106), ceux du plan l'ayant été
+par \code{valider\_plan()} (section~\ref{sec:plan}~; issue~\#634)~; calcul de l'empreinte
 des données reçues (section~\ref{sec:empreinte}). Tout refus possible avant
 le calcul a donc lieu avant la première étape~; seuls les refus de l'étape
 \code{validation} qui portent sur ses cellules
@@ -9784,6 +9875,18 @@ hors \code{execution}, fiches \code{identical()} et octets de
 Monte-Carlo de type \code{integer}, et \code{rejouer\_fiche()} qui aboutit
 sur la fiche écrite puis relue, à une construction \code{identical()} hors
 \code{execution} à l'originale.
+\code{tests/unitaires/test\_textes\_plan.R} vérifie le refus
+\code{texte\_plan\_non\_convertible} (issue~\#634), par des attendus écrits à
+la main~: chacun des vingt champs exposés, sous chaque écart qui s'essaie dans
+la locale de la session, par \code{valider\_plan()},
+\code{construire\_table()} et \code{rejouer\_fiche()}~; dix puis onze rangs
+fautifs~; le premier champ fautif cité~; la priorité des refus propres~; aucun
+appel d'une fonction d'étape, compté par \code{trace()}, avec contre-épreuve
+sur le plan admis~; les textes accentués en UTF-8 et en latin-1 déclaré admis,
+rejeu compris~; les désignateurs \code{bytes} de la fermeture face à ceux de la
+table unique (section~\ref{sec:table-unique})~; les noms et les chemins, sur
+la fonction appelée directement, aucun champ du plan n'admettant de nom fautif
+jusqu'à ce contrôle.
 \code{tests/test\_reproductibilite.R} vérifie que deux constructions
 identiques sont \code{identical()} hors \code{execution}, dans le même
 processus et dans un autre, et que le rejeu de la fiche redonne le même objet.\par}
@@ -10074,7 +10177,8 @@ locales.\par}
 \catalogue{fonctions-construire-table}{liste\_noms\_complets()} & interne & objet & \code{TRUE} pour une liste nue (seul attribut admis~: les noms, par \code{forme\_exacte()}) aux noms complets au sens de \code{noms\_complets()} (module \code{outils}~: présents, non vides et non manquants), ou vide (sans noms admis)~; doublons non contrôlés~; partagée par \code{liste\_nommee()} et par le contrôle du champ \code{etapes} de \code{valider\_plan()}, qui admet les doublons pour que le refus \code{etape\_en\_double} les nomme (issues~\#22, \#23 et~\#60) \\
 \catalogue{fonctions-construire-table}{liste\_nommee()} & interne & objet & \code{TRUE} pour une liste nue (seul attribut admis~: les noms) aux noms uniques, non vides et non manquants, ou vide~; \code{liste\_noms\_complets()} sans doublon (issues~\#23 et~\#60) \\
 \catalogue{fonctions-construire-table}{controler\_graine\_plan()} & interne & plan, indicateur \code{aleatoire} (une étape du plan tire un aléa) & \code{NULL} invisible, ou, dans l'ordre, refus \code{graine\_invalide} (champ présent, \code{NULL} compris, et \code{forme\_graine()} faux), \code{graine\_inattendue}, \code{graine\_manquante}, module \code{construire\_table}~; appelée par \code{valider\_plan()} après le contrôle des préalables~; l'indicateur en argument permet de tester les trois refus par injection (section~\ref{sec:plan}~; issue~\#61) \\
-\catalogue{fonctions-construire-table}{valider\_plan()} & exportée & plan & plan inchangé, ou refus (section~\ref{sec:plan}) \\
+\catalogue{fonctions-construire-table}{controler\_textes\_plan()} & interne & plan, ou élément du plan et son chemin & \code{NULL} invisible, ou refus \code{texte\_plan\_non\_}\allowbreak\code{convertible} au premier vecteur de chaînes, noms ou valeurs, que l'écrivain de la fiche refuserait (\code{etat\_chaines()})~; récursive, éléments lus par position~; appelée en dernier par \code{valider\_plan()} (section~\ref{sec:plan}~; issue~\#634) \\
+\catalogue{fonctions-construire-table}{valider\_plan()} & exportée & plan & plan inchangé, ou refus, les textes du plan en dernier (section~\ref{sec:plan}) \\
 \catalogue{fonctions-construire-table}{controler\_inventaires\_plan()} & interne & grille, période et délai du plan reçu & \code{NULL} invisible, ou refus \code{inventaires\_invalides} (forme, domaine, croissance~; tous les défauts cités), puis \code{inventaires\_periode} (première date $\neq$ veille du début, dernière $\neq$ fin effective, fin moins le délai, par \code{fin\_effective()}~; issue~\#308~; lues sur la période et le délai du plan reçu)~; appelée par \code{valider\_plan()} si le champ est présent, sans recevoir ni former les valeurs validées \code{p} (issue~\#186) \\
 \catalogue{fonctions-construire-table}{controler\_inventaires\_recette()} & interne & plan, recette validée & \code{NULL} invisible, ou refus \code{inventaires\_manquants} (recette dont les rôles requis comprennent \code{date\_inventaire}, champ absent), \code{inventaires\_inattendus} (autre recette, champ présent)~; appelée par \code{controler\_plan\_roles()} après \code{controler\_roles()} \\
 \catalogue{fonctions-construire-table}{controler\_definition\_montant\_recette()} & interne & plan, recette validée & \code{NULL} invisible, ou refus \code{definition\_montant\_}\allowbreak\code{manquante} (recette pondérée, champ absent) ou \code{definition\_montant\_}\allowbreak\code{inattendue} (champ présent sans le rôle \code{montant}), module \code{construire\_table}~; appelée par \code{controler\_plan\_roles()} après le contrôle de présence de la grille (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
@@ -28154,7 +28258,16 @@ autre que \code{continu}~; puis, pour \code{continu} seulement,
 \code{effet\_structure\_convention\_continue} (décision M924~; raison~:
 ci-dessous, «~Fiche de méthode~: effet de structure~»). Tous ces refus sont
 du module \code{fermeture}, hors les deux refus de structure et de domaine
-et ceux de présence, du module \code{construire\_table}.\par}
+et ceux de présence, du module \code{construire\_table}.
+
+Les âges de raccordement et de fin de table se lisent dans les paramètres de la
+fermeture en y cherchant le désignateur de la table unique. Un désignateur de la
+fermeture d'encodage \code{bytes} est écarté de cette recherche, sauf si celui de
+la table unique porte lui-même cet encodage~: R lève une erreur en comparant une
+chaîne \code{bytes} à une chaîne accentuée. Le plan n'est pas admis pour
+autant~: un tel désignateur est refusé sous
+\code{texte\_plan\_non\_convertible}, sauf refus antérieur
+(section~\ref{sec:plan}~; issue~\#634).\par}
 
 \medskip
 {\sloppy\noindent
@@ -39594,8 +39707,9 @@ annotation du 17/10/2026, point~f)~:
     et \code{chaine\_codage\_indetermine} et avant le test
     \code{chaine\_non\_utf8}, qui porte sur la chaîne convertie. Les trois
     tests sont écrits dans \code{etat\_chaines()} (module \code{outils},
-    issue~\#417), que lit aussi \code{table\_reference()}
-    (section~\ref{sec:table-reference})~; les refus de l'écrivain restent
+    issue~\#417), que lisent aussi, notamment, \code{table\_reference()}
+    (section~\ref{sec:table-reference}) et le contrôle des textes du plan
+    (section~\ref{sec:plan})~; les refus de l'écrivain restent
     dans le module \code{rapport}. Conversion~: \code{enc2utf8()} sur toutes les chaînes sous
     une locale UTF-8 ou latin-1, sur les seules chaînes marquées latin-1
     sinon. Elle équivaut, après les deux premiers tests, à \code{enc2utf8()} sur
