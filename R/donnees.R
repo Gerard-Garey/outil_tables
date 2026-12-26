@@ -19,9 +19,12 @@
 #    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
 #    controler_caracteres_segment() : modalité de segment à caractère de
-#    commande (#576) ;
+#    commande (#576) ; controler_identifiants() : identifiant de tête ou de
+#    contrat à caractère de commande, identifiants qui ne diffèrent que par des
+#    espaces de bord (#642) ;
 #  - lire_sans_vide() : colonne de segment ou d'identifiant dont une valeur
-#    vide se lit comme manquante, pour les contrôles (#569) ;
+#    vide se lit comme manquante, pour les contrôles (#569, #642) ;
+#    convertir_chaines() : conversion en UTF-8, sans refus ;
 #  - regles_conditionnelles_recette() : règles de la matrice qui ne tiennent
 #    pas dans une ligne (agrégats : par_annee_sans_annee,
 #    binomial_annee_dernier_anniversaire ; ADR 0016, point 5.2) ;
@@ -732,19 +735,40 @@ libelles_colonne <- function(x) if (is.factor(x)) libelles_facteur(x, seq_len(lo
 # Colonne d'un rôle de libellés ou d'identifiants (segment, id_tete,
 # id_contrat), lue pour les contrôles (#569 ; ADR 0016, annotation du
 # 25/12/2026, (f)) : une valeur vide, chaîne sans caractère ou faite des seuls
-# espaces U+0020, y vaut NA. Aucune autre chaîne n'est changée (" a", "NA"
-# restent des valeurs), les nombres non plus. Les données ne sont pas
-# modifiées : les observations se forment sur la colonne d'origine. Règle
-# appliquée aux valeurs distinctes. NULL si le rôle n'est pas déclaré.
+# espaces U+0020, y vaut NA ; pour un identifiant, faite des seuls espaces de
+# catégorie Zs (ESPACES_DE_BORD), insécables compris (#642 ; décision du
+# mainteneur du 26/12/2026, M1238) : la case paraît vide, et deux personnes ainsi
+# codées seraient confondues. Une chaîne qui ne se convertit pas en UTF-8 n'est
+# pas jugée vide. Aucune autre chaîne n'est changée (" a", "NA" restent des
+# valeurs), les nombres non plus. Les données ne sont pas modifiées : les
+# observations se forment sur la colonne d'origine. Règle appliquée aux valeurs
+# distinctes. NULL si le rôle n'est pas déclaré.
 lire_sans_vide <- function(donnees, roles, role) {
   if (!(role %in% names(roles))) return(NULL)
   x <- libelles_colonne(lire_champ(donnees, roles[[role]]))
   if (is.character(x)) {
     u <- unique(x)
-    vides <- u[!is.na(u) & !grepl("[^ ]", u, useBytes = TRUE)]
-    if (length(vides)) x[x %in% vides] <- NA
+    if (role == "segment") {
+      vides <- which(!is.na(u) & !grepl("[^ ]", u, useBytes = TRUE))
+    } else {
+      # Crible par octets, pour la durée seule : une chaîne qui porte un octet
+      # ASCII autre que l'espace n'est pas faite d'espaces.
+      e <- convertir_chaines(u, which(!is.na(u) & !grepl("[^ \\x80-\\xff]", u, perl = TRUE, useBytes = TRUE)))
+      vides <- e$rangs[!grepl(sprintf("[^%s]", intToUtf8(ESPACES_DE_BORD)), e$utf8, perl = TRUE)]
+    }
+    # Par les rangs : x %in% u[vides] lève une erreur R en présence d'une chaîne
+    # « bytes » et d'une valeur vide non ASCII.
+    if (length(vides)) x[match(x, u) %in% vides] <- NA
   }
   x
+}
+
+# Conversion en UTF-8 des chaînes u[k], celles qu'etat_chaines() écarte étant
+# laissées de côté (#642). Rend list(rangs, utf8) : rangs, dans u, des chaînes
+# converties, et ces chaînes.
+convertir_chaines <- function(u, k) {
+  while (!is.na((etat <- etat_chaines(u[k]))$motif)) k <- k[-etat$lignes]
+  list(rangs = k, utf8 = etat$utf8)
 }
 
 # --- refus au niveau des rôles (A.1) ------------------------------------------
@@ -1157,6 +1181,163 @@ controler_caracteres_segment <- function(x, colonne) {
           list(role = "segment", colonne = colonne, modalites = fautives, lignes = lignes))
 }
 
+# Espaces de bord d'un identifiant (#642 ; M1234) : espaces de début et de fin
+# de catégorie Unicode Zs, 17 points de code (base Unicode 15.0). Un identifiant
+# fait de ces seuls espaces est manquant (lire_sans_vide()).
+ESPACES_DE_BORD <- c(0x20L, 0xA0L, 0x1680L, 0x2000L:0x200AL, 0x202FL, 0x205FL, 0x3000L)
+
+# Écritures d'un rôle d'identifiant (id_contrat, id_tete), jugées sur les
+# valeurs distinctes (#642). NULL si le rôle n'est pas déclaré ou si la colonne
+# est un nombre. Une chaîne qui ne se convertit pas en UTF-8 (etat_chaines())
+# n'est pas jugée : elle garde le refus du module rapport. Un identifiant fait
+# des seuls espaces est manquant (lire_sans_vide()), et n'est pas jugé non plus.
+# Rend list :
+#   valeurs   : colonne, valeurs vides lues NA ; distinctes : ses valeurs
+#               distinctes, telles que reçues ; utf8 : les mêmes, converties ;
+#   cles      : les mêmes sans leurs espaces de bord, pour la seule comparaison ;
+#   commande, bord, ambigus : rangs, dans distinctes, des identifiants à
+#               caractère de commande, à espace de bord, et de ceux qu'une autre
+#               écriture ne distingue que par ses espaces de bord (écritures d'un
+#               même identifiant voisines).
+ecritures_identifiant <- function(donnees, roles, role) {
+  v <- lire_sans_vide(donnees, roles, role)
+  if (!is.character(v)) return(NULL)
+  u <- unique(v[!is.na(v)])
+  # Les valeurs d'ASCII imprimable, sans conversion ni caractère de commande, ne
+  # vont pas à citation_a_neutraliser(), qui travaille élément par élément.
+  imprimable <- !grepl("[^ -~]", u, useBytes = TRUE)
+  e <- convertir_chaines(u, which(!imprimable))
+  k <- e$rangs
+  utf8 <- u
+  utf8[k] <- e$utf8
+  # Crible par octets, pour la durée seule : il retient plus que l'ensemble de
+  # citation_a_neutraliser() (R/outils.R), seule juge et seule définition.
+  crible <- k[grepl("[\\x01-\\x1f\\x7f\\xc2\\xe2]", e$utf8, perl = TRUE, useBytes = TRUE)]
+  commande <- crible[citation_a_neutraliser(utf8[crible])]
+  juges <- sort(c(which(imprimable), k))
+  classe <- intToUtf8(ESPACES_DE_BORD)
+  # Sans (?<!…), une longue suite d'espaces internes serait relue depuis chacun
+  # de ses espaces : même résultat, durée quadratique.
+  motif <- sprintf("^[%s]+|(?<![%s])[%s]+\\z", classe, classe, classe)
+  bord <- juges[grepl(motif, utf8[juges], perl = TRUE)]
+  cles <- utf8
+  cles[bord] <- gsub(motif, "", utf8[bord], perl = TRUE)
+  ambigus <- integer(0)
+  if (length(bord)) {
+    cj <- cles[juges]
+    ambigus <- juges[duplicated(cj) | duplicated(cj, fromLast = TRUE)]
+    ambigus <- ambigus[order(match(cles[ambigus], cles[ambigus]))]
+  }
+  list(valeurs = v, distinctes = u, utf8 = utf8, cles = cles, commande = commande, bord = bord, ambigus = ambigus)
+}
+
+# Lignes des identifiants de rangs k. Par les rangs : v %in% x lève une erreur R
+# en présence d'une chaîne « bytes » (controler_caracteres_segment()).
+lignes_ecritures <- function(e, k) which(match(e$valeurs, e$distinctes) %in% k)
+
+# Identifiants x (UTF-8) dont chaque espace de bord est écrit <U+XXXX>, pour les
+# messages ; les espaces internes restent tels quels.
+rendre_bords_visibles <- function(x)
+  vapply(x, function(s) {
+    p <- utf8ToInt(s)
+    espace <- p %in% ESPACES_DE_BORD
+    bord <- cumsum(!espace) == 0L | rev(cumsum(rev(!espace))) == 0L
+    paste(ifelse(bord, sprintf("<U+%04X>", p), intToUtf8(p, multiple = TRUE)), collapse = "")
+  }, "", USE.NAMES = FALSE)
+
+# Refus des identifiants de contrat et de tête (#642 ; M1234), dans cet ordre :
+# identifiant à caractère de commande (identifiant_caractere_de_controle), puis
+# identifiants du même rôle qui ne diffèrent que par des espaces de bord
+# (identifiants_ambigus). C'est la correspondance entre lignes et personnes ou
+# contrats qui est douteuse, et non une ligne : la base est refusée, sans règle
+# d'exclusion ; toutes les lignes reçues sont jugées. Chaque refus nomme les deux
+# rôles s'ils sont tous deux en cause. details : role, colonne, identifiants
+# (valeurs exactes) et lignes, ces deux derniers en listes nommées par rôle. Une
+# seule écriture à espace de bord n'est que signalée (avertir_espaces_de_bord()).
+# Rend NULL, invisible.
+controler_identifiants <- function(donnees, roles) {
+  ecritures <- lapply(c(id_contrat = "id_contrat", id_tete = "id_tete"),
+                      function(q) ecritures_identifiant(donnees, roles, q))
+  en_cause <- function(nature) {
+    e <- ecritures[vapply(ecritures, function(e) length(e[[nature]]) > 0L, NA)]
+    list(ecritures = e, details = list(role = names(e), colonne = unname(roles[names(e)]),
+                                       identifiants = lapply(e, function(e) e$distinctes[e[[nature]]]),
+                                       lignes = lapply(e, function(e) lignes_ecritures(e, e[[nature]]))))
+  }
+  x <- en_cause("commande")
+  if (length(x$ecritures))
+    refuser("donnees", "identifiant_caractere_de_controle",
+            formuler(paste("Caractère invisible (tabulation, saut de ligne ou autre caractère de commande) dans des",
+                           "identifiants : %s (chaque caractère invisible est écrit ici <U+XXXX>). Une même tête ou un même",
+                           "contrat pourrait être compté deux fois. La base est refusée et aucune règle d'exclusion ne",
+                           "s'applique : corriger la colonne à la source, ou la lecture du fichier (séparateur, guillemets,",
+                           "fins de ligne)."),
+                     paste(vapply(x$details$role, function(q) {
+                       fautifs <- x$details$identifiants[[q]]
+                       lignes <- x$details$lignes[[q]]
+                       formuler("rôle « %s », colonne « %s » : %d identifiant(s), sur %d ligne(s), premières lignes %s%s : %s%s",
+                                citer(q), citer(roles[[q]]), length(fautifs), length(lignes),
+                                paste(formuler("%d", utils::head(lignes, NB_LIGNES_CITEES)), collapse = ", "),
+                                if (length(lignes) > NB_LIGNES_CITEES) " et suivantes" else "",
+                                liste_guillemets(utils::head(fautifs, NB_LIGNES_CITEES)),
+                                if (length(fautifs) > NB_LIGNES_CITEES) " et suivants" else "")
+                     }, ""), collapse = " ; ")),
+            x$details)
+  x <- en_cause("ambigus")
+  if (length(x$ecritures))
+    refuser("donnees", "identifiants_ambigus",
+            formuler(paste("Identifiants qui ne diffèrent que par des espaces de bord : %s (chaque espace de bord est noté",
+                           "ici <U+XXXX>). Le moteur compare les identifiants tels quels et ne les rogne jamais : ces",
+                           "écritures y seraient des têtes ou des contrats distincts, alors qu'elles désignent sans doute la",
+                           "même personne ou le même contrat, compté alors plusieurs fois, et un décès pourrait passer",
+                           "inaperçu. La base est refusée et aucune règle d'exclusion ne s'applique : écrire chaque",
+                           "identifiant d'une seule façon à la source, ou corriger la lecture du fichier (champs à largeur",
+                           "fixe)."),
+                     paste(vapply(x$details$role, function(q) {
+                       e <- x$ecritures[[q]]
+                       lignes <- x$details$lignes[[q]]
+                       cles <- e$cles[e$ambigus]
+                       groupes <- split(e$utf8[e$ambigus], match(cles, unique(cles)))
+                       formuler(paste("rôle « %s », colonne « %s » : %d identifiant(s) écrit(s) de plusieurs façons, sur %d",
+                                      "ligne(s), premières lignes %s%s : %s%s"),
+                                citer(q), citer(roles[[q]]), length(groupes), length(lignes),
+                                paste(formuler("%d", utils::head(lignes, NB_LIGNES_CITEES)), collapse = ", "),
+                                if (length(lignes) > NB_LIGNES_CITEES) " et suivantes" else "",
+                                paste(vapply(utils::head(groupes, NB_LIGNES_CITEES), function(g)
+                                  paste0(paste(vapply(rendre_bords_visibles(utils::head(g, NB_LIGNES_CITEES)), liste_guillemets, ""),
+                                               collapse = " et "),
+                                         if (length(g) > NB_LIGNES_CITEES) " et suivants" else ""), ""), collapse = " ; "),
+                                if (length(groupes) > NB_LIGNES_CITEES) " et suivants" else "")
+                     }, ""), collapse = " ; ")),
+            x$details)
+  invisible(NULL)
+}
+
+# Avertissement identifiant_espace_de_bord (#642 ; M1234), un par rôle concerné,
+# id_contrat puis id_tete : identifiants à espace de bord, sur les lignes reçues.
+# Précondition : controler_identifiants() n'a pas refusé ; aucun autre identifiant
+# de la colonne n'en diffère donc par ces seuls espaces, ce que dit le texte. Il
+# cite des numéros de ligne, jamais un identifiant : les avertissements entrent
+# dans la fiche et dans le rapport figé. nombre : identifiants distincts. Rend
+# `avert` augmenté.
+avertir_espaces_de_bord <- function(avert, donnees, roles) {
+  for (q in c("id_contrat", "id_tete")) {
+    e <- ecritures_identifiant(donnees, roles, q)
+    if (!length(e$bord)) next
+    lignes <- lignes_ecritures(e, e$bord)
+    avert <- avertir(avert, "donnees", "identifiant_espace_de_bord",
+                     sprintf(paste("Relevé : rôle « %s », %d identifiant(s) commence(nt) ou finit(ssent) par un espace, sur %d",
+                                   "ligne(s), premières lignes %s%s. Aucun n'est rogné. Aucun autre identifiant de la colonne",
+                                   "n'en diffère par ces seuls espaces : la répartition des lignes entre têtes ou contrats est",
+                                   "la même avec ou sans eux. Si la base réunit plusieurs fichiers, vérifier que tous écrivent",
+                                   "les identifiants de la même façon."),
+                             q, length(e$bord), length(lignes), paste(utils::head(lignes, NB_LIGNES_CITEES), collapse = ", "),
+                             if (length(lignes) > NB_LIGNES_CITEES) " et suivantes" else ""),
+                     length(e$bord))
+  }
+  avert
+}
+
 # Contrôle `roles` (vecteur de chaînes nommé rôle -> colonne, ADR 0007,
 # point 4.1) contre le catalogue et `donnees`. Forme exacte (#62,
 # forme_exacte()) : type character, seul attribut names (ni classe, ni dim,
@@ -1169,7 +1350,8 @@ controler_caracteres_segment <- function(x, colonne) {
 # (recettes_concurrentes) ; (6) colonne absente, colonne ambiguë (nom présent
 # plusieurs fois dans `donnees`), colonne déclarée deux fois, type
 # incompatible, date hors du domaine (date_hors_domaine), modalité de segment
-# à caractère de commande (controler_caracteres_segment()) ; (7) recette
+# à caractère de commande (controler_caracteres_segment()), identifiants à
+# caractère de commande, puis ambigus (controler_identifiants()) ; (7) recette
 # impossible (aucune_recette, deduire_recette()) ; (8) rôle que la recette
 # retenue n'emploie pas (role_non_pris_en_charge) ; (9) rôle requis par la
 # segmentation manquant. Les refus 4 et 5 ne lisent que les noms de rôles ;
@@ -1289,6 +1471,7 @@ controler_roles <- function(donnees, roles, segmentation) {
                            collapse = " ; ")),
             list(role = names(hors), colonne = unname(roles[names(hors)]), lignes = hors))
   if ("segment" %in% r) controler_caracteres_segment(lire_champ(donnees, roles[["segment"]]), roles[["segment"]])
+  controler_identifiants(donnees, roles)
   recette <- deduire_recette(roles)
   hors <- r[!(r %in% recette$roles_employes)]
   if (length(hors)) {
@@ -3447,6 +3630,7 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                            "une tête titulaire de plusieurs contrats est comptée plusieurs fois,",
                            "ce qui surestime l'exposition et peut compter plusieurs fois un même décès."),
                      nrow(observations))
+  avert <- avertir_espaces_de_bord(avert, donnees, roles)
   # Pondération sans identifiant de tête (ADR 0027, point 6.6).
   if (recette$ponderation_montants && unite == "contrat")
     avert <- avertir(avert, "donnees", "ponderation_unite_contrat",
