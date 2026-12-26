@@ -96,6 +96,7 @@ ETAPES_ATTENDUES <- list(
     "Liste blanche de DESCRIPTION",
     "Ordre des modules",
     "Invariant des recettes (ADR 0016, point 4.4)",
+    "Invariant de la pond\u00e9ration (ADR 0027, point 2)",
     "Unicit\u00e9 des graines",
     "Identit\u00e9 des batteries et de l'image"
   ),

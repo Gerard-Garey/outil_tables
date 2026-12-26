@@ -184,6 +184,11 @@ jobs:
       - name: Invariant des recettes (ADR 0016, point 4.4)
         if: ${{ !cancelled() }}
         run: Rscript tests/controles/recettes_invariant.R
+      # Issue #631 (ADR 0027, point 2) : hors de R/donnees.R, aucun module ne
+      # teste le rôle « montant » ni la présence d'une colonne pondérée.
+      - name: Invariant de la pondération (ADR 0027, point 2)
+        if: ${{ !cancelled() }}
+        run: Rscript tests/controles/ponderation_hors_donnees.R
       - name: Unicité des graines
         if: ${{ !cancelled() }}
         run: Rscript tests/controles/graines.R

@@ -1,10 +1,10 @@
 # -----------------------------------------------------------------------------
 #  tests/unitaires/test_controles_depot_ci.R : scripts de tests/controles/ de
-#  l'invariant des recettes, des locales, de l'identité des batteries, de la
-#  plateforme et des commits d'une empreinte du code, sur le dépôt et sur des
-#  témoins (issue #8, critères d'acceptation). Seconde part de l'ancien
-#  test_controles.R (#478) ; chaque script est exécuté comme en CI, dans un
-#  sous-processus Rscript, et jugé sur son code de sortie.
+#  l'invariant des recettes, de la pondération, des locales, de l'identité des
+#  batteries, de la plateforme et des commits d'une empreinte du code, sur le
+#  dépôt et sur des témoins (issue #8, critères d'acceptation). Seconde part de
+#  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
+#  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
 # -----------------------------------------------------------------------------
 
@@ -232,6 +232,21 @@ verifier("invariant des recettes : fonction englobante = définition de premier 
                               "K <- list(a = (1 == \"agregats\"))",
                               "if (TRUE == \"agregats\") 1"),
                    c("2:f", "5:g", "6:K", "7:<premier niveau>")))
+
+# --- pondération hors de donnees.R (ADR 0027, point 2 ; #631) -----------------
+# Les formes reconnues et l'admission sont éprouvées par les témoins que le
+# script rejoue lui-même à chaque exécution ; ici, le dépôt et une injection.
+
+verifier("pondération hors de donnees.R : passe sur R/ du dépôt", passe(controle("ponderation_hors_donnees.R")))
+d <- copie_R()
+n <- injecter(d, "brut.R", c("fonction_injectee <- function(exposition) {",
+                             "  if (is.null(exposition$montant_maximal)) 1 else 2", "}"))
+verifier("pondération hors de donnees.R : échoue sur un `is.null(exposition$montant_maximal)` injecté dans brut.R (R2, fichier:ligne et fonction)",
+         echoue(controle("ponderation_hors_donnees.R", shQuote(d)),
+                sprintf("brut.R:%d : fonction fonction_injectee : règle R2 : « montant_maximal » (is.null)", n + 1L)))
+verifier("pondération hors de donnees.R : témoin sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("ponderation_hors_donnees.R", shQuote(d)))
+unlink(d, recursive = TRUE)
 
 # --- tablexp sous la locale C (issue #66) -------------------------------------
 # Le contrôle complet (deux installations, tous les plans de plans_reference()
