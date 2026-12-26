@@ -388,3 +388,15 @@ Issues : #485, #530. Décisions M904, M918, M923, M924. ADR 0024 ; ADR 0007, 001
 **Effet sur les résultats** : aucun par la présente annotation ; ceux de #549, #550 et #551 sont aux commits cités et à `0368b87` (R21, R25 et R26 régénérées ; ADR 0009, annotation du 15/12/2026). `CONTEXT.md`, « Table unique construite par l'outil », précisé le même jour ; amendement d'E2.10 dans le même sens, texte rendu à la session par la présente consignation (`docs/exigences.md` est hors des fichiers d'`architect`).
 
 Issues : #549, #550, #551 ; #557 (colonnes d'état de la nature unique, après B61). Décisions M978, M982, M983, M984. Commits `27533c6`, `fb6b5d8`, `c5e5f62`, `82ff826`, `0368b87`. Branche `claude/marge-textes` (B61), PR #555.
+
+## Annotation du 26 décembre 2026 — points 1.5 et 13 : refus `qx_unique_un_avant_fin` (#646 ; M1245, M1246)
+
+*Rédigée par `architect` (Opus, sans Fable) le 26/12/2026, étape (3a-3) de `claude/bootstrap` (B75, PR brouillon #645), avant le code, sur `ff7671e`. Texte du § 1.7 de la spécification d'`actuary-approfondi` (`docs/recherche/2026-12-26-b75-specification-646-actuary.md`) ; les mesures sont les siennes, faites sur un prototype (*rapportées*). **Acceptée** par la décision M1246 du mainteneur, du même jour. Rien de ce qui précède n'est réécrit.*
+
+**Points 1.5 et 13 : refus `qx_unique_un_avant_fin` (#646).** Sous `combinaison_lx` et `arrondi = "aucun"`, `combiner_tables_sexe()` refuse une table unique dont q^U vaut 1 en double précision avant son dernier âge. Condition exacte : un sexe vaut q = 1 à cet âge, et l'effectif normalisé de l'âge suivant est au plus 2^-54 fois celui de cet âge. Sous une fermeture, c'est le plus petit des deux âges de fin de table ; la construction s'arrêtait sur l'invariant (vi), inchangé. Sans fermeture, la construction était admise, contre le statut restitué ; elle est refusée (décision du mainteneur, **M1246**). Jamais levé quand les âges de fin sont égaux, ni sous `combinaison_qx`, `population_regroupee` ou `unite`. Aucun effet sur R1 à R33 (*attendu*, à mesurer au commit de #646).
+
+**Écartés, sans fermeture** (spécification, § 1.5) : admettre la construction et corriger le texte du statut ; l'admettre avec un avertissement. La table garderait des taux sans signification au-delà de cet âge, et le texte corrigé obligerait à régénérer R21 et R26. Le texte du statut ne change pas.
+
+**Construction admise qui devient refusée** : sans fermeture seulement, avec une table reçue complétée par des q = 1, une plage d'âges prolongée au-delà et une surmortalité relative des femmes de 4 à 5 (spécification, § 1.3). Le mainteneur en a été informé avant de décider.
+
+Issue : #646. Décisions M1245, M1246. ADR 0028, point 3.6.
