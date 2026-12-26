@@ -103,7 +103,17 @@ CAS <- list(
   list("R1r, tête exclue", SEG_L1, c(SEG, TOD), "0, 1096", RACHAT),
   list("R2r", l1(sortie = D(NA)), "sortie_manquante", "0, 2192 ; D3 = 1", RACHAT),
   list("W1", plus(l1(sortie = D(NA)), contrat = "E")[-2L, ], "sortie_manquante", "1, 1521"),
-  list("W2", l1(sortie = D(NA))[-2L, ], "sortie_manquante", "0, 1096"))
+  list("W2", l1(sortie = D(NA))[-2L, ], "sortie_manquante", "0, 1096"),
+  # Décès daté du jour de l'entrée : date utilisable (§ 1.2 ; M1217), refus ;
+  # dans les trois cas suivants, E, conservée, finit avant le décès daté :
+  # ni refus, ni avertissement (§ 3.3, conditions 1 et 2).
+  list("L6, décès le jour de l'entrée", l1(segment = NA, entree = D("2021-03-01")), SEG, "refus 2 (1)"),
+  list("W3, décès le jour de l'entrée",
+       do.call(plus, c(list(l1(segment = NA, entree = D("2021-03-01"))[-2L, ]), E_RACHAT)), SEG, "0, 1278"),
+  list("W4, décès daté, entrée absente", do.call(plus, c(list(l1(entree = D(NA))[-2L, ]), E_RACHAT)),
+       "entree_manquante", "0, 1278"),
+  list("W5, décès daté sur une ligne exclue, décès sans date sur une autre",
+       do.call(plus, c(list(modif(2L, cause = "deces", d = SEG_L1)), E_RACHAT)), c(SEG, "sortie_manquante"), "0, 1278"))
 for (k in CAS)
   verifier(sprintf("#630 %s, exclusion %s (valeur calculée à la main) : %s", k[[1L]], paste(k[[3L]], collapse = ", "), k[[4L]]), {
     lu <- issue(attrape(construire_table(k[[2L]], ROLES, plan(k[[3L]], if (length(k) > 4L) k[[5L]] else c("vivant", "deces")))))
@@ -129,6 +139,15 @@ verifier("#630 refus, 12 lignes relues (valeur écrite à la main) : dix numéro
   x <- attrape(construire_table(BASE[c(rep(1L, 12L), 2:3), ], ROLES, plan("contrat_duplique")))
   endsWith(conditionMessage(x), sprintf(PHRASE, "12 ligne(s), premières lignes 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 et suivantes")) &&
     identical(x$details$lignes_relues, 1:12)
+})
+# T1 : ligne 1, décès sans segment ; lignes 2 et 4, en cours, segments b et a.
+verifier("#630 refus (spécification, § 1.7) : la phrase des lignes relues suit l'orientation des têtes à plusieurs segments et termine le message", {
+  x <- attrape(construire_table(plus(modif(2L, segment = "b", d = SEG_L1), contrat = "E", sortie = D(NA), cause = "en_cours"),
+                                ROLES, plan(SEG)))
+  orientation <- tablexp:::texte_moteur(tablexp:::ORIENTATION_SEGMENTS_MULTIPLES[["tete_segment_incoherent"]])
+  identical(x$details$lignes, list(tete_segment_incoherent = c(2L, 4L), tete_observee_apres_deces = c(2L, 4L))) &&
+    endsWith(conditionMessage(x), paste0("Total : 2 ligne(s) distincte(s).", orientation,
+                                         sprintf(PHRASE, "1 ligne(s), premières lignes 1")))
 })
 verifier("#630 lignes_relues absent, message sans la phrase (valeur écrite à la main) : incohérence entre lignes propres ; motif de tête déclaré, autre motif non déclaré", {
   sans <- function(x) inherits(x, "refus_tablexp") && !("lignes_relues" %in% names(x$details)) &&
@@ -343,4 +362,24 @@ verifier("#630 stocks, avertissement (texte d'actuary) : lignes en cause et mess
   v <- construire_table(d, ROLES_ST, plan_st("sortie_manquante"))$avertissements
   v <- v[v$code == "deces_sans_date_utilisable", ]
   identical(v$nombre, 1L) && grepl("premières lignes en cause : 3, 13. La date du décès n'étant pas connue", v$message, fixed = TRUE)
+})
+# Lignes : T1, décès sans date (A), en cours (B, E : un chevauchement) ; T3, à
+# deux segments ; T4, sortie avant la période. Stocks : A, décès sans date,
+# écarté avec ses inventaires ; T3, présente depuis le deuxième inventaire.
+verifier("#630 place de deces_sans_date_utilisable (valeur écrite à la main ; spécification, § 3.3) : après les avertissements d'exclusion et de propagation, avant les relevés, sous les deux recettes", {
+  codes <- function(x) {
+    a <- x$avertissements$code[x$avertissements$etape == "donnees"]
+    a[!startsWith(a, "periode_")]
+  }
+  autre <- function(contrat, tete, ...) modif(1L, contrat = contrat, tete = tete, ..., d = BASE[3L, ])
+  l <- rbind(l1(sortie = D(NA)), modif(1L, contrat = "E", d = BASE[2L, ]), autre("F", "T3"), autre("G", "T3", segment = "b"),
+             autre("H", "T4", sortie = D("2019-06-30"), cause = "rachat"))
+  s <- rbind(m(3L, sortie = D(NA)), bloc("E", "T3", GI[2:4]))
+  a <- codes(construire_table(l, ROLES, plan(c("sortie_manquante", "tete_segment_incoherent"))))
+  b <- codes(construire_table(s, ROLES_ST, plan_st("sortie_manquante")))
+  if (identical(a, c("role_non_employe", "exclusion", "exclusion", "exclusion_segments_multiples", "deces_sans_date_utilisable",
+                     "chevauchements", "fenetres_vides")) &&
+      identical(b, c("role_non_employe", "exclusion", "unites_exclues_par_propagation", "deces_sans_date_utilisable",
+                     "entrees_entre_inventaires"))) TRUE
+  else paste(paste(a, collapse = ", "), "|", paste(b, collapse = ", "))
 })

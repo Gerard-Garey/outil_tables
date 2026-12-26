@@ -178,6 +178,21 @@ for (k in CAS)
     x <- construire(k[[2L]], k[[3L]], k[[4L]])
     if (!identical(issue(x), k[[5L]])) issue(x) else if (comme_na(x, construire(k[[2L]], na, k[[4L]]))) TRUE else "différent de NA"
   })
+# Fiche de L0, sans valeur vide ; seule l'empreinte des données y est remplacée
+# par celle de la base rejouée, sans quoi le rejeu s'arrête à cette empreinte.
+for (k in list(c("segment", SEG), c("tete", TET), c("contrat", CON)))
+  verifier(sprintf("#569 rejouer_fiche(), colonne %s vide ou d'espaces, ligne 2 (valeur écrite à la main) : refus %s ; même refus que construire_table()", k[1L], k[2L]), {
+    f <- construire("lignes", L0)$fiche
+    sain <- inherits(attrape(rejouer_fiche(L0, f)), "rejeu")
+    lu <- vapply(c("", "  "), function(v) {
+      d <- avec(L0, k[1L], 2L, v)
+      g <- f; g$empreintes$donnees <- tablexp:::empreinte_donnees(d, ROLES)
+      x <- attrape(rejouer_fiche(d, g))
+      if (!inherits(x, "refus_tablexp")) "aucun refus"
+      else if (!comme_na(x, construire("lignes", d))) "différent de construire_table()" else issue(x)
+    }, "", USE.NAMES = FALSE)
+    if (!sain) "fiche saine non rejouée" else egal(lu, rep(sprintf("refus %s (2)", k[2L]), 2L))
+  })
 JEUX$stocks_tete <- list(roles = ROLES_ST[names(ROLES_ST) != "id_contrat"], plan = JEUX$stocks$plan)
 verifier("#569 stocks à id_tete seul (valeur calculée à la main) : tête vide, refus id_tete_manquant seul ; exclue, 1 096 jours ; deux inventaires du même jour sans tête, aucun inventaire_duplique", {
   d <- avec(ST[-(4:7), ], "tete", 1:3, "")

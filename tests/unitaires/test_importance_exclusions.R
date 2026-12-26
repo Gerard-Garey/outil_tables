@@ -493,6 +493,30 @@ verifier("T5 (valeur calculée à la main) : toutes les têtes touchées indéte
   identical(r$etat, "tete_indeterminee_apres_reintegration") && is.na(r$evenements_retires) &&
     identical(r$tetes_indeterminees, 2L) && identical(s$etat, "tete_indeterminee_apres_reintegration") && is.na(s$smr)
 })
+# G1, décès puis second contrat, écartée par tete_observee_apres_deces ; G2
+# conservée ; G4, sans sexe, seule tête touchée par sexe_manquant.
+verifier("#630 garde, tête non touchée (valeur calculée à la main) : G1, écartée par tete_observee_apres_deces sans ligne dans l'ensemble, n'est pas comptée ; 1 tête touchée, 0 indéterminée ; retirés 181 j et 1 décès", {
+  d <- T5[c(1, 2, 4, 7), ]; d$sexe[3L] <- "H"
+  x <- construire_table(d, ROLES_SIM, plan_ie(EXC5))
+  r <- de(x$etapes$importance_exclusions$resultat$retraits, "sexe_manquant", "A")
+  tous(exclues = if (identical(x$etapes$donnees$resultat$lignes_exclues,
+                               list(sexe_manquant = 4L, tete_observee_apres_deces = c(1L, 3L)))) TRUE else "lignes exclues",
+       t = proche(c(r$tetes_touchees, r$tetes_indeterminees, r$lignes_indeterminees), c(1, 0, 0), 0, 0),
+       r = proche(c(r$evenements_retires, r$exposition_jours_retiree), c(1, 181), 0, 0))
+})
+# G2 : lignes 1 et 2, de naissances différentes, exclues ; ligne 3, sans sexe,
+# réintégrée seule, en cours sur 2020 à 2022 (366 + 365 + 365 jours) ; G3 conservée.
+verifier("#630 garde limitée à tete_observee_apres_deces (valeur calculée à la main) : tête écartée par tete_naissance_incoherente, 1 tête touchée, 0 indéterminée, 1 096 j retirés, 0 décès", {
+  d <- T5[c(2, 2, 2, 3), ]
+  d$id_contrat <- paste0("K", 1:4); d$sexe[3L] <- NA; d$date_naissance[2L] <- D("1950-06-01")
+  x <- construire_table(d, ROLES_SIM, plan_ie(c("sexe_manquant", "tete_naissance_incoherente"),
+                                              periode = list(debut = D("2020-01-01"), fin = D("2022-12-31"))))
+  r <- de(x$etapes$importance_exclusions$resultat$retraits, "sexe_manquant", "A")
+  tous(exclues = if (identical(x$etapes$donnees$resultat$lignes_exclues,
+                               list(sexe_manquant = 3L, tete_naissance_incoherente = 1:2))) TRUE else "lignes exclues",
+       t = proche(c(r$tetes_touchees, r$tetes_indeterminees, r$lignes_indeterminees), c(1, 0, 0), 0, 0),
+       r = proche(c(r$evenements_retires, r$exposition_jours_retiree), c(0, 1096), 0, 0))
+})
 verifier("condition 4 (valeur calculée à la main) : le statut de la garde dit qu'une valeur manquante ne rend pas une tête indéterminée", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_IMPORTANCE_PAR_ETAT_DE, "tete")
   grepl("une valeur manquante (naissance, sexe, sexe hors modalités, segment) ne rend pas une tête indéterminée",
