@@ -6330,6 +6330,41 @@ lui échappent~; l'audit reste en appui. Témoins dans
 dans \code{test\_controles\_depot\_code.R}~; étape «~Invariant des recettes (ADR 0016,
 point 4.4)~» du job «~Batteries (R 4.3.3, C.UTF-8)~», hors liste des batteries &
 ADR 0016, point 4.4 et annotation du 10/11/2026~; M380~; issue~\#194 \\
+\code{ponderation\_}\newline\code{hors\_donnees.R} & hors de
+\code{R/donnees.R}, aucun module ne teste le nom du rôle \code{montant}, ni
+la présence d'une colonne pondérée de l'exposition, pour décider d'un calcul
+(section~\ref{sec:ponderation-montants})~: fichiers de \code{R/}, hors
+\code{R/donnees.R}, lus par la même lecture que celle de
+\code{recettes\_invariant.R}, sans charger \code{tablexp}~; deux règles.
+R1~: la chaîne \code{"montant"}, seule ou dans un \code{c()}, opérande de
+\code{==}, \code{!=} ou \code{\%in\%}, ou argument d'\code{identical()}, de
+\code{match()}, d'\code{is.element()}, d'\code{hasName()},
+d'\code{intersect()} ou de \code{setdiff()}~; étiquette \code{montant} d'un
+\code{switch()}~; \code{is.null(x\$montant)} et
+\code{is.null(x[["montant"]])}. R2~: les mêmes formes, sauf
+\code{identical()} et \code{switch()}, pour le nom des cinq colonnes
+pondérées de l'exposition (section~\ref{sec:exposition-ponderee}), liste
+écrite dans le script. Lire ou inscrire le rôle ou une colonne n'est pas
+relevé. Trois lieux admis, liste fermée~: le \code{\%in\%} sur
+\code{evenements\_ponderes} par lequel \code{calculer\_positionnement()},
+\code{calculer\_fermeture()} et \code{calculer\_validation()} vérifient que
+la table d'exposition reçue s'accorde avec la recette (erreur de
+programmation sinon)~; chaque admission vaut pour une seule occurrence, et
+une admission devenue inutile est un écart. \textbf{Limites}, écrites dans
+l'en-tête du script~: le contrôle est syntaxique. Lui échappent les grandeurs
+pondérées dérivées (\code{attendus\_ponderes}, \code{smr\_pondere}…), un nom
+porté par une variable ou une constante, une présence lue autrement
+(\code{length()}, \code{x["montant"]}…), un opérateur écrit en appel, le pipe
+natif et les fonctions hors de ces listes (\code{grepl()},
+\code{startsWith()}…)~; une colonne pondérée nouvelle s'ajoute à la liste à
+la main~; l'usage d'une occurrence admise n'est pas lu, si bien qu'une garde
+réemployée pour décider d'un calcul resterait admise. À l'inverse, un nom
+comparé sans décider d'un calcul est relevé, à récrire ou à admettre.
+L'audit reste en appui. Témoins rejoués par le script à chaque exécution,
+avant la lecture de \code{R/}~; dépôt et occurrence injectée dans
+\code{test\_controles\_depot\_ci.R}~; étape «~Invariant de la pondération
+(ADR 0027, point 2)~» du job «~Batteries (R 4.3.3, C.UTF-8)~», hors liste des
+batteries & ADR 0027, point~2~; issue~\#631 \\
 \code{graines.R} & aucune graine littérale d'au moins $1\,000$ réemployée
 hors de la liste blanche \code{graines\_admises.csv} et de l'héritage figé
 \code{HERITAGE\_176}, ensembles de fichiers exacts~; aucune constante
@@ -13400,7 +13435,12 @@ ne change pas. \code{deduire\_recette()} rend avec la recette la propriété
 «~pondération~» est déclaré), \textbf{seule règle} par laquelle un autre module
 sait qu'une construction est pondérée~; la propriété \code{montants\_par\_tete}
 dit en outre si \code{id\_tete} est déclaré, et la propriété
-\code{montants\_par\_ligne}, si \code{id\_contrat} ne l'est pas. La colonne est de type
+\code{montants\_par\_ligne}, si \code{id\_contrat} ne l'est pas. Le rapport figé,
+qui n'a pas la recette, lit à la place le champ \code{definition\_montant} de la
+fiche, présent si et seulement si le rôle est déclaré. L'interdiction
+de tester le nom du rôle ou la présence d'une colonne pondérée est contrôlée par
+\code{tests/controles/}\allowbreak\code{ponderation\_hors\_donnees.R}, dans les
+limites d'un contrôle syntaxique (tableau~\ref{tab:scripts-controle}). La colonne est de type
 \code{integer} ou \code{double}~; une chaîne, un facteur ou une colonne
 \code{logical} est refusé (\code{type\_incompatible}).
 
