@@ -10451,7 +10451,10 @@ refusée, «~adding class "factor" to an invalid object~»), mais s'obtient
 en relisant par \code{unserialize()} une sérialisation modifiée, et levait
 alors la même erreur R (\emph{constat} de mesure, R~4.3.3). Des niveaux
 \code{NA}, répétés, nommés ou inutilisés ne sont pas une malformation~:
-\code{as.character()} les lit sans erreur, et ces facteurs restent admis.
+\code{as.character()} les lit sans erreur, et ces facteurs restent admis par
+ce contrôle. Pour le rôle \code{segment}, une ligne dont le niveau est
+\code{NA} porte ensuite le motif \code{segment\_manquant} (ci-dessous, «~Valeur
+vide de segment ou d'identifiant~»~; issue~\#569).
 Un facteur passé pour un rôle dont les types admis ne comprennent pas
 \code{factor} (\code{id\_tete}, par exemple) est refusé comme avant,
 partie «~factor reçu~», qu'il soit bien formé ou non. Dans tous les cas
@@ -10755,8 +10758,8 @@ admis comme règles d'exclusion sous cette recette.}
 \textcolor{financeblue}{\textbf{Condition}} \\
 \endhead
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de ligne}}} \\
-\code{id\_contrat\_manquant} & \code{id\_contrat} déclaré et manquant \\
-\code{id\_tete\_manquant} & \code{id\_tete} déclaré et manquant \\
+\code{id\_contrat\_manquant} & \code{id\_contrat} déclaré et manquant ou vide \\
+\code{id\_tete\_manquant} & \code{id\_tete} déclaré et manquant ou vide \\
 \code{naissance\_manquante} & date de naissance manquante \\
 \code{entree\_manquante} & date d'entrée manquante \\
 \code{sortie\_manquante} & date de sortie manquante et cause autre que \code{en\_cours} \\
@@ -10764,7 +10767,7 @@ admis comme règles d'exclusion sous cette recette.}
 \code{cause\_hors\_modalites} & cause hors des cinq modalités \\
 \code{sexe\_manquant} & \code{sexe} déclaré et manquant \\
 \code{sexe\_hors\_modalites} & \code{sexe} déclaré, hors de \code{H} et \code{F} \\
-\code{segment\_manquant} & \code{segment} déclaré et manquant \\
+\code{segment\_manquant} & \code{segment} déclaré et manquant ou vide, que la segmentation l'emploie ou non \\
 \code{naissance\_apres\_entree} & naissance postérieure à l'entrée (l'égalité est admise) \\
 \code{sortie\_avant\_entree} & sortie antérieure à l'entrée (l'égalité est admise~: durée nulle) \\
 \code{en\_cours\_avant\_fin} & cause \code{en\_cours} et date de sortie renseignée antérieure à la fin déclarée~: la base ne couvre pas la période déclarée. Une ligne \code{en\_cours} dont la date de sortie renseignée précède l'entrée relève de \code{sortie\_avant\_entree} et, si sa sortie précède la fin déclarée (toujours le cas quand son entrée ne la dépasse pas), de ce motif-ci~: elle se contredit, le moteur ne choisit pas entre la cause et les dates et refuse (E2.7)~; elle s'écarte par une exclusion déclarée de chacun des motifs qu'elle porte (exclure le seul \code{sortie\_avant\_entree} laisse le refus sous \code{en\_cours\_avant\_fin} si elle le porte~; issue~\#20) \\
@@ -10781,6 +10784,57 @@ admis comme règles d'exclusion sous cette recette.}
 \code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, section~\ref{sec:unite-observation})~; l'un des deux faits peut être sur une ligne écartée pour un autre motif (ci-dessous, «~Décès ou observation sur une ligne relue~») \\
 \end{longtable}
 }
+
+\medskip
+{\sloppy\hbadness=10000\noindent
+\textbf{Valeur vide de segment ou d'identifiant} (issue~\#569~; décisions
+M1218, M1219, M1223 et M1225~; ADR 0016, annotation du 25/12/2026, (f)). Une
+valeur est \emph{vide} si c'est une chaîne sans caractère, ou faite des seules
+espaces U+0020. Pour les rôles \code{segment}, \code{id\_tete} et
+\code{id\_contrat}, les contrôles la lisent comme une valeur
+\textbf{manquante} (\code{lire\_sans\_vide()})~: une cellule vide d'un fichier
+peut arriver sous l'une ou l'autre forme, et aucune des deux ne désigne un
+segment, une tête ou un contrat.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Motifs}~: \code{segment\_manquant} sous les trois recettes,
+    \code{id\_tete\_manquant} et \code{id\_contrat\_manquant} sous
+    \code{lignes\_dates\_completes} et \code{stocks\_successifs}. Aucun code
+    n'est ajouté~; les libellés disent «~manquant ou vide~». La base est
+    refusée, sauf si le plan déclare l'exclusion du motif.
+  \item \emph{Segment}~: il est jugé dès que le rôle est déclaré, même si la
+    segmentation du plan ne l'emploie pas (décision M1225). Un facteur se lit
+    par ses \textbf{libellés} (\code{libelles\_colonne()})~: la ligne est sans
+    segment si son code est \code{NA}, si son niveau est \code{NA} ou si son
+    niveau est vide. Un niveau qu'aucune ligne ne porte n'est pas jugé.
+  \item \emph{Contrôles qui suivent}~: deux valeurs vides ne sont jamais
+    rapprochées. Elles ne forment ni une tête, ni un contrat, ni une unité des
+    stocks, ni une modalité de segment, ni une clé de
+    \code{cellule\_dupliquee}. Il en va de même de l'avertissement
+    \code{deces\_sans\_date\_utilisable} et de l'étape
+    \code{importance\_exclusions}
+    (section~\ref{sec:importance-exclusions}).
+  \item \emph{Données}~: aucune valeur n'est réécrite, ni dans l'entrée, ni
+    dans les lignes conservées, ni dans les observations, dont un facteur garde
+    ses niveaux, vides ou inutilisés compris. Une base à valeurs vides et la
+    même base à valeurs \code{NA} donnent les mêmes étapes, mais non la même
+    empreinte des données (\emph{constat} de mesure sur un segment exclu,
+    R~4.3.3).
+\end{itemize}
+Avant l'issue, une valeur vide passait pour une valeur ordinaire~: un segment
+vide formait un segment à part, et deux têtes à identifiant vide, de même date
+de naissance, étaient réunies en une seule, avec perte de l'exposition commune
+(\emph{constat} sur un exemple construit, R~4.3.3~: trois têtes observées
+1\,096~jours chacune, dont deux à identifiant vide, donnaient 2\,192~jours au
+lieu de 3\,288). Une base admise jusque-là peut donc être refusée.
+
+\emph{Limites.} Aucune chaîne non vide n'est rognée ni rapprochée d'une autre~:
+\code{"~a"}, \code{"a~"} et \code{"a"} sont trois segments, et la chaîne
+\code{"NA"} en est un. Une espace insécable (U+00A0) ou un caractère de format
+(U+200B, U+FEFF) n'est pas une espace au sens de cette règle~: deux modalités
+peuvent paraître identiques à l'écran, et une valeur faite d'une seule espace
+insécable, qui paraît vide, est admise. Il en va de même d'un identifiant, y
+compris fait d'une tabulation~: les têtes qui le partagent sont encore réunies
+(\emph{constat} sur le même exemple).\par}
 
 \medskip
 {\sloppy\hbadness=10000\noindent
@@ -10921,7 +10975,7 @@ règles d'exclusion sous cette recette.}
 \code{annee\_hors\_periode} & \code{annee} déclarée, antérieure à l'année civile du début de la période ou postérieure à celle de la fin effective $B - 1$ (le délai de déclaration, reçu comme appliqué par le producteur, ne sert qu'à ce contrôle~; Q3) \\
 \code{sexe\_manquant} & \code{sexe} déclaré et manquant \\
 \code{sexe\_hors\_modalites} & \code{sexe} déclaré, hors de \code{H} et \code{F} \\
-\code{segment\_manquant} & \code{segment} déclaré et manquant \\
+\code{segment\_manquant} & \code{segment} déclaré et manquant ou vide, que la segmentation l'emploie ou non \\
 \code{exposition\_manquante} & l'une au moins des expositions déclarées manquante (\code{NA} ou \code{NaN}) \\
 \code{exposition\_non\_finie} & l'une au moins des expositions déclarées infinie \\
 \code{exposition\_negative} & l'une au moins des expositions déclarées strictement négative \\
@@ -10929,7 +10983,7 @@ règles d'exclusion sous cette recette.}
 \code{evenements\_non\_entiers} & nombre d'événements non entier ou non fini \\
 \code{evenements\_negatifs} & nombre d'événements strictement négatif \\
 \code{evenements\_sans\_exposition} & au moins un événement, aucune exposition déclarée manquante et aucune strictement positive \\
-\code{cellule\_dupliquee} & clé de cellule (rôles \code{sexe}, \code{segment}, \code{age}, \code{annee} déclarés, employés ou non par la segmentation), sans valeur manquante, présente sur plusieurs lignes, valeurs comparées exactement~; toutes les lignes du groupe sont listées. Une seule règle (issue~\#494)~: \code{NA} est une \emph{valeur} d'une clé dont le motif de valeur manquante (constante \code{MOTIF\_MANQUANT\_CLES}~: \code{sexe\_manquant}, \code{segment\_manquant}, \code{age\_manquant}, \code{annee\_manquante}) n'est pas évalué, et une clé incomplète sinon, la cellule étant alors relevée par ce motif. Seul \code{sexe\_manquant} peut aujourd'hui ne pas être évalué, sous la voie~B de la table unique (tableau~\ref{tab:conditions-motifs})~: deux cellules sans sexe de même clé y sont dupliquées, jamais sommées sans motif (issue~\#484). Les trois autres motifs sont évalués dès que leur rôle est déclaré, y compris un rôle \code{segment} déclaré hors de la segmentation~: deux cellules de même clé à segment manquant y portent \code{segment\_manquant}, refusées ou, si le plan le déclare, exclues, jamais sommées (constat par \code{construire\_table()}, issue~\#494) \\
+\code{cellule\_dupliquee} & clé de cellule (rôles \code{sexe}, \code{segment}, \code{age}, \code{annee} déclarés, employés ou non par la segmentation), sans valeur manquante, présente sur plusieurs lignes, valeurs comparées exactement~; toutes les lignes du groupe sont listées. Une seule règle (issue~\#494)~: \code{NA} est une \emph{valeur} d'une clé dont le motif de valeur manquante (constante \code{MOTIF\_MANQUANT\_CLES}~: \code{sexe\_manquant}, \code{segment\_manquant}, \code{age\_manquant}, \code{annee\_manquante}) n'est pas évalué, et une clé incomplète sinon, la cellule étant alors relevée par ce motif. Seul \code{sexe\_manquant} peut aujourd'hui ne pas être évalué, sous la voie~B de la table unique (tableau~\ref{tab:conditions-motifs})~: deux cellules sans sexe de même clé y sont dupliquées, jamais sommées sans motif (issue~\#484). Les trois autres motifs sont évalués dès que leur rôle est déclaré, y compris un rôle \code{segment} déclaré hors de la segmentation~: deux cellules de même clé à segment manquant ou vide y portent \code{segment\_manquant}, et lui seul, refusées ou, si le plan le déclare, exclues, jamais sommées (constat par \code{construire\_table()}, issues~\#494 et~\#569) \\
 \end{longtable}
 }
 
@@ -11167,7 +11221,7 @@ tableau~\ref{tab:motifs-stocks}, avec un décompte nul.\par}
 {\sloppy\hbadness=10000\noindent
 \textbf{Propagation d'une exclusion} (amendement A1, décision M339~;
 \code{CONTEXT.md}). Sous \code{stocks\_successifs}, l'exclusion déclarée
-d'un motif de ligne écarte la ligne qui le porte et, si l'identifiant de son unité est valide (renseigné), \textbf{toutes les lignes reçues de même
+d'un motif de ligne écarte la ligne qui le porte et, si l'identifiant de son unité est valide (ni manquant ni vide), \textbf{toutes les lignes reçues de même
 identifiant} (égalité exacte~; celui du contrat si \code{id\_contrat} est
 déclaré), quels que soient leur type et leurs
 motifs~: ce sont les \emph{lignes de propagation}. Une ligne sans
@@ -11290,12 +11344,12 @@ Ce sont aussi les codes admis comme règles d'exclusion sous cette recette.}
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de ligne, toute ligne}}} \\
 \code{type\_ligne\_manquant} & type de ligne manquant \\
 \code{type\_ligne\_hors\_modalites} & type de ligne hors de \code{inventaire} et \code{evenement} \\
-\code{id\_contrat\_manquant} & \code{id\_contrat} déclaré et manquant \\
-\code{id\_tete\_manquant} & \code{id\_tete} déclaré et manquant \\
+\code{id\_contrat\_manquant} & \code{id\_contrat} déclaré et manquant ou vide \\
+\code{id\_tete\_manquant} & \code{id\_tete} déclaré et manquant ou vide \\
 \code{naissance\_manquante} & date de naissance manquante \\
 \code{sexe\_manquant} & \code{sexe} déclaré et manquant \\
 \code{sexe\_hors\_modalites} & \code{sexe} déclaré, hors de \code{H} et \code{F} \\
-\code{segment\_manquant} & \code{segment} déclaré et manquant \\
+\code{segment\_manquant} & \code{segment} déclaré et manquant ou vide, que la segmentation l'emploie ou non \\
 \code{annee\_naissance\_}\allowbreak\code{incoherente} & \code{annee\_naissance} déclarée et différente de l'année de la date de naissance \\
 \code{age\_aberrant} & âge au dernier anniversaire au moins égal à 130 à la date de la ligne \\
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de ligne, ligne d'inventaire}}} \\
@@ -11303,7 +11357,7 @@ Ce sont aussi les codes admis comme règles d'exclusion sous cette recette.}
 \code{inventaire\_hors\_grille} & date d'inventaire hors de la grille du plan \\
 \code{inventaire\_avec\_sortie} & date ou cause de sortie renseignée (\code{en\_cours} compris) \\
 \code{naissance\_apres\_inventaire} & naissance postérieure à la date d'inventaire \\
-\code{inventaire\_duplique} & même identifiant d'unité et même date d'inventaire, valeurs non manquantes, sur plusieurs lignes (toutes listées) \\
+\code{inventaire\_duplique} & même identifiant d'unité et même date d'inventaire, valeurs ni manquantes ni vides, sur plusieurs lignes (toutes listées) \\
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de ligne, ligne d'événement}}} \\
 \code{sortie\_manquante} & date de sortie manquante, cause renseignée autre que \code{en\_cours} (même sens que sous les lignes) \\
 \code{cause\_manquante} & cause de sortie manquante \\
@@ -12631,7 +12685,8 @@ trop longue et, si la transition étudiée est le décès, celui-ci n'est pas
 compté, si bien que les taux \emph{peuvent} être sous-estimés~; ils ne le sont
 pas par ce décès s'il est postérieur à la période. La date est à rechercher à
 la source. Une cause manquante ou hors modalités n'est pas
-comptée~: rien n'y dit que la personne est décédée. L'avertissement suit ceux des
+comptée~: rien n'y dit que la personne est décédée. Une ligne sans identifiant
+de tête, manquant ou vide, ne l'est pas non plus. L'avertissement suit ceux des
 exclusions et de la propagation et précède ceux des relevés~; il n'ajoute ni
 relevé, ni élément de la fiche. Sous \code{stocks\_successifs} et
 \code{id\_tete} seul, l'exclusion écarte la tête entière, et il n'est jamais
@@ -16182,6 +16237,23 @@ rien~; sous les stocks, exposition égale à celle de la base privée de la têt
 écartée.\par}
 
 \medskip
+{\sloppy\hbadness=10000 \code{tests/unitaires/test\_valeurs\_vides.R}
+(issue~\#569) vérifie, par \code{construire\_table()}, la lecture des valeurs
+vides. \emph{Valeurs écrites ou calculées à la main} (motifs, numéros de ligne,
+événements, jours)~: sous les trois recettes, segment vide, fait d'espaces, à
+niveau de facteur vide ou \code{NA}, employé ou non par la segmentation~;
+cellules d'agrégats de même clé à segment vide, sans
+\code{cellule\_dupliquee}~; identifiants de tête et de contrat vides, refusés
+puis exclus, sous les lignes et sous les stocks~; chaînes à espaces de bord,
+\code{"NA"}, espace insécable et niveaux inutilisés, admis sans réécriture~;
+décomptes de l'étape \code{importance\_exclusions}~; libellés des trois motifs.
+\emph{Identités exactes}~: pour les identifiants et l'étape
+\code{importance\_exclusions}, mêmes étapes et mêmes avertissements, ou même
+refus, que la base dont les valeurs vides sont \code{NA}~; même table
+d'exposition par \code{rejouer\_fiche()}. En appel direct~: chaînes de codages
+mêlés, dont seules les valeurs vides sont lues autrement.\par}
+
+\medskip
 {\sloppy\hbadness=10000 \code{tests/unitaires/test\_ponderation\_montants.R}
 (issue~\#626) vérifie la pondération par les montants
 (section~\ref{sec:ponderation-montants}), chaque refus étant obtenu par
@@ -16263,6 +16335,8 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{entiers\_finis()} & interne & vecteur & valeurs non manquantes entières et finies \\
 \catalogue{fonctions-donnees}{type\_conforme()} & interne & colonne, code de type & conformité au type du catalogue, sans conversion~; dimension lue par \code{attr()} et facteur par \code{a\_classe()}, une colonne dont la classe porte un élément d'encodage \code{bytes}, à toute position, \code{factor} compris, étant non conforme sans erreur R (issues~\#128 et~\#150)~; facteur admis pour \code{categorie} et \code{categorie\_ou\_entier} s'il est bien formé (fonction suivante~; issue~\#342)~; partagée avec \code{table\_reference()} \\
 \catalogue{fonctions-donnees}{facteur\_bien\_forme()} & interne & facteur & bonne forme d'un facteur, seul prédicat de cette règle~: niveaux de type \code{character}, codes de type \code{integer}, chaque code \code{NA} ou de~1 au nombre de niveaux~; lus sans dispatch (\code{attr(exact = TRUE)}, \code{unclass()}, \code{longueur\_lue()})~; appelée par \code{type\_conforme()} et \code{controler\_roles()} (section~\ref{sec:controles-donnees}~; issue~\#342~; M573), et par le contrôle d'une extraction de lignes, contrôle~(3~a), sur la colonne extraite (issue~\#357) \\
+\catalogue{fonctions-donnees}{libelles\_colonne()} & interne & colonne de type conforme & libellé de chaque ligne si la colonne est un facteur (\code{NA} si le code ou le niveau l'est), colonne telle quelle sinon (section~\ref{sec:controles-donnees}, «~Valeur vide de segment ou d'identifiant~»~; issue~\#569) \\
+\catalogue{fonctions-donnees}{lire\_sans\_vide()} & interne & données, rôles, rôle à lire (\code{segment}, \code{id\_tete} ou \code{id\_contrat}) & colonne du rôle lue pour les contrôles, où une valeur vide (chaîne sans caractère, ou faite des seules espaces U+0020) vaut \code{NA}~; aucune autre valeur n'est changée, les données ne sont pas modifiées~; \code{NULL} si le rôle n'est pas déclaré (section~\ref{sec:controles-donnees}~; issue~\#569) \\
 \catalogue{fonctions-donnees}{citer()} & interne & vecteur (converti par \code{as.character()} s'il n'est pas de type \code{character}) & chaînes de l'utilisateur citées dans un message, par \code{neutraliser\_citation()}, règle unique des refus (section~\ref{sec:refus})~: vecteur de même longueur, sans noms ni \code{paste}, \code{NA} conservé, chaîne \code{bytes} remplacée par le repère «~<chaîne d'encodage bytes>~» (\code{sprintf()} lèverait sur elle au lieu du refus), caractères de contrôle et séparateurs de ligne écrits \code{<U+XXXX>}, octets hors UTF-8 valide \code{<xx>}, latin-1 converti, marque UTF-8 (issues~\#111 et~\#94) \\
 \catalogue{fonctions-donnees}{liste\_guillemets()} & interne & chaînes & liste entre guillemets, jointe par «~,~», pour les messages, chaque chaîne passée d'abord par \code{citer()}~; guillemets marqués par \code{texte\_moteur()} avant le collage, si bien que le résultat est un texte formé, admis tel quel par \code{formuler()} sans nouvelle citation (section~\ref{sec:refus}, «~Règle de rédaction des messages~»~; issues~\#111 et~\#127) \\
 \catalogue{fonctions-donnees}{message\_aucune\_recette()} & interne & recettes, rôles requis absents, groupes non couverts & message du refus \code{aucune\_recette}, recette par recette \\
@@ -16321,7 +16395,7 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{empiler\_stocks()} & exportée & table des inventaires, table des événements, nom de la colonne du type de ligne & table empilée~: lignes d'inventaire puis d'événement dans l'ordre reçu, colonne du type déclarée par la table d'origine, colonnes absentes complétées par des valeurs manquantes, sans conversion~; six refus \code{empilement\_*}, dont \code{empilement\_}\allowbreak\code{table\_invalide}, en premier, d'une table dont la classe porte un élément d'encodage \code{bytes}, jugé par \code{classe\_bytes()} avant \code{is.data.frame()}, toutes les tables en défaut citées (issue~\#366), puis d'une table dont la liste des colonnes n'a pas la longueur de ses noms, jugée par \code{colonnes\_lues()} avant toute lecture de colonne (section~\ref{sec:controles-donnees}~; issue~\#355)~; nombres de lignes des deux tables lus sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; puis, pour chaque table, nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{empilement\_}\allowbreak\code{table\_invalide}, \code{details} à six clés, avant \code{colonne\_type} (issue~\#368) \\
 \catalogue{fonctions-donnees}{fusionner\_intervalles()} & interne & têtes, entrées, fins & composantes fusionnées et relevés~; refus \code{dates\_hors\_plage} \\
 \catalogue{fonctions-donnees}{causes\_composantes()} & interne & composantes rendues par la fonction précédente, fin et cause de chaque ligne & cause de sortie de chaque composante~: \code{deces} si une ligne de cause \code{deces} finit au dernier jour de la composante, \code{en\_cours} si elle n'a pas de fin, \code{censure} sinon~; règle commune aux observations de la recette des lignes et aux fenêtres de celle des stocks (section~\ref{sec:unite-observation}~; issue~\#190) \\
-\catalogue{fonctions-donnees}{libelles\_facteur()} & interne & facteur, positions & libellés des éléments désignés, lus sans dispatch~: codes par \code{.subset()}, niveaux par l'attribut \code{levels}, noms des niveaux retirés~; égaux, pour un facteur sans classe propre, à sa conversion en chaînes, \code{NA} et niveaux inutilisés ou nommés compris~; contrôle~(3~b) d'une extraction de lignes, après le contrôle~(3~a) de bonne forme, un code hors des niveaux y étant lu \code{NA} (section~\ref{sec:controles-donnees}~; issues~\#322 et~\#357~; décision M558) \\
+\catalogue{fonctions-donnees}{libelles\_facteur()} & interne & facteur, positions & libellés des éléments désignés, lus sans dispatch~: codes par \code{.subset()}, niveaux par l'attribut \code{levels}, noms des niveaux retirés~; égaux, pour un facteur sans classe propre, à sa conversion en chaînes, \code{NA} et niveaux inutilisés ou nommés compris~; contrôle~(3~b) d'une extraction de lignes, après le contrôle~(3~a) de bonne forme, un code hors des niveaux y étant lu \code{NA} (section~\ref{sec:controles-donnees}~; issues~\#322 et~\#357~; décision M558)~; lecture d'un segment porté par un facteur (issue~\#569) \\
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
 \catalogue{fonctions-donnees}{former\_observations()} & interne & recette validée, lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs validées \code{p}, données reçues, motifs et exclusions (requis sous \code{agregats} seulement, \code{NULL} par défaut) & valeur de la fonction d'observations de la recette, choisie sur son nom~: \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{observations\_agregats()} sous \code{agregats}, \code{observations\_stocks()} sous \code{stocks\_successifs}~; motifs ou exclusions absents sous \code{agregats}, ou recette inconnue~: erreur de programmation (\code{stop()})~; appelée par \code{preparer\_donnees()} et par \code{exposition\_lignes()} du module \code{validation} (issue~\#216) \\
@@ -36538,7 +36612,7 @@ Par ensemble, la table donne le nombre de lignes par état et, si le rôle
 \code{id\_tete} est déclaré, le nombre de têtes distinctes des lignes
 \code{evenement\_dans\_fenetre}, dont les têtes déjà porteuses d'un
 événement compté par la construction, et le nombre de ces lignes sans
-identifiant de tête~; ces trois colonnes valent \code{NA} si \code{id\_tete}
+identifiant de tête (manquant ou vide, issue~\#569)~; ces trois colonnes valent \code{NA} si \code{id\_tete}
 n'est pas déclaré. Tous ces nombres sont des décomptes exacts.
 
 \medskip
@@ -36604,7 +36678,8 @@ si elle est mesurable, serait réintégrée seule et exposerait la personne apr�
 son décès, sans que l'évaluation sur $R_t \cup S$ puisse le voir. Cette seconde
 condition ne vaut que pour ce motif. Une valeur manquante n'y rend pas une tête
 incohérente~: il faut deux valeurs valides distinctes, un sexe hors
-modalités comptant comme manquant (décision d'\code{actuary} du 06/11/2026).
+modalités comptant comme manquant (décision d'\code{actuary} du 06/11/2026), de
+même qu'un segment vide (issue~\#569).
 Les nombres de têtes touchées, de têtes indéterminées et de lignes de $S$ de
 ces têtes sont restitués (\code{tetes\_touchees},
 \code{tetes\_indeterminees}, \code{lignes\_indeterminees}, \code{NA} en
@@ -36708,8 +36783,9 @@ et \code{date\_sortie} dans \code{etats\_evenements\_exclus()}, par
 \code{lire\_champ()}, puis libellés d'un facteur par
 \code{libelles\_facteur()} et valeurs d'une chaîne ou d'une date (classe
 exactement \code{Date}) par \code{.subset()}~; \code{id\_tete} dans
-\code{calculer\_importance\_exclusions()}, par \code{lire\_champ()}, un
-identifiant n'ayant pas de classe (contrôle des types), si bien que son
+\code{calculer\_importance\_exclusions()}, par \code{lire\_sans\_vide()}, qui
+appelle \code{lire\_champ()} et lit un identifiant vide comme manquant
+(issue~\#569), un identifiant n'ayant pas de classe (contrôle des types), si bien que son
 indiçage ne cherche aucune méthode (\emph{lecture} du code~;
 \emph{constat} des tests~: un facteur \code{cause\_sortie} à valeur
 manquante et niveau inutilisé, et un facteur sans niveau, donnent les
@@ -42963,13 +43039,15 @@ restent à spécifier.
 }
 
 \noindent
-Les deux refus des chaînes sont une seconde barrière~:
-\code{construire\_table()} admet aujourd'hui une modalité de clé
-\code{segment} vide, ou qui porte un LF ou un CR (les modalités de
+Les deux refus des chaînes sont une seconde barrière. Une modalité de clé
+\code{segment} vide n'atteint plus l'export~: \code{construire\_table()} la lit
+comme manquante et refuse la base, ou en exclut les lignes si le plan le déclare
+(\code{segment\_manquant}, section~\ref{sec:controles-donnees}, «~Valeur vide de
+segment ou d'identifiant~»~; issue~\#569). \code{export\_chaine\_vide} reste pour
+un objet construit avant ce refus. \code{construire\_table()} admet aujourd'hui
+une modalité qui porte un LF ou un CR (les modalités de
 \code{sexe} forment une liste fermée), et le rapport figé de l'objet s'écrit (\emph{constat} des tests,
-ci-dessous)~; l'admission de la modalité vide en amont, alors que
-\code{NA} y est refusé, est un défaut du module \code{donnees}, objet de
-l'issue~\#569 (décision M1015). \textbf{Règle d'exportabilité} (ADR 0025,
+ci-dessous). \textbf{Règle d'exportabilité} (ADR 0025,
 point~3.1, amendé)~: un objet est exportable si et seulement si son
 rapport figé peut être écrit, qu'il porte une table finale et que les
 chaînes de son corps ne sont ni vides ni porteuses d'un LF ou d'un CR. Le
@@ -43817,7 +43895,9 @@ caractère, ligne présente hors voie~A, mention
 \code{table\_unique\_par\_sexe} ajoutée), chacun détecté par le
 contrôle (T7)~; la relecture à
 l'identique des modalités adverses, dans le corps et dans l'en-tête, la
-chaîne \code{"NA"} restant une chaîne~; une modalité vide, à LF ou à CR
+chaîne \code{"NA"} restant une chaîne~; une modalité vide
+refusée par \code{construire\_table()}, et la chaîne vide refusée par
+\code{champs\_csv()} en appel direct (issue~\#569)~; une modalité à LF ou à CR
 admise par \code{construire\_table()}, dont le rapport s'écrit, refusée
 par l'export sous son motif, colonne citée~; les colonnes \code{Date},
 \code{logical} et \code{factor}, \code{NA} en champ vide et \code{NaN}
@@ -47197,7 +47277,7 @@ E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forç
 E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, dont un décès ou une observation portés par une ligne écartée pour un autre motif (issue~\#630), segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380), que disent le refus, un avertissement, le rapport figé et l'export (issue~\#628) & \ref{sec:unite-observation}, \ref{sec:controles-donnees} \\
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
-E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
+E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
 E2.8 & pondération par les montants (cible de la v1 atteinte~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle en v1) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
