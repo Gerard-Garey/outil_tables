@@ -1,2 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-construire-table:controler_textes_plan,#634,"textes du plan non convertibles en UTF-8 ; documentée par docwriter en fin de branche"
