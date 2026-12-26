@@ -394,9 +394,9 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 
 Issues : #630, #569, #576 ; #190, #640. Décisions M1159, M1206, M1215 à M1219, M1222 à M1227. ADR 0025 et 0027, annotations du même jour. Branche `claude/refus-donnees-suites` (B74), PR #639.
 
-## Annotation du 26 décembre 2026 — point 2.2 et annotation du 25/12/2026, (f) et (g) : identifiants à caractère de commande, identifiants ambigus, identifiant fait d'espaces (#642 ; M1234, M1238) ; points 4.2 et 5.1 : étape `incertitude` (ADR 0028, proposé ; #643)
+## Annotation du 26 décembre 2026 — point 2.2 et annotation du 25/12/2026, (f) et (g) : identifiants à caractère de commande, identifiants ambigus, identifiant fait d'espaces (#642 ; M1234, M1238) ; points 4.2 et 5.1 : étape `incertitude` (ADR 0028 ; #643)
 
-*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : proposée.** La partie I consigne des règles déjà décidées par le mainteneur (M1234, M1238), que le code de #642 suit sans attendre l'étape P ; la partie II prend effet à l'acceptation de l'ADR 0028. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécifications d'`actuary-approfondi` du 26/12/2026 (`docs/recherche/2026-12-26-b75-specification-642-actuary.md`, « la spécification #642 » ; `…-643-644-actuary.md`), qui font foi.*
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : acceptée le 26/12/2026 (M1240)** par le mainteneur, avec l'ADR 0028 (étape P de B75, *rapporté*), proposée le même jour. La partie I consigne des règles déjà décidées par le mainteneur (M1234, M1238), que le code de #642 a suivies sans attendre l'étape P ; la partie II prend effet avec l'ADR 0028. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécifications d'`actuary-approfondi` du 26/12/2026 (`docs/recherche/2026-12-26-b75-specification-642-actuary.md`, « la spécification #642 » ; `…-643-644-actuary.md`), qui font foi.*
 
 ### I. #642
 

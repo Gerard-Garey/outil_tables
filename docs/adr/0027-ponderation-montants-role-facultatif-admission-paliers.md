@@ -491,9 +491,9 @@ Issues : #628, #632, #633. Décisions M1183, M1209, M1213. ADR 0009 et 0012. Bra
 
 Issues : #630, #626. Décisions M1206, M1215. ADR 0016. Branche `claude/refus-donnees-suites` (B74), PR #639.
 
-## Annotation du 26 décembre 2026 — points 14.2 et 14.3 : `tete` est porté par l'objet `contributions_exposition` ; ligne d'admission de l'étape `incertitude` (ADR 0028, proposé ; #643)
+## Annotation du 26 décembre 2026 — points 14.2 et 14.3 : `tete` est porté par l'objet `contributions_exposition` ; ligne d'admission de l'étape `incertitude` (ADR 0028 ; #643)
 
-*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : proposée** ; elle prend effet à l'acceptation de l'ADR 0028 (étape P). Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : acceptée le 26/12/2026 (M1240)** par le mainteneur, avec l'ADR 0028 (étape P de B75, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit.*
 
 **(a) Point 14.2 : le porteur change, la forme non.** `tete` reste un `integer`, une valeur par observation, rang de la tête dans l'ordre de première apparition, formé par une seule fonction, hors d'`observations`, de l'objet résultat et de la fiche. Il est porté par un objet **`contributions_exposition`**, rendu par le seam « fenêtres » quand l'étape `incertitude` est au plan, et non par `fenetres_exposition` (ADR 0028, point 4). Raisons : `fenetres_exposition` sert Kaplan-Meier, qui n'est pas rejoué, et se libère après `brut` ; former `tete` à chaque construction en changerait le temps sans l'étape. Sous les stocks, les observations du seam ne portent plus d'identifiant (`fenetres_stocks_successifs()`) : le bras de la recette le rend avec elles.
 

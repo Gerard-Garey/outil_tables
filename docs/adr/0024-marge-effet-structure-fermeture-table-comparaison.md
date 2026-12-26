@@ -604,9 +604,9 @@ Annoté parce que le point 3.4 fixe « sept éléments ». Le huitième, `ponder
 
 Issue : #632. ADR 0020 et 0027.
 
-## Annotation du 26 décembre 2026 — point 1.1 : rang de `marge` ; « Ce que l'ADR ne règle pas » : branche et voie de la marge par quantile (ADR 0028, proposé ; #643, #531 ; M1233)
+## Annotation du 26 décembre 2026 — point 1.1 : rang de `marge` ; « Ce que l'ADR ne règle pas » : branche et voie de la marge par quantile (ADR 0028 ; #643, #531 ; M1233)
 
-*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : proposée** ; (a) et (c) prennent effet à l'acceptation de l'ADR 0028 ; (b) consigne M1233, déjà décidée. Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3). **Statut : acceptée le 26/12/2026 (M1240)** par le mainteneur, avec l'ADR 0028 (étape P de B75, *rapporté*), proposée le même jour. (b) consigne M1233, déjà décidée. Rien de ce qui précède n'est réécrit.*
 
 **(a) Point 1.1.** L'étape `incertitude` s'insère entre `table_unique` et `marge` : `marge` passe du rang 8 de 13 au **rang 9 de 14**. « Fermeture, table unique, marge se suivent » se lit désormais : dans cet ordre, `incertitude` entre les deux dernières. Le commentaire d'`ETAPES` (`R/construire_table.R`) est repris au commit de l'étape. `marge` reçoit toujours la table avant marge, que `incertitude` ne modifie pas (point 1.5 inchangé).
 

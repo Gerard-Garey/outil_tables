@@ -1351,9 +1351,9 @@ Issues : #623, #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.
 
 Issues : #634 ; #417, #626. Décisions M1207, M1221. ADR 0015, annotation du 22/12/2026. Branche `claude/refus-donnees-suites` (B74), PR #639.
 
-## Annotation du 26 décembre 2026 — points 2.3, 3.1, 5.1, 5.2, 6.3 et 8.1 : étape `incertitude` ; la chaîne de l'orchestration est passée en argument à une fonction d'étape (ADR 0028, proposé ; #643)
+## Annotation du 26 décembre 2026 — points 2.3, 3.1, 5.1, 5.2, 6.3 et 8.1 : étape `incertitude` ; la chaîne de l'orchestration est passée en argument à une fonction d'étape (ADR 0028 ; #643)
 
-*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : proposée** ; elle prend effet à l'acceptation de l'ADR 0028 par le mainteneur (étape P). Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : acceptée le 26/12/2026 (M1240)** par le mainteneur, avec l'ADR 0028 (étape P de B75, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit ; noms indicatifs.*
 
 **(a) Point 2.3, « limite connue » : premier emploi.** La fonction d'étape de `incertitude` (module `fermeture`) appelle un argument de type fonction, dans lequel l'orchestration passe la chaîne qui refait la table. L'arête est attribuée à l'orchestration, qui passe l'argument : aucune arête de `fermeture` vers `R/construire_table.R`. *Vérifié* (ADR 0028, mesure G) : `tests/controles/graphe_modules.R` rend « OK », avec quatre arêtes de plus, toutes du tableau 2.1 ; il échoue si l'argument porte le nom d'un symbole de premier niveau du package. **Règle** : un argument de type fonction ne porte jamais un tel nom. Le tableau 2.1 ne change pas.
 

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-26
 ---
 
@@ -9,7 +9,11 @@ date: 2026-12-26
 
 *Proposé par `architect-approfondi` le 26/12/2026, à l'étape (0″) de `claude/bootstrap` (B75, PR brouillon #645, tête `61448f6`), sur Fable (consultation 2/3 de la branche ; `docs/agents/routage.md`, § 4.1, cas 3). **La décision revient au mainteneur** (étape P) : points à trancher en fin d'ADR. Aucun code de #643 ni de #644 n'est écrit avant ; #642 et #641 n'en dépendent pas.*
 
-*Examen de fond d'`actuary-approfondi`, 26/12/2026, sur `d787fc5` : **validé avec corrections**, C1 à C8, intégrées au corps le même jour. C1 (point 3.6) attend le mainteneur : question F.*
+*Examen de fond d'`actuary-approfondi`, 26/12/2026, sur `d787fc5` : **validé avec corrections**, C1 à C8, intégrées au corps le même jour. C1 (point 3.6) : question F, tranchée (M1245).*
+
+***Statut : proposé (26/12/2026) ; accepté le même jour (M1240 à M1245), voir « Acceptation » ci-dessous.***
+
+***Acceptation du 26/12/2026 (M1240 à M1245).*** *Accepté par le mainteneur dans l'état de `5271ff2`, avec les annotations des ADR 0005, 0007, 0009, 0016, 0024 et 0027 : réponses aux questionnaires de la session (*rapportées*), toutes conformes aux recommandations. **A** : M1240 ; **B** : M1241 ; **C** : M1242 ; **D** : M1243 ; **E** : M1244 ; **F** : M1245. Consignée par `architect` (Opus, sans Fable). Seules les mentions d'attente du corps sont levées ; aucune règle ne change. **Reste ouvert** : la portée et le texte du refus `qx_unique_un_avant_fin` **sans fermeture** (point 3.6 ; #646).*
 
 *Sources : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-26-b75-specification-643-644-actuary.md` (« la spécification »), qui **fait foi sur le fond** : formules, domaines, textes des refus, des avertissements et du statut ne sont pas recopiés ici ; plan de B75 (`docs/feuille-de-route.md`, § 1.78) et sa relecture sous Fable (C1 à C14) ; décisions M1233, M1235 et M1237 ; issues #643, #644, #531 (spécification, commentaire 7625842360). Noms de fonctions, d'arguments et de constantes **indicatifs** ; le nom de l'étape, ceux de ses paramètres et les codes de la spécification sont fixés. Renvois au code relevés à `61448f6` ; le nom de l'objet fait foi.*
 
@@ -37,7 +41,7 @@ E2.14 demande, pour les tables lissées et positionnées, un bootstrap par tête
 
 ## Décision
 
-Proposée le 26/12/2026 ; à arrêter par le mainteneur à l'étape P.
+Proposée par `architect-approfondi`, **acceptée par le mainteneur le 26/12/2026** (M1240 à M1245 ; points A à F en fin d'ADR).
 
 ### 1. Une étape du plan
 
@@ -83,9 +87,10 @@ Invariant testé sur chaque plan de référence à table finale admis sous l'ét
 
 3.6. **Réplication refusée.** Seule une condition de classe `refus_tablexp` levée par l'appel de la chaîne est comptée, par module et motif. Toute autre erreur arrête la construction ; elle cite le rang de la réplication. Aucun tirage ne remplace une réplication refusée.
 
-**Cas connu à fermer avant (3b) — *en attente du mainteneur, étape P, question F*.** Sous `combinaison_lx`, avec des âges de fin de table différents selon le sexe, q^U peut s'arrondir à 1 avant le dernier âge, au plus petit des deux âges de fin ; `controler_table_finale()` lève aujourd'hui une erreur de programmation (invariant (vi) ; mesure U : 2 tirages ordinaires sur 150 à 3 000 têtes, construction d'origine admise). Une étape facultative arrêterait donc une construction admise.
-- **Proposé** : `combiner_tables_sexe()` le refuse nommément, `qx_unique_un_avant_fin`, module `fermeture`. C'est là que vivent la règle unique de la combinaison (ADR 0022, point 1.5) et les deux refus voisins, `lx_unique_nul_avant_fin` et `arrondi_lx_nul_avant_fin` ; `controler_table_finale()` reste une garde de programmation (ADR 0007, point 6.4). Seul `arrondi = "aucun"` est concerné : sous `unite`, `arrondi_lx_nul_avant_fin` refuse déjà.
+**Cas connu à fermer avant (3b) — question F, acceptée (M1245) : issue #646.** Sous `combinaison_lx`, avec des âges de fin de table différents selon le sexe, q^U peut s'arrondir à 1 avant le dernier âge, au plus petit des deux âges de fin ; `controler_table_finale()` lève aujourd'hui une erreur de programmation (invariant (vi) ; mesure U : 2 tirages ordinaires sur 150 à 3 000 têtes, construction d'origine admise). Une étape facultative arrêterait donc une construction admise.
+- **Règle** : `combiner_tables_sexe()` le refuse nommément, `qx_unique_un_avant_fin`, module `fermeture`. C'est là que vivent la règle unique de la combinaison (ADR 0022, point 1.5) et les deux refus voisins, `lx_unique_nul_avant_fin` et `arrondi_lx_nul_avant_fin` ; `controler_table_finale()` reste une garde de programmation (ADR 0007, point 6.4). Seul `arrondi = "aucun"` est concerné : sous `unite`, `arrondi_lx_nul_avant_fin` refuse déjà.
 - **Effet** : sous une fermeture, aucune construction admise ne change, le cas échouait déjà. **Sans fermeture**, le même q^U = 1 est admis aujourd'hui (mesure U), alors que le statut restitué de l'intensité dit qu'il est refusé. Le refus posé sans condition rend le statut vrai, mais refuse cette construction artificielle ; sa portée et son texte sans fermeture sont à confirmer par `actuary` avant le code.
+- **Réserve sur l'accord** (26/12/2026) : la question F posée au mainteneur disait « aucune construction admise aujourd'hui ne change ». C'est inexact sans fermeture. Ce cas n'est donc **pas décidé** : `actuary` rend son avis, et le mainteneur en est informé avant le code.
 
 ### 4. Le seam : objet `contributions_exposition`
 
@@ -145,9 +150,9 @@ Les vecteurs sont ceux de la construction, sans copie et dans son ordre. Les col
 
 7.5. Chaque refus **atteignable** est éprouvé par `construire_table()` et par `rejouer_fiche()` ; `incertitude_methode_non_admise` l'est par injection (point 7.4).
 
-### 8. Règle des réplications refusées et minimum de réplications — *en attente du mainteneur, étape P*
+### 8. Règle des réplications refusées et minimum de réplications
 
-Option recommandée par la spécification (§ 4.2 et § 5 ; décisions D1 à D3). Elle est écrite ici pour que l'ADR soit complet ; elle ne vaut qu'après l'étape P.
+Option recommandée par la spécification (§ 4.2 et § 5 ; D1 à D3), **décidée par le mainteneur le 26/12/2026** (M1241 à M1243).
 
 8.1. **D1.** k réplications refusées sur B. Si **4k ≤ B** : intervalles sur les B − k réplications utiles, avec l'avertissement `incertitude_replications_refusees` dès que k > 0. Comparaison sur entiers ; le niveau n'entre pas dans le seuil.
 
@@ -155,7 +160,7 @@ Option recommandée par la spécification (§ 4.2 et § 5 ; décisions D1 à D3)
 
 8.3. **D3.** `replications` entier de 200 à 100 000, avec au moins 10 réplications au-delà de chaque borne : 200 au niveau 0,90, **400 à 0,95**, 2 000 à 0,99. La documentation conseille 1 000.
 
-8.4. Quelle que soit la décision, la règle est une fonction déterministe de B, de k et du niveau, écrite une fois dans `fermeture` et testée de part et d'autre de son seuil par le substitut du point 2.2.
+8.4. La règle est une fonction déterministe de B, de k et du niveau, écrite une fois dans `fermeture` et testée de part et d'autre de son seuil par le substitut du point 2.2.
 
 ### 9. Contenu de l'objet
 
@@ -226,32 +231,34 @@ Précision à la spécification, § 2 : si un q_x utile vaut 0 ou 1 à un âge �
 - **À la spécification, § 7, point 2.** « Elle ne rejoue ni la sensibilité de la fermeture, ni l'effet de structure » est tenu pour les variantes et pour la structure déclarée. La sensibilité de base et l'effet de structure sur le portefeuille observé restent calculés, puis jetés (point 3.3). Le motif de la spécification, le refus d'une variante compté à tort, est servi. **Écart accepté** par `actuary` à l'examen de fond.
 - **À la spécification, § 7, point 6, § 2 et § 6.** Valeurs lues par l'étape (points 2.2 et 9.3) ; état `ln_intensite_infinie` et mention de `sans_dispersion` (point 9.1). La spécification porte deux notes datées.
 - **À la spécification, § 2 et § 8.** « Lignes permutées : intervalles différents » ne vaut que sous la recette des lignes (point 5.3, mesure O).
-- **À l'ADR 0027, point 14.2.** `tete` change de porteur : `contributions_exposition`, non `fenetres_exposition`. Forme, formation et exclusions inchangées. Annotation proposée du même jour.
+- **À l'ADR 0027, point 14.2.** `tete` change de porteur : `contributions_exposition`, non `fenetres_exposition`. Forme, formation et exclusions inchangées. Annotation du même jour, acceptée (M1240).
 - **À l'ADR 0007.** Aucun point n'est rouvert : tableau 2.1 et point 5.1 intacts ; le point 2.3 reçoit son premier emploi.
 
 ## ADR annotés
 
-Annotations **proposées** le 26/12/2026, pour prendre effet à l'acceptation : ADR 0005 (place du bootstrap), 0007 (points 2.3, 3.1, 5.1, 5.2, 6.3, 8.1), 0009 (R34, R35, classes), 0016 (matrice, seam, propriété de la recette ; et #642), 0024 (rang de `marge`, branche de #531), 0027 (points 14.2 et 14.3). L'ADR 0011 n'est pas annoté : le contrat de la graine est fixé depuis le 06/11/2026 (#61), et aucun champ ni type canonique ne change. L'ADR 0012 le sera à l'étape (4), pour la section du rapport figé.
+Annotations proposées le 26/12/2026, **acceptées le même jour** avec l'ADR (M1240) : ADR 0005 (place du bootstrap), 0007 (points 2.3, 3.1, 5.1, 5.2, 6.3, 8.1), 0009 (R34, R35, classes), 0016 (matrice, seam, propriété de la recette ; et #642), 0024 (rang de `marge`, branche de #531), 0027 (points 14.2 et 14.3). L'ADR 0011 n'est pas annoté : le contrat de la graine est fixé depuis le 06/11/2026 (#61), et aucun champ ni type canonique ne change. L'ADR 0012 le sera à l'étape (4), pour la section du rapport figé, et l'ADR 0022 au commit de #646.
 
 ## Conséquences
 
 - **Code** : `R/construire_table.R` (`ETAPES`, `PARAMETRES_ETAPES`, corps de boucle extrait, chaîne, plan de réplication, refus de `valider_plan()`) ; `R/fermeture.R` (fonction d'étape, contrôles, admission, règle des refus) ; `R/exposition.R` (somme unique, `contributions_exposition`, `tete`) ; `R/donnees.R` (trois lignes de matrice, une ligne d'admission, propriété `unite_tiree`) ; `R/rapport.R` en (4). `CLAUDE.md` ne change pas : aucun module nouveau.
-- **Ordre des commits** : (3a-1) seam et somme unique ; (3a-2) corps de boucle extrait ; (3b) étape. Les deux premiers ne changent aucun résultat. Avant (3b), si le mainteneur l'accepte (question F), un commit propre pour `qx_unique_un_avant_fin`, avec une annotation de l'ADR 0022 (points 1.5 et 13).
+- **Ordre des commits** : (3a-1) seam et somme unique ; (3a-2) corps de boucle extrait ; (3b) étape. Les deux premiers ne changent aucun résultat. Avant (3b), un commit propre (#646, M1245) pour `qx_unique_un_avant_fin`, avec une annotation de l'ADR 0022 (points 1.5 et 13).
 - **Contrats partagés** : format du plan (une étape) ; objet résultat (`etapes$incertitude`) ; `MATRICE_RECETTES` (48 → 51 lignes) ; `ADMISSION_PONDERATION` ; `TOLERANCES` ; recette validée ; signature de `calculer_exposition()`.
 - **Effet sur les résultats** : aucun attendu sur R1 à R33 (à mesurer à chaque commit). L'étape ne fait refuser aucune construction admise aujourd'hui ; le refus de la question F, commit distinct, n'en refuse que sans fermeture (point 3.6). Une table finale ne change jamais du fait de l'étape.
 - **Coût** : environ 40 ms par réplication à 10⁵ têtes, 230 ms sous LAML (*rapporté*) ; temps et mémoire à 10⁵ et 10⁶ têtes à consigner au commit de (3b).
 - **Branches suivantes** : `claude/bootstrap-suites` lit les réplications (#531) ; `claude/lissage-suite` écrit une ligne d'admission par méthode nouvelle.
 - **Ce que l'ADR ne règle pas** : les formules, les textes et le statut (spécification) ; la section du rapport figé et le constat de couverture (#644) ; la marge par quantile (#531) ; le bootstrap pondéré, celui des projections et celui des p-valeurs (#231, #241) ; le calcul sous `parallel`.
 
-## Points à trancher par le mainteneur (étape P)
+## Points tranchés par le mainteneur (étape P, 26/12/2026)
 
-- **A.** Accepter l'ADR et ses annotations : étape `incertitude` dans `fermeture`, chaîne dans l'orchestration, somme dans `exposition`. (a) **oui** (recommandé) ; (b) un module `incertitude`, avec la liste des modules de `CLAUDE.md` à amender.
-- **B. D1** (point 8.1) : seuil des réplications refusées. (a) **un quart** (recommandé) ; (b) 10 % ; (c) 50 %.
-- **C. D2** (point 8.2) : au-delà du seuil. (a) **table rendue sans intervalle, avec avertissement** (recommandé) ; (b) construction refusée.
-- **D. D3** (point 8.3) : minimum au niveau 0,95. (a) **400 exigées, 1 000 conseillées** (recommandé) ; (b) 1 000 exigées.
-- **E. D4** : corriger les critères 2, 6 et 8 de #643 (spécification, § 9, textes précisés à l'examen de fond). (a) **oui** (recommandé) ; (b) non.
-- **F. Table unique dont q^U s'arrondit à 1 avant la fin** (point 3.6) : l'erreur de programmation devient le refus nommé `qx_unique_un_avant_fin`. (a) **issue nouvelle, ajoutée à B75, commit propre avant (3b)** (recommandé) ; (b) rattachement à #643 ; (c) rien : une construction admise peut alors s'arrêter sur cette erreur à cause de l'étape facultative.
+Réponse (a) à chacun, conforme à la recommandation (*rapporté*).
 
-À savoir avant de répondre : sous le lissage quadratique de 20 à 90 ans, une base modeste peut ne recevoir aucun intervalle (à 12 000 têtes, la construction de R15 est elle-même refusée ; *rapporté*) ; l'intervalle ne couvre ni le biais de lissage, ni le choix de la loi de fermeture (spécification, § 3.2).
+- **A — accepté, M1240.** Accepter l'ADR et ses annotations : étape `incertitude` dans `fermeture`, chaîne dans l'orchestration, somme dans `exposition`. (a) **oui** (recommandé) ; (b) un module `incertitude`, avec la liste des modules de `CLAUDE.md` à amender.
+- **B. D1 — (a), M1241** (point 8.1) : seuil des réplications refusées. (a) **un quart** (recommandé) ; (b) 10 % ; (c) 50 %.
+- **C. D2 — (a), M1242** (point 8.2) : au-delà du seuil. (a) **table rendue sans intervalle, avec avertissement** (recommandé) ; (b) construction refusée.
+- **D. D3 — (a), M1243** (point 8.3) : minimum au niveau 0,95. (a) **400 exigées, 1 000 conseillées** (recommandé) ; (b) 1 000 exigées.
+- **E. D4 — (a), M1244** : corriger les critères 2, 6 et 8 de #643 (spécification, § 9, textes précisés à l'examen de fond). (a) **oui** (recommandé) ; (b) non.
+- **F. Table unique dont q^U s'arrondit à 1 avant la fin — (a), M1245**, #646 ; cas sans fermeture non décidé (point 3.6) : l'erreur de programmation devient le refus nommé `qx_unique_un_avant_fin`. (a) **issue nouvelle, ajoutée à B75, commit propre avant (3b)** (recommandé) ; (b) rattachement à #643 ; (c) rien : une construction admise peut alors s'arrêter sur cette erreur à cause de l'étape facultative.
 
-Issues : #643, #644 ; #531, #642. Décisions M1233, M1235, M1237. ADR 0005, 0007, 0009, 0011, 0012, 0016, 0017, 0024, 0027. Branche `claude/bootstrap` (B75), PR #645.
+À savoir : sous le lissage quadratique de 20 à 90 ans, une base modeste peut ne recevoir aucun intervalle (à 12 000 têtes, la construction de R15 est elle-même refusée ; *rapporté*) ; l'intervalle ne couvre ni le biais de lissage, ni le choix de la loi de fermeture (spécification, § 3.2).
+
+Issues : #643, #644 ; #531, #642, #646. Décisions M1233, M1235, M1237, M1240 à M1245. ADR 0005, 0007, 0009, 0011, 0012, 0016, 0017, 0024, 0027. Branche `claude/bootstrap` (B75), PR #645.
