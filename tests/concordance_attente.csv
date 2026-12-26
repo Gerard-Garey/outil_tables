@@ -1,9 +1,4 @@
 type,nom,issue,motif
-entree,fonctions-donnees:faits_lignes_tete,#630,"décès et dernière observation attestés par une ligne ; documentée par docwriter en fin de branche"
-entree,fonctions-donnees:relire_deces_tetes,#630,"relecture des lignes écartées pour un autre motif ; documentée par docwriter en fin de branche"
-entree,fonctions-donnees:avertir_deces_sans_date,#630,"avertissement deces_sans_date_utilisable ; documentée par docwriter en fin de branche"
-entree,fonctions-validation:statuts_importance,#630,"statuts de l'étape importance_exclusions, garde de réintégration ; documentée par docwriter en fin de branche"
-entree,fonctions-donnees:faits_lignes_stocks,#630,"décès, présence et événement attestés par une ligne de stocks ; documentée par docwriter en fin de branche"
 entree,fonctions-donnees:libelles_colonne,#569,"libellé de chaque ligne d'une colonne, facteur compris ; documentée par docwriter en fin de branche"
 entree,fonctions-donnees:lire_sans_vide,#569,"segment ou identifiant lu pour les contrôles, valeur vide manquante ; documentée par docwriter en fin de branche"
 entree,fonctions-donnees:controler_caracteres_segment,#576,"refus d'une modalité de segment à caractère de commande ; documentée par docwriter en fin de branche"
