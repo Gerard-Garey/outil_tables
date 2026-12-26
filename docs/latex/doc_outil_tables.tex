@@ -7602,7 +7602,8 @@ d'un objet avant ses valeurs, et refuse au premier champ en défaut, sous
     \emph{déclaré}, est admis, à la construction comme au rejeu. L'admission
     d'un texte non déclaré dépend de la locale, avec la limite décrite pour les
     tables de référence (section~\ref{sec:table-reference}, «~Effet selon la
-    locale de la session~»).
+    locale de la session~»~; même effet mesuré sur
+    \code{provenance\_age\_fin\_table}, R~4.3.3, \code{fr\_FR.ISO-8859-1}).
   \item \emph{Message}~: «~Champ «~[chemin]~» du plan~: une chaîne ne se
     convertit pas en UTF-8 valide sans deviner son encodage (élément(s)
     [rangs])~: elle n'est pas retenue. Vérifier l'encodage déclaré de la chaîne
@@ -10617,9 +10618,11 @@ présente dans la colonne du rôle \code{segment} porte un caractère de command
 ou un séparateur de ligne, la base est \textbf{refusée}
 (\code{segment\_caractere\_de\_controle},
 \code{controler\_caracteres\_segment()}). \textbf{Aucune règle d'exclusion} ne
-s'y applique~: un tel caractère signale un fichier mal lu (séparateur,
-guillemets, fins de ligne), dont d'autres colonnes ont pu être décalées. Le
-défaut est celui du fichier, non d'une ligne~; exclure les lignes écarterait un
+s'y applique~:
+un tel caractère peut signaler un fichier mal lu (séparateur, guillemets, fins
+de ligne), dont d'autres colonnes ou d'autres lignes sont alors fausses, ce que
+le moteur ne peut pas vérifier. Le défaut se traite donc au niveau du fichier,
+non d'une ligne~; exclure les lignes écarterait un
 segment entier pour un défaut d'écriture qui se corrige à la source.
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \emph{Caractères}~: tabulation, LF, CR et les autres points de code de
@@ -11030,8 +11033,12 @@ insécable, qui paraît vide, est admise. Un caractère de commande, lui, fait
 refuser la base s'il est dans une modalité de segment (ci-dessus, «~Caractère de
 commande dans une modalité de segment~»~; issue~\#576), non dans un identifiant.
 Un identifiant qui paraît vide est donc admis, y
-compris fait d'une tabulation~: les têtes qui le partagent sont encore réunies
-(\emph{constat} sur le même exemple).\par}
+compris fait d'une tabulation~: les têtes qui le partagent sont réunies si
+elles ont la même date de naissance et le même sexe, et la base est refusée
+sinon (\code{tete\_naissance\_incoherente}, \code{tete\_sexe\_incoherent}). À
+l'inverse, une tête dont l'identifiant est écrit de deux façons, avec et sans
+espace ou tabulation finale, compte pour deux têtes, sans signal
+(\emph{constats} sur des exemples construits, R~4.3.3).\par}
 
 \medskip
 {\sloppy\hbadness=10000\noindent
@@ -11064,11 +11071,12 @@ de ses motifs (\code{faits\_lignes\_tete()})~:
   \item \emph{un décès}, si la cause est \code{deces} et si la date de sortie est
     présente et n'est pas antérieure à la date d'entrée~; une date d'entrée
     manquante n'y fait pas obstacle~;
-  \item \emph{une dernière date certaine d'observation}~: aucune si la sortie
-    précède l'entrée ou si les deux dates manquent~; $+\infty$ pour une ligne
-    \code{en\_cours} dont la date de sortie manque ou n'est pas antérieure à la
-    fin déclarée de la période~; sinon la date de sortie, quelle que soit la
-    cause, même manquante ou hors modalités~; à défaut, la date d'entrée.
+  \item \emph{une dernière date certaine d'observation}, première règle
+    applicable~: aucune si la sortie précède l'entrée~; $+\infty$ pour une
+    ligne \code{en\_cours} dont la date de sortie manque, même sans date
+    d'entrée, ou n'est pas antérieure à la fin déclarée de la période~; la
+    date de sortie, quelle que soit la cause, même manquante ou hors
+    modalités~; à défaut, la date d'entrée~; aucune si les deux manquent.
 \end{itemize}
 Le fait retenu reste vrai quelle que soit la valeur que le motif met en doute~:
 une ligne de cause inconnue ne déclare pas un décès, mais, close après un décès
@@ -11180,7 +11188,7 @@ règles d'exclusion sous cette recette.}
 \code{evenements\_non\_entiers} & nombre d'événements non entier ou non fini \\
 \code{evenements\_negatifs} & nombre d'événements strictement négatif \\
 \code{evenements\_sans\_exposition} & au moins un événement, aucune exposition déclarée manquante et aucune strictement positive \\
-\code{cellule\_dupliquee} & clé de cellule (rôles \code{sexe}, \code{segment}, \code{age}, \code{annee} déclarés, employés ou non par la segmentation), sans valeur manquante, présente sur plusieurs lignes, valeurs comparées exactement~; toutes les lignes du groupe sont listées. Une seule règle (issue~\#494)~: \code{NA} est une \emph{valeur} d'une clé dont le motif de valeur manquante (constante \code{MOTIF\_MANQUANT\_CLES}~: \code{sexe\_manquant}, \code{segment\_manquant}, \code{age\_manquant}, \code{annee\_manquante}) n'est pas évalué, et une clé incomplète sinon, la cellule étant alors relevée par ce motif. Seul \code{sexe\_manquant} peut aujourd'hui ne pas être évalué, sous la voie~B de la table unique (tableau~\ref{tab:conditions-motifs})~: deux cellules sans sexe de même clé y sont dupliquées, jamais sommées sans motif (issue~\#484). Les trois autres motifs sont évalués dès que leur rôle est déclaré, y compris un rôle \code{segment} déclaré hors de la segmentation~: deux cellules de même clé à segment manquant ou vide y portent \code{segment\_manquant}, et lui seul, refusées ou, si le plan le déclare, exclues, jamais sommées (constat par \code{construire\_table()}, issues~\#494 et~\#569) \\
+\code{cellule\_dupliquee} & clé de cellule (rôles \code{sexe}, \code{segment}, \code{age}, \code{annee} déclarés, employés ou non par la segmentation), sans valeur manquante, présente sur plusieurs lignes, valeurs comparées exactement~; toutes les lignes du groupe sont listées. Une seule règle (issue~\#494)~: \code{NA} est une \emph{valeur} d'une clé dont le motif de valeur manquante (constante \code{MOTIF\_MANQUANT\_CLES}~: \code{sexe\_manquant}, \code{segment\_manquant}, \code{age\_manquant}, \code{annee\_manquante}) n'est pas évalué, et une clé incomplète sinon, la cellule étant alors relevée par ce motif. Seul \code{sexe\_manquant} peut aujourd'hui ne pas être évalué, sous la voie~B de la table unique (tableau~\ref{tab:conditions-motifs})~: deux cellules sans sexe de même clé y sont dupliquées, jamais sommées sans motif (issue~\#484). Les trois autres motifs sont évalués dès que leur rôle est déclaré, y compris un rôle \code{segment} déclaré hors de la segmentation~: deux cellules de même clé à segment manquant ou vide y portent \code{segment\_manquant}, et non \code{cellule\_dupliquee}, refusées ou, si le plan le déclare, exclues, jamais sommées (constat par \code{construire\_table()}, issues~\#494 et~\#569) \\
 \end{longtable}
 }
 
@@ -11860,7 +11868,12 @@ différente d'un jour~; refus \code{tete\_naissance\_incoherente} sur
 les deux lignes sans règle, et ces deux lignes exclues avec elle). La lecture
 des lignes relues (issue~\#630) étend les têtes que frappe
 \code{tete\_observee\_apres\_deces}, sans changer son classement~: le motif
-exige toujours un décès daté avant $B$ (F$\downarrow$). Le
+exige toujours un décès daté avant $B$ (F$\downarrow$).
+La fraction $\eta$ dépend toutefois aussi des autres motifs~: l'incohérence
+n'est pas relevée si ses deux faits sont sur des lignes relues, ni si le décès
+n'a pas de date utilisable. L'hypothèse $\eta$ constante suppose donc que la
+probabilité de ces motifs ne varie ni avec l'âge, ni avec la date du décès~; à
+défaut, le sens à chaque âge est \emph{non établi}. Le
 tableau~\ref{tab:selection-issue} classe chaque motif de tête et chaque
 motif d'unité. Un constat de simulation hors dépôt (spécification citée,
 §~1~: 200~réplications du simulateur du package, mode
@@ -36931,6 +36944,21 @@ un motif mesurable et que le contrat qui porte le décès l'est par
 fin de la période (\emph{constat} des tests, valeur calculée à la main). Les
 décomptes de têtes valant \code{NA}, aucune grandeur ni aucun statut de l'étape
 ne le signale.
+\emph{Même limite en unité tête, dans un cas plus étroit} (même issue)~: la
+garde ne lit pas les lignes exclues hors de $S$, sauf celles qu'écarte
+\code{tete\_observee\_apres\_deces}. Si le décès d'une tête et une observation
+qui le suit sont sur deux lignes exclues sous des motifs différents, ce motif
+n'est pas levé (section~\ref{sec:controles-donnees}, décision M1222), et la
+seconde ligne, si elle est mesurable, est réintégrée sans le décès~:
+l'exposition retirée et les attendus comprennent du temps postérieur au décès,
+et \code{tetes\_indeterminees} ne compte pas la tête. L'ensemble \code{total}
+est touché aussi quand la ligne du décès n'est pas mesurable. \emph{Constat}
+sur un exemple construit (R~4.3.3)~: décès le 01/03/2021 exclu pour
+\code{annee\_naissance\_incoherente}, contrat en cours exclu pour
+\code{segment\_manquant}, un troisième contrat conservé et clos en 2020~;
+914~jours retirés, dont 671 à partir du jour du décès. La différence reste
+exacte au sens de sa définition, mais le SMR des lignes exclues peut en être
+sous-estimé.
 \textbf{Invariants}, en erreur de programmation~: $D_{e,c} \ge 0$ et jours
 retirés $\ge 0$ dans chaque cellule~; $E^c_{e,c}$ est posée à $0$ dans une
 cellule sans jour retiré, et doit être $> 0$ dans une cellule qui en a~;
@@ -37263,8 +37291,9 @@ compare aucune grandeur à un seuil. Elle ne calcule ni l'exposition ni le
 SMR des lignes non mesurables (seuls leurs événements déclarés sont
 comptés), ne forme aucune tranche d'âge, ne produit pas le comparateur~3
 (table construite) et ne modifie aucune donnée~: le contrefactuel est
-calculé sur les lignes reçues telles quelles. Sous une transition du contrat,
-l'exposition retirée peut comprendre du temps postérieur au décès de la tête
+calculé sur les lignes reçues telles quelles.
+L'exposition retirée peut comprendre du temps postérieur au décès de la tête,
+sous une transition du contrat et, dans un cas plus étroit, sous celle du décès
 (issue~\#640). Un SMR des lignes exclues
 proche de~1 ne dit pas que ces données sont étrangères au risque
 modélisé~: l'exposition exclue est souvent mince, et un agrégat peut
