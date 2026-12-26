@@ -18,12 +18,19 @@
 #    controler_definition_montant() : forme du champ definition_montant du
 #    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
+#    controler_caracteres_segment() : modalité de segment à caractère de
+#    commande (#576) ;
+#  - lire_sans_vide() : colonne de segment ou d'identifiant dont une valeur
+#    vide se lit comme manquante, pour les contrôles (#569) ;
 #  - regles_conditionnelles_recette() : règles de la matrice qui ne tiennent
 #    pas dans une ligne (agrégats : par_annee_sans_annee,
 #    binomial_annee_dernier_anniversaire ; ADR 0016, point 5.2) ;
 #  - evaluer_motifs() : motifs de ligne et motifs de tête (liste fermée
 #    MOTIFS_LIGNES, MOTIFS_TETE), évaluation exhaustive, sans court-circuit ;
 #    lignes d'évaluation des motifs de tête désignables (#69) ;
+#    faits_lignes_tete(), faits_lignes_stocks() et relire_deces_tetes() : décès
+#    et observation postérieure lus aussi sur les lignes écartées pour un autre
+#    motif, recettes des lignes et des stocks successifs (#630) ;
 #  - CONDITIONS_EVALUATION_MOTIFS et motifs_non_evalues() : règle
 #    d'évaluabilité des motifs, écrite une fois, lue par les trois
 #    évaluateurs et par l'avertissement exclusion_motif_non_evalue (#404) ;
@@ -237,8 +244,8 @@ MOTIFS_UNITE_STOCKS <- c("unite_naissance_incoherente", "unite_sexe_incoherent",
 # « un libellé unique par code », avis d'actuary du 08/11/2026 sur #169,
 # point 2 ; contrôlé par tests/unitaires/test_catalogue_recettes.R).
 LIBELLES_MOTIFS <- `Encoding<-`(c(
-  id_contrat_manquant = "identifiant de contrat manquant",
-  id_tete_manquant = "identifiant de tête manquant",
+  id_contrat_manquant = "identifiant de contrat manquant ou vide",
+  id_tete_manquant = "identifiant de tête manquant ou vide",
   naissance_manquante = "date de naissance manquante",
   entree_manquante = "date d'entrée manquante",
   sortie_manquante = "date de sortie manquante, cause de sortie renseignée autre que « en_cours »",
@@ -246,7 +253,7 @@ LIBELLES_MOTIFS <- `Encoding<-`(c(
   cause_hors_modalites = "cause de sortie hors des modalités",
   sexe_manquant = "sexe manquant (rôle sexe déclaré)",
   sexe_hors_modalites = "sexe hors des modalités H, F (rôle sexe déclaré)",
-  segment_manquant = "segment manquant (rôle segment déclaré)",
+  segment_manquant = "segment manquant ou vide (rôle segment déclaré)",
   naissance_apres_entree = "date de naissance postérieure à la date d'entrée",
   sortie_avant_entree = "date de sortie antérieure à la date d'entrée",
   en_cours_avant_fin = "ligne « en_cours » dont la date de sortie précède la fin de la période",
@@ -717,6 +724,29 @@ facteur_bien_forme <- function(x) {
   is.character(lv) && is.integer(u) && all(is.na(u) | (u >= 1L & u <= longueur_lue(lv)))
 }
 
+# Valeurs d'une colonne de libellés : libellé de chaque ligne pour un facteur
+# (libelles_facteur() ; NA si le code ou le niveau est NA), colonne telle
+# quelle sinon. x : colonne conforme (type_conforme()).
+libelles_colonne <- function(x) if (is.factor(x)) libelles_facteur(x, seq_len(longueur_lue(x))) else x
+
+# Colonne d'un rôle de libellés ou d'identifiants (segment, id_tete,
+# id_contrat), lue pour les contrôles (#569 ; ADR 0016, annotation du
+# 25/12/2026, (f)) : une valeur vide, chaîne sans caractère ou faite des seuls
+# espaces U+0020, y vaut NA. Aucune autre chaîne n'est changée (" a", "NA"
+# restent des valeurs), les nombres non plus. Les données ne sont pas
+# modifiées : les observations se forment sur la colonne d'origine. Règle
+# appliquée aux valeurs distinctes. NULL si le rôle n'est pas déclaré.
+lire_sans_vide <- function(donnees, roles, role) {
+  if (!(role %in% names(roles))) return(NULL)
+  x <- libelles_colonne(lire_champ(donnees, roles[[role]]))
+  if (is.character(x)) {
+    u <- unique(x)
+    vides <- u[!is.na(u) & !grepl("[^ ]", u, useBytes = TRUE)]
+    if (length(vides)) x[x %in% vides] <- NA
+  }
+  x
+}
+
 # --- refus au niveau des rôles (A.1) ------------------------------------------
 
 # Chaînes de l'utilisateur citées dans un message (#111, #94) : règle unique
@@ -1090,6 +1120,43 @@ controler_lignes_donnees <- function(donnees) {
                colonne = noms[k], position = k, lignes_colonne = lc[k]))
 }
 
+# Refus d'une modalité de segment qui porte un caractère de commande ou un
+# séparateur de ligne (#576 ; ADR 0016, annotation du 25/12/2026, (g) ; M1218) :
+# défaut du fichier, non d'une ligne, donc sans règle d'exclusion. Ensemble de
+# caractères : citation_a_neutraliser() (R/outils.R), seule définition. Seules
+# les valeurs présentes sont jugées, une fois chacune ; NA et chaîne vide
+# passent (segment_manquant). Une chaîne qui ne se convertit pas en UTF-8
+# (etat_chaines()) n'est pas jugée : citation_a_neutraliser() la signalerait
+# aussi, et elle garde le refus du module rapport.
+#   x : colonne du rôle segment, de type conforme ; colonne : son nom.
+# Rend NULL, invisible.
+controler_caracteres_segment <- function(x, colonne) {
+  v <- libelles_colonne(x)
+  if (!is.character(v)) return(invisible(NULL))
+  u <- unique(v[!is.na(v)])
+  k <- seq_along(u)  # rangs, dans u, des valeurs jugées
+  # etat_chaines() rend un seul motif d'écart par appel (trois motifs).
+  while (!is.na((etat <- etat_chaines(u[k]))$motif)) k <- k[-etat$lignes]
+  k <- k[citation_a_neutraliser(etat$utf8)]
+  if (!length(k)) return(invisible(NULL))
+  fautives <- u[k]
+  # Par les rangs : v %in% fautives lève une erreur R si v porte une chaîne
+  # « bytes » et que fautives, sans elle, n'est pas ASCII (mesuré).
+  lignes <- which(match(v, u) %in% k)
+  refuser("donnees", "segment_caractere_de_controle",
+          formuler(paste("Rôle « segment », colonne « %s » : %d modalité(s) porte(nt) un caractère invisible (tabulation,",
+                         "saut de ligne ou autre caractère de commande), sur %d ligne(s), premières lignes %s%s : %s%s",
+                         "(chaque caractère invisible est écrit ici <U+XXXX>). La base est refusée et aucune règle",
+                         "d'exclusion ne s'applique : corriger la colonne à la source, ou la lecture du fichier",
+                         "(séparateur, guillemets, fins de ligne)."),
+                   citer(colonne), length(fautives), length(lignes),
+                   paste(formuler("%d", utils::head(lignes, NB_LIGNES_CITEES)), collapse = ", "),
+                   if (length(lignes) > NB_LIGNES_CITEES) " et suivantes" else "",
+                   liste_guillemets(utils::head(fautives, NB_LIGNES_CITEES)),
+                   if (length(fautives) > NB_LIGNES_CITEES) " et suivantes" else ""),
+          list(role = "segment", colonne = colonne, modalites = fautives, lignes = lignes))
+}
+
 # Contrôle `roles` (vecteur de chaînes nommé rôle -> colonne, ADR 0007,
 # point 4.1) contre le catalogue et `donnees`. Forme exacte (#62,
 # forme_exacte()) : type character, seul attribut names (ni classe, ni dim,
@@ -1101,7 +1168,8 @@ controler_lignes_donnees <- function(donnees) {
 # (role_non_pris_en_charge) ; (5) discriminants de plusieurs recettes
 # (recettes_concurrentes) ; (6) colonne absente, colonne ambiguë (nom présent
 # plusieurs fois dans `donnees`), colonne déclarée deux fois, type
-# incompatible, date hors du domaine (date_hors_domaine) ; (7) recette
+# incompatible, date hors du domaine (date_hors_domaine), modalité de segment
+# à caractère de commande (controler_caracteres_segment()) ; (7) recette
 # impossible (aucune_recette, deduire_recette()) ; (8) rôle que la recette
 # retenue n'emploie pas (role_non_pris_en_charge) ; (9) rôle requis par la
 # segmentation manquant. Les refus 4 et 5 ne lisent que les noms de rôles ;
@@ -1220,6 +1288,7 @@ controler_roles <- function(donnees, roles, segmentation) {
                                            character(1L))),
                            collapse = " ; ")),
             list(role = names(hors), colonne = unname(roles[names(hors)]), lignes = hors))
+  if ("segment" %in% r) controler_caracteres_segment(lire_champ(donnees, roles[["segment"]]), roles[["segment"]])
   recette <- deduire_recette(roles)
   hors <- r[!(r %in% recette$roles_employes)]
   if (length(hors)) {
@@ -1750,6 +1819,63 @@ deces_par_tete <- function(g, sor, cause) {
   list(groupe = e_dec$groupe, premier_deces = e_dec$min, apres = e_fin$max > e_dec$min)
 }
 
+# Ce qu'atteste chaque ligne de la recette `lignes_dates_completes` (#630 ;
+# spécification de B74, § 1.2), lu sur ses valeurs, non sur ses motifs :
+#   deces       : date de sortie d'une ligne de cause « deces », si elle est
+#                 présente et n'est pas antérieure à l'entrée ; +Inf sinon ;
+#   observation : dernière date certaine d'observation ; -Inf si la sortie
+#                 précède l'entrée ou si les deux dates sont absentes ; +Inf
+#                 pour une ligne « en_cours », sauf sortie avant `fin` ; sinon la
+#                 sortie, quelle que soit la cause, ou à défaut l'entrée.
+# Sur une ligne sans motif de ligne, observation vaut la fin d'observation de
+# deces_par_tete(). ent, sor, fin : jours depuis 1970-01-01.
+faits_lignes_tete <- function(ent, sor, cause, fin) {
+  inversees <- !is.na(sor) & !is.na(ent) & sor < ent
+  deces <- rep(Inf, length(sor))
+  k <- which(cause == "deces" & !is.na(sor) & !inversees)
+  deces[k] <- sor[k]
+  observation <- sor
+  observation[is.na(sor)] <- ent[is.na(sor)]
+  observation[which(cause == "en_cours" & (is.na(sor) | sor >= fin))] <- Inf
+  observation[is.na(observation) | inversees] <- -Inf
+  list(deces = deces, observation = observation)
+}
+
+# Relecture des lignes écartées pour un autre motif (#630 ; ADR 0016,
+# annotation du 25/12/2026, (a) et (b) ; spécification de B74, § 1.3, § 1.4 et
+# § 2.3) : tete_observee_apres_deces est levé aussi quand l'un des deux faits
+# (le décès, avant `borne` ; l'observation qui le suit) est sur une ligne relue
+# et l'autre sur les lignes retenues ; il ne l'est pas quand les deux sont sur
+# des lignes relues (M1222). Une présence le jour du décès le contredit, un
+# événement ce jour-là non.
+#   relues   : liste, une valeur par ligne relue : tete (rang de la tête),
+#              contrat (identifiant, NA admis ; NULL sans ce rôle), deces (+Inf
+#              si aucun n'est attesté), presence et evenement (-Inf de même) ;
+#   retenues : liste, une valeur par tête (indicée par le rang) : deces, premier
+#              décès, presence et evenement, derniers, des lignes retenues.
+# Un contrat relu qui déclare le décès (plusieurs lignes d'une même tête et d'un
+# même identifiant valide) n'atteste plus rien au-delà : seules témoignent les
+# lignes de son premier décès. Rend list(tetes, lignes) : rangs des têtes à
+# marquer, sans doublon, et positions, dans `relues`, des lignes en cause.
+relire_deces_tetes <- function(relues, retenues, borne) {
+  h <- relues$tete
+  deces <- relues$deces; presence <- relues$presence; evenement <- relues$evenement
+  if (!is.null(relues$contrat)) {
+    rang <- match(relues$contrat, unique(relues$contrat))
+    rang[is.na(relues$contrat)] <- NA
+    cle <- h + length(retenues$deces) * (rang - 1)
+    k <- which(is.finite(deces) & !is.na(cle))
+    e <- extremes_par_groupe(cle[k], deces[k])
+    muettes <- which(deces != e$min[match(cle, e$groupe)])
+    deces[muettes] <- Inf
+    presence[muettes] <- evenement[muettes] <- -Inf
+  }
+  deces_relu <- deces < borne & (retenues$presence[h] >= deces | retenues$evenement[h] > deces)
+  suite_relue <- retenues$deces[h] < borne & (presence >= retenues$deces[h] | evenement > retenues$deces[h])
+  lignes <- which(deces_relu | suite_relue)
+  list(tetes = unique(h[lignes]), lignes = lignes)
+}
+
 # Évalue tous les motifs sur toutes les lignes (aucun court-circuit ; un
 # motif de comparaison n'est pas levé si l'une de ses valeurs est NA). Les
 # motifs de tête sont évalués sur les lignes exemptes de motif de ligne, hors
@@ -1759,9 +1885,13 @@ deces_par_tete <- function(g, sor, cause) {
 # (sexe hors modalités compris) n'y rend pas une tête incohérente (#69).
 # Motifs du montant (ADR 0027, point 4.1), non exclusifs : NA et NaN,
 # manquant ; +Inf et -Inf, non fini ; valeur au plus nulle, -Inf compris, non
-# positif. Rend list(motifs) : liste nommée code -> numéros de ligne (1-based,
-# croissants), dans l'ordre MOTIFS_LIGNES puis MOTIFS_TETE (integer(0) pour un
-# motif sans objet).
+# positif. tete_observee_apres_deces, seul, lit aussi les autres lignes de la
+# tête, dites relues (relire_deces_tetes() ; #630), sans les marquer.
+# Rend list(motifs, lignes_relues) : motifs, liste nommée code -> numéros de
+# ligne (1-based, croissants), dans l'ordre MOTIFS_LIGNES puis MOTIFS_TETE
+# (integer(0) pour un motif sans objet) ; lignes_relues, numéros croissants des
+# lignes relues qui portent l'un des deux faits de l'incohérence (integer(0)
+# sinon), lus par le seul refus de preparer_donnees().
 #   etat_de     : obligatoire, sans défaut (#380, option (c1)) : porteur de
 #                 l'état de départ de la transition (TRANSITIONS$etat_de,
 #                 p$transition$etat_de chez les deux appelants,
@@ -1781,6 +1911,7 @@ deces_par_tete <- function(g, sor, cause) {
 #                 1..nrow(donnees)) des lignes sur lesquelles ils sont
 #                 évalués et auxquelles ils s'appliquent, quels que soient
 #                 leurs motifs de ligne (contrefactuel sans exclusions).
+#                 Aucune ligne n'est alors relue (#630).
 #                 Les motifs de ligne n'en dépendent pas. Une ligne désignée
 #                 sans identifiant de tête, sans cause de sortie ou sans
 #                 date de sortie hors « en_cours » (motifs non mesurables,
@@ -1815,12 +1946,13 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
                                           sexe_table_unique, "lignes_dates_completes"))
   evalue <- function(code) !(code %in% non_evalues)
 
-  id_c <- col("id_contrat")
+  # Identifiants et segment : valeur vide lue comme manquante (#569).
+  id_c <- lire_sans_vide(donnees, roles, "id_contrat")
   if (evalue("id_contrat_manquant")) m$id_contrat_manquant <- is.na(id_c)
   if (evalue("contrat_duplique"))
     m$contrat_duplique <- !is.na(id_c) &
       (duplicated(id_c, incomparables = NA) | duplicated(id_c, fromLast = TRUE, incomparables = NA))
-  id_t <- col("id_tete")
+  id_t <- lire_sans_vide(donnees, roles, "id_tete")
   if (evalue("id_tete_manquant")) m$id_tete_manquant <- is.na(id_t)
   m$naissance_manquante <- is.na(nai)
   m$entree_manquante <- is.na(ent)
@@ -1831,7 +1963,7 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
   if (!is.null(sexe)) sexe <- as.character(sexe)
   if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
   if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  segment <- col("segment")
+  segment <- lire_sans_vide(donnees, roles, "segment")
   if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   m$naissance_apres_entree <- vrai(nai > ent)
   m$sortie_avant_entree <- vrai(sor < ent)
@@ -1847,6 +1979,7 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
   if (evalue("montant_non_positif")) m$montant_non_positif <- vrai(montant <= 0)
 
   t <- stats::setNames(rep(list(logical(n)), length(MOTIFS_TETE)), MOTIFS_TETE)
+  relues <- integer(0)
   # Tout motif de tête requiert id_tete (CONDITIONS_EVALUATION_MOTIFS) : le
   # bloc ne s'exécute que si l'un d'eux est évalué.
   if (any(vapply(MOTIFS_TETE, evalue, logical(1L)))) {
@@ -1879,10 +2012,28 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
     # bloquant compté par preparer_donnees() sur les lignes conservées.
     if (evalue("tete_observee_apres_deces")) {
       dt <- deces_par_tete(g, sor[propres], cause[propres])
-      t$tete_observee_apres_deces <- marquer(dt$groupe[dt$apres & dt$premier_deces < borne])
+      en_faute <- dt$groupe[dt$apres & dt$premier_deces < borne]
+      # Lignes relues (#630) : les autres lignes des têtes des lignes propres.
+      # dt$groupe est 1, 2, ... : dt$premier_deces s'indice par le rang de tête.
+      if (is.null(lignes_tete) && length(propres) < n) {
+        h <- match(id_t, unique(id_t[propres]))
+        h[propres] <- NA
+        a_relire <- which(!is.na(h))
+        if (length(a_relire)) {
+          faits <- faits_lignes_tete(ent, sor, cause, fin)
+          lu <- relire_deces_tetes(
+            list(tete = h[a_relire], contrat = id_c[a_relire], deces = faits$deces[a_relire],
+                 presence = rep(-Inf, length(a_relire)), evenement = faits$observation[a_relire]),
+            list(deces = dt$premier_deces, presence = rep(-Inf, length(dt$groupe)),
+                 evenement = extremes_par_groupe(g, faits$observation[propres])$max), borne)
+          en_faute <- c(en_faute, lu$tetes)
+          relues <- a_relire[lu$lignes]
+        }
+      }
+      t$tete_observee_apres_deces <- marquer(en_faute)
     }
   }
-  list(motifs = lapply(c(m, t), which))
+  list(motifs = lapply(c(m, t), which), lignes_relues = relues)
 }
 
 # --- motifs et observations de la recette `agregats` (#169, § 5 à § 7) -------
@@ -1960,7 +2111,7 @@ evaluer_motifs_agregats <- function(donnees, roles, p, sexe_table_unique = FALSE
   sexe <- as.character(col("sexe"))
   if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
   if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  segment <- col("segment")
+  segment <- lire_sans_vide(donnees, roles, "segment")
   if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   expositions <- lapply(intersect(c("exposition_centrale", "exposition_initiale"), names(roles)),
                         function(r) as.numeric(col(r)))
@@ -1987,7 +2138,7 @@ evaluer_motifs_agregats <- function(donnees, roles, p, sexe_table_unique = FALSE
   # future.
   noms_cles <- names(MOTIF_MANQUANT_CLES)
   cles <- stats::setNames(lapply(noms_cles, function(r) {
-    v <- col(r)
+    v <- if (r == "segment") segment else col(r)
     if (is.null(v)) NULL else if (is.factor(v)) as.character(v) else v
   }), noms_cles)
   cles <- Filter(Negate(is.null), cles)
@@ -2142,13 +2293,31 @@ faits_unites_stocks <- function(g, inv, evt, k, s, cause, G) {
        s_min = s_min, s_max = s_max, cause = cause_u)
 }
 
+# Ce qu'atteste chaque ligne de la recette `stocks_successifs` (#630 ;
+# spécification de B74, § 2.2), lu sur ses valeurs, non sur ses motifs :
+#   deces     : date de sortie d'une ligne de cause « deces », quel que soit son
+#               type, même manquant ; +Inf sans cette cause ou sans date ;
+#   presence  : date d'inventaire d'une ligne d'inventaire sans date de sortie,
+#               de cause absente ou « en_cours » ; -Inf sinon ;
+#   evenement : date de sortie, quelle que soit la cause ; -Inf sans date.
+# inv : lignes d'inventaire (logical, sans NA) ; dinv, sor : jours depuis
+# 1970-01-01.
+faits_lignes_stocks <- function(inv, dinv, sor, cause) {
+  deces <- rep(Inf, length(sor)); presence <- evenement <- rep(-Inf, length(sor))
+  k <- which(cause == "deces" & !is.na(sor)); deces[k] <- sor[k]
+  k <- which(inv & !is.na(dinv) & is.na(sor) & (is.na(cause) | cause == "en_cours")); presence[k] <- dinv[k]
+  k <- which(!is.na(sor)); evenement[k] <- sor[k]
+  list(deces = deces, presence = presence, evenement = evenement)
+}
+
 # Évalue tous les motifs de la recette `stocks_successifs` (spécification de
 # #180, § 7.2 et § 7.3 ; #190, § 2) sur toutes les lignes, sans court-circuit ;
 # un motif de comparaison n'est pas levé sur une valeur manquante. Trois
 # niveaux, ligne, unité, tête, chacun sur les seules unités exemptes de motif
-# des niveaux précédents (ADR 0016, annotation du 22/12/2026, (d)) ; l'unité
-# est le contrat si id_contrat est déclaré (identifiant_stocks()). Motifs de
-# ligne (MOTIFS_LIGNES_STOCKS) :
+# des niveaux précédents (ADR 0016, annotation du 22/12/2026, (d)), sauf
+# tete_observee_apres_deces, qui lit aussi les autres lignes de la tête (#630 ;
+# annotation du 25/12/2026, (a)) ; l'unité est le contrat si id_contrat est
+# déclaré (identifiant_stocks()). Motifs de ligne (MOTIFS_LIGNES_STOCKS) :
 #   - toute ligne : type_ligne manquant ou hors de MODALITES_TYPE_LIGNE ;
 #     identifiant déclaré manquant, chacun lu sur sa colonne ; naissance
 #     manquante ; sexe et segment (rôles déclarés) ; annee_naissance_incoherente (rôle déclaré) ;
@@ -2184,28 +2353,33 @@ faits_unites_stocks <- function(g, inv, evt, k, s, cause, G) {
 # Motifs de tête (MOTIFS_TETE ; deux identifiants déclarés,
 # CONDITIONS_EVALUATION_MOTIFS), évalués sur les contrats exempts de motif de
 # ligne et de motif d'unité, et marqués sur toutes les lignes de ces contrats
-# de la tête : ils ne dépendent pas des exclusions du plan et ne sont jamais
-# levés sur l'artefact d'un contrat fautif :
+# de la tête : ils ne dépendent pas des exclusions du plan, et les trois
+# premiers ne sont jamais levés sur l'artefact d'un contrat fautif :
 #   - dates de naissance, sexes ou segments (segment employé par la
 #     segmentation, transition de la personne : E2.4) différents au sein de
 #     la tête ;
 #   - tete_observee_apres_deces : s_d, plus petite date de sortie de cause
 #     « deces » de la tête, précède p$borne, et la tête a une date
 #     d'inventaire >= s_d ou un événement, quelle que soit sa cause, daté
-#     > s_d ; une autre sortie le jour de s_d n'est pas une incohérence.
+#     > s_d ; une autre sortie le jour de s_d n'est pas une incohérence. Il
+#     est levé aussi quand l'un des deux faits est sur une ligne relue, ligne
+#     d'un contrat porteur d'un motif de ligne ou d'unité, et l'autre sur un
+#     contrat exempt (faits_lignes_stocks(), relire_deces_tetes() ; #630) ;
+#     les lignes relues ne sont pas marquées.
 #   donnees, roles : data.frame et vecteur nommé rôle -> colonne ;
 #   p              : valeurs validées (valeurs_parametres_donnees()), dont
 #                    p$inventaires (grille du plan canonique, requise),
 #                    p$borne et p$transition$etat_de ;
 #   segmentation   : sous-ensemble de c("sexe", "segment"), vide admis.
-# Rend list(motifs, lignes_propagation, unites_propagation) : motifs, liste
-# nommée code -> numéros de ligne (1-based, croissants), dans l'ordre
-# MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS puis MOTIFS_TETE (integer(0) pour
+# Rend list(motifs, lignes_propagation, unites_propagation, lignes_relues) :
+# motifs, liste nommée code -> numéros de ligne (1-based, croissants), dans
+# l'ordre MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS puis MOTIFS_TETE (integer(0) pour
 # un motif sans objet) ; lignes_propagation, numéros (1-based, croissants)
 # des lignes sans motif de ligne d'une unité porteuse (amendement A1, § 7.6, étape 4 :
 # calculées sans le plan ; preparer_donnees() les exclut avec les lignes des
 # motifs exclus, tout motif de ligne présent étant alors déclaré) ;
-# unites_propagation, nombre d'identifiants distincts parmi ces lignes.
+# unites_propagation, nombre d'identifiants distincts parmi ces lignes ;
+# lignes_relues, comme evaluer_motifs().
 # sexe_table_unique : comme evaluer_motifs() (#484).
 evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_unique = FALSE) {
   if (is.null(p$inventaires))
@@ -2215,7 +2389,10 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   col <- function(role) if (role %in% names(roles)) lire_champ(donnees, roles[[role]]) else NULL
   jours <- function(role) as.numeric(unclass(col(role)))
   vrai <- function(x) !is.na(x) & x
-  id <- col(identifiant_stocks(roles))
+  # Identifiants et segment : valeur vide lue comme manquante (#569).
+  id_c <- lire_sans_vide(donnees, roles, "id_contrat")
+  id_t <- lire_sans_vide(donnees, roles, "id_tete")
+  id <- if (identical(identifiant_stocks(roles), "id_contrat")) id_c else id_t
   tl <- as.character(col("type_ligne"))
   inv <- vrai(tl == "inventaire"); evt <- vrai(tl == "evenement")
   nai <- jours("date_naissance"); dinv <- jours("date_inventaire"); sor <- jours("date_sortie")
@@ -2230,15 +2407,13 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   evalue <- function(code) !(code %in% non_evalues)
   m$type_ligne_manquant <- is.na(tl)
   m$type_ligne_hors_modalites <- !is.na(tl) & !(tl %in% MODALITES_TYPE_LIGNE)
-  for (r in c("id_contrat", "id_tete")) {
-    x <- paste0(r, "_manquant")
-    if (evalue(x)) m[[x]] <- is.na(col(r))
-  }
+  if (evalue("id_contrat_manquant")) m$id_contrat_manquant <- is.na(id_c)
+  if (evalue("id_tete_manquant")) m$id_tete_manquant <- is.na(id_t)
   m$naissance_manquante <- is.na(nai)
   sexe <- as.character(col("sexe"))
   if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
   if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  segment <- col("segment")
+  segment <- lire_sans_vide(donnees, roles, "segment")
   if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   an_nai <- col("annee_naissance")
   if (evalue("annee_naissance_incoherente"))
@@ -2297,7 +2472,6 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   u$presence_interrompue <- marquer(which(a_inv & (fu$l - fu$f + 1L) != fu$n_inventaires))
   u$sortie_non_renseignee <- marquer(which(avant_fin & !a_evt))
   u$evenement_apres_absence <- marquer(which(avant_fin & a_evt & fu$s_max > suivant))
-  id_t <- col("id_tete")
   if (evalue("unite_tete_incoherente"))
     u$unite_tete_incoherente <- marquer(groupes_heterogenes(g, match(id_t[propres], unique(id_t[propres]))))
 
@@ -2307,6 +2481,7 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   # (CONDITIONS_EVALUATION_MOTIFS) : le bloc ne s'exécute que si l'un d'eux
   # est évalué.
   t <- stats::setNames(rep(list(logical(n)), length(MOTIFS_TETE)), MOTIFS_TETE)
+  relues <- integer(0)
   if (any(vapply(MOTIFS_TETE, evalue, logical(1L)))) {
     retenues <- propres[!Reduce(`|`, u)[propres]]
     h <- match(id_t[retenues], unique(id_t[retenues]))
@@ -2318,17 +2493,29 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
     if (evalue("tete_segment_incoherent"))
       t$tete_segment_incoherent <- marquer_tetes(groupes_heterogenes(h, as.character(segment[retenues])))
     if (evalue("tete_observee_apres_deces")) {
-      # Par tête : premier décès s_d (+Inf sans décès), dernière date
-      # d'inventaire et dernier événement (-Inf sans aucun).
-      extreme <- function(x, absent, cote) { x[is.na(x)] <- absent; extremes_par_groupe(h, x)[[cote]] }
-      s_d <- extreme(ifelse(evt & vrai(cause == "deces"), sor, NA_real_)[retenues], Inf, "min")
-      d_inv <- extreme(dinv[retenues], -Inf, "max")
-      d_evt <- extreme(sor[retenues], -Inf, "max")
-      t$tete_observee_apres_deces <- marquer_tetes(which(s_d < p$borne & (d_inv >= s_d | d_evt > s_d)))
+      # Par tête, sur les contrats exempts (h est 1, 2, ... : indice de tete) :
+      # premier décès s_d (+Inf sans décès), dernière présence et dernier
+      # événement (-Inf sans aucun).
+      faits <- faits_lignes_stocks(inv, dinv, sor, cause)
+      extreme <- function(x, cote) extremes_par_groupe(h, x[retenues])[[cote]]
+      tete <- list(deces = extreme(faits$deces, "min"), presence = extreme(faits$presence, "max"),
+                   evenement = extreme(faits$evenement, "max"))
+      en_faute <- which(tete$deces < p$borne & (tete$presence >= tete$deces | tete$evenement > tete$deces))
+      # Lignes relues (#630) : les autres lignes des têtes de ces contrats.
+      h_relue <- match(id_t, unique(id_t[retenues]))
+      h_relue[retenues] <- NA
+      a_relire <- which(!is.na(h_relue))
+      if (length(a_relire)) {
+        lu <- relire_deces_tetes(c(list(tete = h_relue[a_relire], contrat = id[a_relire]),
+                                   lapply(faits, `[`, a_relire)), tete, p$borne)
+        en_faute <- c(en_faute, lu$tetes)
+        relues <- a_relire[lu$lignes]
+      }
+      t$tete_observee_apres_deces <- marquer_tetes(en_faute)
     }
   }
   list(motifs = lapply(c(m, u, t), which), lignes_propagation = propagation,
-       unites_propagation = length(unique(id[propagation])))
+       unites_propagation = length(unique(id[propagation])), lignes_relues = relues)
 }
 
 # Observations de la recette `stocks_successifs` sur les lignes retenues
@@ -3178,6 +3365,17 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
     if (p$transition$etat_de == "tete")
       orientation <- paste0(c(orientation, texte_moteur(
         ORIENTATION_SEGMENTS_MULTIPLES[intersect(non_declares, names(ORIENTATION_SEGMENTS_MULTIPLES))])), collapse = "")
+    # Décès, ou observation qui le suit, porté aussi par des lignes relues (#630).
+    relues <- if ("tete_observee_apres_deces" %in% non_declares) ev$lignes_relues else integer(0)
+    if (length(relues))
+      orientation <- paste0(orientation, formuler(
+        paste(" Pour « tete_observee_apres_deces », le décès, ou l'observation qui le suit, est porté aussi par des lignes",
+              "qui ont un autre motif, ou dont le contrat en a un : %d ligne(s), premières lignes %s%s. Les exclure pour",
+              "cet autre motif ne lève pas l'incohérence : corriger les données à la source, ou exclure aussi",
+              "« tete_observee_apres_deces », ce qui écarte les autres lignes de ces têtes ; si la transition",
+              "étudiée est le décès, celui-ci n'est alors pas compté."),
+        length(relues), paste(formuler("%d", utils::head(relues, NB_LIGNES_CITEES)), collapse = ", "),
+        if (length(relues) > NB_LIGNES_CITEES) " et suivantes" else ""))
     refuser("donnees", "ligne_invalide",
             formuler(paste("Lignes invalides, sans règle d'exclusion déclarée pour leur motif",
                            "(E2.7) : %s. Total : %d ligne(s) distincte(s).%s"),
@@ -3187,8 +3385,9 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                                     ifelse(lengths(lignes) > NB_LIGNES_CITEES, " et suivantes", "")),
                            collapse = " ; "),
                      total, orientation),
-            list(decompte = lengths(lignes), premieres_lignes = premieres, lignes = lignes,
-                 total_lignes = total))
+            c(list(decompte = lengths(lignes), premieres_lignes = premieres, lignes = lignes,
+                   total_lignes = total),
+              if (length(relues)) list(lignes_relues = relues)))
   }
 
   # Lignes exclues : lignes des motifs exclus et lignes de propagation (tout
@@ -3356,6 +3555,9 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                                      "écartée(s) avec la ligne exclue de leur contrat, pour ne pas tronquer son histoire)."),
                              releves$unites_exclues_par_propagation, releves$lignes_exclues_par_propagation),
                      releves$unites_exclues_par_propagation)
+  # Décès exclu sans date utilisable (#630 ; M1217).
+  if (recette$recette %in% c("lignes_dates_completes", "stocks_successifs"))
+    avert <- avertir_deces_sans_date(avert, donnees, roles, numeros)
   avert <- switch(recette$recette,
     lignes_dates_completes = avertir_periode_apres_donnees(avertir_releves_lignes(avert, releves, unite), conservees,
                                                            roles, p),
@@ -3504,6 +3706,39 @@ avertir_releves_stocks <- function(avert, releves) {
                                    "les événements comptés ; contrôle par identifiant de tête ; non refusé, E2.4, lecture B)."), k),
                      k)
   avert
+}
+
+# Avertissement deces_sans_date_utilisable (#630 ; M1217 ; spécification de
+# B74, § 3.3), en têtes : une ligne reçue déclare le décès sans date de sortie,
+# ou avec une date antérieure à l'entrée (rôle date_entree déclaré), aucune ligne
+# reçue de la tête ne porte un décès daté, et au moins une est conservée
+# (`numeros`) : la tête reste observée comme si elle vivait. Sans rôle id_tete,
+# sans objet. Une cause manquante ou hors modalités ne déclare pas un décès.
+# Aucun relevé, aucune colonne. Rend `avert`, augmenté ou non.
+avertir_deces_sans_date <- function(avert, donnees, roles, numeros) {
+  id_t <- lire_sans_vide(donnees, roles, "id_tete")
+  if (is.null(id_t)) return(avert)
+  deces <- which(as.character(lire_champ(donnees, roles[["cause_sortie"]])) == "deces" & !is.na(id_t))
+  sor <- as.numeric(unclass(lire_champ(donnees, roles[["date_sortie"]])))[deces]
+  sans_date <- is.na(sor)
+  if ("date_entree" %in% names(roles)) {
+    ent <- as.numeric(unclass(lire_champ(donnees, roles[["date_entree"]])))[deces]
+    sans_date <- sans_date | (!is.na(ent) & sor < ent)
+  }
+  if (!any(sans_date)) return(avert)
+  tetes <- setdiff(intersect(id_t[deces[sans_date]], id_t[numeros]), id_t[deces[!sans_date]])
+  if (!length(tetes)) return(avert)
+  lignes <- deces[sans_date & id_t[deces] %in% tetes]
+  avertir(avert, "donnees", "deces_sans_date_utilisable",
+          sprintf(paste("Relevé : %d tête(s) dont une ligne écartée déclare le décès sans date utilisable (date de sortie",
+                        "absente, ou antérieure à la date d'entrée), et dont d'autres lignes sont conservées ; premières",
+                        "lignes en cause : %s%s. La date du décès n'étant pas connue, ces autres lignes comptent comme si",
+                        "la personne vivait : l'exposition peut être trop longue et, si la transition étudiée est le",
+                        "décès, celui-ci n'est pas compté. Les taux peuvent donc être sous-estimés. Rechercher la date",
+                        "du décès à la source."),
+                  length(tetes), paste(utils::head(lignes, NB_LIGNES_CITEES), collapse = ", "),
+                  if (length(lignes) > NB_LIGNES_CITEES) " et suivantes" else ""),
+          length(tetes))
 }
 
 # Avertissements des relevés de la recette `lignes_dates_completes` (fusion

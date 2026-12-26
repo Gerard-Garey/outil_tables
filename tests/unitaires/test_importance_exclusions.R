@@ -156,10 +156,10 @@ B_T <- data.frame(id_contrat = c("C1", "C2", "C3"), id_tete = c("T1", "T1", "T2"
                   date_sortie = D(c("2018-06-30", NA, NA)), cause_sortie = c("deces", "en_cours", "en_cours"),
                   stringsAsFactors = FALSE)
 vides <- function(m, codes) all(lengths(m[codes]) == 0L)
-verifier("evaluer_motifs, défaut (valeur calculée à la main) : ligne 2 sexe_hors_modalites, non propre ; aucun motif de tête", {
+verifier("evaluer_motifs, défaut (valeur calculée à la main) : ligne 2 sexe_hors_modalites, non propre, relue (#630) ; tete_observee_apres_deces sur la seule ligne 1", {
   m <- mot(B_T)
-  identical(m$sexe_hors_modalites, 2L) && vides(m, tablexp:::MOTIFS_TETE) &&
-    vides(m, setdiff(tablexp:::MOTIFS_LIGNES, "sexe_hors_modalites"))
+  identical(m$sexe_hors_modalites, 2L) && identical(m$tete_observee_apres_deces, 1L) &&
+    vides(m, setdiff(names(m), c("sexe_hors_modalites", "tete_observee_apres_deces")))
 })
 verifier("evaluer_motifs, lignes_tete = 1:3 (valeur calculée à la main) : T1 tete_observee_apres_deces sur les lignes 1 et 2 ; sexes (H, \"X\") cohérents (hors modalités traité comme manquant) ; motifs de ligne inchangés", {
   m <- mot(B_T, lignes_tete = 1:3)
@@ -463,7 +463,8 @@ verifier("#380 (c1) (constat d'exécution) : evaluer_motifs() reçoit etat_de = 
 # --- T5 : garde de réintégration (valeur calculée à la main) --------------------
 
 # G1 : décès 2015-03-01, ligne exclue en cours depuis 2015-04-01 (observée
-# après décès) ; G2 : ligne exclue de naissance différente ; G3 : ligne
+# après décès : refus sans la règle tete_observee_apres_deces, #630 ; sous
+# cette règle, ligne 1 exclue, ligne 4 mesurable, tête indéterminée) ; G2 : ligne exclue de naissance différente ; G3 : ligne
 # exclue (sexe NA face à H : cohérente) contenue dans la conservée ; G4 :
 # exclue seule, décès 2015-07-01 (181 j).
 T5 <- data.frame(id_contrat = paste0("K", 1:7), id_tete = c("G1", "G2", "G3", "G1", "G2", "G3", "G4"),
@@ -474,23 +475,61 @@ T5 <- data.frame(id_contrat = paste0("K", 1:7), id_tete = c("G1", "G2", "G3", "G
                  date_sortie = D(c("2015-03-01", NA, NA, NA, "2015-06-30", "2015-02-01", "2015-07-01")),
                  cause_sortie = c("deces", "en_cours", "en_cours", "en_cours", "rachat", "rachat", "deces"),
                  stringsAsFactors = FALSE)
+EXC5 <- c("sexe_manquant", "tete_observee_apres_deces")
+verifier("T5 sous sexe_manquant seul (#630, valeur écrite à la main) : refus tete_observee_apres_deces, ligne 1, ligne relue 4", {
+  x <- tryCatch(construire_table(T5, ROLES_SIM, plan_ie("sexe_manquant")), refus_tablexp = function(e) e)
+  identical(x$details$lignes, list(tete_observee_apres_deces = 1L)) && identical(x$details$lignes_relues, 4L)
+})
 verifier("T5 (valeur calculée à la main) : 4 têtes touchées, 2 indéterminées (observée après décès, naissance), 2 lignes ; retirés 181 j et 1 décès ; (H, NA) cohérente", {
-  r <- de(construire_table(T5, ROLES_SIM, plan_ie("sexe_manquant"))$etapes$importance_exclusions$resultat$retraits,
+  r <- de(construire_table(T5, ROLES_SIM, plan_ie(EXC5))$etapes$importance_exclusions$resultat$retraits,
           "total", "A")
   tous(t = proche(c(r$tetes_touchees, r$tetes_indeterminees, r$lignes_indeterminees), c(4, 2, 2), 0, 0),
        r = proche(c(r$evenements_retires, r$exposition_jours_retiree), c(1, 181), 0, 0),
        etat = if (identical(r$etat, "produite")) TRUE else r$etat)
 })
 verifier("T5 (valeur calculée à la main) : toutes les têtes touchées indéterminées -> tete_indeterminee_apres_reintegration, valeurs NA, SMR non calculable", {
-  i <- construire_table(T5[c(1, 2, 4, 5), ], ROLES_SIM, plan_ie("sexe_manquant"))$etapes$importance_exclusions$resultat
+  i <- construire_table(T5[c(1, 2, 4, 5), ], ROLES_SIM, plan_ie(EXC5))$etapes$importance_exclusions$resultat
   r <- de(i$retraits, "total", "A"); s <- de(i$smr_comparateur_1, "total", "A")
   identical(r$etat, "tete_indeterminee_apres_reintegration") && is.na(r$evenements_retires) &&
     identical(r$tetes_indeterminees, 2L) && identical(s$etat, "tete_indeterminee_apres_reintegration") && is.na(s$smr)
+})
+# G1, décès puis second contrat, écartée par tete_observee_apres_deces ; G2
+# conservée ; G4, sans sexe, seule tête touchée par sexe_manquant.
+verifier("#630 garde, tête non touchée (valeur calculée à la main) : G1, écartée par tete_observee_apres_deces sans ligne dans l'ensemble, n'est pas comptée ; 1 tête touchée, 0 indéterminée ; retirés 181 j et 1 décès", {
+  d <- T5[c(1, 2, 4, 7), ]; d$sexe[3L] <- "H"
+  x <- construire_table(d, ROLES_SIM, plan_ie(EXC5))
+  r <- de(x$etapes$importance_exclusions$resultat$retraits, "sexe_manquant", "A")
+  tous(exclues = if (identical(x$etapes$donnees$resultat$lignes_exclues,
+                               list(sexe_manquant = 4L, tete_observee_apres_deces = c(1L, 3L)))) TRUE else "lignes exclues",
+       t = proche(c(r$tetes_touchees, r$tetes_indeterminees, r$lignes_indeterminees), c(1, 0, 0), 0, 0),
+       r = proche(c(r$evenements_retires, r$exposition_jours_retiree), c(1, 181), 0, 0))
+})
+# G2 : lignes 1 et 2, de naissances différentes, exclues ; ligne 3, sans sexe,
+# réintégrée seule, en cours sur 2020 à 2022 (366 + 365 + 365 jours) ; G3 conservée.
+verifier("#630 garde limitée à tete_observee_apres_deces (valeur calculée à la main) : tête écartée par tete_naissance_incoherente, 1 tête touchée, 0 indéterminée, 1 096 j retirés, 0 décès", {
+  d <- T5[c(2, 2, 2, 3), ]
+  d$id_contrat <- paste0("K", 1:4); d$sexe[3L] <- NA; d$date_naissance[2L] <- D("1950-06-01")
+  x <- construire_table(d, ROLES_SIM, plan_ie(c("sexe_manquant", "tete_naissance_incoherente"),
+                                              periode = list(debut = D("2020-01-01"), fin = D("2022-12-31"))))
+  r <- de(x$etapes$importance_exclusions$resultat$retraits, "sexe_manquant", "A")
+  tous(exclues = if (identical(x$etapes$donnees$resultat$lignes_exclues,
+                               list(sexe_manquant = 3L, tete_naissance_incoherente = 1:2))) TRUE else "lignes exclues",
+       t = proche(c(r$tetes_touchees, r$tetes_indeterminees, r$lignes_indeterminees), c(1, 0, 0), 0, 0),
+       r = proche(c(r$evenements_retires, r$exposition_jours_retiree), c(0, 1096), 0, 0))
 })
 verifier("condition 4 (valeur calculée à la main) : le statut de la garde dit qu'une valeur manquante ne rend pas une tête indéterminée", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_IMPORTANCE_PAR_ETAT_DE, "tete")
   grepl("une valeur manquante (naissance, sexe, sexe hors modalités, segment) ne rend pas une tête indéterminée",
         s$statut[s$table == "retraits" & s$grandeur == "tetes_indeterminees"], fixed = TRUE)
+})
+verifier("#630 statut de la garde (valeur écrite à la main) : complété si la règle tete_observee_apres_deces écarte une ligne ; règle sans ligne écartée : statuts identical() à la constante", {
+  s0 <- tablexp:::selon_etat_de(tablexp:::STATUTS_IMPORTANCE_PAR_ETAT_DE, "tete")
+  s <- function(d) construire_table(d, ROLES_SIM, plan_ie(EXC5))$etapes$importance_exclusions$parametres$statuts
+  k <- s0$table == "retraits" & s0$grandeur == "tetes_indeterminees"
+  s1 <- s0
+  s1$statut[k] <- paste0(s0$statut[k], " ; compte aussi les têtes touchées écartées par la règle d'exclusion ",
+                         "« tete_observee_apres_deces », dont la trajectoire est indéterminée")
+  identical(s(T5), s1) && identical(s(T5[-4L, ]), s0)
 })
 
 # --- T6 : niveaux A et B, segmentation sexe (valeur calculée à la main) ---------

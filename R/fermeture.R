@@ -3305,11 +3305,16 @@ controler_parametres_table_unique <- function(voie, cle_segment, poids_hommes, p
   # Âges de raccordement et de fin de table de la fermeture, par sexe, pour la
   # table unique i (NA si la fermeture ne déclare pas ce segment : le refus
   # segments_fermeture_discordants vient alors de l'étape fermeture).
+  # Un désignateur d'encodage « bytes » de la fermeture n'égale aucune chaîne
+  # d'un autre encodage, et %in% lèverait une erreur de R face à elle (#634) : il
+  # est écarté de la comparaison, et le plan est refusé ensuite par
+  # valider_plan() (texte_plan_non_convertible).
   fermeture_de <- function(i, nom) {
     if (is.null(fermeture)) return(c(H = NA_real_, F = NA_real_))
+    segments <- fermeture[["cle_segment"]]
+    if (avec_segment && Encoding(cle_segment[i]) != "bytes") segments[Encoding(segments) == "bytes"] <- NA
     vapply(c("H", "F"), function(s) {
-      j <- which(fermeture[["cle_sexe"]] == s &
-                   (if (avec_segment) fermeture[["cle_segment"]] %in% cle_segment[i] else TRUE))
+      j <- which(fermeture[["cle_sexe"]] == s & (if (avec_segment) segments %in% cle_segment[i] else TRUE))
       if (length(j) == 1L) fermeture[[nom]][j] else NA_real_
     }, 0)
   }

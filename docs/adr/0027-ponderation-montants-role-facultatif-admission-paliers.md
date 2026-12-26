@@ -77,6 +77,12 @@ Proposée par `architect-approfondi`, **acceptée par le mainteneur le 23/12/202
 
 2.3. **Contrôle** : `grep` à l'audit en B72 et B73 (`"montant"` hors de `R/donnees.R` ; colonnes pondérées lues sans la propriété) ; le script qui le remplacera est l'objet de **#631** (principe 7 des workflows ; M1201), après B73.
 
+***Mention du 26/12/2026 (`architect-approfondi`, étape (8) de B74) : script livré, et portée du point 2.2.***
+
+- *Point 2.3 : le script existe, `tests/controles/ponderation_hors_donnees.R` (`3b39526`, #631), exécuté par la CI ; il remplace le `grep` pour le rôle et les cinq colonnes du point 7. Trois lieux admis : les gardes de cohérence de `calculer_positionnement()`, `calculer_fermeture()` et `calculer_validation()`. Ses limites sont dans son en-tête : les grandeurs pondérées dérivées et les indirections par variable restent à l'audit.*
+- *Point 2.2, question d'`audit` : vise-t-il les grandeurs pondérées dérivées, telles que `poisson_pondere`, testé par `is.null()` dans `calculer_taux_bruts()` (`R/brut.R:1097`) ? À la lettre, non : il nomme le rôle et les colonnes. Ce lieu est conforme aussi à l'intention : la table y est formée dans la même fonction, sous `recette$ponderation_montants` et l'estimateur `poisson` retenu (`R/brut.R:1008` et `:1031`, seule affectation, *vérifié*, `grep`) ; le test dit « cette table a été produite », non « la construction est pondérée ». Aucune correction requise.*
+- *Précision **proposée, en attente du mainteneur** : « La règle vaut aussi pour une grandeur pondérée dérivée (`poisson_pondere`, `smr_pondere`, attendus pondérés) lue dans la sortie d'un **autre** module : sa présence ne décide d'aucun calcul, sauf dans une garde qui la confronte à la propriété. Le module qui la forme peut tester sa propre sortie ; le rapport figé, qui n'a pas la recette, lit le résultat. » Aucun lieu contraire connu (`grep` des `is.null()` et `%in%` de `R/`, non exhaustif pour les indirections). Étendre le script n'est pas proposé.*
+
 ***Mention du 23/12/2026 (`architect-approfondi`, étape (2d) de #626) : deux choix non fixés par l'ADR, jugés conformes.***
 
 - *`montants_par_tete` (`logical(1)`), seconde propriété de la recette validée : `TRUE` si la construction est pondérée et `id_tete` déclaré. Elle choisit un énoncé (point 9) et, en #627, l'ajout du point 6.6 ; elle ne dit jamais si une construction est pondérée : `FALSE` vaut aussi sans le rôle. `ponderation_montants` reste la seule règle du point 2.1, et `exposition` lit une propriété, non un nom de rôle (ADR 0016, point 4.4). **Limite** : `deduire_recette()` ne connaît pas la transition ; la propriété équivaut à « unité tête » parce que la transition du contrat est refusée sous le rôle (point 3.2). L'admettre un jour oblige à la redéfinir.*
@@ -472,3 +478,15 @@ Issues : #623, #628, #630, #632, #633. Décisions M1204 à M1206, M1208 à M1211
 **Effet sur les résultats** : aucun taux, aucune table, aucun verdict ; R1 à R32 inchangées (*rapporté*, messages de `cc3cdd0` et `3252a02` ; relevé de l'étape (R2) pour #628, *vérifié*). **Contrat partagé** : inchangé.
 
 Issues : #628, #632, #633. Décisions M1183, M1209, M1213. ADR 0009 et 0012. Branche `claude/ponderation-positionnement` (B73), PR #636.
+
+## Annotation du 25 décembre 2026 — point 4.4 : le décès masqué par un autre motif de ligne, règle arrêtée (#630)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : acceptée le 25/12/2026 (M1224)** par le mainteneur (étape P de B74, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
+
+**(a) Renvoi soldé.** Le point 4.4 disait que les autres motifs de ligne avaient « aujourd'hui ce même défaut », et l'annotation du 24/12/2026, (a), qu'un refus le corrigerait. La règle est fixée à l'ADR 0016, annotation du même jour, (a) à (e) : `tete_observee_apres_deces` lit aussi les lignes écartées pour un autre motif, dans les deux sens (décès masqué, observation postérieure masquée ; M1215).
+
+**(b) Règle du point 4.4, pour les seuls motifs du montant : inchangée.** Une ligne dont le seul défaut est son montant reste une ligne **propre** : les quatre motifs de tête s'y évaluent et s'y marquent. Une ligne qui porte un autre motif est seulement **relue** : elle témoigne pour le seul `tete_observee_apres_deces`, et n'est pas marquée. Les deux règles ne se confondent pas ; sans ligne relue, l'évaluation est celle d'aujourd'hui.
+
+**Effet sur les résultats** : aucun par la présente annotation ; R32 et R33 identiques attendues (*rapporté*, prototype).
+
+Issues : #630, #626. Décisions M1206, M1215. ADR 0016. Branche `claude/refus-donnees-suites` (B74), PR #639.

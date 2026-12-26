@@ -356,3 +356,40 @@ Portée par `architect` à l'acceptation de l'ADR 0027, qui remplace en partie l
 Effet sur les résultats : aucun par la présente annotation.
 
 Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
+
+## Annotation du 25 décembre 2026 — points 2.2, 6.2 et 6.3, et annotation du 22/12/2026, (d) : un motif de tête lit aussi les lignes exclues ; valeur vide ; segment à caractère de commande (#630, #569, #576 ; M1206, M1215 à M1219, M1222, M1223)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : acceptée le 25/12/2026 (M1224)** par le mainteneur (étape P de B74, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
+
+**(a) Annotation du 22/12/2026, (d), première phrase : amendée pour un seul motif.** « Chaque niveau sur les seuls contrats exempts de motif des niveaux précédents » ne vaut plus pour **`tete_observee_apres_deces`**. Le motif est levé dès que l'un des deux faits, le décès ou l'observation qui le suit, est sur une ligne **propre**, et l'autre sur une ligne **relue** de la même tête : une ligne écartée des niveaux précédents, dont les valeurs restent lisibles. *Constat* (*vérifié* à `b9d8d34`, deux voies) : un contrat clos par un décès et exclu pour `segment_manquant` ou `unite_segment_incoherent` laissait la tête exposée par son autre contrat, 0 décès et 2 192 jours, sans signal.
+
+**(b) Une seule règle, sous les deux recettes qui portent une tête.** La recette des lignes a le même défaut et reçoit la même règle ; l'ADR 0027, point 4.4, est annoté du même jour.
+1. Ce qu'une ligne relue atteste (décès daté, présence, événement) se lit sur ses **valeurs**, non sur le code de ses motifs (spécification B74, § 1.2, § 1.6, § 2.2 et § 2.4). Une date de décès absente, ou antérieure à l'entrée, n'est jamais employée.
+2. Un contrat qui déclare le décès cesse de témoigner après lui (§ 1.3) : son incohérence interne ne met pas en cause les autres contrats.
+   **Précisé le 25/12/2026** (M1226, accepté par le mainteneur, *rapporté*) ; la phrase ci-dessus, acceptée par M1224, se lit ainsi : « Un contrat qui déclare le décès d'une tête cesse de témoigner, pour cette tête, après ce décès (§ 1.3) : cette incohérence interne ne met pas en cause ses autres contrats. Si la ligne de décès porte une autre tête, ou aucune, le contrat ne déclare pas le décès de la tête : ses présences ultérieures témoignent, et la base est refusée si elles contredisent un décès conservé. » Texte d'`actuary`. Écarté : admettre la base dans ce cas.
+3. Le motif se marque sur les **seules lignes propres** (sous les stocks, les contrats retenus au troisième niveau), comme aujourd'hui. Une ligne relue garde ses propres motifs ; elle est nommée dans le refus (`details$lignes_relues`), et n'entre ni aux diagnostics ni à la fiche.
+4. Si les deux faits sont sur des lignes relues, le motif n'est pas levé (M1222).
+5. Les trois autres motifs de tête (naissance, sexe, segment) gardent la règle de (d).
+6. La levée est écrite **une fois**, dans `donnees`, et appelée par `evaluer_motifs()` et `evaluer_motifs_stocks()` ; chacun ne fait que lire les valeurs de sa recette.
+
+**(c) Portée d'une exclusion ((d) 2, M1159) : inchangée.** Exclure un contrat n'écarte que lui. Quand un contrat conservé contredit un fait lu sur le contrat exclu, la construction est refusée au titre de la **tête**, et seule l'exclusion déclarée de `tete_observee_apres_deces` écarte les contrats retenus de la tête.
+
+**(d) Décès exclu sans date utilisable** (M1217) : ni motif ni refus, un avertissement `deces_sans_date_utilisable` de l'étape `donnees`, compté en têtes, sous les deux recettes. Aucun relevé, aucune colonne.
+
+**(e) Garde de réintégration d'`importance_exclusions`** (recette des lignes seule, l'étape restant refusée sous les stocks). Une tête touchée est aussi indéterminée si l'une de ses lignes est exclue par `tete_observee_apres_deces`. Sans cela, la ligne masquée, mesurable, serait réintégrée seule et exposerait une personne après son décès (*rapporté* : 456 jours retirés au lieu de 181 sur le jeu T5). La ligne de statut `retraits/tetes_indeterminees`, écrite dans R8, R9, R10, R28 et R29 (*vérifié*, `grep`), n'est complétée que si cette règle est déclarée et écarte une ligne.
+**Précisé le 25/12/2026** (avis d'`actuary`, spécification B74, § 9 ; M1227) : la garde et l'ajout au texte de statut ne valent que si l'unité d'observation est la **tête**. En unité contrat (rachat), les décomptes de têtes valent `NA`, le texte de statut est inchangé et il n'y a **aucune garde**, comme avant #630 : l'exposition retirée peut comprendre du temps postérieur au décès déclaré. Limite à documenter à l'étape (6) de B74, suite dans **#640**.
+**Constat du 26/12/2026** (revue finale de B74, C1 ; avis d'`actuary-approfondi`, *rapportés*) : en unité tête, la garde ne lit pas les lignes exclues hors de l'ensemble de motifs réintégré, sauf celles qu'écarte `tete_observee_apres_deces`. Quand le décès et l'observation qui le suit sont sur deux lignes exclues sous des motifs différents, ce motif n'est pas levé ((b) 4, M1222), et la seconde ligne, si elle est mesurable, est réintégrée sans le décès (914 jours retirés, dont 671 à partir du décès, dans le cas construit). Limite documentée (`82ab553`), règle inchangée ; l'extension de #640 à ce cas est **proposée** au mainteneur, non décidée.
+
+**(f) Point 6.3 : sens de trois codes, sans code nouveau** (M1218, M1219, M1223). `segment_manquant`, `id_tete_manquant` et `id_contrat_manquant` couvrent la **valeur vide** : chaîne sans caractère, ou faite des seuls espaces U+0020. La valeur vide se lit comme manquante dans tous les contrôles qui suivent, clé de `cellule_dupliquee` comprise ; les données ne sont pas modifiées. Un segment vide est refusé, sauf exclusion déclarée, même si la segmentation du plan n'emploie pas la colonne déclarée : même règle que pour une valeur manquante (M1225). La table des motifs garde ses lignes sous les trois recettes.
+
+**(g) Point 2.2, refus (6) : un refus de contenu de plus.** Après « date hors domaine », `controler_roles()` refuse une modalité de `segment` qui porte un caractère de commande ou un séparateur de ligne (`segment_caractere_de_controle` ; ensemble déjà défini par `neutraliser_citation()`, `R/outils.R`). C'est un défaut du **fichier**, non d'une ligne : aucune règle d'exclusion ne s'y applique (M1218, réserve levée), comme pour `date_hors_domaine`.
+
+**Options écartées.**
+- *Code de motif nouveau* (`segment_vide`, ligne invalide à caractère de commande) : la table `diagnostics/motifs` est écrite dans les 33 références, toutes seraient à régénérer en structure, sans gain pour l'utilisateur.
+- *Marquer aussi la ligne relue* : elle passerait de mesurable à non mesurable dans `importance_exclusions` et changerait `lignes_exclues`.
+- *Relire aussi pour la naissance, le sexe et le segment* : une valeur discordante sur une ligne exclue ne perd aucun décès ; limite à documenter.
+- *Refuser quand les deux faits sont exclus* : écartée par le mainteneur (M1222).
+
+**Effet sur les résultats** : aucun par la présente annotation. Attendu du code : R1 à R33 identiques (*rapporté*, prototype complet de la spécification, § 6.4 ; hors plateforme de référence) ; des constructions admises aujourd'hui seront refusées. Contrats partagés : ni rôle, ni recette, ni plan, ni fiche ; `VERSION_FICHE` 8.
+
+Issues : #630, #569, #576 ; #190, #640. Décisions M1159, M1206, M1215 à M1219, M1222 à M1227. ADR 0025 et 0027, annotations du même jour. Branche `claude/refus-donnees-suites` (B74), PR #639.

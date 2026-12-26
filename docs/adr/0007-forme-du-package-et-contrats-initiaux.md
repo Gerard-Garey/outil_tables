@@ -1334,3 +1334,19 @@ Portée par `architect` à l'acceptation de l'ADR 0027.
 Effet sur les résultats : aucun par la présente annotation.
 
 Issues : #623, #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.
+
+## Annotation du 25 décembre 2026 — point 5.4 et annotation du 17/10/2026, (d) : `valider_plan()` contrôle le codage de tout texte du plan (#634)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : acceptée le 25/12/2026 (M1224)** par le mainteneur (étape P de B74, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
+
+**(a) Constat.** Un texte du plan que l'écrivain de la fiche refuse (codage « bytes », codage indéterminé, UTF-8 invalide) n'était arrêté qu'à l'empreinte du résultat, étapes exécutées. Dix-neuf champs y sont exposés (*rapporté*, spécification B74, § 6.2 ; onze *vérifiés* par `architect` sur les plans de référence). ***Mention du 26/12/2026*** : **vingt champs**, `comparaison/cle_sexe` manquant au recensement (*rapporté*, spécification B74, § 9 ; `3e37418`) ; la règle de (b), générique, le couvrait déjà.
+
+**(b) Règle.** `valider_plan()` applique en **dernier** contrôle, sur le plan entier et sur ses noms, la règle des chaînes de l'écrivain, lue dans `etat_chaines()` (`R/outils.R` ; ADR 0015, annotation du 22/12/2026, (c)). Le premier écart est refusé sous `texte_plan_non_convertible`, module `construire_table`, avec le chemin du champ, les positions et le motif de l'écrivain ; la chaîne fautive n'est pas citée. En dernier, pour que tout refus propre à un champ garde son motif et son texte.
+
+**(c) Annotation du 17/10/2026, (d), dernier alinéa : complétée.** « `valider_plan()` n'ajoute que les codes structurels du plan » admet une exception de plus : ce code porte sur le contenu, mais sa règle est la même pour tout champ. L'écrire dans chaque module la répéterait dix-neuf fois (***26/12/2026*** : vingt), et un champ ajouté demain y échapperait. `definition_montant_invalide` garde sa branche propre, atteinte avant.
+
+**(d) Point 2.1 : aucune arête nouvelle.** `construire_table` appelle déjà `outils`. Même refus au rejeu, `rejouer_fiche()` passant par la même couche.
+
+**Effet sur les résultats** : aucun ; R1 à R33 identiques attendues (*rapporté*, prototype).
+
+Issues : #634 ; #417, #626. Décisions M1207, M1221. ADR 0015, annotation du 22/12/2026. Branche `claude/refus-donnees-suites` (B74), PR #639.

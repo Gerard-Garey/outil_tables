@@ -32,7 +32,8 @@
 #    controler_relation_table(), controler_parametres_validation(),
 #    controler_parametres_importance_exclusions(),
 #    controler_voie_table_unique(), controler_effet_structure() (#485),
-#    controler_parametres_table_unique()) ;
+#    controler_parametres_table_unique()) ; en dernier,
+#    controler_textes_plan() (#634 : texte du plan non convertible en UTF-8) ;
 #    exporté (contrôle de saisie à sens métier, E4.3) ;
 #  - PARAMETRES_CLE_TABLE, controler_forme_tables(), cles_citees(),
 #    controler_tables_reference(), controler_tables_rejeu() : tables de
@@ -873,6 +874,41 @@ controler_domaine_marge <- function(transition, transitions = TRANSITIONS) {
 cles_table_plan <- function(segmentation, noms)
   c("transition", setdiff(segmentation, if ("table_unique" %in% noms) "sexe"))
 
+# Textes du plan (#634 ; spécification d'actuary-approfondi,
+# docs/recherche/2026-12-25-b74-specification-actuary.md, § 6.1), dernier appel
+# de valider_plan() : les refus propres à chaque champ gardent leur motif et
+# leur priorité. Parcourt `x` dans son ordre (les noms, puis les valeurs),
+# listes comprises, et soumet chaque vecteur character et chaque vecteur de
+# noms à etat_chaines() (outils) : un champ ajouté au plan est couvert
+# d'office. Premier écart : refus texte_plan_non_convertible ; la chaîne fautive
+# n'est jamais citée. Le message cite au plus NB_LIGNES_CITEES rangs,
+# details$elements les porte tous. `champ` : chemin de `x` depuis la racine du plan, "" pour
+# le plan ; « @noms » désigne les noms de l'objet (chemins du module rapport).
+# Éléments lus par position. Module construire_table. Rend NULL, invisible.
+controler_textes_plan <- function(x, champ = "") {
+  controler <- function(chaines, chemin) {
+    etat <- etat_chaines(chaines)
+    if (!is.na(etat$motif))
+      refuser("construire_table", "texte_plan_non_convertible",
+              formuler(paste("Champ « %s » du plan : une chaîne ne se convertit pas en UTF-8 valide sans deviner son",
+                             "encodage (élément(s) %s) : elle n'est pas retenue. Vérifier l'encodage déclaré de la chaîne",
+                             "(fonction Encoding() de R), ou celui du fichier dont elle vient."),
+                       citer(chemin),
+                       paste0(paste(formuler("%d", utils::head(etat$lignes, NB_LIGNES_CITEES)), collapse = ", "),
+                              if (length(etat$lignes) > NB_LIGNES_CITEES) " et suivants" else "")),
+              list(champ = chemin, elements = etat$lignes, motif_ecriture = etat$motif))
+  }
+  noms <- attr(x, "names", exact = TRUE)
+  if (!is.null(noms)) controler(noms, joindre_chemin(champ, "@noms"))
+  if (is.character(x)) {
+    controler(x, champ)
+  } else if (is.list(x)) {
+    segments <- segments_texte(noms, longueur_lue(x))
+    for (i in seq_along(segments)) controler_textes_plan(.subset2(x, i), joindre_chemin(champ, segments[i]))
+  }
+  invisible(NULL)
+}
+
 # Valide le plan entier, sans rien exécuter (ADR 0007, point 5.4). Rend le
 # plan, inchangé et invisible ; refuse (module construire_table pour les
 # codes structurels ; module donnees, exposition ou brut pour les valeurs).
@@ -890,6 +926,7 @@ cles_table_plan <- function(segmentation, noms)
 # Une seule étape productrice d'une table construite par plan (colonne
 # table_construite d'ETAPES ; ADR 0017, point 2.2 ; D9) : refus
 # tables_construites_multiples, juste après l'ordre des étapes.
+# En dernier, les textes du plan (controler_textes_plan() ; #634).
 valider_plan <- function(plan) {
   refus_plan <- function(motif, message, details = list())
     refuser("construire_table", motif, message, details)
@@ -1226,6 +1263,7 @@ valider_plan <- function(plan) {
       stop(sprintf("valider_plan() : étape « %s » sans contrôle des valeurs (erreur de programmation).", nom),
            call. = FALSE))
   }
+  controler_textes_plan(plan)
   invisible(plan)
 }
 
