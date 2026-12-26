@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{25/12/2026}
+\newcommand{\datedoc}{26/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -10680,19 +10680,20 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
     porteuse d'un autre motif de ligne n'est pas comptée de nouveau sous le motif
     de tête. Cette ligne-là
     est de toute façon refusée ou exclue au titre de son motif de ligne.
-    \emph{Limite} (issue~\#630)~: les autres lignes de la tête, elles, en
-    dépendent. Si la ligne qui porte le décès est exclue pour un autre motif de
-    ligne que ceux du montant, \code{tete\_observee\_apres\_deces} n'est pas levé,
-    et la tête reste exposée après son décès par ses autres contrats, sans décès
-    compté ni avertissement propre (\emph{constat} sur un exemple construit,
-    R~4.3.3~: tête de deux contrats, l'un clos par le décès et porteur de
-    \code{segment\_manquant}, exclu par règle, l'autre en cours). La ligne écartée manque aussi au
+    Elle manque donc au
     décompte du motif de tête, dans le refus et dans les
     diagnostics (constat~: une tête de trois lignes dont la première
     porte \code{annee\_naissance\_incoherente} et dont les naissances
     diffèrent donne \code{tete\_naissance\_incoherente} sur les lignes 2 et 3
     seulement, et le refus annonce deux lignes pour ce motif)~; le rapport
-    est ainsi complet en un seul passage. Une \textbf{valeur manquante} n'y
+    est ainsi complet en un seul passage. \code{tete\_observee\_apres\_deces},
+    et lui seul, \emph{lit} aussi les autres lignes de la tête, dites
+    \emph{relues}, sans les marquer (ci-dessous, «~Décès ou observation sur une
+    ligne relue~»~; issue~\#630). \emph{Limite}~: les trois autres motifs de tête
+    (naissance, sexe, segment) ne lisent que les lignes propres~; une
+    discordance portée par une ligne écartée pour un autre motif n'est donc pas
+    signalée (\emph{constat} sur un exemple construit, R~4.3.3, pour la
+    naissance). Une \textbf{valeur manquante} n'y
     rend pas une tête incohérente~: une tête n'est incohérente que si elle
     porte au moins deux valeurs valides distinctes (sexes H et manquant~:
     tête cohérente~; H, F et manquant~: tête incohérente), un sexe
@@ -10707,7 +10708,7 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
     \code{NA} ni doublon, entre~1 et le nombre de lignes) des lignes sur
     lesquelles les motifs de tête sont évalués et auxquelles ils
     s'appliquent, quels que soient leurs motifs de ligne, qui n'en dépendent
-    pas. C'est la garde de réintégration de l'étape
+    pas~; aucune ligne n'est alors relue (issue~\#630). C'est la garde de réintégration de l'étape
     \code{importance\_exclusions} (section~\ref{sec:importance-exclusions}).
     Une forme non admise, ou une ligne désignée sans identifiant de tête,
     sans cause de sortie ou sans date de sortie hors \code{en\_cours}
@@ -10777,9 +10778,83 @@ admis comme règles d'exclusion sous cette recette.}
 \code{tete\_naissance\_incoherente} & au moins deux dates de naissance renseignées et différentes entre lignes d'une même tête \\
 \code{tete\_sexe\_incoherent} & au moins deux sexes valides (\code{H}, \code{F}) différents au sein d'une tête (\code{sexe} déclaré~; valeur manquante ou hors modalités ignorée) \\
 \code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~»)~; une règle d'exclusion qui le déclare sans qu'il soit évalué reçoit l'avertissement \code{exclusion\_motif\_non\_evalue} (tableau~\ref{tab:conditions-motifs}) \\
-\code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, ci-dessous) \\
+\code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, section~\ref{sec:unite-observation})~; l'un des deux faits peut être sur une ligne écartée pour un autre motif (ci-dessous, «~Décès ou observation sur une ligne relue~») \\
 \end{longtable}
 }
+
+\medskip
+{\sloppy\hbadness=10000\noindent
+\textbf{Décès ou observation sur une ligne relue} (issue~\#630~; décisions
+M1215, M1216, M1222 et M1226~; ADR 0016, annotation du 25/12/2026). Une ligne
+\emph{relue} est une ligne non propre d'une tête qui a au moins une ligne
+propre. Écartée, ou à écarter, pour un autre motif, elle garde des valeurs
+lisibles~: une ligne close par un décès et exclue pour un segment manquant dit
+toujours quand la personne est décédée. L'ignorer laisserait la tête exposée
+après son décès par ses autres contrats, sans décès compté.
+\code{tete\_observee\_apres\_deces} est donc levé aussi, \textbf{dans les deux
+sens}, quand l'un des deux faits est sur une ligne relue et l'autre sur une
+ligne propre (\code{relire\_deces\_tetes()})~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{décès masqué}~: une ligne relue atteste un décès antérieur à $B$,
+    et une ligne propre de la tête a une fin d'observation postérieure à ce
+    décès~;
+  \item \emph{ligne postérieure au décès masquée}~: le premier décès des lignes
+    propres est antérieur à $B$, et une ligne relue atteste une observation qui
+    lui est postérieure.
+\end{itemize}
+Une sortie le jour même du décès n'est pas une incohérence. Si les deux faits
+sont sur des lignes relues et que les lignes propres n'en contredisent aucun,
+le motif n'est pas levé~: rien ne met en cause ce qui est conservé, et
+écarter un contrat n'écarte toujours que lui (décision M1222).
+
+Ce qu'atteste une ligne relue se lit sur ses \textbf{valeurs}, non sur le code
+de ses motifs (\code{faits\_lignes\_tete()})~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{un décès}, si la cause est \code{deces} et si la date de sortie est
+    présente et n'est pas antérieure à la date d'entrée~; une date d'entrée
+    manquante n'y fait pas obstacle~;
+  \item \emph{une dernière date certaine d'observation}~: aucune si la sortie
+    précède l'entrée ou si les deux dates manquent~; $+\infty$ pour une ligne
+    \code{en\_cours} dont la date de sortie manque ou n'est pas antérieure à la
+    fin déclarée de la période~; sinon la date de sortie, quelle que soit la
+    cause, même manquante ou hors modalités~; à défaut, la date d'entrée.
+\end{itemize}
+Le fait retenu reste vrai quelle que soit la valeur que le motif met en doute~:
+une ligne de cause inconnue ne déclare pas un décès, mais, close après un décès
+conservé, elle le contredit sous toute cause possible. Un décès sans date
+utilisable ne peut pas être confronté aux autres lignes~: il donne
+l'avertissement \code{deces\_sans\_date\_utilisable}
+(section~\ref{sec:unite-observation}, «~Relevés et avertissements~»).
+
+\emph{Contrat qui déclare le décès.} Parmi les lignes relues, un contrat qui
+déclare le décès d'une tête cesse de témoigner, pour cette tête, après ce
+décès~: de ses lignes (même tête, même \code{id\_contrat} renseigné~; sous
+cette recette, les copies d'un contrat dupliqué), seules témoignent celles de
+son premier décès. Son incohérence interne ne met ainsi pas en cause les autres
+contrats de la tête. Si la ligne de décès porte une autre tête, ou aucune, le
+contrat ne déclare pas le décès de la tête~: ses autres lignes témoignent, et la
+base est refusée si elles contredisent un décès conservé (décision M1226).
+
+\emph{Marquage.} Le motif marque les lignes propres de la tête, et elles
+seules. Une ligne relue garde ses propres motifs~: elle n'entre ni au décompte
+de \code{tete\_observee\_apres\_deces}, ni dans les diagnostics, ni dans le
+résultat, ni dans la fiche~; le refus la nomme (ci-dessous, «~Refus par défaut
+et exclusions déclarées~»). La règle est la même sous les deux transitions et,
+avec les faits propres aux inventaires, sous \code{stocks\_successifs} à deux
+identifiants («~Trois niveaux de motifs~»). Elle peut faire refuser une base
+dont le plan excluait déjà le motif de la ligne relue~: il faut alors corriger
+les données à la source, ou déclarer aussi l'exclusion de
+\code{tete\_observee\_apres\_deces}, dont le biais est décrit plus bas
+(«~sélection sur l'issue~»).
+
+\emph{Limite.} L'outil n'attribue pas à une tête un décès enregistré sous un
+autre identifiant. Un contrat dont la ligne de décès porte une autre tête, ou
+aucune, et qui atteste encore la tête après ce jour fait donc refuser la base
+quand un autre contrat conserve le décès, pourtant juste. Exclure alors
+\code{tete\_observee\_apres\_deces} ferait perdre le décès conservé~; il faut
+corriger l'identifiant à la source (\emph{constat} sur un exemple construit,
+R~4.3.3, recette \code{stocks\_successifs}~: décès perdu sous cette exclusion,
+compté une fois l'identifiant corrigé).\par}
 
 \medskip
 {\sloppy\hbadness=10000\noindent
@@ -11026,7 +11101,9 @@ spécification d'\code{actuary-approfondi}, § 2~; ADR 0016, annotation du
 22/12/2026, (d)). Quand \code{id\_tete} et \code{id\_contrat} sont déclarés,
 les motifs s'évaluent dans cet ordre~: \textbf{ligne}, \textbf{contrat}
 (motifs d'unité, l'unité étant le contrat), \textbf{tête}, chaque niveau sur
-les seuls contrats exempts de motif des niveaux précédents.
+les seuls contrats exempts de motif des niveaux précédents, à une exception
+près~: \code{tete\_observee\_apres\_deces} lit aussi les lignes des autres
+contrats de la tête (issue~\#630, ci-dessous).
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \emph{Ligne}~: \code{id\_tete\_manquant} et
     \code{id\_contrat\_manquant} se lisent chacun sur sa colonne~;
@@ -11044,15 +11121,16 @@ les seuls contrats exempts de motif des niveaux précédents.
     motif de ligne.
   \item \emph{Tête}~: les quatre motifs de \code{MOTIFS\_TETE}, qui ont les
     codes et les libellés de la recette des lignes (un code, un sens), sont
-    marqués sur toutes les lignes des contrats retenus de la tête. Un motif
-    de tête n'est donc jamais levé sur l'artefact d'un contrat fautif, et il
-    ne dépend pas des exclusions du plan. \code{tete\_segment\_incoherent}
+    marqués sur toutes les lignes des contrats retenus de la tête, et sur
+    elles seules. Les motifs de naissance, de sexe et de segment ne sont donc
+    jamais levés sur l'artefact d'un contrat fautif, et aucun des quatre ne
+    dépend des exclusions du plan. \code{tete\_segment\_incoherent}
     n'est évalué que pour une transition de la personne.
 \end{itemize}
 \code{tete\_observee\_apres\_deces} a sous les stocks un critère propre, les
 dates d'inventaire tenant lieu d'observation~: soit $s_d$ la plus petite date
 de sortie de cause \code{deces} parmi les contrats retenus de la tête~; le
-motif est levé si $s_d < B$ et si un contrat de la tête a une date
+motif est levé si $s_d < B$ et si un contrat retenu de la tête a une date
 d'inventaire au moins égale à $s_d$, ou un événement, quelle que soit sa
 cause, daté après $s_d$. Il couvre ainsi un contrat encore inventorié après
 le décès porté par un autre, deux dates de décès différentes, un rachat
@@ -11060,7 +11138,26 @@ enregistré après le décès, et un décès antérieur à la période alors qu'
 autre contrat reste présent. Une sortie d'une autre cause le jour même du
 décès n'est pas une incohérence. Si $s_d \ge B$, rien n'est refusé, et la
 tête est relevée (section~\ref{sec:unite-observation}, «~Observation après le
-décès~»). Sous un seul identifiant, ni \code{unite\_tete\_incoherente} ni les
+décès~»).
+
+Le motif est levé aussi, dans les deux sens, quand l'un des deux faits est sur un
+contrat retenu et l'autre sur une ligne \emph{relue} (issue~\#630~; ci-dessus,
+«~Décès ou observation sur une ligne relue~»). Sont relues ici toutes les lignes
+des autres contrats d'une tête qui a au moins un contrat retenu, lignes de
+propagation et contrats porteurs d'un motif d'unité compris. Chacune atteste, par
+ses valeurs (\code{faits\_lignes\_stocks()})~: un \emph{décès}, si sa cause est
+\code{deces} et sa date de sortie renseignée, quel que soit son type, même
+manquant~; une \emph{présence} à sa date d'inventaire, si elle est de type
+\code{inventaire}, sans date de sortie et de cause absente ou
+\code{en\_cours}~; un \emph{événement} à sa date de sortie, si elle est
+renseignée, quelle que soit la cause. Les comparaisons sont celles qui
+précèdent~: une présence contredit le décès dès le jour du décès, un événement
+seulement s'il le suit. Le contrat qui déclare le décès cesse là aussi de
+témoigner après lui~: un contrat exclu pour \code{presence\_apres\_evenement} ne
+met pas en cause un autre contrat de la tête clos par le même décès, ou avant
+lui.
+
+Sous un seul identifiant, ni \code{unite\_tete\_incoherente} ni les
 motifs de tête ne sont évalués (sous \code{id\_tete} seul, l'unité est la
 tête, et ils doubleraient les motifs d'unité)~: ils figurent au
 diagnostic \code{diagnostics\$motifs}, qui a une ligne par motif du
@@ -11079,7 +11176,16 @@ ligne identifiée ne tronque ainsi l'histoire d'une unité~; une
 construction avec exclusions est identique à la construction sur la base
 privée de toutes les lignes des unités en cause (test C16 de
 \code{tests/unitaires/test\_stocks\_successifs.R}, identité exacte sur
-une base construite à la main et sur des jeux simulés). La règle est
+une base construite à la main et sur des jeux simulés). \textbf{Sous deux
+identifiants}, cette identité ne vaut plus quand une ligne relue du contrat
+écarté fait lever \code{tete\_observee\_apres\_deces} (issue~\#630)~: la base
+privée de ce contrat ne porte plus le fait qui contredit les autres contrats de
+la tête, et se construit, alors que la base reçue est refusée. Si ce motif est
+exclu lui aussi, les contrats retenus de la tête sont écartés, et la
+construction est celle de la base privée de toutes les lignes écartées, non du
+seul contrat fautif (\emph{constat} sur un exemple construit, R~4.3.3~; la
+seconde partie est vérifiée par
+\code{tests/unitaires/}\allowbreak\code{test\_deces\_masque.R}). La règle est
 uniforme, sans exception motif par motif~: pour \code{inventaire\_hors\_grille}
 ou \code{age\_aberrant}, elle écarte plus que nécessaire. Elle ne vaut que
 sous cette recette (sous \code{lignes\_dates\_completes}, l'exclusion d'un
@@ -11104,7 +11210,9 @@ repris d'une autre ligne du contrat)~; une ligne sans \code{id\_contrat}
 valide n'écarte qu'elle-même, même si son \code{id\_tete} est valide~; un
 motif de contrat exclu écarte le contrat~; un motif de tête exclu écarte les
 contrats de la tête retenus au troisième niveau. Sauf dans ce dernier cas,
-les autres contrats de la tête restent, et la tête reste observée par eux.
+les autres contrats de la tête restent, et la tête reste observée par eux~; mais
+si l'un d'eux contredit un décès ou une observation que porte le contrat écarté,
+la base est refusée sous \code{tete\_observee\_apres\_deces} (issue~\#630).
 L'option écartée, écarter toute la tête pour la faute d'un seul contrat, perd
 davantage d'exposition et écarte davantage les têtes à plusieurs
 contrats.\par}
@@ -11213,11 +11321,11 @@ Ce sont aussi les codes admis comme règles d'exclusion sous cette recette.}
 \code{sortie\_non\_renseignee} & $l < M$ sans ligne d'événement \\
 \code{evenement\_apres\_absence} & $l < M$ et une date de sortie postérieure à $t_{l+1}$ \\
 \code{unite\_tete\_incoherente} & identifiants de tête différents au sein d'un même contrat (deux identifiants déclarés~; issue~\#190) \\
-\multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (deux identifiants~; contrats exempts de motif de ligne et d'unité)}}} \\
+\multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (deux identifiants~; marqués sur les contrats exempts de motif de ligne et d'unité)}}} \\
 \code{tete\_naissance\_incoherente} & dates de naissance différentes entre contrats d'une même tête \\
 \code{tete\_sexe\_incoherent} & sexes valides différents entre contrats d'une même tête (\code{sexe} déclaré~; valeur manquante ignorée, comme pour l'unité) \\
 \code{tete\_segment\_incoherent} & segments différents entre contrats d'une même tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne \\
-\code{tete\_observee\_apres\_deces} & $s_d < B$, et une date d'inventaire de la tête au moins égale à $s_d$ ou un événement daté après $s_d$ (ci-dessus, «~Trois niveaux de motifs~») \\
+\code{tete\_observee\_apres\_deces} & $s_d < B$, et une date d'inventaire de la tête au moins égale à $s_d$ ou un événement daté après $s_d$, l'un des deux faits pouvant être sur une ligne d'un contrat porteur d'un motif de ligne ou d'unité (ci-dessus, «~Trois niveaux de motifs~») \\
 \end{longtable}
 }
 
@@ -11253,7 +11361,7 @@ d'exclusion.\par}
 segments} (issue~\#628~; \code{ORIENTATION\_SEGMENTS\_MULTIPLES}). Sous une
 transition de la personne, si l'un au moins des motifs refusés est
 \code{tete\_segment\_incoherent} ou \code{unite\_segment\_incoherent}, le message
-se termine par une orientation par motif présent, dans l'ordre où il cite les
+ajoute une orientation par motif présent, dans l'ordre où il cite les
 motifs, après celle qui précède s'il y a lieu. Chacune dit que l'exclusion de ces
 lignes biaiserait la table, parce que l'effet de survie surestime la mortalité et
 qu'un effet de composition, de sens inconnu, peut s'y ajouter, et à quelle
@@ -11262,8 +11370,20 @@ contrat~; pour le second, s'il a changé pendant l'observation. \textbf{La voie
 nommée dépend du motif}~: un identifiant de tête par couple tête et segment, ou
 renoncer à la segmentation, pour le premier~; renoncer à la segmentation, seule,
 pour le second (section~\ref{sec:unite-observation}, «~Biais de l'exclusion pour
-une transition de la personne~»). Sous une transition du contrat, aucune
-orientation ne suit.\par}
+une transition de la personne~»). Sous une transition du contrat, aucune de ces
+orientations ne suit.\par}
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Lignes relues nommées par le refus}
+(issue~\#630). Si \code{tete\_observee\_apres\_deces} est parmi les motifs
+refusés et si des lignes relues portent l'un des deux faits de l'incohérence,
+le message se termine, sous toute transition, par une phrase qui donne leur
+nombre et leurs dix premiers numéros. Elle dit que les exclure pour leur autre
+motif ne lève pas l'incohérence, et nomme deux voies~: corriger les données à la
+source, ou exclure aussi \code{tete\_observee\_apres\_deces}, ce qui écarte les
+autres lignes de ces têtes et, si la transition étudiée est le décès, fait que
+celui-ci n'est pas compté. L'élément \code{details\$lignes\_relues} de la
+condition porte tous les numéros~; il est absent dans les autres cas.\par}
 
 \medskip
 Le plan peut déclarer des \emph{règles d'exclusion}, paramètre
@@ -11486,7 +11606,10 @@ sélectionne sur une survie au-delà de la période (\emph{constat}
 d'exécution sur un jeu construit, R~4.3.3~: tête de deux contrats, le
 second entré après la fin de la période avec une date de naissance
 différente d'un jour~; refus \code{tete\_naissance\_incoherente} sur
-les deux lignes sans règle, et ces deux lignes exclues avec elle). Le
+les deux lignes sans règle, et ces deux lignes exclues avec elle). La lecture
+des lignes relues (issue~\#630) étend les têtes que frappe
+\code{tete\_observee\_apres\_deces}, sans changer son classement~: le motif
+exige toujours un décès daté avant $B$ (F$\downarrow$). Le
 tableau~\ref{tab:selection-issue} classe chaque motif de tête et chaque
 motif d'unité. Un constat de simulation hors dépôt (spécification citée,
 §~1~: 200~réplications du simulateur du package, mode
@@ -11503,7 +11626,9 @@ pas.\par}
 {\sloppy\hbadness=10000 \textbf{Sous \code{stocks\_successifs} et deux
 identifiants} (issue~\#190), trois précisions.
 (a)~Un motif de tête n'est évalué que sur les contrats exempts de motif de
-ligne et d'unité, et son exclusion n'écarte qu'eux. L'hypothèse d'erreurs
+ligne et d'unité (\code{tete\_observee\_apres\_deces} lisant aussi les lignes
+relues, issue~\#630), et son exclusion n'écarte qu'eux. Pour les motifs de
+naissance, de sexe et de segment, l'hypothèse d'erreurs
 \emph{non informatives} y suppose une discordance portée par toutes les
 lignes du contrat~: une erreur sur une seule ligne d'un contrat qui en a
 plusieurs lève le motif d'unité. Si l'erreur frappe chaque ligne
@@ -11547,7 +11672,7 @@ tête y sont non mesurables, et l'étape est refusée sous la recette
 \code{tete\_naissance\_}\allowbreak\code{incoherente} & au moins deux contrats, le second souscrit par une tête vivante, y compris après la fin de la période (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs non informatives~; composition de sens indéterminé \\
 \code{tete\_sexe\_incoherent} & idem (F$\uparrow$) & idem \\
 \code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; dit par l'avertissement \code{exclusion\_segments\_}\allowbreak\code{multiples} (issue~\#628)~; sans objet sous une transition du contrat \\
-\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
+\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$), y compris sur une ligne relue (issue~\#630)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
 \multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs d'unité (recette \code{stocks\_successifs})}}} \\
 \code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue~; composition de sens indéterminé (la probabilité du motif croît aussi avec l'ancienneté, par exemple sous un effet de sélection à la souscription) \\
 \code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~»)~; dit par le même avertissement \\
@@ -12158,7 +12283,11 @@ la tête est \textbf{antérieur à la borne $B$} de la période effective et qu'
 fin d'observation d'une ligne de la tête le dépasse. Une ligne \code{en\_cours}
 compte pour $+\infty$, quelle que soit sa date de sortie, et une sortie
 manquante aussi (\code{deces\_par\_tete()}). Deux lignes closes par le décès le
-même jour sont cohérentes.
+même jour sont cohérentes. Cette lecture est celle des lignes propres~; une ligne
+écartée pour un autre motif est lue elle aussi, mais n'atteste que ce que ses
+valeurs établissent (section~\ref{sec:controles-donnees}, «~Décès ou observation
+sur une ligne relue~»~; issue~\#630)~: sa sortie manquante, hors
+\code{en\_cours}, ne vaut que sa date d'entrée.
 
 \medskip
 Si $s_d \ge B$, le décès est hors de la période effective~: aucune ligne n'est
@@ -12471,9 +12600,10 @@ avertissements sont~: \code{unite\_contrat}~; \code{role\_non\_employe}~;
 \code{exclusion\_motif\_non\_evalue} (règle d'exclusion sans objet,
 section~\ref{sec:controles-donnees}~; issue~\#404)~;
 \code{exclusion}~; \code{exclusion\_segments\_multiples} (ci-dessous~;
-issue~\#628)~; \code{chevauchements}, \code{disjoints} et
+issue~\#628)~; \code{deces\_sans\_date\_utilisable} (ci-dessous~;
+issue~\#630)~; \code{chevauchements}, \code{disjoints} et
 \code{ecarts\_un\_jour}, en unité tête seulement~; \code{fenetres\_vides} et
-\code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités~;
+\code{observations\_apres\_deces\_}\allowbreak\code{hors\_periode}, dans toutes les unités~;
 \code{periode\_apres\_derniere\_date} et
 \code{periode\_depasse\_derniere\_date}, qui ne viennent d'aucun relevé
 (ci-dessous~; issues~\#212 et~\#620) et ne sont jamais émis ensemble~; sous
@@ -12483,6 +12613,29 @@ le rôle \code{montant}, \code{ponderation\_unite\_contrat},
 issue~\#626). Les
 contiguïtés sont décomptées sans avertissement~: une contiguïté exacte est
 fusionnée sans perte.
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Décès exclu sans date utilisable} (issue~\#630~;
+décision M1217). Sous les recettes \code{lignes\_dates\_completes} et
+\code{stocks\_successifs}, si \code{id\_tete} est déclaré et quelle que soit la
+transition, l'avertissement \code{deces\_sans\_date\_utilisable} compte les
+\emph{têtes} (\code{nombre}) qui remplissent trois conditions~: une ligne reçue
+déclare le décès sans date de sortie, ou avec une date antérieure à la date
+d'entrée~; aucune ligne reçue de la tête, conservée ou non, ne porte un décès à
+date utilisable~; une ligne au moins de la tête est conservée. Les lignes de la
+première condition portent toujours un motif, donc sont exclues si la
+construction aboutit~; le message cite les dix premières. Faute de date,
+\code{tete\_observee\_apres\_deces} ne peut pas juger ce décès, et les lignes
+conservées comptent comme si la personne vivait~: l'exposition \emph{peut} être
+trop longue et, si la transition étudiée est le décès, celui-ci n'est pas
+compté, si bien que les taux \emph{peuvent} être sous-estimés~; ils ne le sont
+pas par ce décès s'il est postérieur à la période. La date est à rechercher à
+la source. Une cause manquante ou hors modalités n'est pas
+comptée~: rien n'y dit que la personne est décédée. L'avertissement suit ceux des
+exclusions et de la propagation et précède ceux des relevés~; il n'ajoute ni
+relevé, ni élément de la fiche. Sous \code{stocks\_successifs} et
+\code{id\_tete} seul, l'exclusion écarte la tête entière, et il n'est jamais
+émis (\emph{lecture} du code).\par}
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{Têtes ou contrats à plusieurs segments exclus}
@@ -12836,7 +12989,9 @@ par l'étape \code{exposition} (\code{entres\_sortis\_entre\_inventaires},
 section~\ref{sec:stocks-fenetres}), choix visé par \code{actuary}.
 S'y ajoutent \code{unite\_contrat} (transition de tête avec
 \code{id\_contrat} seul), \code{role\_non\_employe},
-\code{exclusion\_motif\_non\_evalue} et \code{exclusion}, comme sous les lignes. \textbf{Refus}
+\code{exclusion\_motif\_non\_evalue} et \code{exclusion}, comme sous les lignes,
+et, sous deux identifiants, \code{deces\_sans\_date\_utilisable} (ci-dessus~;
+issue~\#630). \textbf{Refus}
 \code{inventaire\_sans\_ligne} (module \code{donnees}, non excluable)~:
 une date de la grille à laquelle aucune unité n'est présente sur les lignes
 conservées~; le message distingue la date sans aucune ligne reçue (lignes
@@ -13232,10 +13387,13 @@ propres.\par}
     sous-représenterait les têtes à plusieurs contrats (\emph{résultat exact}
     sous ces hypothèses).
   \item \textbf{La ligne reste dans l'évaluation des motifs de tête}, si le
-    montant est son seul défaut~: ses dates et sa cause sont valides. Sans cette
-    règle, un montant remis à zéro au décès, exclu par règle, ferait disparaître
-    le décès et laisserait la tête exposée par ses autres contrats, sans refus
-    (section~\ref{sec:controles-donnees}, «~motifs de tête~»).
+    montant est son seul défaut~: ses dates et sa cause sont valides. Les quatre
+    motifs de tête la lisent et la marquent. Sans cette règle, elle ne serait que
+    \emph{relue} (section~\ref{sec:controles-donnees}, «~Décès ou observation sur
+    une ligne relue~»)~: depuis l'issue~\#630, un montant remis à zéro au décès,
+    exclu par règle, ne laisserait plus sans refus une tête exposée après son
+    décès par ses autres contrats, mais les motifs de naissance, de sexe et de
+    segment ne liraient pas la ligne.
   \item \textbf{Un montant invalide lié au décès biaise le taux}, et aucune règle
     d'exclusion ne le corrige. L'avertissement \code{exclusion\_montant} donne
     donc quatre nombres~: lignes distinctes exclues sur le montant et lignes
@@ -16007,6 +16165,23 @@ dans la segmentation (mutation~: un évaluateur qui ne transmet pas
 l'indicateur).\par}
 
 \medskip
+{\sloppy\hbadness=10000 \code{tests/unitaires/test\_deces\_masque.R}
+(issue~\#630) vérifie, par \code{construire\_table()}, les lignes relues sous la
+recette des lignes et sous les stocks à deux identifiants. \emph{Valeurs
+calculées à la main} (décès, jours, numéros des lignes marquées et relues)~: le
+refus dans les deux sens, motif par motif, seul ou combiné~; la construction
+quand \code{tete\_observee\_apres\_deces} est exclu aussi~; les cas sans refus
+(deux faits relus, décès à la borne, sortie le jour du décès, contrat qui déclare
+le décès)~; un décès porté par une autre tête ou sans tête~; les deux
+transitions~; sous les stocks, un seul identifiant~; l'avertissement
+\code{deces\_sans\_date\_utilisable}, son texte, son décompte en têtes et son
+silence~; le texte entier du refus et ses \code{details}~; l'absence de garde de
+réintégration en unité contrat. \emph{Identités exactes}~: même refus par
+\code{rejouer\_fiche()}~; sans motif de ligne, motifs de l'évaluation qui ne relit
+rien~; sous les stocks, exposition égale à celle de la base privée de la tête
+écartée.\par}
+
+\medskip
 {\sloppy\hbadness=10000 \code{tests/unitaires/test\_ponderation\_montants.R}
 (issue~\#626) vérifie la pondération par les montants
 (section~\ref{sec:ponderation-montants}), chaque refus étant obtenu par
@@ -16130,7 +16305,9 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{groupes\_heterogenes()} & interne & groupes, valeurs & groupes qui portent au moins deux valeurs valides distinctes, une valeur manquante étant ignorée (issue~\#69) \\
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
-\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut), indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69), par défaut celles qui n'ont aucun motif de ligne autre que ceux du montant (issue~\#626)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
+\catalogue{fonctions-donnees}{faits\_lignes\_tete()} & interne & dates d'entrée et de sortie, causes, fin déclarée de la période & ce qu'atteste chaque ligne de la recette \code{lignes\_dates\_completes}, lu sur ses valeurs~: date du décès ($+\infty$ si aucun) et dernière date certaine d'observation ($-\infty$ si aucune) (section~\ref{sec:controles-donnees}, «~Décès ou observation sur une ligne relue~»~; issue~\#630) \\
+\catalogue{fonctions-donnees}{relire\_deces\_tetes()} & interne & faits des lignes relues (tête, contrat, décès, présence, événement), faits des lignes retenues par tête, borne $B$ & têtes à marquer de \code{tete\_observee\_apres\_deces} parce que l'un des deux faits est sur une ligne relue et l'autre sur une ligne retenue, et lignes relues en cause~; un contrat relu qui déclare le décès n'atteste rien après lui~; seul endroit où s'écrit cette levée, appelée par \code{evaluer\_motifs()} et \code{evaluer\_motifs\_stocks()} (issue~\#630) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut), indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69), par défaut celles qui n'ont aucun motif de ligne autre que ceux du montant (issue~\#626)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; en second élément, \code{lignes\_relues}, numéros des lignes relues qui portent l'un des deux faits d'une observation après le décès, vide sinon et sous \code{lignes\_tete} (issue~\#630) \\
 \catalogue{fonctions-donnees}{lignes\_cle\_dupliquee()} & interne & liste de vecteurs de clé de même longueur, indicateur par ligne des lignes retenues pour la comparaison & vrai pour chaque ligne retenue dont la clé, comparée exactement (rang de chaque valeur parmi les valeurs distinctes de sa colonne), est portée par une autre ligne retenue~; toutes les lignes du groupe sont marquées~; règle commune des motifs \code{cellule\_dupliquee} et \code{inventaire\_duplique} (issue~\#196) \\
 \catalogue{fonctions-donnees}{sous\_indicer\_categorie()} & interne & colonne de catégorie (sexe, segment), indices & colonne sous-indicée, type d'origine conservé~; un facteur est reconstruit sous forme normalisée (section~\ref{sec:unite-observation})~; partagée par la construction des observations des trois recettes (issue~\#196) \\
 \catalogue{fonctions-donnees}{evaluer\_motifs\_agregats()} & interne & données, rôles, valeurs validées \code{p}, indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif de \code{MOTIFS\_LIGNES\_AGREGATS}, évaluation exhaustive sans court-circuit~; \code{NA} est une valeur d'une clé de \code{cellule\_dupliquee} dont le motif de valeur manquante (\code{MOTIF\_MANQUANT\_CLES}) n'est pas évalué, soit aujourd'hui la clé \code{sexe} sous la voie~B (tableau~\ref{tab:motifs-agregats}~; issues~\#484 et~\#494)~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), segmentation, état de départ et recette passés à \code{NULL}, aucun motif de la recette n'en dépendant (issue~\#404)~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
@@ -16138,7 +16315,8 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{observations\_agregats()} & interne & lignes retenues, leurs numéros, rôles, segmentation, motifs, exclusions, nombre de lignes reçues, données & une observation par cellule conservée, sans complétion, unité d'observation \code{non\_determinee}~; relevés (cellules conservées, cohérence des deux expositions déclarées ensemble, comptée au-delà de la tolérance \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, poids des cellules exclues par motif déclaré, \code{tetes\_multi\_}\allowbreak\code{contrats} à \code{NA}, issue~\#622) \\
 \catalogue{fonctions-donnees}{identifiant\_stocks()} & interne & rôles & rôle de l'identifiant de l'unité suivie~: \code{id\_contrat} s'il est déclaré, seul ou avec \code{id\_tete}, sinon \code{id\_tete}~; aucun~: erreur de programmation (issue~\#190) \\
 \catalogue{fonctions-donnees}{faits\_unites\_stocks()} & interne & unité de chaque ligne, lignes d'inventaire et d'événement, indice dans la grille, date et cause de sortie, nombre d'unités & par unité~: indices $f$ et $l$ du premier et du dernier inventaire, nombres de lignes d'inventaire et d'événement, plus petite et plus grande date de sortie, cause du premier événement \\
-\catalogue{fonctions-donnees}{evaluer\_motifs\_stocks()} & interne & données, rôles, valeurs validées \code{p} (dont la grille), segmentation, indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif (ligne, puis unité sur les unités exemptes de motif de ligne, puis tête, sous deux identifiants, sur les contrats exempts des deux~; issue~\#190), lignes de propagation et nombre d'unités concernées (section~\ref{sec:controles-donnees})~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}~; issue~\#404), état de départ lu dans \code{p}~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
+\catalogue{fonctions-donnees}{faits\_lignes\_stocks()} & interne & lignes d'inventaire, dates d'inventaire et de sortie, causes & ce qu'atteste chaque ligne de la recette \code{stocks\_successifs}, lu sur ses valeurs~: date du décès ($+\infty$ si aucun), de la présence et de l'événement ($-\infty$ si aucun) (section~\ref{sec:controles-donnees}, «~Trois niveaux de motifs~»~; issue~\#630) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs\_stocks()} & interne & données, rôles, valeurs validées \code{p} (dont la grille), segmentation, indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif (ligne, puis unité sur les unités exemptes de motif de ligne, puis tête, sous deux identifiants, sur les contrats exempts des deux~; issue~\#190), lignes de propagation et nombre d'unités concernées (section~\ref{sec:controles-donnees}), puis \code{lignes\_relues}, comme \code{evaluer\_motifs()} (issue~\#630)~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}~; issue~\#404), état de départ lu dans \code{p}~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
 \catalogue{fonctions-donnees}{observations\_stocks()} & interne & lignes retenues, leurs numéros, rôles, segmentation, valeurs validées \code{p}, données reçues & une observation par unité suivie, rangée par identifiant, unité \code{tete} ou \code{contrat}, classes P0, E, ES, HF et fins S, C~; sous deux identifiants et une transition de la personne, une ligne par contrat, unité \code{tete}, colonne \code{id\_contrat}, rangée par tête puis contrat, relevés en contrats suivis de ceux en têtes~; sinon, \code{tetes\_multi\_}\allowbreak\code{contrats} seul, \code{NA} sous un seul identifiant (issue~\#622)~; identifiants en chaîne rangés sur leurs octets tels que reçus, sans conversion~; sous deux identifiants, relevé des têtes observées après un décès hors période, sous toute transition (issue~\#190)~; sexe de l'unité, ou de la tête, par \code{ligne\_sexe\_unites()} (règle~(E-1), section~\ref{sec:unite-observation})~; relevés par classe, par inventaire et par intervalle~; refus \code{inventaire\_sans\_ligne}~; erreur de programmation sur une unité incohérente (motifs non appliqués) \\
 \catalogue{fonctions-donnees}{empiler\_stocks()} & exportée & table des inventaires, table des événements, nom de la colonne du type de ligne & table empilée~: lignes d'inventaire puis d'événement dans l'ordre reçu, colonne du type déclarée par la table d'origine, colonnes absentes complétées par des valeurs manquantes, sans conversion~; six refus \code{empilement\_*}, dont \code{empilement\_}\allowbreak\code{table\_invalide}, en premier, d'une table dont la classe porte un élément d'encodage \code{bytes}, jugé par \code{classe\_bytes()} avant \code{is.data.frame()}, toutes les tables en défaut citées (issue~\#366), puis d'une table dont la liste des colonnes n'a pas la longueur de ses noms, jugée par \code{colonnes\_lues()} avant toute lecture de colonne (section~\ref{sec:controles-donnees}~; issue~\#355)~; nombres de lignes des deux tables lus sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; puis, pour chaque table, nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{empilement\_}\allowbreak\code{table\_invalide}, \code{details} à six clés, avant \code{colonne\_type} (issue~\#368) \\
 \catalogue{fonctions-donnees}{fusionner\_intervalles()} & interne & têtes, entrées, fins & composantes fusionnées et relevés~; refus \code{dates\_hors\_plage} \\
@@ -16147,12 +16325,13 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
 \catalogue{fonctions-donnees}{former\_observations()} & interne & recette validée, lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs validées \code{p}, données reçues, motifs et exclusions (requis sous \code{agregats} seulement, \code{NULL} par défaut) & valeur de la fonction d'observations de la recette, choisie sur son nom~: \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{observations\_agregats()} sous \code{agregats}, \code{observations\_stocks()} sous \code{stocks\_successifs}~; motifs ou exclusions absents sous \code{agregats}, ou recette inconnue~: erreur de programmation (\code{stop()})~; appelée par \code{preparer\_donnees()} et par \code{exposition\_lignes()} du module \code{validation} (issue~\#216) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat (dont \code{paliers}, sous le rôle \code{montant} seulement, avec le refus \code{ponderation\_}\allowbreak\code{hors\_plage} d'un palier non fini et les avertissements \code{ponderation\_}\allowbreak\code{unite\_contrat}, \code{ponderation\_}\allowbreak\code{lignes\_identiques} et \code{exclusion\_montant}~; issue~\#626), diagnostics, avertissements, dont \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif exclu de tête ou d'unité portant sur le segment, sous une transition de la personne (issue~\#628), \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat (dont \code{paliers}, sous le rôle \code{montant} seulement, avec le refus \code{ponderation\_}\allowbreak\code{hors\_plage} d'un palier non fini et les avertissements \code{ponderation\_}\allowbreak\code{unite\_contrat}, \code{ponderation\_}\allowbreak\code{lignes\_identiques} et \code{exclusion\_montant}~; issue~\#626), diagnostics, avertissements, dont \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif exclu de tête ou d'unité portant sur le segment, sous une transition de la personne (issue~\#628), \code{deces\_sans\_date\_}\allowbreak\code{utilisable} (issue~\#630), \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
 \catalogue{fonctions-donnees}{EXCLUSION\_SEGMENTS\_MULTIPLES} & constante & --- & gabarits de l'avertissement \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif (\code{tete\_segment\_}\allowbreak\code{incoherent}, \code{unite\_segment\_}\allowbreak\code{incoherent})~: quatre nombres, biais, voie sans cette exclusion (section~\ref{sec:unite-observation}, «~Relevés et avertissements~»~; issue~\#628) \\
 \catalogue{fonctions-donnees}{ORIENTATION\_SEGMENTS\_MULTIPLES} & constante & --- & compléments du refus \code{ligne\_invalide}, un par motif, mêmes noms, sous une transition de la personne (section~\ref{sec:controles-donnees}~; issue~\#628) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF), textes en contrats si une réunion par tête reste à faire, \code{observations\_apres\_}\allowbreak\code{deces\_hors\_periode} sous deux identifiants (issue~\#190)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
+\catalogue{fonctions-donnees}{avertir\_deces\_sans\_date()} & interne & avertissements, données reçues, rôles, numéros des lignes conservées & avertissement \code{deces\_sans\_date\_}\allowbreak\code{utilisable}, compté en têtes, des recettes \code{lignes\_dates\_completes} et \code{stocks\_successifs}~; sans objet sans le rôle \code{id\_tete}~; jamais un refus, aucun relevé (section~\ref{sec:unite-observation}, «~Relevés et avertissements~»~; issue~\#630) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_lignes()} & interne & avertissements, relevés, unité d'observation & avertissements des relevés de la recette \code{lignes\_dates\_completes} (fusion par tête, fenêtres vides, observations après décès hors période)~; extraite de \code{preparer\_donnees()} à résultats identiques \\
 \catalogue{fonctions-donnees}{avertir\_periode\_apres\_donnees()} & interne & avertissements, lignes conservées, rôles, valeurs validées \code{p} & avertissement \code{periode\_apres\_}\allowbreak\code{derniere\_date} de la recette \code{lignes\_dates\_completes}, après ceux des relevés~: la plus grande des dates connues des lignes conservées (dates d'entrée, dates de sortie des lignes dont la cause n'est pas \code{en\_cours}) précède strictement le début de la période, et une ligne conservée au moins est \code{en\_cours}~; \code{nombre}~: lignes \code{en\_cours} conservées~; jamais un refus, aucun relevé (issue~\#212~; décision M1161)~; sinon, si cette date précède la fin effective, avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date}, de même nature et de même \code{nombre}, quand l'absence de sortie qui suit est improbable au rythme des sorties connues, au-delà de \code{SEUIL\_ABSENCE\_}\allowbreak\code{SORTIES} (section~\ref{sec:unite-observation}, «~Relevés et avertissements~»~; issue~\#620~; décision M1174) \\
 \catalogue{fonctions-donnees}{SEUIL\_ABSENCE\_SORTIES} & constante & --- & $100$~: seuil de l'avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date}, inverse d'une probabilité approchée~; convention déclarée, sans source, hors du plan (issue~\#620) \\
@@ -36418,7 +36597,12 @@ apparaître sur une tête un motif de tête que les exclusions masquaient
 état de départ de la transition de la construction, \code{etat\_de} lu sur
 la transition du plan comme par \code{preparer\_donnees()}~: la règle de
 \code{tete\_segment\_incoherent} n'a qu'un lieu, issue~\#380)~; une tête qui en porte un est \emph{indéterminée} et sort
-entièrement des deux passages. Une valeur manquante n'y rend pas une tête
+entièrement des deux passages. Est indéterminée aussi une tête touchée dont une
+ligne est exclue par la règle \code{tete\_observee\_apres\_deces}
+(issue~\#630)~: ses lignes propres ne sont plus dans $R_t$, et la ligne relue,
+si elle est mesurable, serait réintégrée seule et exposerait la personne après
+son décès, sans que l'évaluation sur $R_t \cup S$ puisse le voir. Cette seconde
+condition ne vaut que pour ce motif. Une valeur manquante n'y rend pas une tête
 incohérente~: il faut deux valeurs valides distinctes, un sexe hors
 modalités comptant comme manquant (décision d'\code{actuary} du 06/11/2026).
 Les nombres de têtes touchées, de têtes indéterminées et de lignes de $S$ de
@@ -36436,6 +36620,15 @@ d'\code{evaluer\_motifs()}~: \code{tete} sous le décès, à l'étape
 l'appel direct avec \code{contrat} ne lève aucun motif de tête là où
 \code{tete} lève \code{tete\_segment\_incoherent}~: le motif ne dépend que
 de l'argument, non de l'appelant.
+\emph{Limite} (issue~\#640, non corrigée)~: il n'y a \textbf{aucune garde en
+unité contrat}. Sous le rachat, l'exposition retirée peut donc comprendre du
+temps postérieur au décès de la tête, et les attendus $A$ du SMR des lignes
+exclues avec elle. C'est le cas quand un contrat encore en cours est écarté pour
+un motif mesurable et que le contrat qui porte le décès l'est par
+\code{tete\_observee\_apres\_deces}~: le premier est réintégré seul, jusqu'à la
+fin de la période (\emph{constat} des tests, valeur calculée à la main). Les
+décomptes de têtes valant \code{NA}, aucune grandeur ni aucun statut de l'étape
+ne le signale.
 \textbf{Invariants}, en erreur de programmation~: $D_{e,c} \ge 0$ et jours
 retirés $\ge 0$ dans chaque cellule~; $E^c_{e,c}$ est posée à $0$ dans une
 cellule sans jour retiré, et doit être $> 0$ dans une cellule qui en a~;
@@ -36694,7 +36887,10 @@ produite reste une ligne de sa table, de valeur \code{NA}, avec son état.
 \textbf{Statuts} (E2.20~; \code{STATUTS\_IMPORTANCE}, élément sous
 l'\code{etat\_de} de la construction du jeu
 \code{STATUTS\_IMPORTANCE\_PAR\_ETAT\_DE}, issue~\#403, rangé dans
-\code{parametres\$statuts}, une ligne par table et grandeur)~: volumes,
+\code{parametres\$statuts}, une ligne par table et grandeur~; en unité tête, si
+la règle \code{tete\_observee\_apres\_deces} écarte au moins une ligne,
+\code{statuts\_importance()} ajoute au statut de \code{tetes\_indeterminees} que
+le décompte comprend les têtes touchées écartées par elle, issue~\#630)~: volumes,
 lignes par motif et événements déclarés~: \textbf{décomptes exacts}~;
 événements et jours retirés~: décomptes exacts, exposition centrale
 retirée calculée en arithmétique flottante~; SMR~: quotient des grandeurs
@@ -36764,7 +36960,9 @@ compare aucune grandeur à un seuil. Elle ne calcule ni l'exposition ni le
 SMR des lignes non mesurables (seuls leurs événements déclarés sont
 comptés), ne forme aucune tranche d'âge, ne produit pas le comparateur~3
 (table construite) et ne modifie aucune donnée~: le contrefactuel est
-calculé sur les lignes reçues telles quelles. Un SMR des lignes exclues
+calculé sur les lignes reçues telles quelles. Sous une transition du contrat,
+l'exposition retirée peut comprendre du temps postérieur au décès de la tête
+(issue~\#640). Un SMR des lignes exclues
 proche de~1 ne dit pas que ces données sont étrangères au risque
 modélisé~: l'exposition exclue est souvent mince, et un agrégat peut
 masquer des écarts de sens contraires (avis d'\code{actuary} sur la mention
@@ -36786,7 +36984,11 @@ chaque test nommant la nature de son attendu)~:
     autres motifs de tête restant évalués (issue~\#380)~; jeux T1 (unité tête) et T2 (même
     jeu en unité contrat)~: volumes, événements déclarés, retraits, SMR,
     bornes exactes et asymptotiques, rapport de variance~; classement des
-    motifs et des lignes~; T5, garde de réintégration~; T6, niveaux~A et~B
+    motifs et des lignes~; T5, garde de réintégration, dont une tête écartée par la
+    règle \code{tete\_observee\_apres\_deces}, le refus du même jeu sans cette
+    règle, et le statut de \code{tetes\_indeterminees}, complété si elle écarte une
+    ligne, inchangé sinon (issue~\#630~; l'absence de garde en unité contrat est
+    figée par \code{tests/unitaires/}\allowbreak\code{test\_deces\_masque.R})~; T6, niveaux~A et~B
     sous la segmentation \code{sexe}, et sous \code{par\_annee}~; T7, états
     du SMR, et type \code{character} de \code{etat\_cellule} sur une table
     de cellules vide, mêlée ou toute sans exposition retenue, et dans les
@@ -38448,13 +38650,14 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{classer\_lignes\_exclues()} & interne & lignes exclues par motif, unité, clés & lignes distinctes et leur classe~; seule source des ensembles $S$ \\
 \catalogue{fonctions-validation}{cle\_cellules()} & interne & cellules, clés, découpage & clé de chaque cellule (segmentation, âge, année) \\
 \catalogue{fonctions-validation}{exposition\_lignes()} & interne & numéros de lignes, clés, contexte & table d'exposition de ces lignes, par \code{former\_observations()} puis \code{calculer\_exposition()}, sous la recette, la convention et l'hypothèse d'entrée du contexte (issues~\#82 et~\#216), sans refus de la période sans exposition (\code{refuser\_vide = FALSE}, issue~\#210)~; lignes extraites par la méthode \code{[} de la classe de l'entrée et contrôlées par l'outil de contrôle des extractions du module \code{donnees} (tableau~\ref{tab:fonctions-donnees}~; refus \code{donnees\_mal\_formees}, module \code{importance\_exclusions}~; issue~\#320)~; même unité que la construction, sinon erreur de programmation \\
-\catalogue{fonctions-validation}{retrait\_contrefactuel()} & interne & lignes $S$, clés, contexte & cellules retirées (événements, jours, $E^c$), têtes touchées et indéterminées~; garde de réintégration et invariants, dont la garde G2 (total de l'exposition centrale retirée fini et au plus \code{LIMITE\_SOMMES\_DOUBLE}, \code{NaN} compris~: erreur de programmation, issue~\#360)~; en unité tête, $R_t \cup S$ extraites et contrôlées comme par la fonction précédente, avant \code{evaluer\_motifs()} (issue~\#320) \\
+\catalogue{fonctions-validation}{retrait\_contrefactuel()} & interne & lignes $S$, clés, contexte & cellules retirées (événements, jours, $E^c$), têtes touchées et indéterminées~; garde de réintégration, en unité tête seulement, dont une tête écartée par \code{tete\_observee\_}\allowbreak\code{apres\_deces} (issue~\#630), et invariants, dont la garde G2 (total de l'exposition centrale retirée fini et au plus \code{LIMITE\_SOMMES\_DOUBLE}, \code{NaN} compris~: erreur de programmation, issue~\#360)~; en unité tête, $R_t \cup S$ extraites et contrôlées comme par la fonction précédente, avant \code{evaluer\_motifs()} (issue~\#320) \\
 \catalogue{fonctions-validation}{cellules\_regroupees()} & interne & table d'exposition, découpage & cellules des lignes conservées au niveau~A, sommées sur les segments \\
 \catalogue{fonctions-validation}{smr\_comparateur\_1()} & interne & cellules retirées et conservées, clés, découpage, niveau & taux conservés et attendus par cellule~; $O$, $A$, SMR, bornes, rapport de variance, état~; garde G1 (attendus non finis, ou rapport de variance non fini à attendus positifs~: erreur de programmation, issue~\#360) \\
 \catalogue{fonctions-validation}{smr\_comparateur\_2()} & interne & cellules retirées, clés, découpage, table, plage, clé, relation, niveau & $O$, $A$, SMR, bornes et décomptes sous la table de l'étape \code{validation}~; tout ou rien (états \code{cellule\_sans\_}\allowbreak\code{valeur\_table}, \code{taux\_table\_egal\_un}, \code{attendus\_hors\_plage}, dans cet ordre~; issue~\#360) \\
 \catalogue{fonctions-validation}{etats\_evenements\_exclus()} & interne & données, rôles, lignes, fenêtre, état d'arrivée & état des déclarations de chaque ligne~; \code{cause\_sortie} et \code{date\_sortie} lues sans dispatch par \code{lire\_champ()} (issues~\#255 et~\#320) \\
 \catalogue{fonctions-validation}{ligne\_resultat()} & interne & ensemble, niveau, valeurs & \code{data.frame} d'une ligne d'une table du résultat \\
-\catalogue{fonctions-validation}{calculer\_importance\_exclusions()} & interne & données, rôles, étapes préalables et \code{validation}, table, valeurs validées \code{p} (dont la période et le délai, issue~\#182), recette et convention validées, segmentation, niveau & fonction d'étape \code{importance\_exclusions}~: paramètres, résultat, diagnostics, avertissements (aucun)~; forme le contexte des expositions contrefactuelles, dont l'hypothèse d'entrée des paramètres de l'étape \code{exposition} (\code{NULL} sous \code{lignes\_dates\_completes}~; issue~\#216)~; statuts, élément du jeu \code{STATUTS\_IMPORTANCE\_}\allowbreak\code{PAR\_ETAT\_DE} sous \code{p\$transition\$}\allowbreak\code{etat\_de} (issue~\#403)~; table \code{NULL} si et seulement si \code{validation} est absente ou sous \code{lissee} (erreur de programmation sinon)~; ne contrôle rien (issue~\#82), hormis une erreur de programmation si la ligne de matrice de la recette n'admet pas l'étape sans condition ou si la forme rendue au noyau n'est pas \code{fenetres}, ou si les lignes reçues, lues sans dispatch par \code{.row\_names\_info(, 2L)} (issue~\#343), ne sont pas les conservées plus les exclues (section~\ref{sec:importance-exclusions}, «~Volumes et événements déclarés~») (le refus utilisateur, \code{importance\_exclusions\_}\allowbreak\code{agregats} ou \code{importance\_exclusions\_}\allowbreak\code{stocks}, est levé en amont, au contrôle des entrées, section~\ref{sec:recettes})~; refus de capacité \code{evenements\_retires\_}\allowbreak\code{hors\_plage}, levé par la fonction de la ligne suivante (issue~\#174), et refus \code{donnees\_mal\_formees} d'une extraction de lignes fausse, levé par l'outil de contrôle des extractions du module \code{donnees} (issue~\#320)~; \code{id\_tete} lu par \code{lire\_champ()} (issue~\#255) \\
+\catalogue{fonctions-validation}{calculer\_importance\_exclusions()} & interne & données, rôles, étapes préalables et \code{validation}, table, valeurs validées \code{p} (dont la période et le délai, issue~\#182), recette et convention validées, segmentation, niveau & fonction d'étape \code{importance\_exclusions}~: paramètres, résultat, diagnostics, avertissements (aucun)~; forme le contexte des expositions contrefactuelles, dont l'hypothèse d'entrée des paramètres de l'étape \code{exposition} (\code{NULL} sous \code{lignes\_dates\_completes}~; issue~\#216)~; statuts rendus par \code{statuts\_importance()} (issue~\#630)~; table \code{NULL} si et seulement si \code{validation} est absente ou sous \code{lissee} (erreur de programmation sinon)~; ne contrôle rien (issue~\#82), hormis une erreur de programmation si la ligne de matrice de la recette n'admet pas l'étape sans condition ou si la forme rendue au noyau n'est pas \code{fenetres}, ou si les lignes reçues, lues sans dispatch par \code{.row\_names\_info(, 2L)} (issue~\#343), ne sont pas les conservées plus les exclues (section~\ref{sec:importance-exclusions}, «~Volumes et événements déclarés~») (le refus utilisateur, \code{importance\_exclusions\_}\allowbreak\code{agregats} ou \code{importance\_exclusions\_}\allowbreak\code{stocks}, est levé en amont, au contrôle des entrées, section~\ref{sec:recettes})~; refus de capacité \code{evenements\_retires\_}\allowbreak\code{hors\_plage}, levé au calcul du total des événements retirés (issue~\#174), et refus \code{donnees\_mal\_formees} d'une extraction de lignes fausse, levé par l'outil de contrôle des extractions du module \code{donnees} (issue~\#320)~; \code{id\_tete} lu par \code{lire\_champ()} (issue~\#255) \\
+\catalogue{fonctions-validation}{statuts\_importance()} & interne & \code{etat\_de}, unité d'observation, lignes exclues par motif & statuts de l'étape~: élément du jeu \code{STATUTS\_IMPORTANCE\_}\allowbreak\code{PAR\_ETAT\_DE} sous \code{etat\_de} (issue~\#403), la ligne \code{retraits}, \code{tetes\_indeterminees} étant complétée si l'unité est la tête et si la règle \code{tete\_observee\_}\allowbreak\code{apres\_deces} écarte au moins une ligne (issue~\#630) \\
 \catalogue{fonctions-validation}{total\_evenements\_retires()} & interne & événements retirés des cellules, ensemble, niveau & total en \code{integer}, formé en \code{double}~; refus \code{evenements\_retires\_}\allowbreak\code{hors\_plage} (module \code{importance\_exclusions}) au-delà de \code{.Machine\$integer.max}, le message citant le total, l'ensemble et le niveau (issue~\#174) \\
 \catalogue{fonctions-validation}{retrait\_vide()} & interne & contexte, clés & cellules retirées vides (gabarit des colonnes) \\
 \catalogue{fonctions-validation}{NATURES\_COMPARAISON} & constante & --- & \code{rente\_viagere}, \code{autre\_cas\_de\_vie}, \code{deces}~: natures des contrats de l'étape \code{comparaison}, aucune nature mixte (section~\ref{sec:comparaison}~; issue~\#524) \\
@@ -46991,7 +47194,7 @@ E1.5 & aucune donnée réelle~: jeux simulés sous une loi vraie et une graine &
 E2.1 & trois formes de données~: lignes individuelles, agrégats, stocks successifs, par le même mécanisme (catalogue des recettes) & \ref{sec:recettes}, \ref{sec:exposition-cellules}, \ref{sec:stocks-fenetres} \\
 E2.2 & catalogue fermé des rôles, lecture d'une colonne par son rôle & \ref{sec:catalogue-roles} \\
 E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forçage plus grossier~; conventions de temps communes & \ref{sec:conventions-temps}, \ref{sec:recettes} \\
-E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380), que disent le refus, un avertissement, le rapport figé et l'export (issue~\#628) & \ref{sec:unite-observation} \\
+E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, dont un décès ou une observation portés par une ligne écartée pour un autre motif (issue~\#630), segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380), que disent le refus, un avertissement, le rapport figé et l'export (issue~\#628) & \ref{sec:unite-observation}, \ref{sec:controles-donnees} \\
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
