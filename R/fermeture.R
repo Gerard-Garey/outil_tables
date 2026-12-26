@@ -2951,8 +2951,9 @@ SORTIES_TABLE_UNIQUE <- local({
   # Cas admis par le code (avis d'actuary, B1, après Q2) : sans fermeture,
   # q^U = 1 sous combinaison_lx seulement au dernier âge, quand aucun des deux
   # sexes ne survit au-delà (l^U nul avant le dernier âge : refus
-  # lx_unique_nul_avant_fin ; arrondi qui pose q = 1 : refus
-  # arrondi_lx_nul_avant_fin).
+  # lx_unique_nul_avant_fin ; q^U arrondi à 1 en double avant le dernier âge :
+  # refus qx_unique_un_avant_fin, #646 ; arrondi à l'unité qui pose q = 1 :
+  # refus arrondi_lx_nul_avant_fin).
   statut_intensite <- paste(
     "h\u00e9rite du statut de q^U \u00e2ge par \u00e2ge, erreur num\u00e9rique comprise (\u2212log1p(\u2212q) conserve l'erreur relative de q",
     "aux petits taux) ; +\u221e l\u00e0 o\u00f9 q^U vaut 1 : au plus grand \u03c9 (convention q_\u03c9 = 1) ; sans fermeture, sous",
@@ -3567,7 +3568,9 @@ ages_cites_table_unique <- function(a) {
 # lx_unique_nul_avant_fin si m s'annule à un âge de la
 # table (q^U non
 # défini) ; sous aucun, q^U = 1 - m_{x+1} / m_x (L0 sans effet, exactement :
-# ADR 0022, point 1.5) et l^U = L0 m ; sous unite, l^U = floor(L0 m + 0,5),
+# ADR 0022, point 1.5) et l^U = L0 m, refus qx_unique_un_avant_fin si q^U
+# vaut 1 en double avant le dernier âge (un sexe à q = 1, m_{x+1} <= 2^-54
+# m_x ; avec ou sans fermeture, #646) ; sous unite, l^U = floor(L0 m + 0,5),
 # refus arrondi_lx_nul_avant_fin si l^U s'annule à un âge de 1 à n + 1 où m
 # n'est pas nul (q = 1
 # avant la fin de table), q^U = 1 - l^U_{x+1} / l^U_x ; pi = w l^H / m.
@@ -3680,6 +3683,32 @@ combiner_tables_sexe <- function(age_h, qx_h, etat_h, age_f, qx_f, etat_f, grand
       lx <- la[seq_len(n)]
     } else {
       qx <- q_sans
+      # q^U arrondi à 1 en double avant le dernier âge (#646 ; M1245, M1246 ;
+      # ADR 0022, annotation du 26/12/2026) : un sexe vaut q = 1 à cet âge et
+      # m_{x+1} <= 2^-54 m_x ; critère de calcul, sans portée actuarielle.
+      un <- which(qx[-n] == 1)
+      if (length(un)) {
+        finis <- c(H = any(qx_h[match(age[un], age_h)] == 1, na.rm = TRUE),
+                   F = any(qx_f[match(age[un], age_f)] == 1, na.rm = TRUE))
+        finis <- names(finis)[finis]
+        suite <- if ("fin_de_table" %in% c(etat_h, etat_f))
+          formuler(paste("La table du sexe %s y finit, et l'effectif survivant de l'autre sexe est n\u00e9gligeable devant",
+                         "celui de cet \u00e2ge. D\u00e9clarer le m\u00eame \u00e2ge de fin de table pour les deux sexes",
+                         "(age_fin_table), ou revoir la fermeture."),
+                   liste_guillemets(finis))
+        else
+          formuler(paste("La table du sexe %s y vaut q = 1, et l'effectif survivant de l'autre sexe est n\u00e9gligeable",
+                         "devant celui de cet \u00e2ge : les taux des \u00e2ges suivants porteraient sur un effectif nul \u00e0 la",
+                         "pr\u00e9cision du calcul. Arr\u00eater la plage d'\u00e2ges au plus tard \u00e0 cet \u00e2ge, ou d\u00e9clarer une",
+                         "fermeture dont l'\u00e2ge de raccordement ne d\u00e9passe pas cet \u00e2ge, avec le m\u00eame \u00e2ge de fin pour",
+                         "les deux sexes."),
+                   liste_guillemets(finis))
+        refuser("fermeture", "qx_unique_un_avant_fin",
+                formuler(paste("Table unique, table %s : q^U vaut 1 en double pr\u00e9cision \u00e0 l'\u00e2ge %s, avant le dernier \u00e2ge",
+                               "de la table (%d). %s"),
+                         libelle_segment_fermeture(segment), ages_cites_table_unique(age[un]), age[n], suite),
+                list(ages = age[un], age_fin = age[n], sexe = finis))
+      }
       lx <- effectif_depart * m[seq_len(n)]
     }
     res <- data.frame(age = age, qx = qx)

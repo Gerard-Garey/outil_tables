@@ -366,6 +366,89 @@ verifier("TU6 (N) arrondi_lx_nul_avant_fin à l'âge qui suit le dernier âge (a
             ages = identical(r$details$ages, 1L),
             fin = identical(ok$lx, c(10, 9)) && identical(ok$qx, c(1 - 9 / 10, 1))))
 })
+# q^U arrondi à 1 en double avant le dernier âge de la table unique (#646 ; M1245, M1246 ; ADR 0022, annotation du
+# 26/12/2026 ; docs/recherche/2026-12-26-b75-specification-646-actuary.md, § 1.6, cas T1 à T15). Tables écrites à la
+# main : un sexe s'éteint (q = 1), l'autre n'a plus que 1e-18 de son effectif de départ. ET_F(n) : états d'une table
+# fermée de n âges ; ET_E(n) : table sans fermeture.
+QF_646 <- c(1 - 1e-9, 1 - 1e-9, 0.5, 0.5, 1)
+ET_F <- function(n) c(rep("extrapolee", n - 1L), "fin_de_table")
+ET_E <- function(n) rep("estimee", n)
+lx_646 <- function(qh, qf, etats, arrondi = "aucun", l0 = 1, segment = character(0))
+  cb(39L + seq_along(qh), qh, etats(length(qh)), 39L + seq_along(qf), qf, etats(length(qf)), "lx", 0.5, 40L, l0, arrondi,
+     segment)
+# Refus attendu : motif, details exacts (âge en cause, dernier âge, sexe éteint) et suite du message.
+refus_646 <- function(r, age, fin, sexe, suite) {
+  k <- controle(r, "qx_unique_un_avant_fin",
+                fragment = c(sprintf("à l'âge %d, avant le dernier âge de la table (%d). ", age, fin),
+                             sprintf("La table du sexe « %s » %s", sexe, suite)))
+  if (!isTRUE(k)) return(k)
+  if (identical(r$details, list(ages = age, age_fin = fin, sexe = sexe))) TRUE else "details différents"
+}
+un_a <- function(r) r$age[r$qx == 1]
+
+verifier("TU6 (N) qx_unique_un_avant_fin sous une fermeture (#646 ; T1 à T4) : table des hommes close à 42 ans, effectif des femmes négligeable (1e-18), dernier âge 44 -> refus, details ages 42, age_fin 44, sexe H ; sexes échangés -> sexe F ; sous unite, arrondi_lx_nul_avant_fin aux âges 42 et 43, inchangé ; même âge de fin -> admis, q^U = 1 à 44 ans seulement (valeurs calculées à la main ; mutations : contrôle retiré, dernier âge compris, sexe fixe, contrôle placé avant la branche unite)", {
+  h <- c(0.1, 0.2, 1)
+  u <- refus_de(lx_646(h, QF_646, ET_F, "unite", 1e5))
+  tous(list(
+    hommes = refus_646(refus_de(lx_646(h, QF_646, ET_F)), 42L, 44L, "H", "y finit"),
+    femmes = refus_646(refus_de(lx_646(QF_646, h, ET_F)), 42L, 44L, "F", "y finit"),
+    unite = controle(u, "arrondi_lx_nul_avant_fin"), unite_ages = identical(u$details$ages, 42:43),
+    meme_fin = identical(un_a(lx_646(c(0.1, 0.2, 0.3, 0.4, 1), QF_646, ET_F)), 44L)))
+})
+verifier("TU6 (N) qx_unique_un_avant_fin sans fermeture (M1246 ; T5 à T7) : q^H = 1 à 42 ans, effectif des femmes négligeable, dernier âge 43 -> refus, texte propre ; effectif des femmes appréciable -> admis, aucun q^U = 1 ; q^H = 1 au dernier âge de la table -> admis, q^U = 1 à cet âge (valeurs calculées à la main ; mutations : portée réduite aux tables fermées, dernier âge compris)", {
+  h <- c(0.1, 0.2, 1, 0.5)
+  tous(list(
+    refus = refus_646(refus_de(lx_646(h, QF_646[1:4], ET_E)), 42L, 43L, "H", "y vaut q = 1"),
+    survie = identical(un_a(lx_646(h, c(0.1, 0.1, 0.5, 0.5), ET_E)), integer(0)),
+    dernier = identical(un_a(lx_646(h[1:3], QF_646[1:3], ET_E)), 42L)))
+})
+verifier("TU6 (N) qx_unique_un_avant_fin, seuil en double (T8, T9) : m_{x+1} / m_x = 2^-54 -> refus ; 2^-53 et 2^-52 -> admis, q^U = 1 - 2^-53 et 1 - 2^-52, sous 1 (valeurs calculées à la main ; mutation : == 1 remplacé par un seuil plus large)", {
+  d <- function(qh, qf) lx_646(c(qh, 0.5), c(qf, 0.5), ET_E)
+  tous(list(s54 = refus_646(refus_de(d(1, 1 - 2^-53)), 40L, 41L, "H", "y vaut q = 1"),
+            s53 = identical(d(1, 1 - 2^-52)$qx[1L], 1 - 2^-53),
+            s52 = identical(d(1 - 2^-52, 1 - 2^-52)$qx[1L], 1 - 2^-52)))
+})
+verifier("TU6 (N) qx_unique_un_avant_fin, messages entiers (T15), un par texte : sous une fermeture, segment cité ; sans fermeture (valeurs calculées à la main ; mutation : choix du texte inversé)", {
+  tous(list(
+    fermee = identical(conditionMessage(refus_de(lx_646(c(0.1, 0.2, 1), QF_646, ET_F, segment = c(segment = "a")))), paste(
+      "Table unique, table segment = « a » : q^U vaut 1 en double précision à l'âge 42, avant le dernier âge de la table",
+      "(44). La table du sexe « H » y finit, et l'effectif survivant de l'autre sexe est négligeable devant celui de cet",
+      "âge. Déclarer le même âge de fin de table pour les deux sexes (age_fin_table), ou revoir la fermeture.")),
+    non_fermee = identical(conditionMessage(refus_de(lx_646(c(0.1, 0.2, 1, 0.5), QF_646[1:4], ET_E))), paste(
+      "Table unique, table unique (sans segmentation) : q^U vaut 1 en double précision à l'âge 42, avant le dernier âge",
+      "de la table (43). La table du sexe « H » y vaut q = 1, et l'effectif survivant de l'autre sexe est négligeable",
+      "devant celui de cet âge : les taux des âges suivants porteraient sur un effectif nul à la précision du calcul.",
+      "Arrêter la plage d'âges au plus tard à cet âge, ou déclarer une fermeture dont l'âge de raccordement ne dépasse",
+      "pas cet âge, avec le même âge de fin pour les deux sexes."))))
+})
+verifier("TU6 (N) qx_unique_un_avant_fin par construire_table() et rejouer_fiche() sous une fermeture (T10 à T12) : JEU, décès des femmes multipliés par 60, âges de fin 110 (H) et 130 (F) -> refus nommé, et non l'invariant (vi) ; âge de fin commun 130 -> admis, q^U = 1 à 130 ans seulement ; fiche de cette construction, âge de fin des hommes ramené à 110 -> même refus au rejeu (mutation : contrôle retiré)", {
+  j <- JEU
+  f <- j$sexe == "F"
+  j$evenements[f] <- j$evenements[f] * 60
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  x <- construire(plan_u(fermeture = fe(age_fin_table = c(130, 130))), j)
+  fiche <- lire_fiche(ecrire_fiche(x$fiche))
+  fiche$plan$etapes$fermeture$age_fin_table <- c(110, 130)
+  tous(list(
+    construire = refus_646(refus_de(construire(plan_u(fermeture = fe(age_fin_table = c(110, 130))), j)), 110L, 130L, "H",
+                           "y finit"),
+    meme_fin = identical(un_a(x$table$valeurs), 130L),
+    rejeu = refus_646(refus_de(rejouer_fiche(j, fiche, tables_reference = list(tv = T_HF))), 110L, 130L, "H", "y finit")))
+})
+verifier("TU6 (N) qx_unique_un_avant_fin par construire_table() sans fermeture (T13, T14) : table de référence portant q^H = 1 à 80 ans et q^F = 1 - 1e-6 de 77 à 80 ans, aucune exposition à ces âges, plage 40 à 90 -> refus à 80 ans ; q^F = 0,05 à ces quatre âges -> admis, aucun q^U = 1 (mutation : portée réduite aux tables fermées)", {
+  j <- JEU[JEU$age < 77 | JEU$age > 80, ]
+  essai <- function(qf) {
+    qh <- q_ref(1.2); qh[81L] <- 1
+    qff <- q_ref(0.7); qff[78:81] <- qf
+    tr <- table_reference(data.frame(age = rep(0:120, 2L), sexe = rep(c("H", "F"), each = 121L), qx = c(qh, qff),
+                                     stringsAsFactors = FALSE),
+                          "table artificielle, q = 1 à 80 ans", "importee", "valeurs écrites dans tests/unitaires/test_table_unique.R")
+    construire_table(j, ROLES, plan_u(fermeture = NULL), tables_reference = list(tv = tr))
+  }
+  tous(list(refus = refus_646(refus_de(essai(1 - 1e-6)), 80L, 90L, "H", "y vaut q = 1"),
+            survie = identical(un_a(essai(0.05)$table$valeurs), integer(0))))
+})
+
 verifier("TU6 (N) effectif_depart_hors_domaine_numerique (avis d'actuary, Q1 (b)), après effectif_nul_age_depart : sous aucun, L0 = 1,7e308 et x0 = 85 (l normalisé 2,02 au premier âge, 40) -> l^U non fini ; sous unite, L0 = 4e15 < 2^52 et x0 = 85 -> L0 m(40) >= 2^52 ; message citant L0, le maximum normalisé et les âges (mutation : contrôle retiré)", {
   ra <- refus_de(construire(plan_u(tu(age_depart = 85, effectif_depart = 1.7e308))))
   ru <- refus_de(construire(plan_u(tu(age_depart = 85, effectif_depart = 4e15, arrondi = "unite"))))
