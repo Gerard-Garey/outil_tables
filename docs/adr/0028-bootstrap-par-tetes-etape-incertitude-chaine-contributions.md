@@ -15,6 +15,8 @@ date: 2026-12-26
 
 ***Acceptation du 26/12/2026 (M1240 à M1245).*** *Accepté par le mainteneur dans l'état de `5271ff2`, avec les annotations des ADR 0005, 0007, 0009, 0016, 0024 et 0027 : réponses aux questionnaires de la session (*rapportées*), toutes conformes aux recommandations. **A** : M1240 ; **B** : M1241 ; **C** : M1242 ; **D** : M1243 ; **E** : M1244 ; **F** : M1245. Consignée par `architect` (Opus, sans Fable). Seules les mentions d'attente du corps sont levées ; aucune règle ne change. Le cas laissé ouvert à l'acceptation, le refus `qx_unique_un_avant_fin` **sans fermeture** (point 3.6 ; #646), est **tranché le même jour** : refus (M1246).*
 
+***Correction de cohérence du 26/12/2026, après l'acceptation*** *(étape (3a-1) de #643 ; avis d'`actuary-approfondi` du même jour, consigné par `architect`, sans décision nouvelle du mainteneur). Le point 5.1 disait des unités hors population : « les ajouter ne change pas les intervalles ». C'est inexact sous la recette des lignes, et contredisait le point 5.3, qui ne change pas. Phrase remplacée au point 5.1, écart ajouté à « Écarts et précisions » ; les règles acceptées sont inchangées.*
+
 *Sources : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-26-b75-specification-643-644-actuary.md` (« la spécification »), qui **fait foi sur le fond** : formules, domaines, textes des refus, des avertissements et du statut ne sont pas recopiés ici ; plan de B75 (`docs/feuille-de-route.md`, § 1.78) et sa relecture sous Fable (C1 à C14) ; décisions M1233, M1235 et M1237 ; issues #643, #644, #531 (spécification, commentaire 7625842360). Noms de fonctions, d'arguments et de constantes **indicatifs** ; le nom de l'étape, ceux de ses paramètres et les codes de la spécification sont fixés. Renvois au code relevés à `61448f6` ; le nom de l'objet fait foi.*
 
 *Mesures propres à cet ADR (R 4.3.3, copie `git archive 61448f6`, hors plateforme de référence ; scripts au bloc-notes de la session, non versés) :*
@@ -120,7 +122,7 @@ Les vecteurs sont ceux de la construction, sans copie et dans son ordre. Les col
 
 ### 5. Population et ordre
 
-5.1. **Population tirée** : les unités dont au moins une observation porte un morceau exposé, un événement ou une sortie concurrente ; n est leur nombre. Une ligne hors période, une tête sans fenêtre sous les stocks ou une tête non exposée n'en font pas partie : les ajouter ne change pas les intervalles. Si n < 2 : refus `incertitude_unites_insuffisantes`.
+5.1. **Population tirée** : les unités dont au moins une observation porte un morceau exposé, un événement ou une sortie concurrente ; n est leur nombre. Une ligne hors période, une tête sans fenêtre sous les stocks ou une tête non exposée n'en font pas partie : les ajouter ne change ni la population tirée, ni n. Les intervalles sont inchangés tant que l'ordre des unités tirées (point 5.3) l'est aussi : toujours sous les stocks, et toujours pour une unité nouvelle. Sous la recette des lignes, une ligne hors période d'une tête déjà observée, reçue avant la première ligne de cette tête, peut avancer son rang : les poids tirés vont alors à d'autres têtes, et les intervalles changent dans la limite de l'erreur Monte-Carlo, sans que leur loi change. Si n < 2 : refus `incertitude_unites_insuffisantes`.
 
 5.2. **Une unité est tirée d'un bloc** : toutes ses observations et tous ses segments, sans stratification. L'unité tirée est distincte de l'unité de fusion (ADR 0027, point 14.3). Aucun code ne suppose contiguës les lignes d'une tête.
 
@@ -231,6 +233,7 @@ Précision à la spécification, § 2 : si un q_x utile vaut 0 ou 1 à un âge �
 - **À la spécification, § 7, point 2.** « Elle ne rejoue ni la sensibilité de la fermeture, ni l'effet de structure » est tenu pour les variantes et pour la structure déclarée. La sensibilité de base et l'effet de structure sur le portefeuille observé restent calculés, puis jetés (point 3.3). Le motif de la spécification, le refus d'une variante compté à tort, est servi. **Écart accepté** par `actuary` à l'examen de fond.
 - **À la spécification, § 7, point 6, § 2 et § 6.** Valeurs lues par l'étape (points 2.2 et 9.3) ; état `ln_intensite_infinie` et mention de `sans_dispersion` (point 9.1). La spécification porte deux notes datées.
 - **À la spécification, § 2 et § 8.** « Lignes permutées : intervalles différents » ne vaut que sous la recette des lignes (point 5.3, mesure O).
+- **À la spécification, § 2 et § 8.** « Une ligne hors période ne change pas les intervalles » ne vaut qu'à ordre inchangé des unités tirées (point 5.1, corrigé le 26/12/2026 ; mesure de `coder`, confirmée par `actuary`). Ranger les unités par leur première observation contributrice ne suffirait pas : sous l'unité tête, l'ordre des observations vient déjà de la première ligne reçue de chaque tête.
 - **À l'ADR 0027, point 14.2.** `tete` change de porteur : `contributions_exposition`, non `fenetres_exposition`. Forme, formation et exclusions inchangées. Annotation du même jour, acceptée (M1240).
 - **À l'ADR 0007.** Aucun point n'est rouvert : tableau 2.1 et point 5.1 intacts ; le point 2.3 reçoit son premier emploi.
 

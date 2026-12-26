@@ -72,6 +72,8 @@ Avec p = α/2 ou 1 − α/2, α = 1 − niveau, et x_(1) ≤ … ≤ x_(U) les q
 
 > **Note du 26/12/2026** (examen de fond de l'ADR 0028, C5 ; `actuary-approfondi`, consignée par `architect`). Vaut pour ce § 2 et pour le § 6. Oubli : un q_x utile peut aussi valoir **0** dans une partie des réplications (table unique sous `arrondi = "unite"`) ; ln m_x vaut alors −∞. Si un q_x utile vaut 0 ou 1 à un âge à dispersion non nulle, l'erreur type de ln m_x et son erreur Monte-Carlo sont `NA`, et l'état est `ln_intensite_infinie`, qui **remplace `intensite_infinie`**. La mention de `sans_dispersion` devient « aucune dispersion entre réplications : valeur fixée par le plan, par la table de référence ou par l'arrondi déclaré ». Fait foi : ADR 0028, point 9.1.
 
+> **Note du 26/12/2026** (étape (3a-1) de #643 ; `actuary`, consignée par `architect`). Vaut pour ce § 2 et pour le § 8. « Une ligne hors période ne change donc pas les intervalles » est inexact sous la recette des lignes si la ligne, celle d'une tête déjà observée, est reçue avant la première ligne de cette tête : la population et n sont les mêmes, le rang des têtes change. Au § 8, lire : « Ligne hors période ajoutée, ordre des unités tirées inchangé (tête nouvelle, ligne en fin de base, ou stocks) : intervalles `identical()` ; ligne d'une tête observée placée avant d'autres têtes, sous les lignes : même `x$table`, même n, intervalles différents ». Fait foi : ADR 0028, points 5.1 et 5.3.
+
 ## 3. Mesure exploratoire de couverture
 
 ### 3.1 Protocole
