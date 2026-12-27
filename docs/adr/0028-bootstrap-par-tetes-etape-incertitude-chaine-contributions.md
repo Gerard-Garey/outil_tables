@@ -276,7 +276,7 @@ Issues : #643, #644 ; #531, #642, #646. Décisions M1233, M1235, M1237, M1240 à
 
 **(c) Point 10.1, confirmé** : `VERSION_FICHE` reste 8, noms de la fiche inchangés (*rapporté*, message de `f4f2c8e`).
 
-**(d) Points 12.1 et 12.2.** R35 compte **17** réplications refusées sur 400, non environ 18, sous la graine de R18 (test de `tests/test_reproductibilite.R`, `c57b1ef` ; nombre confirmé par `actuary`, *rapporté*) ; le seuil est à 100. Durée de cette batterie hors CI : 8 min 19 s, puis 11 min 05 s, soit 2 min 46 s de plus (*rapporté*, même message). R34 et R35 ne sont pas créées : comparaison des deux productions de la CI, puis visa du mainteneur, à venir.
+**(d) Points 12.1 et 12.2.** R35 compte **17** réplications refusées sur 400, non environ 18, sous la graine de R18 (test de `tests/test_reproductibilite.R`, `c57b1ef` ; nombre confirmé par `actuary`, *rapporté*) ; le seuil est à 100. Durée de cette batterie hors CI : 8 min 19 s, puis 11 min 05 s, soit 2 min 46 s de plus (*rapporté*, même message). R34 et R35 ne sont pas créées : comparaison des deux productions de la CI, puis visa du mainteneur, à venir. ***Mention du même jour*** : productions identiques, visa donné (**M1249**) ; ADR 0009, annotation du 27/12/2026, (d).
 
 **(e) « Conséquences », coût par réplication** sous le lissage quadratique, après réécriture de la somme : **44 ms** à 10⁵ têtes, **594 ms** à 10⁶ (*rapporté*, message de `f4f2c8e`). Le plan (`docs/feuille-de-route.md`, § 1.78) donnait environ 40 ms à 10⁵ têtes et, à 10⁶, 190 à 345 ms pour la seule resommation, la chaîne n'étant pas mesurée : les deux nombres à 10⁶ têtes n'ont pas le même objet.
 
