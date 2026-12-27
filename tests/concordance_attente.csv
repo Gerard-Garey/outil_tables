@@ -8,3 +8,4 @@ entree,fonctions-donnees:controler_identifiants,#642,"refus des identifiants à 
 entree,fonctions-donnees:avertir_espaces_de_bord,#642,"avertissement d'un espace de bord sans ambiguïté ; documentée par docwriter en fin de branche"
 entree,fonctions-exposition:sommer_contributions,#643,"colonnes additives de la table d'exposition, sans poids ou sous des poids de tirage ; documentée par docwriter en fin de branche"
 entree,fonctions-exposition:rangs_tetes,#643,"rang de la tête de chaque observation du seam ; documentée par docwriter en fin de branche"
+entree,fonctions-construire-table:executer_etape,#643,"exécution d'une étape du plan, d'un état à l'état suivant (corps unique de la boucle de construire_table()) ; documentée par docwriter en fin de branche"

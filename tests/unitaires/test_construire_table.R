@@ -697,8 +697,8 @@ verifier("construire_table : ligne invalide sans exclusion déclarée -> refus l
 
 verifier("construire_table : base sans ligne -> refus base_vide (empreinte calculée sans erreur avant l'étape donnees)",
          leve_refus(construire_table(BASE[0, ], ROLES, plan_type()), "base_vide"))
-verifier("ETAPES et construire_table() concordent : une branche du switch par étape, appelant la fonction d'étape déclarée (valeur calculée à la main)", {
-  corps <- body(construire_table)
+verifier("ETAPES et executer_etape() concordent : une branche du switch par étape, appelant la fonction d'étape déclarée ; aucun autre switch dans construire_table() (#643 ; valeur calculée à la main)", {
+  corps <- call("{", body(tablexp:::executer_etape), body(construire_table))
   appels <- list()
   chercher <- function(e) {
     if (is.call(e)) {
@@ -707,7 +707,7 @@ verifier("ETAPES et construire_table() concordent : une branche du switch par é
     }
   }
   chercher(corps)
-  if (length(appels) != 1L) return("un seul switch attendu dans construire_table()")
+  if (length(appels) != 1L) return("un seul switch attendu dans executer_etape() et construire_table()")
   br <- as.list(appels[[1L]])[-(1:2)]
   nommees <- br[nzchar(names(br))]
   fonctions <- vapply(nommees, function(b) as.character(b[[1L]]), character(1L))
@@ -2331,3 +2331,51 @@ verifier("noms_complets : présents, sans NA, non vides (valeur calculée à la 
          identical(vapply(list(c("a", "b"), "a", character(0), NULL, c("a", ""), "", c("a", NA), NA_character_),
                           tablexp:::noms_complets, logical(1L)),
                    c(TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE)))
+
+# --- étape d'un état à l'état suivant (executer_etape() ; #643, ADR 0028, point 2.1) ---
+
+# Nature : identité exacte. État initial écrit comme dans construire_table(),
+# puis étapes exécutées une à une ; suite[[1]] : état initial.
+suite_etats <- function(plan) {
+  entrees <- tablexp:::controler_entrees(BASE, ROLES, plan, NULL, NULL)
+  etat <- list(donnees = BASE, roles = ROLES, plan = entrees$plan, entrees = entrees, ponderation_x = NULL,
+               etapes = list(), avertissements = tablexp:::avertissements_vides(), construite = NULL, finale = NULL,
+               table_x = NULL, unique_x = NULL, combinaison_x = NULL, avant_x = NULL, fenetres = NULL)
+  Reduce(function(e, nom) tablexp:::executer_etape(nom, e), names(entrees$plan$etapes), etat, accumulate = TRUE)
+}
+plan_km <- function() {
+  plan <- plan_complet()
+  plan$etapes$brut$estimateurs <- c("poisson", "binomial", "kaplan_meier")
+  plan
+}
+verifier("executer_etape() (#643) : étapes exécutées une à une, triplets identical() à ceux de construire_table() ; mêmes éléments de l'état à chaque étape, NULL compris ; entrées inchangées", {
+  suite <- suite_etats(plan_km())
+  fixes <- c("donnees", "roles", "plan", "entrees", "ponderation_x")
+  identical(suite[[4L]]$etapes, construire_table(BASE, ROLES, plan_km())$etapes) &&
+    all(vapply(suite, function(e) identical(names(e), names(suite[[1L]])) && identical(e[fixes], suite[[1L]][fixes]), NA)) &&
+    identical(lapply(suite, function(e) names(e$etapes)),
+              list(NULL, "donnees", c("donnees", "exposition"), c("donnees", "exposition", "brut")))
+})
+verifier("executer_etape() (#643, #38) : fenêtres portées par l'état entre exposition et brut seulement, et sous Kaplan-Meier seulement ; jamais dans les triplets", {
+  presentes <- function(plan) vapply(suite_etats(plan), function(e) inherits(e$fenetres, "fenetres_exposition"), NA)
+  identical(presentes(plan_km()), c(FALSE, FALSE, TRUE, FALSE)) && !any(presentes(plan_complet())) &&
+    all(vapply(suite_etats(plan_km())[[4L]]$etapes, function(t) identical(names(t), c("parametres", "resultat", "diagnostics")), NA))
+})
+verifier("executer_etape() (#643) : étape reprise du même état : même état rendu, état reçu inchangé ; table d'exposition ou plan remplacés dans l'état : lus par l'étape brut, plan de l'état et non celui d'entrees", {
+  recu <- suite_etats(plan_complet())[[3L]]
+  copie <- unserialize(serialize(recu, NULL))
+  un <- tablexp:::executer_etape("brut", recu)
+  double <- recu
+  double$etapes$exposition$resultat$exposition$evenements <- 2L * recu$etapes$exposition$resultat$exposition$evenements
+  deux <- tablexp:::executer_etape("brut", double)
+  identical(un, tablexp:::executer_etape("brut", recu)) && identical(recu, copie) &&
+    identical(deux$etapes$brut$resultat$poisson$evenements, 2L * un$etapes$brut$resultat$poisson$evenements) &&
+    sum(un$etapes$brut$resultat$poisson$evenements) == 1L && {
+      # Plan de l'état (un estimateur) différent d'entrees$plan (deux).
+      reduit <- recu
+      reduit$plan$etapes$brut$estimateurs <- "poisson"
+      identical(reduit$entrees$plan$etapes$brut$estimateurs, c("poisson", "binomial")) &&
+        identical(names(un$etapes$brut$resultat), c("poisson", "binomial")) &&
+        identical(names(tablexp:::executer_etape("brut", reduit)$etapes$brut$resultat), "poisson")
+    }
+})

@@ -38,7 +38,8 @@
 #    et la table d'exposition, en valeur, jamais etapes$lissage ni
 #    etapes$positionnement (ADR 0020, point 6.3) ;
 #  - table_finale() : producteur unique de x$table (ADR 0020, point 2),
-#    fonction pure, appelée par construire_table() seule, trois fois au plus
+#    fonction pure, appelée par executer_etape() seule (module
+#    construire_table), trois fois au plus par suite d'étapes exécutée
 #    (ADR 0022, point 3.5, M802 : tables par segment du plan, puis, sous la
 #    voie A de la table unique, la table unique ; ADR 0024, point 3.3 : puis,
 #    sous l'étape marge, la table après marge) ; sous Kannisto,
@@ -4831,9 +4832,10 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
 # --- table finale (ADR 0020, points 1 à 5) ---------------------------------------------
 
 # Producteur unique de x$table (ADR 0020, point 2.1), fonction pure, appelée
-# par construire_table() seule dès que la table est déterminée, trois fois au
-# plus (ADR 0022, points 3.2 à 3.5, M802 ; ADR 0024, point 3.3 : troisième
-# passage, après l'étape marge).
+# par executer_etape() seule (module construire_table) dès que la table est
+# déterminée, trois fois au plus par suite d'étapes exécutée (ADR 0022, points
+# 3.2 à 3.5, M802 ; ADR 0024, point 3.3 : troisième passage, après l'étape
+# marge).
 #   construite : table construite (data.frame) ; plage_ages : sa plage ;
 #   fermeture  : resultat de l'étape fermeture, ou NULL sans fermeture ;
 #   transition : code de transition (etapes$donnees$parametres$transition) ;
