@@ -2,7 +2,8 @@
 #  tests/unitaires/test_incertitude.R : étape incertitude, bootstrap par têtes
 #  de la table finale avant marge (issue #643, étape (3b) ; E2.14 ; ADR 0028 ;
 #  spécification d'actuary-approfondi,
-#  docs/recherche/2026-12-26-b75-specification-643-644-actuary.md)
+#  docs/recherche/2026-12-26-b75-specification-643-644-actuary.md) ; mentions du
+#  rapport figé et de l'export (section G ; #644)
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  valeurs écrites ou calculées à la main ; formules recalculées dans le test ;
@@ -806,4 +807,105 @@ verifier("SMR, plus de 1 000 décès par segment, 2 000 réplications : erreur_t
     sum(d_h) >= 1000 && all(v$qx > 0 & v$qx < 1) && all(abs(et / attendu - 1) <= 0.05)
   }, NA)
   all(ok)
+})
+
+# --- G. rapport figé et export (#644, critère 1) ----------------------------------------------------
+
+octets_texte <- function(o) { s <- rawToChar(o); Encoding(s) <- "UTF-8"; strsplit(s, "\n", fixed = TRUE)[[1L]] }
+ECHAPPER <- list(c("&", "&amp;"), c("<", "&lt;"), c(">", "&gt;"), c("\"", "&quot;"))
+esc <- function(t) Reduce(function(s, r) gsub(r[1L], r[2L], s, fixed = TRUE), ECHAPPER, t)
+par <- function(t) paste0("<p>", esc(unname(t)), "</p>")
+# Lignes de la section `id` du rapport ; paragraphes de cette section ; lignes de texte de l'export (clé en nom).
+section_de <- function(x, id) {
+  l <- octets_texte(ecrire_rapport(x)); d <- match(sprintf("<section id=\"%s\">", id), l)
+  l[d:(d + match("</section>", l[-seq_len(d)]))]
+}
+paragraphes <- function(x, id) grep("^<p>", section_de(x, id), value = TRUE)
+export_de <- function(x) {
+  l <- octets_texte(ecrire_table_finale(x)); l <- substring(l[startsWith(l, "# ") & !grepl("\t", l, fixed = TRUE)], 3L)[-1L]
+  k <- sub(" : .*$", "", l); stats::setNames(substring(l, nchar(k) + 4L), k)
+}
+md5_texte <- function(t) { f <- tempfile(); on.exit(unlink(f)); writeBin(charToRaw(enc2utf8(unname(t))), f); unname(tools::md5sum(f)) }
+MR <- tablexp:::MENTIONS_RAPPORT
+MARGE_HF <- list(marge = list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.1),
+                              provenance_facteur = c("a", "b"), taux_techniques = 0, convention_paiement = "a_echoir"))
+be <- function(plan) { plan$validite_usage$usage_declare <- "best_estimate"; plan }
+# Intervalles rendus (positionnement par SMR) ou non (lissage quadratique : plus de 50 refus sur 200) ;
+# table fermée, avec marge (sans marge : contrat) ; usage best estimate ou non déclaré ; tirage par têtes ou par
+# contrats. XI : table non fermée, avec marge, des âges à l'état ln_intensite_infinie, aucun à l'état sans_dispersion.
+RENDUS <- function(...) plan_i(positionnement = SMR, fermeture = DG, suite = MARGE_HF, ...)
+REFUSES <- function(...) plan_i(lissage = QUADRATIQUE, fermeture = DG, suite = MARGE_HF, ...)
+sans_etape <- function(plan) { plan$etapes$incertitude <- NULL; plan$graine <- NULL; plan }
+XG <- list(rendus = construire(JEU, be(RENDUS())), autre_usage = construire(JEU, RENDUS()), ouverte = XS,
+           refuses = construire(JEU, be(REFUSES())), rendus_sans = construire(JEU, sans_etape(be(RENDUS()))),
+           refuses_sans = construire(JEU, sans_etape(be(REFUSES()))),
+           contrat = construire(JEU, be(plan_i(positionnement = SMR, fermeture = DG)), SANS_TETE),
+           contrat_refuses = construire(JEU, REFUSES(), SANS_TETE), infinie = XI)
+TITRE <- "Étape incertitude : intervalles par âge de la table finale avant marge (bootstrap par têtes, E2.14)"
+verifier("rapport figé, section etape_incertitude (texte écrit à la main) : titre dans la section et dans la table des matières, avec et sans l'étape ; sans elle, « non demandée par le plan »", {
+  l <- lapply(XG[c("rendus", "rendus_sans")], function(x) octets_texte(ecrire_rapport(x)))
+  tous(list(titre = all(vapply(l, function(t) identical(t[match("<section id=\"etape_incertitude\">", t) + 1L], paste0("<h2>", TITRE, "</h2>")), NA)),
+            table = all(vapply(l, function(t) sum(t == paste0("<li><a href=\"#etape_incertitude\">", TITRE, "</a></li>")) == 1L, NA)),
+            absente = identical(paragraphes(XG$rendus_sans, "etape_incertitude"),
+                                "<p>Étape « incertitude » : non demandée par le plan (chemin etapes/incertitude absent de l'objet).</p>")))
+})
+verifier("rapport figé, section etape_incertitude (clés écrites à la main) : mentions selon l'état lu dans l'objet (intervalles rendus ou non, âge sans dispersion, table fermée, unité tirée), dans l'ordre, et elles seules ; puis chaque élément de l'étape, statuts, réplications, motifs de refus et valeurs compris", {
+  base <- c("portee", "replications")
+  attendu <- list(rendus = c(base, "erreurs", "sans_dispersion", "table_fermee"), autre_usage = c(base, "erreurs", "sans_dispersion", "table_fermee"),
+                  ouverte = c(base, "erreurs"), infinie = c(base, "erreurs"), refuses = c(base, "non_produite"),
+                  contrat = c(base, "erreurs", "sans_dispersion", "table_fermee", "unite_contrat"), contrat_refuses = c(base, "non_produite", "unite_contrat"))
+  mentions <- lapply(names(attendu), function(n) identical(paragraphes(XG[[n]], "etape_incertitude"), par(MR[paste0("incertitude_", attendu[[n]])])))
+  chemins <- c("parametres/statuts", "resultat/valeurs", "resultat/replications", "resultat/refus")
+  entiere <- lapply(XG[names(attendu)], function(x) { s <- section_de(x, "etape_incertitude")
+    all(vapply(chemins, function(ch) sum(grepl(sprintf("<code>etapes/incertitude/%s</code>", ch), s, fixed = TRUE)) == 1L, NA)) &&
+      any(startsWith(s, "<tr><td>etapes/incertitude/parametres/unite_tiree</td>")) })
+  tous(c(stats::setNames(mentions, names(attendu)), entiere = all(unlist(entiere)),
+         infinie_seule = identical(sort(unique(res(XI)$valeurs$etat_incertitude)), c("ln_intensite_infinie", "produite")),
+         etats = all(res(XG$refuses)$valeurs$etat_incertitude == "non_produite") && res(XG$refuses)$replications$refusees > 50L))
+})
+verifier("rapport figé, section suffisance (textes écrits à la main ; actuary, 27/12/2026) : ligne sur la largeur des intervalles, une seule, selon que l'étape rend ses intervalles, n'en rend aucun ou n'est pas au plan", {
+  attendu <- c(rendus = paste("Largeur des intervalles de la table finale avant marge : non calculée par le rapport ; bornes et erreurs types par âge :",
+                              "etapes/incertitude/resultat/valeurs (section Étape incertitude)."),
+               refuses = "Largeur des intervalles de la table finale avant marge : aucun intervalle rendu (section Étape incertitude).",
+               rendus_sans = "Largeur des intervalles de la table finale : non demandée par le plan.")
+  tous(lapply(stats::setNames(nm = names(attendu)), function(n)
+    identical(grep("^<li>Largeur", section_de(XG[[n]], "suffisance"), value = TRUE), paste0("<li>", attendu[[n]], "</li>"))))
+})
+verifier("intervalles_incertitude() (valeurs écrites à la main) : 50 refus pour 50 admis, vrai ; 51, faux ; étape absente, faux", {
+  f <- function(k) tablexp:::intervalles_incertitude(list(etapes = list(incertitude = list(resultat = list(
+    replications = tablexp:::bilan_replications(200L, k, 0.9))))))
+  identical(c(f(0L), f(50L), f(51L), f(200L), tablexp:::intervalles_incertitude(list(etapes = list(donnees = 1)))), c(TRUE, TRUE, FALSE, FALSE, FALSE))
+})
+verifier("zone fermée sous un usage best estimate, intervalles rendus (texte de regulatory-approfondi et d'actuary-approfondi, épinglé par son MD5) : au rapport et à l'export, une fois, avec ou sans marge, sous la clé zone_fermee_best_estimate ; la mention d'avant #644, au même MD5, reste celle des intervalles non rendus et de l'étape absente ; les deux ne diffèrent que par la phrase sur les intervalles", {
+  a <- MR[["zone_fermee_best_estimate"]]; b <- MR[["zone_fermee_best_estimate_incertitude"]]
+  lire <- function(x) { p <- paragraphes(x, "table_finale"); e <- export_de(x); k <- names(e) == "zone_fermee_best_estimate"
+    c(rapport_a = sum(p == par(a)), rapport_b = sum(p == par(b)), export_a = sum(e[k] == a), export_b = sum(e[k] == b), cles = sum(k)) }
+  attendu <- function(...) stats::setNames(as.integer(c(...)), c("rapport_a", "rapport_b", "export_a", "export_b", "cles"))
+  coupe <- function(t, debut, fin) c(sub(paste0(debut, ".*$"), "", t), sub(paste0("^.*", fin), "", t))
+  tous(list(md5 = identical(c(md5_texte(a), md5_texte(b)), c("3b46d9b6db86eaf58667d6b5d9374045", "a50d3cbb984262e97da72a5cdccb539c")),
+            rendus = identical(lire(XG$rendus), attendu(0, 1, 0, 1, 1)), refuses = identical(lire(XG$refuses), attendu(1, 0, 1, 0, 1)),
+            sans = identical(lire(XG$rendus_sans), attendu(1, 0, 1, 0, 1)), autre_usage = identical(lire(XG$autre_usage), attendu(0, 0, 0, 0, 0)),
+            sans_marge = is.null(XG$contrat$table$marge) && identical(lire(XG$contrat), attendu(0, 1, 0, 1, 1)),
+            phrase = identical(coupe(a, "Aucun intervalle n'est", "extrapolation n'est pas quantifiée\\."), coupe(b, "L'étape incertitude restitue", "déclarées\\) n'est pas quantifiée\\."))))
+})
+T2 <- paste("Incertitude d'estimation : l'étape incertitude (etapes/incertitude, restituée par le rapport figé) rend, par âge, un intervalle de",
+            "bootstrap sur les q_x de la table finale avant marge. Il est conditionnel aux hypothèses de construction déclarées, et sa couverture",
+            "n'est pas garantie. Aucun intervalle n'est restitué sur les valeurs de table/valeurs modifiées par une marge. Là où table/sorties écrit",
+            "qu'aucun intervalle n'est produit, ou que l'incertitude d'estimation n'est pas quantifiée, ce statut porte sur l'étape qu'il décrit, sans",
+            "tenir compte de l'étape incertitude.")
+verifier("table_incertitude (texte de regulatory-approfondi et d'actuary-approfondi) : au rapport et à l'export, une fois, quel que soit l'usage, juste après table_apres_marge sous une marge, table fermée ou non ; absente si aucun intervalle n'est rendu ou sans l'étape", {
+  n <- vapply(XG, function(x) c(sum(paragraphes(x, "table_finale") == par(T2)), sum(names(export_de(x)) == "table_incertitude")), integer(2L))
+  oui <- names(XG) %in% c("rendus", "autre_usage", "ouverte", "contrat", "infinie")
+  p <- paragraphes(XG$rendus, "table_finale"); e <- export_de(XG$rendus)
+  tous(list(presence = identical(unname(n), rbind(as.integer(oui), as.integer(oui))), texte = identical(unname(e[["table_incertitude"]]), T2),
+            rapport = match(par(T2), p) == match(par(MR[["table_apres_marge"]]), p) + 1L,
+            export = match("table_incertitude", names(e)) == match("table_apres_marge", names(e)) + 1L))
+})
+verifier("intervalles non rendus (identité exacte) : section table_finale du rapport et lignes de texte de l'export identiques à celles du plan sans l'étape ; intervalles rendus : elles n'en diffèrent que par les deux mentions", {
+  egal <- function(x, y) identical(section_de(x, "table_finale"), section_de(y, "table_finale")) && identical(export_de(x), export_de(y))
+  s <- section_de(XG$rendus, "table_finale"); e <- export_de(XG$rendus)
+  s <- s[s != par(T2)]; s[s == par(MR[["zone_fermee_best_estimate_incertitude"]])] <- par(MR[["zone_fermee_best_estimate"]])
+  e <- e[names(e) != "table_incertitude"]; e[["zone_fermee_best_estimate"]] <- MR[["zone_fermee_best_estimate"]]
+  tous(list(refuses = egal(XG$refuses, XG$refuses_sans), rapport = identical(s, section_de(XG$rendus_sans, "table_finale")),
+            export = identical(e, export_de(XG$rendus_sans))))
 })

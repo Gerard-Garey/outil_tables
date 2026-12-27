@@ -176,7 +176,13 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   "fermeture_ponderee",
                   # #633 : section etape_validation (validation_ponderee est dans
                   # MENTIONS_588_VOCABULAIRE).
-                  "validation_reference_ponderee")
+                  "validation_reference_ponderee",
+                  # #644 : sections etape_incertitude, table_finale et suffisance, mêmes
+                  # règles (aucun mot de la transition).
+                  "incertitude_portee", "incertitude_replications", "incertitude_erreurs", "incertitude_non_produite",
+                  "incertitude_sans_dispersion", "incertitude_unite_contrat", "incertitude_table_fermee",
+                  "zone_fermee_best_estimate_incertitude", "table_incertitude",
+                  "largeur_intervalles", "largeur_non_produite")
 # Entrées ajoutées par #588, #589, #627, #628, #632 et #633 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
@@ -205,16 +211,22 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
 #    identique avant et après #610 ; reprise de #610 (décision du mainteneur
 #    du 20/12/2026 : « , soit l'exposition centrale E^c » devient « , que
 #    l'outil lit comme l'exposition centrale E^c ») : MD5 avant
-#    ebcdb03800b5ad4a43d7b51735f595ff, après 096ed7bb24414d5f13df0243c23c7a51.
-MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note")
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (96 ; lecture_5 et positionnement_ecart_note, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+#    ebcdb03800b5ad4a43d7b51735f595ff, après 096ed7bb24414d5f13df0243c23c7a51 ;
+#  - largeur (#644 : section suffisance, texte de l'étape incertitude absente du
+#    plan) ; MD5 avant #644 : a8c3efb864e4371d6f27a642ce15f191 ; MD5 des 95
+#    autres entrées (96 avant, 6aeb66862d090b0f23639a3295ddc2c5, avec l'ancienne
+#    largeur) : 3bf0b7ed175d8df65108d4004b6d00ec, mesuré identique avant et
+#    après #644.
+MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur")
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (95 ; lecture_5, positionnement_ecart_note et largeur, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k2])), "6aeb66862d090b0f23639a3295ddc2c5") &&
+    entrees = identical(empreinte(unname(MT[k2])), "3bf0b7ed175d8df65108d4004b6d00ec") &&
       identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4") &&
-      identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51"),
+      identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51") &&
+      identical(empreinte(unname(MT[["largeur"]])), "d95013d2fa12425c33306cb384a633b4"),
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
@@ -242,8 +254,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # 95 : trois entrées des étapes fermeture et comparaison (#632), dont une
     # dans MENTIONS_588_VOCABULAIRE ; 195 et 97 : validation_ponderee, dans
     # MENTIONS_588_VOCABULAIRE, et validation_reference_ponderee (#633) ;
-    # 196 et 98 : table_du_moment (#628), dans MENTIONS_588_VOCABULAIRE.
-    nombre = length(MT) == 196L && sum(!k) == 98L && all(MENTIONS_450 %in% names(MT)) &&
+    # 196 et 98 : table_du_moment (#628), dans MENTIONS_588_VOCABULAIRE ; 207 et
+    # 109 : onze entrées de l'étape incertitude (#644).
+    nombre = length(MT) == 207L && sum(!k) == 109L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

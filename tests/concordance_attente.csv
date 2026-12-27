@@ -30,3 +30,4 @@ entree,fonctions-fermeture:controler_admission_incertitude,#643,"admission des m
 entree,fonctions-fermeture:bilan_replications,#643,"règle des réplications refusées ; documentée par docwriter en fin de branche"
 entree,fonctions-fermeture:intervalle_replications,#643,"bornes, erreurs types et erreurs Monte-Carlo d'un âge ; documentée par docwriter en fin de branche"
 entree,fonctions-fermeture:calculer_incertitude,#643,"fonction d'étape : bootstrap par têtes de la table avant marge ; documentée par docwriter en fin de branche"
+entree,fonctions-rapport:intervalles_incertitude,#644,"étape incertitude au plan et intervalles rendus, condition des mentions du rapport et de l'export ; documentée par docwriter en fin de branche"

@@ -332,6 +332,27 @@ verifier("T2 (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main ; #633
             fin = identical(inf$age[match(c("H", "F"), inf$sexe)], c(125L, 130L)) && nrow(inf) == 2L))
 })
 
+# Table finale dont l'étape incertitude rend les intervalles, sous un usage best
+# estimate (#644) : construction XI, plan de R25 (table fermée, marge) avec l'étape.
+XI <- local({
+  plan <- PLANS$R25$plan
+  k <- match("fermeture", names(plan$etapes))
+  plan$etapes <- append(plan$etapes, list(incertitude = list(replications = 200, niveau = 0.9)), k)
+  construire(PLANS$R25, plan = plan)
+})
+FI <- file.path(DOSSIER, "incertitude.csv")
+writeBin(ecrire_table_finale(XI), FI)
+LU_XI <- lire_export(FI)
+verifier("T2 (identit\u00e9 exacte ; #644) : table finale ferm\u00e9e, avec marge, dont l'\u00e9tape incertitude rend les intervalles (XI, plan de R25) : aller-retour identical() ; mentions de R25, dont zone_fermee_best_estimate au texte de l'intervalle rendu, plus la seule ligne table_incertitude, apr\u00e8s table_apres_marge ; corps identical() \u00e0 celui de R25", {
+  t <- LU_XI$textes; k <- sub(" : .*$", "", t); r <- LUS$R25$textes; kr <- sub(" : .*$", "", r); m <- MENTIONS$R25
+  be <- k == "zone_fermee_best_estimate"
+  tous(list(aller = ecarts_ou_vrai(ecarts_aller_retour("XI", XI, FI)),
+            cles = identical(k, append(kr, "table_incertitude", match("table_apres_marge", kr))),
+            best_estimate = identical(t[be], paste0("zone_fermee_best_estimate : ", m[["zone_fermee_best_estimate_incertitude"]])),
+            autres = identical(t[!be & k != "table_incertitude"], r[kr != "zone_fermee_best_estimate"]),
+            corps = identical(LU_XI$valeurs, LUS$R25$valeurs)))
+})
+
 # --- T3 : mentions attendues par construction --------------------------------
 
 cles_textes <- function(r) sub(" : .*$", "", r$textes)
@@ -340,6 +361,8 @@ ATTENDUES <- list(
   zone_fermee = c("R18", "R19", "R20", "R21", "R23", "R25", "R26", "R27"),
   zone_fermee_best_estimate = c("R25", "R27"),
   table_apres_marge = c("R25", "R26", "R27"),
+  # #644 : plans dont l'étape incertitude rend ses intervalles.
+  table_incertitude = character(0),
   marge_usage = c("R25", "R26", "R27"),
   validite_usage_l111_7 = c("R23", "R24", "R25", "R27"),
   table_unique_mention_a = c("R21", "R26"),
@@ -778,13 +801,15 @@ verifier("T10 (valeur calcul\u00e9e \u00e0 la main) : R/rapport.R : marqueur de 
 # MENTIONS_RAPPORT_PAR_ETAT_DE (M2, M3, M7, M8 ; table_unique_mention_a, #577,
 # qui cite l'article A132-18-1 et l'arrêté du 18 novembre 2024 ;
 # table_ponderee_certification, #632, lue sur l'export pondéré XP ;
-# table_du_moment, #628) ; aucun texte de
+# table_du_moment, #628 ; zone_fermee_best_estimate_incertitude, #644, même clé
+# dans l'export que zone_fermee_best_estimate, lue sur XI) ; aucun texte de
 # MENTIONS_EXPORT ni de CONVENTIONS_TEXTE n'en cite. Motifs d'inv.R de
 # regulatory-approfondi.
 SOURCES_DECLAREES <- c("zone_fin_2", "zone_fermee_best_estimate", "validite_usage_l111_7", "table_unique_mention_a",
-                       "table_unique_mention_b", "table_ponderee_certification", "table_du_moment")
+                       "table_unique_mention_b", "table_ponderee_certification", "table_du_moment",
+                       "zone_fermee_best_estimate_incertitude")
 MOTIF_SOURCE <- "article|A1[0-9][0-9]-|L111|r\u00e8glement|directive|Commission d'agr|Lignes directrices|ANC|arr\u00eat\u00e9 du|II1291"
-verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b, table_ponderee_certification, table_du_moment) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
+verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b, table_ponderee_certification, table_du_moment, zone_fermee_best_estimate_incertitude) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
   trouvees <- character(0)
   for (id in names(X)) {
     m <- MENTIONS[[id]]
@@ -794,6 +819,7 @@ verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui c
   }
   cite <- names(MP)[grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(MP)), useBytes = TRUE)]
   trouvees <- c(trouvees, cite[vapply(cite, function(k) grepl(MP[[k]], texte_de(OP), fixed = TRUE), NA)])
+  trouvees <- c(trouvees, cite[vapply(cite, function(k) any(endsWith(LU_XI$textes, paste0(" : ", MP[[k]]))), NA)])
   autres <- c(tablexp:::MENTIONS_EXPORT, tablexp:::CONVENTIONS_TEXTE)
   tous(list(liste = if (setequal(unique(trouvees), SOURCES_DECLAREES)) TRUE else paste("trouv\u00e9es :", paste(sort(unique(trouvees)), collapse = ", ")),
             propres = !any(grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(autres)), useBytes = TRUE))))
@@ -816,7 +842,7 @@ verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : premi\u00e8re ligne de tex
       e <- c(e, paste(id, ": N3"))
     n6 <- match("validite_usage", k)
     mentions <- which(k %in% c("table_non_fermee", "zone_fermee", "hypothese_zone_fermee", "zone_fermee_best_estimate",
-                               "table_apres_marge", "marge_usage", "validite_usage_l111_7", "table_unique_mention_b",
+                               "table_apres_marge", "table_incertitude", "marge_usage", "validite_usage_l111_7", "table_unique_mention_b",
                                "table_unique_rappel_b", "table_unique_mention_a", "table_du_moment"))
     if (is.na(n6) || !length(mentions) || any(mentions < n6)) e <- c(e, paste(id, ": N6 apr\u00e8s une mention"))
     for (i in which(k %in% names(m))) if (nchar(v[i]) != nchar(m[[k[i]]])) e <- c(e, paste(id, k[i], ": tronqu\u00e9e"))

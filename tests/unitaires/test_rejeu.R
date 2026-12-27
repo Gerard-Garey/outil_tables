@@ -258,9 +258,16 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté à #633 (constat de couverture : dernière phrase de
 #    ponderation_intervalles précisée, avis d'actuary du 25/12/2026 ; les 195
 #    autres entrées inchangées, MD5 avec le texte d'avant
-#    2639c63c3a2e1bb5ca08c8db5af4c9cf) : 715523bfb37bbfcbf7de53d848e5a663.
+#    2639c63c3a2e1bb5ca08c8db5af4c9cf) : 715523bfb37bbfcbf7de53d848e5a663 ;
+#  - reporté à #644 (étape incertitude : zone_fermee_best_estimate_incertitude et
+#    table_incertitude, section table_finale, sept entrées incertitude_*,
+#    section etape_incertitude, largeur_intervalles et largeur_non_produite,
+#    section suffisance, ajoutées, soit 207 entrées ; largeur, même section,
+#    au nouveau texte de l'étape absente ; les 195 autres inchangées, MD5 sans
+#    les onze ajouts et avec l'ancien texte de largeur
+#    715523bfb37bbfcbf7de53d848e5a663) : 96eb497b5530f0e77197a9d2b84ee5f7.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "715523bfb37bbfcbf7de53d848e5a663"
+MD5_MENTIONS_RAPPORT <- "96eb497b5530f0e77197a9d2b84ee5f7"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
