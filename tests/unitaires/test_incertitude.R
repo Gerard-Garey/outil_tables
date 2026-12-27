@@ -626,6 +626,11 @@ verifier("refus d'une variante de fermeture (ADR 0028, points 3.2 et 13, (vi)) :
   }
   trouve && identical(r, "fermeture kannisto_k1_pente_non_positive") && identical(names(a), names(ETATS$denuit$table_x))
 })
+# Fonctions du package chargées d'avance : sous la locale C, le premier accès à une
+# fonction à littéraux UTF-8 lève l'avertissement de R « strings not representable in
+# native encoding » ; intercepté par tryCatch(warning = ), il interromprait ce
+# chargement et ferait échouer aussi les tests suivants.
+invisible(suppressWarnings(eapply(asNamespace("tablexp"), force, all.names = TRUE)))
 verifier("poids extrêmes (ADR 0028, points 3.3 et 13, (viii)) : une unité tirée n fois, deux, cinq ou vingt unités seules tirées, événements concentrés, treize plans : une table ou un refus de la chaîne, jamais une erreur ordinaire, ni un avertissement R, ni un refus venu d'une restitution (survie ou série de Kannisto, décompte hors plage)", {
   issues <- unlist(lapply(names(PLANS), function(nom) {
     cn <- ETATS[[nom]]$contributions; n <- length(cn$unites)
