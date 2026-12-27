@@ -23,8 +23,9 @@
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R34 et R35 (#644) jusqu'à l'étape (R) de B75 ; vide
-#  auparavant, depuis la création de R33 (#632, #633) à l'étape
+#  SANS_REFERENCE : vide depuis la création de R34 et R35 (#644) à l'étape
+#  (R) de B75, sur la CI, exécution 52159321102 sur 148535c ; vide aussi
+#  depuis la création de R33 (#632, #633) à l'étape
 #  (R2) de B73, sur la CI, exécution 51787662344 sur a8e0cdc ; vide aussi
 #  depuis la création de R32 (#627) à l'étape (R) de
 #  B72, sur la CI, exécution 51571668481 sur 8acd0be ; vide aussi depuis
@@ -482,10 +483,9 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # les montants ; créée à l'étape (R2) de B73, sur la CI (exécution 51787662344,
 # sur a8e0cdc), après visa du mainteneur (M1213).
 # R34 et R35 (#644, B75, claude/bootstrap ; ADR 0028, point 12) : étape
-# incertitude ; création à l'étape (R) de B75, sur la CI, après deux productions
-# comparées et le visa du mainteneur ; le commit de référence de la création les
-# retire d'ici.
-SANS_REFERENCE <- c(R34 = "#644", R35 = "#644")
+# incertitude ; créées à l'étape (R) de B75, sur la CI (exécution 52159321102, sur
+# 148535c), après deux productions comparées et le visa du mainteneur (M1249).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
