@@ -1,52 +1,47 @@
-# Handoff — claude/bootstrap (26/12/2026, cours de branche)
+# Handoff — claude/bootstrap (27/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `e03a7a8`. Concordance `--strict` sur cette tête : 945 tests, 0 échec, 9 échecs attendus (7 de #642, 2 de #643, à solder par `docwriter`). Reproductibilité : 1 085 tests, 0 échec (*rapporté*, `coder-approfondi`, sur le code de `93f7fc6`). Batterie unitaire : 8 678 tests, 0 échec (*rapporté*), passée **avant** la reprise de (3a-1), qui n'a changé que des commentaires de `R/` et des tests ; non relancée depuis. CI entièrement verte (sept contrôles) à `95a6039` (#646). La CI qui fait foi pour (3a-1) est celle du présent commit.
+> *Rédigé par la session principale (IA).* État mesuré : tête `d835953`. CI entièrement verte (sept contrôles) à `b4f41c4` ; `d835953` n'ajoute qu'un fichier sous `docs/recherche/`. Batteries, sur la machine de session : reproductibilité 1 144 tests, 0 échec, R34 et R35 comprises (contenu de `b4f41c4`) ; concordance `--strict` 1 015 tests, 0 échec, 25 échecs attendus de #643 et #644 (*rapporté*, contenu de `4c7034c`) ; unitaires 8 760 tests, 0 échec (*rapporté*, contenu de `8f18fcc`). La CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B75, PR brouillon #645, cinq issues : #642, #641 et #646 sont faites, ainsi que l'étape (3a-1) de #643. Première action : lire la CI du présent commit, puis coder **(3a-2)** de #643 :
+B75, PR brouillon #645. Le code des cinq issues est fait et audité, R34 et R35 sont créées après visa, le constat de couverture est terminé sans dépassement, #642 est documentée. Dans l'ordre :
 
-- objet : le corps de boucle de `construire_table()` devient une fonction de `R/construire_table.R`, en une seule copie ; aucun résultat changé (ADR 0028, points 2 et 3) ;
-- circuit 1 : `coder-approfondi`, puis `audit` ; commit propre.
-
-Ensuite **(3b)** : étape `incertitude`, tirage, intervalles, refus, admissions, et branchement des contributions dans l'orchestration. Puis #644, étapes (4) et (R), et les étapes (5) à (7). Rien n'est à demander au mainteneur avant le visa de R34 et R35. Plan : `docs/feuille-de-route.md`, § 1.78.
+1. **Message de `incertitude_peu_evenements`** (première action) : hors LAML, la phrase sur la couverture n'est pas fondée. Texte, condition et tests exacts : `docs/recherche/2026-12-27-b75-constat-couverture-actuary.md`, § 3. Circuit 1 : `coder-approfondi`, puis `audit`. Aucun effet sur R1 à R35 (*raisonnement* d'`actuary`, à mesurer).
+2. **Documentation**, une consultation neuve de `docwriter` par issue : #641, #646, #643, #644.
+3. **Validation** du diff de la documentation par `actuary-approfondi`.
+4. **Revue finale complète** : `audit` en effort `high` et `/code-review` ; corrections et leur revue.
+5. **Consignation de fin** par `architect-approfondi`, handoff de fin de branche, sortie du brouillon (`docs/agents/handoff.md`).
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé dans le code ; arbre propre. La session s'est arrêtée après (3a-1) à la demande du mainteneur. À savoir pour la suite :
+Rien d'engagé ; arbre propre. La session s'est arrêtée après #642 et le constat, à la demande du mainteneur. À savoir :
 
-- **Brief de (3b), ligne hors période** : citer l'ADR 0028 (points 5.1 et 5.3) ou la note du § 2 de la spécification, **pas** le tableau du § 8, dont la ligne d'origine est inexacte et n'est corrigée que par cette note.
-- **Contributions non demandées à ce jour** : `construire_table()` n'appelle pas `calculer_exposition(contributions = TRUE)`. Conservation et libération de l'objet (166 Mo à 10⁶ têtes, *rapporté*) sont à traiter en (3b).
-- **`unite_tiree` sous les agrégats** vaut « contrat », alors qu'il n'y a ni tête ni contrat. Sans effet aujourd'hui, aucune contribution n'y étant rendue ; (3b) refuse les agrégats.
-- **Mémoire** : pic du processus de +23 à +43 Mo à 10⁶ têtes selon l'environnement, dû à l'allocateur (message de `93f7fc6`). Pour comparer avant et après en (3a-2) et (3b), fixer `MALLOC_MMAP_THRESHOLD_=131072`, sinon l'écart mesuré n'est pas celui du code.
-- **Essai de mutations** (§ 1.78) : demander à `coder` le tableau « condition → test », et à `audit` des mutants hors de ce tableau. Il a encore trouvé deux manques de tests en (3a-1). Bilan après la revue finale.
-- **Graines** : 22540001 à 22540005 employées dans `tests/` ; 22540006 pour une mesure hors dépôt.
-- **Encore dû en (0′)** : l'annotation du rapport `docs/recherche/2026-11-11-positionnement-methodes-2-3-bootstrap.md` (Gross et Lai, 1996, trouvée et lue). L'hôte de la source refusait l'accès le 26/12/2026.
-- **Prototypes non versés** : perdus avec le conteneur. Les spécifications suffisent à coder ; les scripts de couverture sont à réécrire pour #644 (spécification de #643 et #644, §§ 3.1 et 10 ; plus de six heures de calcul, *hypothèse*).
-- **CI** : une poussée annule la CI du commit précédent, et « Tests (R 4.3.3) » apparaît alors en échec. Vérifier `cancelled` sur les jobs avant de chercher un défaut.
-- **Conteneur** : un seul processeur ; batterie unitaire de 14 à 32 minutes selon les passages (*rapporté*).
+- **Documentation, points de départ** : messages de `d9390c4` (#641), `95a6039` (#646), `93f7fc6`, `2c615d7` et `f4f2c8e` (#643), `8b7c2e9`, `c57b1ef` et `b4f41c4` (#644). Pour la couverture, employer les textes de la note du constat, § 4, y compris « À ne pas écrire ».
+- **À valider par `actuary` à l'étape 3** : les trois précisions mesurées par `docwriter` dans la limite « sélection sur l'issue » (`d35fc52`) ; la ligne de statut `portee`, dont « table unique construite par l'outil » vient du contrôle M982 (déjà visée).
+- **PDF** : à recompiler et commiter avec chaque `.tex` (`docs/latex/CONVENTIONS.md`). TeX Live n'est pas dans le conteneur ; les paquets de `CONVENTIONS.md` s'y installent par `apt-get` (quelques minutes). La liste d'attente de concordance fait l'objet d'un commit `tests:` séparé.
+- **Consignation due par `architect`** : constat terminé, à la feuille de route ; note datée à la spécification, § 5, sur le message de l'action 1 ; annotation du rapport du 11/11/2026 sur Gross et Lai, toujours due. Mineur : des commentaires de `tests/reference/outils_reference.R` citent M929 pour un visa donné par M941, (c) (*rapporté*).
+- **Essai de mutations** (§ 1.78), chiffres absents des messages de commit, *rapportés* : (3a-2), `coder` 12 tués sur 12, `audit` 4 survivants sur 11, dont 1 vrai manque ; (3b), `coder` 49 sur 50 et 1 équivalent, `audit` 7 survivants sur 14, dont 6 traités en reprise et le septième en (4) ; (4), `coder` 16 sur 16, `audit` 4 survivants sur 9, dont 2 vrais manques. Tous les vrais manques sont traités. Bilan à faire après la revue finale.
+- **Locale C** : un `tryCatch(warning = )` autour d'une fonction du package peut casser son premier chargement sous `LC_ALL=C` (`7e0e7d6`). Passer les tests nouveaux sous `env -u LANG LC_ALL=C`.
+- **Graines** : employées dans `tests/` jusqu'à 22540015 ; constat 22541001 à 22547500 ; essais 22548001 à 22548850 ; hors dépôt 22540006, 22540007 et 22549101 à 22549600.
+- **CI** : une poussée annule la CI du commit précédent, et « Tests (R 4.3.3) » apparaît alors en échec : vérifier `cancelled` d'abord.
+- **Perdu avec le conteneur, sans conséquence** : les 2 600 jeux du constat ; la sortie brute est versée.
 
 ## 3. En attente du mainteneur
 
-- **Issue proposée, non créée** (`enhancement`, `needs-triage`), tirée de l'audit de #641, question posée de nouveau le 26/12/2026, sans réponse ; défauts antérieurs, aucun résultat faux : « plan : âges d'ajustement de la fermeture d'une classe à attributs, refus qui ne nomme pas la cause ».
-  - *Constat 1* : pour une valeur nommée, une Date ou une valeur `noquote`, `controler_segments_fermeture()` cite la condition sur les bornes, pourtant vraie, au lieu de la forme. Un test fige ce texte (cas `noms` de `tests/unitaires/test_fermeture.R`).
-  - *Constat 2* : une classe S3 dont la méthode `[` lève une erreur fait sortir `valider_plan()` sur l'erreur brute, sans refus nommé (cas artificiel).
-  - *Critères* : refus de forme nommé dans les deux cas ; autres refus inchangés ; R1 à R33 identiques. *Recommandation* : créer ; circuit 3 ; hors B75.
-- **Pour information** : une phrase de l'ADR 0028 (point 5.1), accepté, a été corrigée sur avis d'`actuary-approfondi`, sans règle changée ; l'ancienne phrase est citée en tête de l'ADR.
-- **Plus tard dans la branche** : visa de R34 et R35, étape (R).
-- Prochain numéro de décision libre : M1247.
+- Rien ne bloque la suite. À la fin : fusion de la PR.
+- Prochain numéro de décision libre : M1251.
 
 ## 4. Renvois
 
-- **PR #645** : effet sur les résultats, escalades, bilan du journal. Fable : 2/3.
-- **Décisions** : M1228 à M1246, feuille de route, § 4.
-- **ADR** : 0028 (accepté, point 5.1 corrigé) ; annotations du 26/12/2026 des ADR 0005, 0007, 0009, 0016, 0022, 0024 et 0027.
-- **Spécifications** (`docs/recherche/`) : `2026-12-26-b75-specification-642-actuary.md`, `…-643-644-actuary.md`, `…-646-actuary.md`. Le § 2.1 de la dernière donne une limite à documenter pour #642.
-- **Code** : #642, `ebda075` ; #641, `d9390c4` ; #646, `95a6039` ; (3a-1), `93f7fc6`. Leurs messages portent la surface documentaire pour `docwriter`.
-- **Handoff précédent** : `0051b2d`.
+- **PR #645** : résultats, escalades, bilan du journal. Fable : 2/3.
+- **Décisions du 27/12/2026** : M1247 (#647 créée, hors B75), M1248 (CI, 60 min), M1249 (visa de R34 et R35), M1250 (textes « aucun intervalle » de la table unique, à la prochaine régénération de R21, R22 et R26).
+- **ADR** : 0028 ; annotations du 27/12/2026 des ADR 0009, 0012, 0020, 0025 et 0028.
+- **Constat** : `docs/recherche/2026-12-27-b75-constat-couverture-actuary.md` (`d835953`).
+- **Spécifications** : `docs/recherche/2026-12-26-b75-specification-*.md`, annotées.
+- **Plan** : `docs/feuille-de-route.md`, § 1.78. **Handoff précédent** : `766d6a1`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- (3a-2) et (3b) : `coder-approfondi`, puis `audit` (circuit 1).
-- #644 : `coder-approfondi`, puis `audit` ; `actuary-approfondi` pour le constat de couverture et avant le visa de R34 et R35.
-- Fin de branche : `docwriter`, une consultation par issue ; validation par `actuary-approfondi` ; revue finale par `audit` en effort `high` et `/code-review`.
+- Action 1 : `coder-approfondi`, puis `audit`.
+- Documentation : `docwriter`, quatre consultations l'une après l'autre ; puis `actuary-approfondi`.
+- Fin : `audit` en effort `high`, `/code-review`, `architect-approfondi`.
