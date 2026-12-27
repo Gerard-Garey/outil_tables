@@ -698,3 +698,19 @@ Issue : #626. ADR 0027.
 **Effet sur les résultats** : aucun par la présente annotation. Par #628 : octets du rapport figé de toute table finale de décès, et de toute construction qui exclut des lignes sous l'un des deux motifs ; ce n'est pas un résultat.
 
 Issues : #628, #632, #633. ADR 0027.
+
+## Annotation du 27 décembre 2026 — point 2.6 et seconde annotation du 24/10/2026, point 8 : section `etape_incertitude` et ses mentions ; ligne « largeur des intervalles » de la section `suffisance` (ADR 0028 ; #644)
+
+*Rédigée par `architect` (Opus, sans Fable) le 27/12/2026, après l'étape (4) de `claude/bootstrap` (B75, PR brouillon #645), sur `148535c`. Constat de mise en œuvre (`8b7c2e9`) ; textes visés par `actuary-approfondi` (*rapporté*). Rien de ce qui précède n'est réécrit.*
+
+**(a) Section `etape_incertitude`**, entre `etape_table_unique` et `etape_marge` : sept mentions `incertitude_*`, choisies par lecture de l'objet, sans calcul, puis l'étape entière. Conditions : `corps_section()`, `R/rapport.R`.
+
+**(b) Section `suffisance`.** La mention « non produite par cette version » (seconde annotation du 24/10/2026, point 8) est devenue fausse. Trois textes la remplacent : étape absente du plan (`largeur`), intervalles rendus (`largeur_intervalles`), aucun intervalle rendu (`largeur_non_produite`).
+
+**(c) Section `table_finale`** : deux mentions, communes avec l'export (ADR 0020 et ADR 0025, annotations du même jour).
+
+**(d) Décompte** : `MENTIONS_RAPPORT_PAR_ETAT_DE` passe de 196 à 207 entrées par état de départ ; onze ajoutées, aucune retirée, `largeur` seule modifiée (*vérifié*, paquets de `766d6a1` et de `148535c`).
+
+**Effet sur les résultats** : aucun. Dans le rapport figé de chacune des constructions R1 à R33, une ligne change, celle de la largeur ; objets et exports identiques, hors empreinte du code et bloc d'exécution (*rapporté*, message de `8b7c2e9`).
+
+Issue : #644. ADR 0028.

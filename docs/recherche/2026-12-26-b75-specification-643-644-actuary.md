@@ -74,6 +74,8 @@ Avec p = α/2 ou 1 − α/2, α = 1 − niveau, et x_(1) ≤ … ≤ x_(U) les q
 
 > **Note du 26/12/2026** (étape (3a-1) de #643 ; `actuary`, consignée par `architect`). Vaut pour ce § 2 et pour le § 8. « Une ligne hors période ne change donc pas les intervalles » est inexact sous la recette des lignes si la ligne, celle d'une tête déjà observée, est reçue avant la première ligne de cette tête : la population et n sont les mêmes, le rang des têtes change. Au § 8, lire : « Ligne hors période ajoutée, ordre des unités tirées inchangé (tête nouvelle, ligne en fin de base, ou stocks) : intervalles `identical()` ; ligne d'une tête observée placée avant d'autres têtes, sous les lignes : même `x$table`, même n, intervalles différents ». Fait foi : ADR 0028, points 5.1 et 5.3.
 
+> **Note du 27/12/2026** (`actuary-approfondi`, consignée par `architect`). Vaut pour ce § 2, « Masse inconditionnelle ». « Exact pour la loi bootstrap » est trop fort : P(I | accepté) n'est égale au niveau qu'à l'erreur Monte-Carlo des bornes près, et hors des âges où des q_x se répètent. Fait foi : statut `masse` de `STATUTS_INCERTITUDE` (`R/fermeture.R`).
+
 ## 3. Mesure exploratoire de couverture
 
 ### 3.1 Protocole
@@ -105,6 +107,8 @@ Avec p = α/2 ou 1 − α/2, α = 1 − niveau, et x_(1) ≤ … ≤ x_(U) les q
 | Rachat, fragilité commune | 95,5 (0,5) | 94,0 (0,5) | 94,2 |
 
 M1235 est confirmée, avertissement compris.
+
+> **Note du 27/12/2026** (`actuary-approfondi`, consignée par `architect`). Les références « décès commun aux contrats » (95,6 et 80,7) ne servent plus à C4 : la loi du nombre de contrats du prototype n'est pas consignée. Voir la note du § 10.
 
 **Lissage, 12 000 têtes, environ 620 décès, 40-90 ans, loi vraie**
 
@@ -229,6 +233,11 @@ Le seuil de 600 ne vaut que sous lissage. Il vient d'un seul scénario [H], que 
 
 *Complément sous LAML* : « Paramètre de lissage rechoisi à chaque réplication ; aucun résultat asymptotique n'est invoqué, seul un constat de simulation l'appuie. »
 
+> **Note du 27/12/2026** (`actuary-approfondi`, consignée par `architect`). Vaut pour ce § 5.
+> - *Statut des bornes* : la liste de ce que l'intervalle ne couvre pas gagne « l'évolution future des taux » (proposé par `regulatory-approfondi`, visé par `actuary`).
+> - *`incertitude_replications_insuffisantes`* : si le niveau déclaré demande plus de 100 000 réplications, un texte propre demande un niveau d'au plus 0,9998, au lieu de citer un minimum inadmissible.
+> - *Seuil de 600 événements* : convention d'avertissement ; contrairement à ce que dit ce § 5, le constat de #644 ne le confirme ni ne l'infirme.
+
 ## 6. Contenu de l'étape
 
 **`parametres`** : `replications`, `niveau`, `unite_tiree` (`tete` ou `contrat`), `type_intervalle` (`percentile`), `type_quantile` (7L), `regle_refus` (texte), `statuts`.
@@ -304,6 +313,8 @@ Le seuil de 600 ne vaut que sous lissage. Il vient d'un seul scénario [H], que 
 
 **Durée ajoutée** : environ 2 min pour quatre constructions de chaque plan [H].
 
+> **Note du 27/12/2026** (`actuary-approfondi`, consignée par `architect`). R35 compte **17** réplications refusées, non environ 18, sous la graine de R18 (test de `tests/test_reproductibilite.R`, `c57b1ef`).
+
 ## 9. Corrections à apporter
 
 1. **#643, critère 6, et plan § 1.78.** « `par_annee = TRUE` toujours refusé par les étapes productrices » est **faux** : SMR l'admet et rend une table [V]. D'où le refus propre `incertitude_par_annee`.
@@ -325,6 +336,11 @@ Script `tests/mesures/constat_couverture_bootstrap.R`, par le code du moteur, g�
 - **Arrêt** : jeux fixés d'avance. Sur C1, C2 et C4 (7 comparaisons), arrêt si l'écart à la référence dépasse 3 fois √(EMC² + EMC_réf²), chaque EMC étant l'écart type entre jeux divisé par la racine du nombre de jeux. Fausse alarme au plus d'environ 2 %. Aucune relance sous une autre graine.
 - **Restituer** : jeux refusés d'origine, parts refusées, couverture par tranche avec EMC, cible vraie et cible moyenne.
 - **Graines** : à prendre dans la plage réservée 22 540 000 à 22 549 999, en évitant 22 549 001, déjà employée hors dépôt.
+
+> **Note du 27/12/2026** (`actuary-approfondi`, consignée par `architect`). Fixé avant tout passage ; fait foi : en-tête de `tests/mesures/constat_couverture_bootstrap.R` (`8f18fcc`).
+> - *C4* : références remplacées, **94,2** (EMC 0,3) par têtes et **78,9** (EMC 0,6) par contrats, calculées hors du moteur sur le plan du script (1, 2 ou 3 contrats, probabilités 0,4, 0,3 et 0,3 ; 2 100 têtes).
+> - *C2 et C3* : lissage de R15 (z = 3, h = 10⁴, pondération par l'exposition). *C5* : lissage de R16 (z = 3, λ dans [1 ; 10¹²]).
+> - *C2* : EMC de référence prise à 0,8 point, borne haute du § 3.2 ; un écart inférieur à 2,4 points n'y est pas détecté.
 
 ## 11. Surface documentaire et sources
 

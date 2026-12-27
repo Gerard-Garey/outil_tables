@@ -265,3 +265,21 @@ Réponse (a) à chacun, conforme à la recommandation (*rapporté*).
 À savoir : sous le lissage quadratique de 20 à 90 ans, une base modeste peut ne recevoir aucun intervalle (à 12 000 têtes, la construction de R15 est elle-même refusée ; *rapporté*) ; l'intervalle ne couvre ni le biais de lissage, ni le choix de la loi de fermeture (spécification, § 3.2).
 
 Issues : #643, #644 ; #531, #642, #646. Décisions M1233, M1235, M1237, M1240 à M1246. ADR 0005, 0007, 0009, 0011, 0012, 0016, 0017, 0024, 0027. Branche `claude/bootstrap` (B75), PR #645.
+
+## Annotation du 27/12/2026 — points 2.2, 8.2, 10.1, 12.1 et 12.2, « Conséquences » : constat de mise en œuvre (#643, #644)
+
+*Rédigée par `architect` (Opus, sans Fable) le 27/12/2026, après l'étape (4) de `claude/bootstrap` (B75, PR brouillon #645), sur `148535c`. Constat, sans règle nouvelle ni décision du mainteneur. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 2.2.** L'étape reçoit le critère de lissage, non la méthode de lissage : seul le complément du statut sous LAML en a besoin (*lu*, `calculer_incertitude()` ; écart accepté par `actuary`, *rapporté*).
+
+**(b) Point 8.2, sans intervalle (4k > B).** En plus des grandeurs citées, `masse_min` et `masse_max` sont à `NA`. L'avertissement `incertitude_peu_evenements`, qui décrit l'intervalle, n'est pas émis. `incertitude_unite_contrat` reste émis, avec un texte propre : la part refusée est mesurée sous l'hypothèse de contrats indépendants (*lus*, `bilan_replications()` et `calculer_incertitude()`).
+
+**(c) Point 10.1, confirmé** : `VERSION_FICHE` reste 8, noms de la fiche inchangés (*rapporté*, message de `f4f2c8e`).
+
+**(d) Points 12.1 et 12.2.** R35 compte **17** réplications refusées sur 400, non environ 18, sous la graine de R18 (test de `tests/test_reproductibilite.R`, `c57b1ef` ; nombre confirmé par `actuary`, *rapporté*) ; le seuil est à 100. Durée de cette batterie hors CI : 8 min 19 s, puis 11 min 05 s, soit 2 min 46 s de plus (*rapporté*, même message). R34 et R35 ne sont pas créées : comparaison des deux productions de la CI, puis visa du mainteneur, à venir.
+
+**(e) « Conséquences », coût par réplication** sous le lissage quadratique, après réécriture de la somme : **44 ms** à 10⁵ têtes, **594 ms** à 10⁶ (*rapporté*, message de `f4f2c8e`). Le plan (`docs/feuille-de-route.md`, § 1.78) donnait environ 40 ms à 10⁵ têtes et, à 10⁶, 190 à 345 ms pour la seule resommation, la chaîne n'étant pas mesurée : les deux nombres à 10⁶ têtes n'ont pas le même objet.
+
+**Effet sur les résultats** : aucun par la présente annotation.
+
+Issues : #643, #644. Commits `f4f2c8e`, `8b7c2e9`, `c57b1ef`.

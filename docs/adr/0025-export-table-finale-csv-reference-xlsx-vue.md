@@ -521,3 +521,15 @@ Issues : #628, #632. Décisions M1038, M1205. ADR 0020 et 0027.
 **Effet sur les résultats** : aucun par la présente annotation ; aucun octet d'export changé attendu.
 
 Issues : #569, #576. Décisions M1218, M1219, M1223. ADR 0016. Branche `claude/refus-donnees-suites` (B74), PR #639.
+
+## Annotation du 27 décembre 2026 — points 2.5 et 7.5 : mentions de l'export quand l'étape `incertitude` rend ses intervalles (ADR 0028 ; #644)
+
+*Rédigée par `architect` (Opus, sans Fable) le 27/12/2026, après l'étape (4) de `claude/bootstrap` (B75, PR brouillon #645), sur `148535c`. Constat de mise en œuvre (`8b7c2e9`) ; textes visés par `regulatory-approfondi` et `actuary-approfondi` (*rapporté*). Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 2.5.** Les deux mentions de l'ADR 0020, annotation du même jour, passent par `mentions_table_finale()`, donc au rapport et à l'export. La variante best estimate garde dans l'export la clé `zone_fermee_best_estimate` ; `table_incertitude` suit `table_apres_marge`. Les intervalles eux-mêmes, sous `etapes/`, ne sont pas exportés (point 1).
+
+**(b) Points 7.5.3 et 7.5.4.** La variante, qui cite l'article 22 du règlement délégué, est lue dans sa constante et entre dans la liste déclarée du test T11 ; `table_incertitude` ne cite aucune source.
+
+**Effet sur les résultats** : aucun ; exports de R1 à R33 identiques, hors empreinte du code et bloc d'exécution (*rapporté*, message de `8b7c2e9`).
+
+Issue : #644. ADR 0020 et 0028.

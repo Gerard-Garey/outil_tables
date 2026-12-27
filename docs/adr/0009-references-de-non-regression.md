@@ -2359,3 +2359,17 @@ Issues : #632, #633. Commits `04829ca`, `2856b86`, `a8e0cdc`, `db5f818`. Décisi
 **Effet sur les résultats** : aucun par la présente annotation.
 
 Issues : #644, #643. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
+
+## Annotation du 27/12/2026 — annotation du 26/12/2026, (a) et (b), et point 9.3 : 18 clés `incertitude/` de `TOLERANCES` (560 → 578) ; quatre lignes de `CONSTATS_HORS_PLATEFORME` pour R35 (ADR 0028 ; #644)
+
+*Rédigée par `architect` (Opus, sans Fable) le 27/12/2026, après l'étape (4) de `claude/bootstrap` (B75, PR brouillon #645), sur `148535c`. **Statut : proposée**, à accepter par le mainteneur avec le visa de R34 et de R35, étape (R) de B75. Précédent : R25 et R26, lignes posées avant la création des fichiers, visées avec elle (M941, (c)). Rien de ce qui précède n'est réécrit.*
+
+**(a) `TOLERANCES`, 560 → 578** (`c57b1ef`), selon les classes de l'annotation du 26/12/2026, (b) : 4 exactes, 4 à 1e-14, 1 à 1e-12, 9 en `optimisation`. Total : 165 exactes, 45 à 1e-14, 241 à 1e-12, 33 à 1e-10, 94 en `optimisation` (*lu*, test de `tests/test_reproductibilite.R`). Les décomptes, `integer`, n'ont pas de clé.
+
+**(b) `CONSTATS_HORS_PLATEFORME`, 50 → 54 lignes** : pour R35, les quatre chemins de R18 (`CHEMINS_RECOPIES_Q`). R35 est le plan de R18 plus l'étape `incertitude` ; un test exige que `x$table` et toutes les étapes de R18 y soient identiques. Avis favorable d'`actuary` (*rapporté*). Aucune ligne pour R34.
+
+**(c) R35 compte 17 réplications refusées**, non environ 18 (ADR 0028, annotation du même jour, (d)).
+
+**Effet sur les résultats** : aucun ; R1 à R33 inchangées, R34 et R35 inscrites à `SANS_REFERENCE` jusqu'à leur création.
+
+Issue : #644. ADR 0028.
