@@ -261,7 +261,7 @@ XP <- local({
 })
 OP <- ecrire_table_finale(XP)
 MP <- tablexp:::MENTIONS_RAPPORT
-verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans pond\u00e9ration, x$table a huit \u00e9l\u00e9ments, le dernier, ponderation, NULL, dans les 17 plans \u00e0 table finale ; ligne table/ponderation NULL, une fois, dans l'export et dans le rapport fig\u00e9", {
+verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans pond\u00e9ration, x$table a huit \u00e9l\u00e9ments, le dernier, ponderation, NULL, dans les 19 plans \u00e0 table finale ; ligne table/ponderation NULL, une fois, dans l'export et dans le rapport fig\u00e9", {
   noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge", "ponderation")
   e <- character(0)
   for (id in names(X)) {
@@ -270,7 +270,7 @@ verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans
     if (sum(strsplit(texte_de(O[[id]]), "\n", fixed = TRUE)[[1L]] == "# table/ponderation\tNULL\t0") != 1L) e <- c(e, paste(id, ": export"))
     if (sum(gregexpr("table/ponderation", RAPPORTS[[id]], fixed = TRUE)[[1L]] > 0L) != 1L) e <- c(e, paste(id, ": rapport"))
   }
-  if (length(X) != 17L) e <- c(e, paste(length(X), "plans"))
+  if (length(X) != 19L) e <- c(e, paste(length(X), "plans"))
   ecarts_ou_vrai(e)
 })
 verifier("T2 (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 11 ; ADR 0025, annotation du 24/12/2026, (a) \u00e0 (c)) : table pond\u00e9r\u00e9e XP, nature \u00e0 tabulation, guillemet et fin de ligne : quatre lignes table/ponderation/, aller-retour identical() ; table_ponderee, qui nomme la d\u00e9finition \u00e9chapp\u00e9e, puis table_ponderee_certification, puis table_du_moment (#628), une ligne chacune, apr\u00e8s table_non_fermee, \u00e0 l'export et au rapport fig\u00e9 ; section etape_positionnement du rapport : positionnement_pondere, positionnement_forme_ponderee, positionnement_ecart_note, dans cet ordre, ni positionnement_methode ni positionnement_forme ; sans pond\u00e9ration, l'inverse ; aucune \u00e0 l'export", {
@@ -357,12 +357,12 @@ verifier("T2 (identit\u00e9 exacte ; #644) : table finale ferm\u00e9e, avec marg
 
 cles_textes <- function(r) sub(" : .*$", "", r$textes)
 ATTENDUES <- list(
-  table_non_fermee = c("R10", "R13", "R15", "R16", "R17", "R22", "R24", "R28", "R29"),
-  zone_fermee = c("R18", "R19", "R20", "R21", "R23", "R25", "R26", "R27"),
+  table_non_fermee = c("R10", "R13", "R15", "R16", "R17", "R22", "R24", "R28", "R29", "R34"),
+  zone_fermee = c("R18", "R19", "R20", "R21", "R23", "R25", "R26", "R27", "R35"),
   zone_fermee_best_estimate = c("R25", "R27"),
   table_apres_marge = c("R25", "R26", "R27"),
   # #644 : plans dont l'étape incertitude rend ses intervalles.
-  table_incertitude = character(0),
+  table_incertitude = c("R34", "R35"),
   marge_usage = c("R25", "R26", "R27"),
   validite_usage_l111_7 = c("R23", "R24", "R25", "R27"),
   table_unique_mention_a = c("R21", "R26"),
@@ -370,7 +370,7 @@ ATTENDUES <- list(
   table_unique_rappel_b = "R22",
   # #628 : toute table finale d'une transition d'arrivée deces.
   table_du_moment = names(X))
-verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B, table du moment), dans les plans R10 \u00e0 R29 \u00e0 table finale", {
+verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B, table du moment), dans les plans R10 \u00e0 R35 \u00e0 table finale, hors pond\u00e9ration", {
   e <- character(0)
   for (k in names(ATTENDUES)) for (id in names(X)) {
     present <- k %in% cles_textes(LUS[[id]])

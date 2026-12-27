@@ -3928,10 +3928,10 @@ nb <- vapply(pl, function(p) {
     sexe_table_unique = tablexp:::voie_population_regroupee(q$etapes$table_unique))
   c(averti(x), averti(x, "periode_depasse_derniere_date"))
 }, c(0L, 0L))
-verifier("#212, plans de référence de la recette des lignes (R1 à R31 hors R13, R14, R17 et R30) : aucun avertissement periode_apres_derniere_date",
-         ncol(nb) == 27L && !anyNA(nb[1L, ]) && all(nb[1L, ] == 0L))
+verifier("#212, plans de référence de la recette des lignes (R1 à R35 hors R13, R14, R17, R30 et R32 à R34) : aucun avertissement periode_apres_derniere_date",
+         ncol(nb) == 28L && !anyNA(nb[1L, ]) && all(nb[1L, ] == 0L))
 verifier("#620, mêmes plans : aucun avertissement periode_depasse_derniere_date",
-         ncol(nb) == 27L && !anyNA(nb[2L, ]) && all(nb[2L, ] == 0L))
+         ncol(nb) == 28L && !anyNA(nb[2L, ]) && all(nb[2L, ] == 0L))
 
 # --- période qui finit après la dernière date connue (#620 ; M1174) -----------
 
