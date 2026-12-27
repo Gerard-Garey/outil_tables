@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{26/12/2026}
+\newcommand{\datedoc}{27/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -1439,8 +1439,9 @@ que la règle ne cite pas tel quel (chaîne \code{bytes}, octets hors UTF-8
 valide, caractère de l'ensemble neutralisé), \code{FALSE} pour \code{NA}
 et pour une chaîne citée telle quelle, conversion latin-1 et marque UTF-8
 mises à part~; l'ensemble n'est défini qu'une fois, dans la règle
-(issue~\#94), et fonde aussi le refus d'une modalité de segment à caractère
-de commande (section~\ref{sec:controles-donnees}~; issue~\#576) \\
+(issue~\#94), et fonde aussi le refus d'une modalité de segment ou d'un
+identifiant à caractère de commande (section~\ref{sec:controles-donnees}~;
+issues~\#576 et~\#642) \\
 \catalogue{fonctions-outils}{sous\_graine()} & interne & \code{graine} (entier
 explicite, sans défaut ni attribut), \code{expr} & valeur de \code{expr} évaluée sous la
 graine et \code{GENERATEUR}, état du générateur de l'appelant restauré~; refus
@@ -10533,6 +10534,10 @@ les lignes de chacun, comme \code{ligne\_invalide})~;
 \code{segment\_caractere\_de\_controle} (une modalité de \code{segment} porte
 un caractère de commande ou un séparateur de ligne, ci-dessous~;
 issue~\#576)~;
+\code{identifiant\_caractere\_de\_controle} (un identifiant de tête ou de
+contrat porte un tel caractère), puis \code{identifiants\_ambigus} (deux
+identifiants d'un même rôle ne diffèrent que par des espaces de bord),
+ci-dessous~; issue~\#642~;
 \code{aucune\_recette} (aucune recette n'a tous ses rôles requis
 déclarés, refus levé par \code{deduire\_recette()}~; le message nomme,
 recette par recette, les rôles requis absents)~;
@@ -10657,11 +10662,107 @@ segment entier pour un défaut d'écriture qui se corrige à la source.
     \code{modalites} (valeurs exactes) et \code{lignes}, toutes.
 \end{itemize}
 Avant l'issue, une telle modalité formait un segment ordinaire~: une base admise
-jusque-là peut donc être refusée. \emph{Limites.} Le contrôle ne porte que sur
-le rôle \code{segment}~: un identifiant à tabulation reste admis. L'espace
+jusque-là peut donc être refusée. Les identifiants ont leur propre refus
+(paragraphe suivant). \emph{Limites.} L'espace
 insécable, les espaces de bord et les caractères de format ne sont pas des
 caractères de commande~: ils sont admis dans une modalité (ci-dessous, «~Valeur
 vide de segment ou d'identifiant~»).\par}
+
+\medskip
+{\sloppy\hbadness=10000\noindent
+\textbf{Identifiants à caractère de commande, identifiants ambigus}
+(issue~\#642~; décisions M1234 et M1238~; ADR 0016, annotation du 26/12/2026,
+partie~I). Le moteur compare les identifiants tels quels~: \code{"T1"} et
+\code{"T1~"}, suivi d'une espace, y sont deux têtes. Une même personne écrite de
+deux façons serait donc comptée deux fois, et son décès, porté par un seul de ses
+contrats, laisserait les autres exposés sans que
+\code{tete\_observee\_apres\_deces} le relève. Les rôles \code{id\_tete} et
+\code{id\_contrat} sont jugés, chacun dans sa seule colonne
+(\code{controler\_identifiants()}), et la base est \textbf{refusée} dans deux
+cas~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{identifiant\_caractere\_de\_controle}~: un identifiant porte, à
+    toute position, un caractère de commande ou un séparateur de ligne.
+    L'ensemble est celui du segment (paragraphe précédent)~;
+  \item \code{identifiants\_ambigus}~: deux identifiants distincts d'un même rôle
+    sont égaux une fois leurs \emph{espaces de bord} ôtées. Une espace de bord
+    est une espace de catégorie Unicode Zs, placée en début ou en fin
+    d'identifiant~: dix-sept points de code (\code{ESPACES\_DE\_BORD}), dont
+    U+0020 et l'espace insécable U+00A0. L'identifiant sans ses espaces de bord
+    ne sert qu'à la comparaison~: il n'est ni conservé ni rendu.
+\end{itemize}
+\textbf{Aucune règle d'exclusion} ne s'y applique. C'est la correspondance entre
+les lignes et les personnes, ou les contrats, qui est douteuse, non une ligne~;
+et exclure la ligne d'un décès laisserait la personne vivante sous son autre
+écriture. \textbf{Aucun identifiant n'est rogné ni réécrit}~: rien n'est corrigé
+en silence (E2.7).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Espace de bord sans ambiguïté}~: si aucun autre identifiant de la
+    colonne n'en diffère par ces seules espaces, la base est admise. La
+    répartition des lignes entre têtes ou contrats est la même avec ou sans
+    elles. L'étape \code{donnees} émet l'avertissement
+    \code{identifiant\_espace\_de\_bord}, un par rôle concerné, \code{id\_contrat}
+    d'abord~; \code{nombre} compte les identifiants distincts. Le message donne
+    des numéros de ligne, jamais un identifiant~: les avertissements entrent dans
+    la fiche et dans le rapport figé. Il demande de vérifier, si la base réunit
+    plusieurs fichiers, que tous écrivent les identifiants de la même façon.
+  \item \emph{Valeurs jugées}~: les chaînes de toutes les lignes reçues, y compris
+    de celles qu'un motif écarte. Un identifiant numérique n'est pas concerné, un
+    facteur est déjà refusé (\code{type\_incompatible}). Un identifiant fait des
+    seules espaces est manquant, non ambigu (ci-dessous, «~Valeur vide de segment
+    ou d'identifiant~»).
+  \item \emph{Place}~: dans \code{controler\_roles()}, après
+    \code{segment\_caractere\_de\_controle} et avant la sélection de la recette,
+    pour \code{construire\_table()} comme pour \code{rejouer\_fiche()}. Le
+    caractère de commande est cherché dans les deux rôles avant l'ambiguïté. Les
+    deux refus l'emportent sur les motifs de ligne.
+  \item \emph{Chaîne non convertible en UTF-8}~: elle n'est pas jugée et garde son
+    refus de codage, module \code{rapport}, comme une modalité de segment~; les
+    autres identifiants de la colonne sont jugés.
+  \item \emph{Message du caractère de commande}~: «~Caractère invisible
+    (tabulation, saut de ligne ou autre caractère de commande) dans des
+    identifiants~: rôle «~[rôle]~», colonne «~[colonne]~»~: [nombre]
+    identifiant(s), sur [nombre] ligne(s), premières lignes [lignes]~:
+    [identifiants] (chaque caractère invisible est écrit ici <U+XXXX>). Une même
+    tête ou un même contrat pourrait être compté deux fois. La base est refusée et
+    aucune règle d'exclusion ne s'applique~: corriger la colonne à la source, ou la
+    lecture du fichier (séparateur, guillemets, fins de ligne).~»
+  \item \emph{Message de l'ambiguïté}~: «~Identifiants qui ne diffèrent que par des
+    espaces de bord~: rôle «~[rôle]~», colonne «~[colonne]~»~: [nombre]
+    identifiant(s) écrit(s) de plusieurs façons, sur [nombre] ligne(s), premières
+    lignes [lignes]~: [écritures] (chaque espace de bord est noté ici <U+XXXX>). Le
+    moteur compare les identifiants tels quels et ne les rogne jamais~: ces
+    écritures y seraient des têtes ou des contrats distincts, alors qu'elles
+    désignent sans doute la même personne ou le même contrat, compté alors
+    plusieurs fois, et un décès pourrait passer inaperçu. La base est refusée et
+    aucune règle d'exclusion ne s'applique~: écrire chaque identifiant d'une seule
+    façon à la source, ou corriger la lecture du fichier (champs à largeur
+    fixe).~» Les écritures d'un même identifiant se lisent «~T1~» et
+    «~T1<U+0020>~».
+  \item \emph{Citations}~: si les deux rôles sont en cause, le refus les nomme tous
+    deux, \code{id\_contrat} d'abord. Dix lignes, dix identifiants et dix écritures
+    d'un même identifiant au plus sont cités, suivis de «~et suivantes~» ou «~et
+    suivants~» au-delà. Les \code{details} portent \code{role}, \code{colonne},
+    \code{identifiants} (valeurs exactes, écritures d'un même identifiant voisines)
+    et \code{lignes}, ces deux derniers en listes nommées par rôle, complètes.
+\end{itemize}
+Avant l'issue, une telle base était admise sans signal (\emph{constats} sur des
+exemples construits, R~4.3.3). Une tête à deux contrats, dont l'un clos par son
+décès et l'autre encore en cours, est refusée si les deux lignes portent
+\code{"T1"} (\code{tete\_observee\_apres\_deces})~; si l'une portait
+\code{"T1~"}, la base était construite. Et si la ligne du décès était exclue pour
+un segment manquant, le décès n'était pas compté. Une base admise jusque-là peut
+donc être refusée.
+
+\emph{Limites.} Ne sont ni refusées ni signalées les différences de casse
+(\code{"T1"} et \code{"t1"}), de zéros de tête (\code{"01"} et \code{"1"}),
+d'espaces internes (\code{"T1"} et \code{"T~1"}), un accent composé ou décomposé,
+et un caractère de format (U+200B, U+FEFF). Les trois premières peuvent distinguer
+deux personnes réelles~: les refuser serait deviner. Les deux dernières restent des
+défauts possibles, que l'outil ne détecte pas. Une même personne écrite de l'une de
+ces façons compte encore pour deux têtes (\emph{constats} sur le même exemple). Et
+l'ambiguïté n'est jugée que dans la base reçue~: si une autre base écrit la même
+personne sans l'espace, l'avertissement est le seul signal.\par}
 
 \medskip
 \noindent
@@ -10985,14 +11086,22 @@ admis comme règles d'exclusion sous cette recette.}
 \medskip
 {\sloppy\hbadness=10000\noindent
 \textbf{Valeur vide de segment ou d'identifiant} (issue~\#569~; décisions
-M1218, M1219, M1223 et M1225~; ADR 0016, annotation du 25/12/2026, (f)). Une
-valeur est \emph{vide} si c'est une chaîne sans caractère, ou faite des seules
-espaces U+0020. Pour les rôles \code{segment}, \code{id\_tete} et
-\code{id\_contrat}, les contrôles la lisent comme une valeur
-\textbf{manquante} (\code{lire\_sans\_vide()})~: une cellule vide d'un fichier
-peut arriver sous l'une ou l'autre forme, et aucune des deux ne désigne un
-segment, une tête ou un contrat.
+M1218, M1219, M1223 et M1225~; ADR 0016, annotation du 25/12/2026, (f)~;
+étendue aux identifiants faits d'espaces insécables par l'issue~\#642, décision
+M1238, annotation du 26/12/2026, (c)). Pour les rôles \code{segment},
+\code{id\_tete} et \code{id\_contrat}, les contrôles lisent une valeur
+\emph{vide} comme une valeur \textbf{manquante} (\code{lire\_sans\_vide()})~: une
+cellule vide d'un fichier peut arriver sous plusieurs formes, dont aucune ne
+désigne un segment, une tête ou un contrat. La définition dépend du rôle~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Segment vide}~: chaîne sans caractère, ou faite des seules espaces
+    U+0020.
+  \item \emph{Identifiant vide}~: chaîne sans caractère, ou faite des seules
+    espaces de catégorie Unicode Zs, espace insécable comprise (les dix-sept points
+    de code ci-dessus, «~Identifiants à caractère de commande, identifiants
+    ambigus~»). La case paraît vide, et deux personnes ainsi codées, de même date
+    de naissance, seraient prises pour une seule. Une chaîne non convertible en
+    UTF-8 n'est pas jugée vide.
   \item \emph{Motifs}~: \code{segment\_manquant} sous les trois recettes,
     \code{id\_tete\_manquant} et \code{id\_contrat\_manquant} sous
     \code{lignes\_dates\_completes} et \code{stocks\_successifs}. Aucun code
@@ -11022,23 +11131,22 @@ vide formait un segment à part, et deux têtes à identifiant vide, de même da
 de naissance, étaient réunies en une seule, avec perte de l'exposition commune
 (\emph{constat} sur un exemple construit, R~4.3.3~: trois têtes observées
 1\,096~jours chacune, dont deux à identifiant vide, donnaient 2\,192~jours au
-lieu de 3\,288). Une base admise jusque-là peut donc être refusée.
+lieu de 3\,288~; il en allait de même, avant l'issue~\#642, de deux identifiants
+faits d'une espace insécable). Une base admise jusque-là peut donc être refusée.
 
-\emph{Limites.} Aucune chaîne non vide n'est rognée ni rapprochée d'une autre~:
+\emph{Limites.} Aucune chaîne non vide n'est rognée~:
 \code{"~a"}, \code{"a~"} et \code{"a"} sont trois segments, et la chaîne
-\code{"NA"} en est un. Une espace insécable (U+00A0) ou un caractère de format
-(U+200B, U+FEFF) n'est pas une espace au sens de cette règle~: deux modalités
-peuvent paraître identiques à l'écran, et une valeur faite d'une seule espace
-insécable, qui paraît vide, est admise. Un caractère de commande, lui, fait
-refuser la base s'il est dans une modalité de segment (ci-dessus, «~Caractère de
-commande dans une modalité de segment~»~; issue~\#576), non dans un identifiant.
-Un identifiant qui paraît vide est donc admis, y
-compris fait d'une tabulation~: les têtes qui le partagent sont réunies si
-elles ont la même date de naissance et le même sexe, et la base est refusée
-sinon (\code{tete\_naissance\_incoherente}, \code{tete\_sexe\_incoherent}). À
-l'inverse, une tête dont l'identifiant est écrit de deux façons, avec et sans
-espace ou tabulation finale, compte pour deux têtes, sans signal
-(\emph{constats} sur des exemples construits, R~4.3.3).\par}
+\code{"NA"} en est un. Pour le segment, une espace insécable (U+00A0) n'est pas une
+espace au sens de cette règle~: deux modalités peuvent paraître identiques à
+l'écran, et une modalité faite d'une seule espace insécable, qui paraît vide, est
+admise. Un caractère de format (U+200B, U+FEFF) n'est une espace pour aucun des
+trois rôles. Un identifiant fait de ce seul caractère paraît donc vide et reste
+admis~: les têtes qui le partagent sont réunies si elles ont la même date de
+naissance et le même sexe, et la base est refusée sinon
+(\code{tete\_naissance\_incoherente}, \code{tete\_sexe\_incoherent}~;
+\emph{constats} sur des exemples construits, R~4.3.3). Un caractère de commande,
+lui, fait refuser la base, dans une modalité de segment comme dans un identifiant
+(ci-dessus~; issues~\#576 et~\#642).\par}
 
 \medskip
 {\sloppy\hbadness=10000\noindent
@@ -11502,7 +11610,20 @@ contrats.\par}
     une baisse possible des taux si ces sorties sont des événements de la
     transition~; c'est la même propriété que sous la recette des lignes,
     mais elle n'est pas mesurée sous les stocks, l'étape
-    \code{importance\_exclusions} y étant refusée (issue~\#192)~;
+    \code{importance\_exclusions} y étant refusée (issue~\#192). Un motif de
+    ligne général a le même effet quand il frappe la ligne d'événement. Si
+    l'identifiant de contrat manque sur la ligne du décès d'un contrat
+    inventorié, absent ensuite du dernier inventaire, l'exclusion de
+    \code{id\_contrat\_manquant} seule conduit au refus
+    \code{sortie\_non\_renseignee}~; exclure aussi ce second motif
+    \textbf{écarte le contrat entier, décès compris}, et les taux peuvent être
+    sous-estimés. Si le contrat n'a jamais été inventorié, la première exclusion
+    suffit à perdre le décès. Les avertissements \code{exclusion} donnent le
+    nombre de lignes écartées, non le nombre de décès. La correction de
+    l'identifiant à la source est la seule voie sans perte (\emph{constat} sur
+    des exemples construits, R~4.3.3). Si un autre contrat de la tête contredit
+    ce décès, la base reste refusée sous \code{tete\_observee\_apres\_deces}
+    (issue~\#630)~;
   \item \emph{coût}~: toute l'exposition d'une unité propagée est perdue~;
     le relevé en donne le nombre d'unités, non l'exposition~;
   \item \emph{exclusion de lignes dépendante de la durée} (issue~\#190)~:
@@ -12860,7 +12981,9 @@ d'intervalles disjoints, d'écarts d'un jour, de fenêtres vides (observations
 sans intersection avec la période), d'observations, et le relevé après décès
 hors période. Sans \code{id\_tete}, les décomptes de têtes, les relevés de
 fusion et le relevé après décès valent \code{NA}. Ses
-avertissements sont~: \code{unite\_contrat}~; \code{role\_non\_employe}~;
+avertissements sont~: \code{unite\_contrat}~;
+\code{identifiant\_espace\_de\_bord} (section~\ref{sec:controles-donnees}~;
+issue~\#642)~; \code{role\_non\_employe}~;
 \code{exclusion\_motif\_non\_evalue} (règle d'exclusion sans objet,
 section~\ref{sec:controles-donnees}~; issue~\#404)~;
 \code{exclusion}~; \code{exclusion\_segments\_multiples} (ci-dessous~;
@@ -13253,8 +13376,8 @@ des unités ES, dont le traitement dépend de l'hypothèse d'entrée, est averti
 par l'étape \code{exposition} (\code{entres\_sortis\_entre\_inventaires},
 section~\ref{sec:stocks-fenetres}), choix visé par \code{actuary}.
 S'y ajoutent \code{unite\_contrat} (transition de tête avec
-\code{id\_contrat} seul), \code{role\_non\_employe},
-\code{exclusion\_motif\_non\_evalue} et \code{exclusion}, comme sous les lignes,
+\code{id\_contrat} seul), \code{identifiant\_espace\_de\_bord},
+\code{role\_non\_employe}, \code{exclusion\_motif\_non\_evalue} et \code{exclusion}, comme sous les lignes,
 et, sous deux identifiants, \code{deces\_sans\_date\_utilisable} (ci-dessus~;
 issue~\#630). \textbf{Refus}
 \code{inventaire\_sans\_ligne} (module \code{donnees}, non excluable)~:
@@ -13729,7 +13852,7 @@ montant ne domine, les intervalles sont alors trop étroits, même sur une grand
 régime, la largeur de l'intervalle de Fay-Feuer peut masquer ce défaut sans le corriger
 (\emph{constat de simulation}, section~\ref{sec:validation-ponderee}, «~Couverture sans
 identifiant de tête~»).
-L'avertissement \code{ponderation\_unite\_contrat} le dit, à la suite de
+L'avertissement \code{ponderation\_unite\_contrat} le dit, après
 \code{unite\_contrat}.\par}
 
 \subsubsection*{Sans identifiant de contrat}
@@ -16459,7 +16582,7 @@ vides. \emph{Valeurs écrites ou calculées à la main} (motifs, numéros de lig
 niveau de facteur vide ou \code{NA}, employé ou non par la segmentation~;
 cellules d'agrégats de même clé à segment vide, sans
 \code{cellule\_dupliquee}~; identifiants de tête et de contrat vides, refusés
-puis exclus, sous les lignes et sous les stocks~; chaînes à espaces de bord,
+puis exclus, sous les lignes et sous les stocks~; segments à espaces de bord,
 \code{"NA"}, espace insécable et niveaux inutilisés, admis sans réécriture~;
 décomptes de l'étape \code{importance\_exclusions}~; libellés des trois motifs.
 \emph{Identités exactes}~: pour les identifiants et l'étape
@@ -16482,6 +16605,26 @@ place du refus, après \code{date\_hors\_domaine}, avant le refus des lignes et
 avant \code{role\_requis\_manquant}~; espaces insécables ou de bord, caractères
 de format et chaînes latin-1, admis~; chaînes non convertibles, seules ou avec
 une autre modalité fautive.\par}
+
+\medskip
+{\sloppy\hbadness=10000
+\code{tests/unitaires/test\_identifiants\_ambigus.R}
+(issue~\#642) vérifie les deux refus et l'avertissement des identifiants, et la
+lecture d'un identifiant fait des seules espaces. \emph{Valeurs écrites ou
+calculées à la main} (motifs, rôles, numéros de ligne, événements, jours)~: sous
+les lignes et sous les stocks, espace ou caractère de commande en tête ou en fin
+d'identifiant, exclusions déclarées sans effet, décès sur une ligne exclue, deux
+rôles en cause, contrat en double~; admis, avec ou sans avertissement~: espaces de
+bord sans ambiguïté, casse, espace interne, U+200B, identifiants entiers~;
+chaînes latin-1, \code{bytes} ou non convertibles~; facteur refusé~; place des
+refus et de l'avertissement~; textes entiers, \code{details} et bornes des
+citations~; identifiants non rognés dans les lignes conservées et dans les
+observations. \emph{Ensembles de caractères}, contre des listes écrites à la
+main~: chaque caractère de commande, chaque espace de catégorie Zs, et aucun autre
+point de code de l'intervalle balayé. \emph{Identités exactes}~: identifiant fait
+des seules espaces, mêmes étapes et mêmes avertissements, ou même refus, que la
+base à \code{NA}. Par \code{rejouer\_fiche()}~: mêmes refus, avant la comparaison
+des empreintes, et rejeu d'une base à avertissement.\par}
 
 \medskip
 {\sloppy\hbadness=10000 \code{tests/unitaires/test\_ponderation\_montants.R}
@@ -16566,7 +16709,8 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{type\_conforme()} & interne & colonne, code de type & conformité au type du catalogue, sans conversion~; dimension lue par \code{attr()} et facteur par \code{a\_classe()}, une colonne dont la classe porte un élément d'encodage \code{bytes}, à toute position, \code{factor} compris, étant non conforme sans erreur R (issues~\#128 et~\#150)~; facteur admis pour \code{categorie} et \code{categorie\_ou\_entier} s'il est bien formé (fonction suivante~; issue~\#342)~; partagée avec \code{table\_reference()} \\
 \catalogue{fonctions-donnees}{facteur\_bien\_forme()} & interne & facteur & bonne forme d'un facteur, seul prédicat de cette règle~: niveaux de type \code{character}, codes de type \code{integer}, chaque code \code{NA} ou de~1 au nombre de niveaux~; lus sans dispatch (\code{attr(exact = TRUE)}, \code{unclass()}, \code{longueur\_lue()})~; appelée par \code{type\_conforme()} et \code{controler\_roles()} (section~\ref{sec:controles-donnees}~; issue~\#342~; M573), et par le contrôle d'une extraction de lignes, contrôle~(3~a), sur la colonne extraite (issue~\#357) \\
 \catalogue{fonctions-donnees}{libelles\_colonne()} & interne & colonne de type conforme & libellé de chaque ligne si la colonne est un facteur (\code{NA} si le code ou le niveau l'est), colonne telle quelle sinon (section~\ref{sec:controles-donnees}, «~Valeur vide de segment ou d'identifiant~»~; issue~\#569) \\
-\catalogue{fonctions-donnees}{lire\_sans\_vide()} & interne & données, rôles, rôle à lire (\code{segment}, \code{id\_tete} ou \code{id\_contrat}) & colonne du rôle lue pour les contrôles, où une valeur vide (chaîne sans caractère, ou faite des seules espaces U+0020) vaut \code{NA}~; aucune autre valeur n'est changée, les données ne sont pas modifiées~; \code{NULL} si le rôle n'est pas déclaré (section~\ref{sec:controles-donnees}~; issue~\#569) \\
+\catalogue{fonctions-donnees}{lire\_sans\_vide()} & interne & données, rôles, rôle à lire (\code{segment}, \code{id\_tete} ou \code{id\_contrat}) & colonne du rôle lue pour les contrôles, où une valeur vide vaut \code{NA}~: chaîne sans caractère, ou faite des seules espaces U+0020 pour le segment, des seules espaces de catégorie Zs pour un identifiant~; aucune autre valeur n'est changée, les données ne sont pas modifiées~; \code{NULL} si le rôle n'est pas déclaré (section~\ref{sec:controles-donnees}, «~Valeur vide de segment ou d'identifiant~»~; issues~\#569 et~\#642) \\
+\catalogue{fonctions-donnees}{convertir\_chaines()} & interne & chaînes, rangs des chaînes à convertir & liste à deux éléments~: \code{rangs} des chaînes convertibles en UTF-8 (\code{etat\_chaines()}), et ces chaînes converties, \code{utf8}~; les autres sont laissées de côté, sans refus (issue~\#642) \\
 \catalogue{fonctions-donnees}{citer()} & interne & vecteur (converti par \code{as.character()} s'il n'est pas de type \code{character}) & chaînes de l'utilisateur citées dans un message, par \code{neutraliser\_citation()}, règle unique des refus (section~\ref{sec:refus})~: vecteur de même longueur, sans noms ni \code{paste}, \code{NA} conservé, chaîne \code{bytes} remplacée par le repère «~<chaîne d'encodage bytes>~» (\code{sprintf()} lèverait sur elle au lieu du refus), caractères de contrôle et séparateurs de ligne écrits \code{<U+XXXX>}, octets hors UTF-8 valide \code{<xx>}, latin-1 converti, marque UTF-8 (issues~\#111 et~\#94) \\
 \catalogue{fonctions-donnees}{liste\_guillemets()} & interne & chaînes & liste entre guillemets, jointe par «~,~», pour les messages, chaque chaîne passée d'abord par \code{citer()}~; guillemets marqués par \code{texte\_moteur()} avant le collage, si bien que le résultat est un texte formé, admis tel quel par \code{formuler()} sans nouvelle citation (section~\ref{sec:refus}, «~Règle de rédaction des messages~»~; issues~\#111 et~\#127) \\
 \catalogue{fonctions-donnees}{message\_aucune\_recette()} & interne & recettes, rôles requis absents, groupes non couverts & message du refus \code{aucune\_recette}, recette par recette \\
@@ -16585,7 +16729,13 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{colonnes\_ecart\_citees()} & interne & noms des colonnes extraites et de l'entrée, première position écartée (\code{NULL} par défaut) & morceaux du constat du contrôle~(1~bis)~: nombre de colonnes s'il diffère, colonnes absentes et en trop (au plus \code{NB\_LIGNES\_CITEES} de chaque sorte, puis leur nombre restant), colonnes sans nom comptées, à défaut d'écart de noms «~mêmes noms de colonnes, dans un autre ordre ou répétés~»~; puis la colonne de l'entrée à la première position écartée, avec sa position et sa classe, et la mention du décalage ou des autres écarts~; appelée sur une extraction dont la liste des colonnes a la longueur de ses noms seulement, une liste incohérente recevant le constat de \code{constat\_colonnes\_lues()} (section~\ref{sec:controles-donnees}~; issues~\#319 et~\#345) \\
 \catalogue{fonctions-donnees}{controler\_lignes\_donnees()} & interne & données (liste de classe \code{data.frame}) & en premier, avant \code{nrow()}, liste des colonnes de la longueur de ses noms (\code{colonnes\_lues()}), sinon refus \code{donnees\_mal\_formees}, \code{details} à trois clés (issue~\#344)~; puis contrôle des décomptes de lignes~: \code{nrow()} (avec dispatch, seule lecture de ce genre admise par la garde de l'issue~\#354), noms de lignes (\code{.row\_names\_info()}) et nombre de lignes de chaque colonne égaux et lisibles (un \code{nrow()} lisible lu sur \code{unclass()} avant toute comparaison, issue~\#322), sinon refus \code{donnees\_mal\_formees}, \code{details} à six clés, au plus \code{NB\_LIGNES\_CITEES} colonnes citées~; colonnes parcourues par position, sans copie, décomptes lus par les assistants qui précèdent, partagés avec le contrôle d'une extraction de lignes (issues~\#319 et~\#322)~; rend \code{TRUE} (section~\ref{sec:controles-donnees}, «~Décomptes de lignes discordants~»~; issue~\#312) \\
 \catalogue{fonctions-donnees}{controler\_caracteres\_segment()} & interne & colonne du rôle \code{segment}, de type conforme, et son nom & refus \code{segment\_caractere\_}\allowbreak\code{de\_controle} si une valeur présente porte un caractère de commande ou un séparateur de ligne~; \code{NA}, valeur vide, niveau inutilisé et chaîne non convertible en UTF-8 ne sont pas jugés~; rend \code{NULL}, invisible (section~\ref{sec:controles-donnees}, «~Caractère de commande dans une modalité de segment~»~; issue~\#576) \\
-\catalogue{fonctions-donnees}{controler\_roles()} & interne & données, rôles, segmentation & refus au niveau des rôles, dont \code{donnees\_mal\_formees} (message propre et \code{details\$classe} pour des données de classe \code{bytes}, lue par \code{classe\_bytes()} avant \code{is.data.frame()}~; issue~\#150~; objet classé \code{data.frame} qui n'est pas une liste, et décomptes de lignes discordants (fonction précédente), avant \code{roles\_mal\_formes}~; issue~\#312~; liste des colonnes et noms de colonnes de longueurs différentes, jugés en premier par la fonction précédente~; issue~\#344), \code{roles\_mal\_formes} (forme exacte~: seul attribut admis, les noms~; issue~\#62), \code{colonne\_ambigue} (colonnes des rôles seules~: nom de colonne \code{NA}, vide ou en double hors des rôles admis~; issue~\#321), \code{type\_incompatible} (colonnes lues par \code{lire\_champ()}~: atteint, au lieu d'une erreur R, pour une colonne de classe d'encodage \code{bytes} (à toute position, \code{factor} compris~; issue~\#150), ou de nom \code{bytes} et de type non conforme~; issue~\#128~; facteur mal formé pour un rôle dont les types admis comprennent \code{factor}, partie «~reçu~» précisée~; issue~\#342), \code{date\_hors\_domaine} et \code{segment\_caractere\_}\allowbreak\code{de\_controle} (fonction précédente~; issue~\#576), puis sélection de la recette (\code{deduire\_recette()}) et refus des rôles qu'elle n'emploie pas~; rend la recette retenue \\
+\catalogue{fonctions-donnees}{ESPACES\_DE\_BORD} & constante & --- & points de code des espaces de bord d'un identifiant~: les dix-sept de la catégorie Unicode Zs, U+0020 et U+00A0 compris (section~\ref{sec:controles-donnees}, «~Identifiants à caractère de commande, identifiants ambigus~»~; issue~\#642) \\
+\catalogue{fonctions-donnees}{ecritures\_identifiant()} & interne & données, rôles, rôle à lire (\code{id\_contrat} ou \code{id\_tete}) & valeurs distinctes de la colonne, valeurs vides écartées, telles que reçues, converties en UTF-8 et sans leurs espaces de bord, et rangs de celles qui portent un caractère de commande, une espace de bord, ou qu'une autre ne distingue que par ses espaces de bord~; chaîne non convertible non jugée~; \code{NULL} si le rôle n'est pas déclaré ou si la colonne est un nombre (issue~\#642) \\
+\catalogue{fonctions-donnees}{lignes\_ecritures()} & interne & valeur de la fonction précédente, rangs d'identifiants & numéros des lignes qui portent ces identifiants (issue~\#642) \\
+\catalogue{fonctions-donnees}{rendre\_bords\_visibles()} & interne & identifiants en UTF-8 & mêmes chaînes, chaque espace de bord écrite \code{<U+XXXX>}, les espaces internes laissées telles quelles~; pour les messages (issue~\#642) \\
+\catalogue{fonctions-donnees}{controler\_identifiants()} & interne & données, rôles & refus \code{identifiant\_caractere\_}\allowbreak\code{de\_controle}, puis \code{identifiants\_ambigus}, chacun pour les deux rôles à la fois, sur toutes les lignes reçues~; rend \code{NULL}, invisible (section~\ref{sec:controles-donnees}~; issue~\#642) \\
+\catalogue{fonctions-donnees}{avertir\_espaces\_de\_bord()} & interne & avertissements, données, rôles & avertissements complétés d'un \code{identifiant\_}\allowbreak\code{espace\_de\_bord} par rôle qui porte une espace de bord sans ambiguïté~; suppose le contrôle précédent passé~; cite des lignes, jamais un identifiant (issue~\#642) \\
+\catalogue{fonctions-donnees}{controler\_roles()} & interne & données, rôles, segmentation & refus au niveau des rôles, dont \code{donnees\_mal\_formees} (message propre et \code{details\$classe} pour des données de classe \code{bytes}, lue par \code{classe\_bytes()} avant \code{is.data.frame()}~; issue~\#150~; objet classé \code{data.frame} qui n'est pas une liste, et décomptes de lignes discordants (contrôle des lignes des données, ci-dessus), avant \code{roles\_mal\_formes}~; issue~\#312~; liste des colonnes et noms de colonnes de longueurs différentes, jugés en premier par ce même contrôle~; issue~\#344), \code{roles\_mal\_formes} (forme exacte~: seul attribut admis, les noms~; issue~\#62), \code{colonne\_ambigue} (colonnes des rôles seules~: nom de colonne \code{NA}, vide ou en double hors des rôles admis~; issue~\#321), \code{type\_incompatible} (colonnes lues par \code{lire\_champ()}~: atteint, au lieu d'une erreur R, pour une colonne de classe d'encodage \code{bytes} (à toute position, \code{factor} compris~; issue~\#150), ou de nom \code{bytes} et de type non conforme~; issue~\#128~; facteur mal formé pour un rôle dont les types admis comprennent \code{factor}, partie «~reçu~» précisée~; issue~\#342), \code{date\_hors\_domaine}, \code{segment\_caractere\_}\allowbreak\code{de\_controle} (issue~\#576), \code{identifiant\_caractere\_}\allowbreak\code{de\_controle} et \code{identifiants\_ambigus} (issue~\#642), puis sélection de la recette (\code{deduire\_recette()}) et refus des rôles qu'elle n'emploie pas~; rend la recette retenue \\
 \catalogue{fonctions-donnees}{controler\_matrice\_recette()} & interne & recette validée, rôles, plan canonique, convention validée (\code{NULL} sans étape \code{exposition}), valeurs validées \code{p} & étapes et estimateurs du plan admis sous la recette retenue (\code{MATRICE\_RECETTES}), refus sous le motif de la ligne sinon, puis règles qui ne tiennent pas dans une ligne (fonction de la ligne suivante), puis refus \code{exclusion\_hors\_recette} d'une exclusion hors des motifs de la recette~; rend \code{NULL}~; appelée par \code{controler\_plan\_roles()} après \code{resoudre\_convention()} \\
 \catalogue{fonctions-donnees}{regles\_conditionnelles\_recette()} & interne & recette, rôles, étapes du plan, convention, valeurs validées \code{p} & règles de la matrice qui ne tiennent pas dans une ligne~; sous \code{agregats}, dans cet ordre, refus \code{par\_annee\_sans\_annee} (\code{par\_annee} vrai sans le rôle \code{annee}) et \code{binomial\_annee\_}\allowbreak\code{dernier\_anniversaire} (binomial avec le rôle \code{annee} sous la convention retenue \code{dernier\_anniversaire})~; sous \code{stocks\_successifs}, refus \code{identifiant\_inadapte}~; aucune sous \code{lignes\_dates\_completes}~; rend \code{NULL} \\
 \catalogue{fonctions-donnees}{controler\_segmentation()} & interne & segmentation & seul endroit où s'écrivent la forme et le catalogue de la segmentation~: vecteur \code{character} sans attribut, sans \code{NA} ni doublon, dont chaque clé est prise dans \code{ROLES\_SEGMENTATION}, vide explicite admis~; sinon refus \code{segmentation\_invalide}, module \code{donnees}~; rend \code{NULL}~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22, \#59 et~\#82~; variantes des modules \code{brut}, \code{validation} et \code{importance\_exclusions} retirées par l'issue~\#82) \\
@@ -16630,7 +16780,7 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
 \catalogue{fonctions-donnees}{former\_observations()} & interne & recette validée, lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs validées \code{p}, données reçues, motifs et exclusions (requis sous \code{agregats} seulement, \code{NULL} par défaut) & valeur de la fonction d'observations de la recette, choisie sur son nom~: \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{observations\_agregats()} sous \code{agregats}, \code{observations\_stocks()} sous \code{stocks\_successifs}~; motifs ou exclusions absents sous \code{agregats}, ou recette inconnue~: erreur de programmation (\code{stop()})~; appelée par \code{preparer\_donnees()} et par \code{exposition\_lignes()} du module \code{validation} (issue~\#216) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat (dont \code{paliers}, sous le rôle \code{montant} seulement, avec le refus \code{ponderation\_}\allowbreak\code{hors\_plage} d'un palier non fini et les avertissements \code{ponderation\_}\allowbreak\code{unite\_contrat}, \code{ponderation\_}\allowbreak\code{lignes\_identiques} et \code{exclusion\_montant}~; issue~\#626), diagnostics, avertissements, dont \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif exclu de tête ou d'unité portant sur le segment, sous une transition de la personne (issue~\#628), \code{deces\_sans\_date\_}\allowbreak\code{utilisable} (issue~\#630), \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat (dont \code{paliers}, sous le rôle \code{montant} seulement, avec le refus \code{ponderation\_}\allowbreak\code{hors\_plage} d'un palier non fini et les avertissements \code{ponderation\_}\allowbreak\code{unite\_contrat}, \code{ponderation\_}\allowbreak\code{lignes\_identiques} et \code{exclusion\_montant}~; issue~\#626), diagnostics, avertissements, dont \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif exclu de tête ou d'unité portant sur le segment, sous une transition de la personne (issue~\#628), \code{deces\_sans\_date\_}\allowbreak\code{utilisable} (issue~\#630), \code{identifiant\_}\allowbreak\code{espace\_de\_bord} (issue~\#642), \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
 \catalogue{fonctions-donnees}{EXCLUSION\_SEGMENTS\_MULTIPLES} & constante & --- & gabarits de l'avertissement \code{exclusion\_segments\_}\allowbreak\code{multiples}, un par motif (\code{tete\_segment\_}\allowbreak\code{incoherent}, \code{unite\_segment\_}\allowbreak\code{incoherent})~: quatre nombres, biais, voie sans cette exclusion (section~\ref{sec:unite-observation}, «~Relevés et avertissements~»~; issue~\#628) \\
 \catalogue{fonctions-donnees}{ORIENTATION\_SEGMENTS\_MULTIPLES} & constante & --- & compléments du refus \code{ligne\_invalide}, un par motif, mêmes noms, sous une transition de la personne (section~\ref{sec:controles-donnees}~; issue~\#628) \\
@@ -47542,7 +47692,7 @@ E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forç
 E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, dont un décès ou une observation portés par une ligne écartée pour un autre motif (issue~\#630), segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380), que disent le refus, un avertissement, le rapport figé et l'export (issue~\#628) & \ref{sec:unite-observation}, \ref{sec:controles-donnees} \\
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
-E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; base refusée, sans exclusion possible, si une modalité de segment porte un caractère de commande (issue~\#576)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
+E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; base refusée, sans exclusion possible, si une modalité de segment ou un identifiant porte un caractère de commande, ou si deux identifiants ne diffèrent que par des espaces de bord (issues~\#576 et~\#642)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
 E2.8 & pondération par les montants (cible de la v1 atteinte~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle en v1) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
