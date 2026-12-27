@@ -424,6 +424,9 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                                                                             "comparaison_fermeture_lignes_invalides"),
                     comparaison.fermeture_decalage_debut_fenetre_pente = list(-10, "comparaison_fermeture_lignes_invalides"),
                     comparaison.fermeture_decalage_fin_fenetre_pente = list(-1, "comparaison_fermeture_lignes_invalides"),
+                    # Incertitude (#643) : témoins sur plan_incertitude().
+                    incertitude.replications = list(400, "incertitude_replications_invalides"),
+                    incertitude.niveau = list(0.95, "incertitude_niveau_invalide"),
                     # Marge (#530) : témoins sur plan_marge().
                     marge.echelle = list("qx", "marge_echelle_invalide"),
                     marge.cle_sexe = list(c("H", "F"), "marge_tables_invalides"),
@@ -567,6 +570,10 @@ plan_comparaison_fermee <- function(methode) {
   p$etapes$comparaison <- k
   p
 }
+# Plan de lissage muni de l'étape incertitude (#643, aléatoire : graine
+# requise).
+plan_incertitude <- function() modifier(plan_lissage(), graine = 1L, etapes = c(plan_lissage()$etapes, list(
+  incertitude = list(replications = 400, niveau = 0.95))))
 # Plan de lissage muni de l'étape marge (#530, non aléatoire ; l'étape
 # productrice lissage est exigée, segmentation sexe, transition décès) : deux
 # tables (H, F), échelle qx.
@@ -590,6 +597,7 @@ plan_de <- function(cle) {
   else if (cle == "table_unique.niveau") plan_table_unique_b()
   else if (startsWith(cle, "table_unique.structure_")) plan_table_unique_structure()
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
+  else if (startsWith(cle, "incertitude.")) plan_incertitude()
   else if (startsWith(cle, "marge.")) plan_marge()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()
@@ -2340,7 +2348,8 @@ suite_etats <- function(plan) {
   entrees <- tablexp:::controler_entrees(BASE, ROLES, plan, NULL, NULL)
   etat <- list(donnees = BASE, roles = ROLES, plan = entrees$plan, entrees = entrees, ponderation_x = NULL,
                etapes = list(), avertissements = tablexp:::avertissements_vides(), construite = NULL, finale = NULL,
-               table_x = NULL, unique_x = NULL, combinaison_x = NULL, avant_x = NULL, fenetres = NULL)
+               table_x = NULL, unique_x = NULL, combinaison_x = NULL, avant_x = NULL, fenetres = NULL,
+               contributions = NULL)
   Reduce(function(e, nom) tablexp:::executer_etape(nom, e), names(entrees$plan$etapes), etat, accumulate = TRUE)
 }
 plan_km <- function() {

@@ -147,7 +147,7 @@ verifier("rôle montant (valeur écrite à la main) : facultatif de la seule rec
     identical(cr$type_admis[cr$role == "montant"], "integer, double") &&
     identical(cr$recettes[cr$role == "montant"], LIGNES) &&
     !("reel_strictement_positif" %in% names(tablexp:::TYPES_ADMIS)) &&
-    nrow(tablexp:::MATRICE_RECETTES) == 48L && identical(tablexp:::VERSION_FICHE, 8L)
+    nrow(tablexp:::MATRICE_RECETTES) == 51L && identical(tablexp:::VERSION_FICHE, 8L)
 })
 verifier("montants_par_ligne (valeur écrite à la main) : FALSE sans le rôle, avec ou sans id_contrat ; FALSE avec id_contrat, TRUE sinon, avec ou sans id_tete", {
   m <- function(r, ...) tablexp:::deduire_recette(r[!(names(r) %in% c(...))])$montants_par_ligne
@@ -362,7 +362,8 @@ completude <- function(a) {
 verifier("ADMISSION_PONDERATION, complétude contre TRANSITIONS, ETAPES, PARAMETRES_ETAPES (tout paramètre non double des étapes admises) et les catalogues de méthodes ; aucun motif sans texte", completude(ADM))
 verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut, positionnement, fermeture, marge, coherence_regularite, validation et comparaison admises ; refus par valeur : binomial, kaplan_meier, brass, glm_reference, comme méthode et comme variante de fermeture, kannisto_k2, et la relation lissee ; motif de chaque étape", {
   et <- ADM[ADM$dimension == "etape", ]
-  propres <- c(lissage = "lissage_pondere", table_unique = "table_unique_ponderee", homogeneite = "homogeneite_ponderee",
+  propres <- c(lissage = "lissage_pondere", table_unique = "table_unique_ponderee",
+               incertitude = "incertitude_ponderee", homogeneite = "homogeneite_ponderee",
                importance_exclusions = "importance_exclusions_ponderee")
   attendu <- ifelse(et$etape %in% names(propres), unname(propres[et$etape]), "ponderation_etape_non_admise")
   attendu[et$etape %in% c("donnees", "exposition", "brut", "positionnement", "fermeture", "marge", "coherence_regularite",
@@ -410,6 +411,8 @@ MSG_PROPRES <- list(
                   "wh_quadratique exige l'estimateur binomial, refusé sous ce rôle."),
   table_unique = paste("Rôle « montant » : l'étape « table_unique » est refusée : la forme pondérée par les montants de la",
                        "table unique et de sa structure par sexe, fondée sur des décomptes, n'est pas spécifiée."),
+  incertitude = paste("Rôle « montant » : l'étape « incertitude » est refusée : le bootstrap d'une table pondérée par les",
+                      "montants n'est pas spécifié."),
   homogeneite = paste("Rôle « montant » : l'étape « homogeneite » est refusée : la loi de ses statistiques est établie sur",
                       "des décomptes ; faire le test par une construction sans le rôle « montant »."),
   importance_exclusions = paste("Rôle « montant » : l'étape « importance_exclusions » est refusée : la mesure en montants",
@@ -465,7 +468,8 @@ FERM_M <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "
                variante_methode = "aucune")
 APRES_POSITIONNEMENT <- list(
   table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                      provenance_poids_hommes = "test", effet_structure = "aucune"))
+                      provenance_poids_hommes = "test", effet_structure = "aucune"),
+  incertitude = list(replications = 200, niveau = 0.9))
 for (e in names(APRES_POSITIONNEMENT))
   verifier(sprintf("étape %s sous le rôle, après le positionnement par SMR (texte d'actuary) : refusée sous son motif, avec et sans fermeture ; construction et rejeu", e), {
     p <- plan_de(DM)
@@ -473,6 +477,7 @@ for (e in names(APRES_POSITIONNEMENT))
     # Âges communs aux deux sexes : exigés par la combinaison en q_x.
     q <- p; q$etapes$fermeture <- modifyList(FERM_M, list(age_raccordement = c(86, 86), age_fin_table = c(110, 110)))
     p$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]; q$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]
+    if (e == "incertitude") p$graine <- q$graine <- 1L
     r <- lapply(list(p, q), function(k)
       est(refus_double(k), "donnees", ADM$motif[ADM$etape %in% e & ADM$dimension == "etape"],
           if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e)))

@@ -28,6 +28,7 @@
 #    d'exposition, formées, sous le seam « fenêtres », par une seule fonction,
 #    sans poids à la construction et sous les poids de tirage du bootstrap par
 #    têtes ; rang de la tête de chaque observation (E2.14 ; ADR 0028, points 2.3 et 4 ; #643) ;
+#    denombrer_unites() : taille de la population tirée ;
 #  - sommes_ponderees(), controler_plage_ponderation(),
 #    hypotheses_ponderation() : sous le rôle montant (E2.8 ; ADR 0027, points
 #    6, 7 et 9 ; #626), colonnes pondérées par cellule, refus
@@ -284,17 +285,17 @@ decouper_annees <- function(cal, debut, fin) {
 }
 
 # Somme de v par cellule (indices entiers 1..n_cellules, sans NA), dans
-# l'ordre des valeurs (rowsum) ; 0 pour une cellule sans valeur. Avec
-# reorder = TRUE, les lignes de rowsum() suivent sort(unique(cellule)) :
+# l'ordre des valeurs (rowsum) ; 0 pour une cellule sans valeur. v : vecteur,
+# ou matrice d'une ligne par valeur, dont les colonnes sont sommées en un seul
+# regroupement ; rend un vecteur, ou une matrice d'une ligne par cellule. Avec
+# reorder = FALSE, les lignes de rowsum() suivent unique(cellule) :
 # l'affectation se fait par ces indices, sans relire les noms de ligne
 # (écriture des nombres dépendante de l'option scipen).
 somme_par_cellule <- function(cellule, v, n_cellules) {
-  r <- numeric(n_cellules)
-  if (length(cellule)) {
-    s <- rowsum(as.numeric(v), cellule, reorder = TRUE)
-    r[sort(unique(cellule))] <- s[, 1L]
-  }
-  r
+  r <- matrix(0, n_cellules, NCOL(v))
+  if (length(cellule))
+    r[unique(cellule), ] <- rowsum(if (is.matrix(v)) v else as.numeric(v), cellule, reorder = FALSE)
+  if (is.matrix(v)) r else r[, 1L]
 }
 
 # Colonnes additives de la table d'exposition, seul lieu où elles sont sommées
@@ -307,15 +308,16 @@ somme_par_cellule <- function(cellule, v, n_cellules) {
 #   poids         : NULL, ou nombre de tirages de chaque unité de la population
 #                   tirée (integer, dans l'ordre de contributions$unites).
 # Chaque terme est multiplié par le poids de la tête de son observation, chaque
-# événement ou sortie compté autant de fois. Des poids tous égaux à 1 rendent
-# les mêmes colonnes au bit près : mêmes termes, sommés dans le même ordre.
+# événement ou sortie compté autant de fois ; les termes de poids nul sont
+# retirés avant la somme, qu'ils ne changent pas. Des poids tous égaux à 1
+# rendent les mêmes colonnes au bit près : mêmes termes, sommés dans le même
+# ordre.
 # Rend la liste des colonnes, dans l'ordre de la table ; les compléments de
 # l'exposition initiale n'y sont que si les événements les portent (sans
 # par_annee) ; les décomptes sont integer.
 sommer_contributions <- function(contributions, poids = NULL) {
   n_cel <- contributions$cellules
-  peser <- function(v, observation) v
-  repeter <- function(cellule, observation) cellule
+  w <- NULL
   if (!is.null(poids)) {
     if (!is.integer(poids) || length(poids) != length(contributions$unites) || anyNA(poids) || any(poids < 0L))
       stop(paste("sommer_contributions() : poids autres qu'un entier positif ou nul par unité de la population tirée",
@@ -323,16 +325,30 @@ sommer_contributions <- function(contributions, poids = NULL) {
     w <- integer(max(0L, contributions$tete))
     w[contributions$unites] <- poids
     w <- w[contributions$tete]
-    peser <- function(v, observation) w[observation] * v
-    repeter <- function(cellule, observation) rep.int(cellule, w[observation])
   }
+  # Sommes des colonnes `noms` de `termes` (double), en un seul regroupement ;
+  # nombre de termes par cellule.
+  sommer <- function(termes, noms) {
+    cellule <- termes$cellule
+    v <- termes[noms]
+    if (!is.null(w)) {
+      p <- w[termes$observation]
+      i <- which(p > 0L)
+      p <- p[i]
+      cellule <- cellule[i]
+      v <- lapply(v, function(x) p * x[i])
+    }
+    s <- somme_par_cellule(cellule, do.call(cbind, v), n_cel)
+    lapply(stats::setNames(seq_along(noms), noms), function(k) s[, k])
+  }
+  denombrer <- function(termes)
+    tabulate(if (is.null(w)) termes$cellule else rep.int(termes$cellule, w[termes$observation]), nbins = n_cel)
   m <- contributions$morceaux; e <- contributions$evenements; s <- contributions$sorties_concurrentes
-  colonnes <- list(exposition_jours = somme_par_cellule(m$cellule, peser(m$jours, m$observation), n_cel),
-                   exposition_centrale = somme_par_cellule(m$cellule, peser(m$exposition, m$observation), n_cel))
-  for (k in intersect(c("complement_initial_cellule", "complement_initial_fenetre"), names(e)))
-    colonnes[[k]] <- somme_par_cellule(e$cellule, peser(e[[k]], e$observation), n_cel)
-  colonnes$evenements <- tabulate(repeter(e$cellule, e$observation), nbins = n_cel)
-  colonnes$sorties_concurrentes <- tabulate(repeter(s$cellule, s$observation), nbins = n_cel)
+  colonnes <- stats::setNames(sommer(m, c("jours", "exposition")), c("exposition_jours", "exposition_centrale"))
+  complements <- intersect(c("complement_initial_cellule", "complement_initial_fenetre"), names(e))
+  if (length(complements)) colonnes <- c(colonnes, sommer(e, complements))
+  colonnes$evenements <- denombrer(e)
+  colonnes$sorties_concurrentes <- denombrer(s)
   colonnes
 }
 
@@ -347,6 +363,17 @@ rangs_tetes <- function(observations, unite_tiree, lignes = seq_len(nrow(observa
   if (identical(unite_tiree, "contrat")) return(seq_along(lignes))
   id <- observations[[if ("id_tete" %in% names(observations)) "id_tete" else "unite"]][lignes]
   match(id, unique(id))
+}
+
+# Population tirée d'un objet contributions_exposition, en décomptes (ADR 0028,
+# points 2.2 et 5.1) : nombre d'unités ; nombre de celles qui ont plusieurs
+# observations contributrices (au moins un morceau, un événement ou une sortie
+# concurrente) : une ligne hors de la période n'y compte pas.
+denombrer_unites <- function(contributions) {
+  porte <- logical(length(contributions$tete))
+  for (e in contributions[c("morceaux", "evenements", "sorties_concurrentes")]) porte[e$observation] <- TRUE
+  par_unite <- tabulate(contributions$tete[porte], nbins = max(0L, contributions$tete))[contributions$unites]
+  list(unites = length(par_unite), plusieurs_observations = sum(par_unite > 1L))
 }
 
 # Nombre de cellules de la table, en integer (#37) : somme, sur les segments,

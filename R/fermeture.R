@@ -56,6 +56,13 @@
 #    facteur_rente()) et émet les avertissements marge_qx_arrondi_un et
 #    marge_usage_best_estimate ; rapport_facteurs() (déplacée de
 #    R/validation.R, ADR 0024, point 5.3) ;
+#  - incertitude de la table finale avant marge (#643 ; ADR 0028 ; E2.14) :
+#    ADMISSION_INCERTITUDE, controler_parametres_incertitude() et
+#    controler_admission_incertitude() (contrôles du plan, appelés par
+#    valider_plan() seule) ; bilan_replications(), règle des réplications
+#    refusées ; intervalle_replications(), bornes et erreurs d'un âge ;
+#    calculer_incertitude() : fonction d'étape, bootstrap par têtes, qui reçoit
+#    la chaîne de la construction en argument de type fonction ;
 #  - fermeture déclarée d'une table de comparaison (#529 ; ADR 0024, points
 #    8.1 à 8.4 ; M917) : fermer_suite_qx(), fermeture d'une suite de q_x
 #    imprimés par les fonctions d'ajustement et de valeurs de l'étape
@@ -107,8 +114,8 @@
 #  0027, annotation du 24/12/2026, (b) ; #632), et `exposition` pour
 #  calculer_exposition(), par structure_par_sexe() (#491 ; ADR 0022, points 5.3
 #  et 11), agreger_montants(), controler_sommes_montants(),
-#  controler_rapports_montants() et refuser_montants_hors_plage() (#632). Aucun
-#  aléa, aucun verdict.
+#  controler_rapports_montants() et refuser_montants_hors_plage() (#632). Aléa :
+#  la seule étape `incertitude`, sous sous_graine() ; aucun verdict.
 # -----------------------------------------------------------------------------
 
 # Méthodes de fermeture (#430 ; #431 : kannisto_k2 et kannisto_k1 ; #433 :
@@ -4320,6 +4327,343 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
                           ages_qx_nul_arrondi = if (grandeur == "lx") sum(vapply(tab_l, `[[`, 0L, "ages_qx_nul_arrondi"))
                                                 else 0L),
        avertissements = avertissements_vides())
+}
+
+# --- incertitude de la table finale : bootstrap par têtes (#643 ; ADR 0028 ;
+# E2.14 ; spécification d'actuary-approfondi,
+# docs/recherche/2026-12-26-b75-specification-643-644-actuary.md) -----------
+
+# Admission de chaque méthode sous l'étape incertitude (ADR 0028, point 7.4),
+# format long et complet : une ligne par valeur de METHODES_LISSAGE,
+# CRITERES_LISSAGE, METHODES_POSITIONNEMENT, METHODES_FERMETURE et
+# VOIES_TABLE_UNIQUE. « oui » : la chaîne sous des poids de tirage rend la
+# table de la base où les têtes sont dupliquées (équivalence testée) ; la
+# couverture de l'intervalle n'est mesurée que pour une partie d'entre elles.
+# Complétude contrôlée par tests/unitaires/test_incertitude.R ; une valeur sans
+# ligne est une erreur de programmation, jamais une admission.
+ADMISSION_INCERTITUDE <- data.frame(
+  etape = c(rep("lissage", 4L), rep("positionnement", 3L), rep("fermeture", 4L), rep("table_unique", 3L)),
+  parametre = c("methode", "methode", "critere_lissage", "critere_lissage", rep("methode", 7L), rep("voie", 3L)),
+  valeur = c("wh_quadratique", "wh_poisson", "declare", "laml", "smr", "brass", "glm_reference",
+             "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker",
+             "combinaison_qx", "combinaison_lx", "population_regroupee"),
+  admis = rep("oui", 14L),
+  stringsAsFactors = FALSE)
+
+# Nombre de réplications (ADR 0028, point 8.3 ; M1243) : bornes du domaine, et
+# réplications au moins au-delà de chaque borne de l'intervalle, à l'arrondi
+# de 1 - niveau près.
+REPLICATIONS_INCERTITUDE <- c(min = 200, max = 100000)
+REPLICATIONS_AU_DELA <- 10 - 1e-9
+# Étendue relative des q_x des réplications sous laquelle un âge est sans
+# dispersion (valeur fixée par le plan, recalculée à l'arrondi près).
+SEUIL_SANS_DISPERSION <- 1e-12
+# Événements par table lissée sous lesquels l'étape avertit (seuil lu sur un
+# seul scénario de simulation ; spécification, § 5).
+SEUIL_PEU_EVENEMENTS <- 600L
+# États d'un âge : bornes et erreurs types produites ; aucune dispersion entre
+# réplications ; un q_x utile vaut 0 ou 1 (erreur type de ln m_x sans valeur) ;
+# aucun intervalle, trop de réplications refusées.
+ETATS_INCERTITUDE <- c(produite = "produite", sans_dispersion = "sans_dispersion",
+                       ln_intensite_infinie = "ln_intensite_infinie", non_produite = "non_produite")
+
+# Règle des réplications refusées, restituée dans parametres/regle_refus.
+REGLE_REFUS_INCERTITUDE <- paste(
+  "B réplications demandées, k refusées par la construction (condition de refus levée par la chaîne ; aucun tirage de",
+  "remplacement) : si 4 k <= B, bornes et erreurs types sur les B - k réplications utiles ; si 4 k > B, aucune, à",
+  "aucun âge. Comparaison sur entiers, pour la table entière ; le niveau n'entre pas dans le seuil.")
+
+# Statuts (E2.20) des grandeurs de l'étape ; portée des mentions « aucun
+# intervalle » des autres étapes ; sens des états d'un âge. %s de la ligne
+# « bornes », la première : niveau ; COMPLEMENT_STATUT_LAML la suit si le paramètre de lissage est choisi
+# par la LAML.
+STATUTS_INCERTITUDE <- data.frame(
+  grandeur = c("bornes", "erreurs_types", "emc_bornes", "emc_erreurs_types", "part_refusee", "borne_sup_part_refusee",
+               "masse", "portee", "etat_incertitude"),
+  statut = c(
+    paste("Intervalle percentile du bootstrap par têtes (contrats à défaut), niveau nominal %s : quantiles de type 7",
+          "des q_x des réplications utiles. Statut asymptotique quand le nombre de têtes croît, à méthode, plage et",
+          "paramètre de lissage fixés ; calculé par simulation, erreur Monte-Carlo restituée à part. Aucune couverture",
+          "n'est garantie. Intervalle âge par âge, non simultané : il ne se combine pas en intervalle d'une espérance",
+          "de vie ou d'une rente. Il porte sur la table avant marge, conditionnellement à l'acceptation du plan, aux",
+          "exclusions et aux contrôles des données. Il suppose les têtes indépendantes et la censure non informative.",
+          "Il ne couvre pas : le biais de lissage, qui ne diminue pas avec l'exposition sous wh_quadratique ; l'écart de",
+          "forme du positionnement ; l'erreur de la table de référence ; le choix de la loi de fermeture, de ses âges et",
+          "de ses paramètres déclarés ; l'évolution future des taux. Aux âges extrapolés, un intervalle étroit reflète la",
+          "contrainte de la loi, non la connaissance des grands âges."),
+    paste("écart type (diviseur U - 1, U réplications utiles) de q_x et de ln m_x, m_x = -ln(1 - q_x), entre",
+          "réplications utiles : même statut que les bornes ; NA pour ln m_x si un q_x utile vaut 0 ou 1"),
+    paste("erreur Monte-Carlo, due au nombre de réplications, d'une borne Q(p) : [Q(p + d) - Q(p - d)] / 2,",
+          "d = racine de p (1 - p) / U ; asymptotique quand U croît ; distincte de l'erreur d'estimation"),
+    paste("erreur Monte-Carlo d'une erreur type s : s fois la racine de (b2 - 1) / (4 U), b2 = m4 / m2^2 ;",
+          "asymptotique quand U croît"),
+    paste("part f = k / B des réplications refusées, constat de simulation ; son erreur Monte-Carlo, racine de",
+          "f (1 - f) / B, est asymptotique quand B croît"),
+    paste("borne supérieure unilatérale à 95 % de la part refusée (Clopper-Pearson) : exacte sous la loi binomiale"),
+    paste("part de la loi bootstrap, réplications refusées comprises, contenue dans l'intervalle : de niveau (1 - f) à",
+          "niveau (1 - f) + f. Encadrement tiré de P(I) = P(I | acceptée) (1 - f) + P(I et refusée), où P(I | acceptée)",
+          "est prise égale au niveau : à l'erreur Monte-Carlo des bornes près, et hors des âges où des q_x se répètent",
+          "(elle vaut 1 à un âge sans dispersion) ; f y est estimée ; NA sans intervalle"),
+    paste("« aucun intervalle » ou « sans intervalle », dans les statuts des autres étapes et dans table/sorties, ne vise",
+          "que les grandeurs que ces étapes calculent ; les intervalles de la présente étape portent sur les q_x de la",
+          "table avant marge, table unique construite par l'outil comprise, et non sur les q_x modifiés par une marge"),
+    paste("produite : bornes et erreurs calculées ; sans_dispersion : aucune dispersion entre réplications (étendue",
+          "relative au plus 1e-12), valeur fixée par le plan, par la table de référence ou par l'arrondi déclaré,",
+          "erreurs à 0, ce qui n'est pas une certitude sur le taux réel à cet âge ; ln_intensite_infinie : un q_x utile",
+          "vaut 0 ou 1, erreurs de ln m_x à NA ; non_produite : plus d'un quart des réplications refusées, aucune borne",
+          "ni erreur")),
+  stringsAsFactors = FALSE)
+COMPLEMENT_STATUT_LAML <- paste(
+  "Paramètre de lissage rechoisi à chaque réplication ; aucun résultat asymptotique n'est invoqué, seul un constat de",
+  "simulation l'appuie.")
+
+# Nombre v écrit dans un message, en %.15g et à virgule décimale (0,95).
+nombre_a_virgule <- function(v) sub(".", ",", formuler("%.15g", v), fixed = TRUE)
+
+# Contrôle des paramètres de l'étape `incertitude` (ADR 0028, points 1.2 et
+# 8.3 ; spécification, § 5), dans l'ordre, premier défaut :
+#   incertitude_replications_invalides (double unique sans attribut, à valeur
+#     entière, dans REPLICATIONS_INCERTITUDE) ;
+#   incertitude_niveau_invalide (niveau_admis()) ;
+#   incertitude_replications_insuffisantes (moins de 10 réplications attendues
+#     au-delà de chaque borne ; le minimum est cité, ou, s'il dépasse le
+#     maximum admis, le plus haut niveau à déclarer).
+# Module fermeture. Rend TRUE, invisible.
+controler_parametres_incertitude <- function(replications, niveau) {
+  if (!valeurs_entieres_double(replications) || length(replications) != 1L ||
+      replications < REPLICATIONS_INCERTITUDE[["min"]] || replications > REPLICATIONS_INCERTITUDE[["max"]])
+    refuser("fermeture", "incertitude_replications_invalides",
+            formuler(paste("Le nombre de réplications (replications) doit être un nombre double unique, sans attribut,",
+                           "entier, de 200 à 100 000.")),
+            list(replications = replications))
+  if (!niveau_admis(niveau))
+    refuser("fermeture", "incertitude_niveau_invalide",
+            formuler(paste("Le niveau des intervalles doit être un nombre double unique, fini, strictement compris entre",
+                           "0 et 1.")),
+            list(niveau = niveau))
+  if (replications * (1 - niveau) / 2 < REPLICATIONS_AU_DELA) {
+    minimum <- ceiling(2 * REPLICATIONS_AU_DELA / (1 - niveau))
+    refuser("fermeture", "incertitude_replications_insuffisantes",
+            if (minimum > REPLICATIONS_INCERTITUDE[["max"]])
+              formuler(paste("Le niveau déclaré demande plus de 100 000 réplications, maximum admis, pour en laisser 10",
+                             "au-delà de chaque borne : déclarer un niveau d'au plus 0,9998."))
+            else
+              formuler(paste("Au niveau %s, %.0f réplications laissent moins de 10 réplications au-delà de chaque",
+                             "borne : en déclarer au moins %.0f."),
+                       citer(nombre_a_virgule(niveau)), replications, minimum),
+            list(replications = replications, niveau = niveau, minimum = minimum))
+  }
+  invisible(TRUE)
+}
+
+# Admission des méthodes du plan sous l'étape `incertitude` (ADR 0028, point
+# 7.4), seul endroit où s'applique ADMISSION_INCERTITUDE. `etapes` : étapes du
+# plan, gouvernants contrôlés ; `admission` : argument, pour être testée par
+# injection. Premier « non », dans l'ordre de la constante : refus
+# incertitude_methode_non_admise (module fermeture). Rend TRUE, invisible.
+controler_admission_incertitude <- function(etapes, admission = ADMISSION_INCERTITUDE) {
+  lus <- unique(admission[c("etape", "parametre")])
+  for (i in which(lus$etape %in% names(etapes))) {
+    e <- lus$etape[i]
+    valeur <- etapes[[e]][[lus$parametre[i]]]
+    k <- which(admission$etape == e & admission$parametre == lus$parametre[i] & admission$valeur == valeur)
+    if (length(k) != 1L || !(admission$admis[k] %in% c("oui", "non")))
+      stop(sprintf("controler_admission_incertitude() : %d ligne(s) d'admission pour (%s, %s, %s) (erreur de programmation).",
+                   length(k), e, lus$parametre[i], citer(valeur)), call. = FALSE)
+    if (identical(admission$admis[k], "non"))
+      refuser("fermeture", "incertitude_methode_non_admise",
+              formuler("La méthode « %s » de l'étape « %s » n'est pas admise sous l'étape incertitude.",
+                       citer(valeur), citer(e)),
+              list(etape = e, parametre = lus$parametre[i], valeur = valeur))
+  }
+  invisible(TRUE)
+}
+
+# Règle des réplications refusées (ADR 0028, points 8.1 et 8.2 ; M1241, M1242),
+# seul lieu où elle s'écrit : fonction de B = `demandees`, de k = `refusees`
+# (integer) et du niveau. Rend la ligne resultat$replications : décomptes, plus
+# grand k admis, part refusée, son erreur Monte-Carlo et sa borne supérieure,
+# encadrement de la part de la loi bootstrap contenue dans l'intervalle (NA
+# sans intervalle).
+# L'intervalle est produit si et seulement si refusees <= refusees_admises, soit
+# 4 k <= B.
+bilan_replications <- function(demandees, refusees, niveau) {
+  f <- refusees / demandees
+  admises <- demandees %/% 4L
+  masse <- if (refusees > admises) c(NA_real_, NA_real_) else niveau * (1 - f) + c(0, f)
+  data.frame(demandees = demandees, utiles = demandees - refusees, refusees = refusees,
+             refusees_admises = admises, part_refusee = f, emc_part_refusee = sqrt(f * (1 - f) / demandees),
+             borne_sup_part_refusee = if (refusees == demandees) 1 else
+               stats::qbeta(0.95, refusees + 1, demandees - refusees),
+             masse_min = masse[1L], masse_max = masse[2L])
+}
+
+# Bornes et erreurs d'un âge (spécification, § 2) : `q`, q_x des réplications
+# utiles, double fini dans [0, 1]. Quantiles de type 7 ; l'interpolation reste
+# entre deux q_x calculés. Rend list(valeurs = les deux bornes puis les six
+# erreurs, dans l'ordre des colonnes de resultat$valeurs ; etat).
+intervalle_replications <- function(q, niveau) {
+  u <- length(q)
+  x <- sort(q)
+  quantile_7 <- function(p) {
+    h <- (u - 1) * p + 1
+    b <- floor(h)
+    x[b] + (h - b) * (x[pmin(b + 1, u)] - x[b])
+  }
+  p <- c((1 - niveau) / 2, 1 - (1 - niveau) / 2)
+  bornes <- quantile_7(p)
+  if (x[u] - x[1L] <= SEUIL_SANS_DISPERSION * x[u])
+    return(list(valeurs = c(bornes, numeric(6L)), etat = ETATS_INCERTITUDE[["sans_dispersion"]]))
+  d <- sqrt(p * (1 - p) / u)
+  # Erreur type et son erreur Monte-Carlo ; b2 >= 1, à l'arrondi près.
+  erreurs <- function(v) {
+    s <- stats::sd(v)
+    e2 <- (v - mean(v))^2
+    c(s, s * sqrt(max(0, mean(e2^2) / mean(e2)^2 - 1) / (4 * u)))
+  }
+  finie <- x[1L] > 0 && x[u] < 1
+  list(valeurs = c(bornes, (quantile_7(p + d) - quantile_7(p - d)) / 2, erreurs(q),
+                   if (finie) erreurs(log(-log1p(-q))) else c(NA_real_, NA_real_)),
+       etat = ETATS_INCERTITUDE[[if (finie) "produite" else "ln_intensite_infinie"]])
+}
+
+# Fonction d'étape `incertitude` (#643 ; ADR 0028, points 2.2, 3, 5, 6, 8 et 9) :
+# tire les unités avec remise, fait refaire la table sous leurs nombres de
+# tirages, compte les refus et rend un intervalle par âge.
+#   table            : x$table avant marge, en valeur ; jamais modifiée ;
+#   replications, niveau : paramètres du plan, contrôlés ; graine : du plan ;
+#   unite_tiree      : « tete » ou « contrat » (contributions_exposition) ;
+#   population       : list(unites, plusieurs_observations)
+#                      (denombrer_unites(), module exposition) ;
+#   critere_lissage  : du plan, NULL sans étape lissage ;
+#   segments_lissage : resultat$segments de l'étape lissage, NULL sans elle ;
+#   rejouer          : fonction d'un vecteur de poids (integer, un par unité
+#                      tirée), qui rend la table avant marge de la réplication
+#                      ou lève une condition (chaine_replication(), module
+#                      construire_table ; un substitut dans les tests).
+# Réplication refusée : condition refus_tablexp levée par `rejouer`, elle
+# seule ; toute autre erreur (manque de mémoire compris) arrête la
+# construction en citant le rang de la réplication et le message d'origine ;
+# une table d'autres clés ou d'autres âges est une erreur de programmation
+# (point 3.5). Un
+# seul sous_graine() : les premières réplications ne changent pas si
+# `replications` augmente (point 6). Refus : incertitude_unites_insuffisantes.
+# La matrice des réplications n'est pas rendue (point 11.1).
+# resultat : valeurs (une ligne par ligne de la table), replications
+# (bilan_replications()), refus (module, motif, nombre ; triés). diagnostics
+# (integer) : unités tirées, dont celles à plusieurs observations, âges, âges
+# dont la valeur estimée est hors de l'intervalle (à SEUIL_SANS_DISPERSION près ;
+# NA sans intervalle).
+calculer_incertitude <- function(table, replications, niveau, graine, unite_tiree, population, critere_lissage,
+                                 segments_lissage, rejouer) {
+  n <- population$unites
+  if (n < 2L)
+    refuser("fermeture", "incertitude_unites_insuffisantes",
+            formuler(paste("Moins de deux têtes (ou contrats) contribuent à la table d'exposition : aucun",
+                           "rééchantillonnage possible.")),
+            list(unites = n, unite_tiree = unite_tiree))
+  v <- table$valeurs
+  lignes <- lapply(v[c(table$cles, "age")], identity)
+  B <- as.integer(replications)
+  Q <- matrix(NA_real_, nrow(v), B)
+  modules <- motifs <- rep(NA_character_, B)
+  sous_graine(graine, for (b in seq_len(B)) {
+    r <- tryCatch(rejouer(tabulate(sample.int(n, n, replace = TRUE), n)),
+                  refus_tablexp = function(e) e,
+                  error = function(e)
+                    stop(sprintf("calculer_incertitude() : réplication %d : %s", b, conditionMessage(e)), call. = FALSE))
+    if (inherits(r, "refus_tablexp")) {
+      modules[b] <- r$module
+      motifs[b] <- r$motif
+    } else if (!identical(lapply(r$valeurs[c(table$cles, "age")], identity), lignes)) {
+      stop(sprintf(paste("calculer_incertitude() : réplication %d : clés ou âges différents de ceux de la table avant",
+                         "marge (erreur de programmation)."), b), call. = FALSE)
+    } else Q[, b] <- r$valeurs$qx
+  })
+  utile <- is.na(motifs)
+  k <- sum(!utile)
+  bilan <- bilan_replications(B, k, niveau)
+  produit <- k <= bilan$refusees_admises
+  colonnes <- c("borne_inf", "borne_sup", "emc_borne_inf", "emc_borne_sup", "erreur_type_qx", "emc_erreur_type_qx",
+                "erreur_type_ln_intensite", "emc_erreur_type_ln_intensite")
+  mesures <- matrix(NA_real_, nrow(v), length(colonnes), dimnames = list(NULL, colonnes))
+  etats <- rep(ETATS_INCERTITUDE[["non_produite"]], nrow(v))
+  if (produit) for (i in seq_len(nrow(v))) {
+    m <- intervalle_replications(Q[i, utile], niveau)
+    mesures[i, ] <- m$valeurs
+    etats[i] <- m$etat
+  }
+  valeurs <- v[c(table$cles, "age", "etat", "qx")]
+  for (nom in colonnes) valeurs[[nom]] <- mesures[, nom]
+  valeurs$etat_incertitude <- etats
+
+  # Refus par module et motif, triés par octets.
+  o <- order(modules[!utile], motifs[!utile], method = "radix")
+  refus <- data.frame(module = modules[!utile][o], motif = motifs[!utile][o], stringsAsFactors = FALSE)
+  cle <- paste(refus$module, refus$motif, sep = "/")
+  premier <- !duplicated(cle)
+  refus <- refus[premier, , drop = FALSE]
+  refus$nombre <- tabulate(match(cle, cle[premier]), nbins = sum(premier))
+  rownames(refus) <- NULL
+
+  avert <- avertissements_vides()
+  if (identical(unite_tiree, "contrat"))
+    avert <- avertir(avert, "incertitude", "incertitude_unite_contrat",
+                     if (produit)
+                       formuler(paste("Aucun identifiant de tête déclaré : les contrats sont tirés comme s'ils étaient",
+                                      "indépendants. Si une même personne a plusieurs contrats, les intervalles sont en",
+                                      "général trop étroits."))
+                     else
+                       formuler(paste("Aucun identifiant de tête déclaré : les contrats sont tirés comme s'ils étaient",
+                                      "indépendants. La part des réplications refusées est mesurée sous cette hypothèse.")), n)
+  if (k > 0L) {
+    detail <- paste(formuler("%s : %d", citer(cle[premier]), refus$nombre), collapse = " ; ")
+    pourcent <- function(p) formatC(100 * p, format = "f", digits = 1L, decimal.mark = ",")
+    avert <- if (produit)
+      avertir(avert, "incertitude", "incertitude_replications_refusees",
+              formuler(paste("%d réplication(s) sur %d refusée(s) par la construction (%s) : les intervalles décrivent",
+                             "les seules réplications acceptées. Entre %s %% et %s %% de la loi bootstrap est dans",
+                             "l'intervalle, au lieu de %s %%."),
+                       k, B, detail, citer(pourcent(bilan$masse_min)), citer(pourcent(bilan$masse_max)),
+                       citer(nombre_a_virgule(100 * niveau))),
+              k)
+    else
+      avertir(avert, "incertitude", "incertitude_sans_bornes",
+              formuler(paste("%d réplication(s) sur %d refusée(s) (%s), plus d'un quart : aucun intervalle n'est rendu.",
+                             "La table n'est pas modifiée, mais le même plan échouerait souvent sur un portefeuille",
+                             "semblable. Revoir la plage d'âges, la méthode ou le paramètre de lissage."),
+                       k, B, detail),
+              k)
+  }
+  peu <- which(segments_lissage$evenements < SEUIL_PEU_EVENEMENTS)
+  if (produit && length(peu)) {
+    roles <- intersect(names(DESIGNATEURS_FERMETURE), names(segments_lissage))
+    detail <- vapply(peu, function(i)
+      formuler("%s (%d)", libelle_segment_fermeture(vapply(segments_lissage[i, roles, drop = FALSE], as.character, "")),
+               segments_lissage$evenements[i]), "")
+    avert <- avertir(avert, "incertitude", "incertitude_peu_evenements",
+                     formuler(paste("Table(s) lissée(s) sur moins de 600 événements : %s. Constat de simulation : aux âges",
+                                    "où les événements sont rares, l'intervalle contient la loi vraie moins souvent que",
+                                    "son niveau."), paste(detail, collapse = " ; ")),
+                     length(peu))
+  }
+
+  statuts <- STATUTS_INCERTITUDE
+  statuts$statut <- texte_moteur(statuts$statut)
+  statuts$statut[1L] <- paste(c(sub("%s", nombre_a_virgule(niveau), statuts$statut[1L], fixed = TRUE),
+                                if (identical(critere_lissage, "laml")) texte_moteur(COMPLEMENT_STATUT_LAML)),
+                              collapse = " ")
+  tolerance <- SEUIL_SANS_DISPERSION * v$qx
+  list(parametres = list(replications = replications, niveau = niveau, unite_tiree = unite_tiree,
+                         type_intervalle = "percentile", type_quantile = 7L,
+                         regle_refus = texte_moteur(REGLE_REFUS_INCERTITUDE), statuts = texte_moteur(statuts)),
+       resultat = list(valeurs = valeurs, replications = bilan, refus = refus),
+       diagnostics = list(unites_tirees = n, unites_plusieurs_observations = population$plusieurs_observations,
+                          ages = nrow(v),
+                          ages_estimation_hors_bornes = if (produit)
+                            sum(v$qx < valeurs$borne_inf - tolerance | v$qx > valeurs$borne_sup + tolerance)
+                          else NA_integer_),
+       avertissements = avert)
 }
 
 # --- marge (#530 ; ADR 0024, points 1 à 6, 9 et 16 ; E2.16 ; spécification

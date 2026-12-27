@@ -186,13 +186,14 @@ verifier("M1 (erreur de programmation) appliquer_marge() : qx hors de [0, 1], fa
 
 # --- B. plan : catalogue, paramètres et refus nommés (points 1, 2 et 11) --------------
 
-verifier("M2 (valeur calculée à la main) catalogue : marge au rang 8 de 13, module fermeture, fonction calculer_marge, préalables donnees et exposition, non aléatoire, table_construite NA ; sept paramètres sans condition ni recette, dans l'ordre de l'ADR 0024, point 2.1 ; une ligne (recette, marge, NA) à oui sous chaque recette de la matrice", {
+verifier("M2 (valeur calculée à la main) catalogue : marge au rang 9 de 14 (8 de 13 avant l'étape incertitude, #643), module fermeture, fonction calculer_marge, préalables donnees et exposition, non aléatoire, table_construite NA ; sept paramètres sans condition ni recette, dans l'ordre de l'ADR 0024, point 2.1 ; une ligne (recette, marge, NA) à oui sous chaque recette de la matrice", {
   et <- tablexp:::ETAPES
   k <- match("marge", et$etape)
   pm <- tablexp:::PARAMETRES_ETAPES$marge
   m <- tablexp:::MATRICE_RECETTES
   lm <- m[m$etape == "marge", , drop = FALSE]
-  tous(list(rang = identical(k, 8L) && identical(et$etape[7:9], c("table_unique", "marge", "homogeneite")),
+  tous(list(rang = identical(k, 9L) && nrow(et) == 14L &&
+              identical(et$etape[7:10], c("table_unique", "incertitude", "marge", "homogeneite")),
             ligne = identical(et$module[k], "fermeture") && identical(et$fonction[k], "calculer_marge") &&
               identical(et$prealable[[k]], c("donnees", "exposition")) && identical(et$aleatoire[k], FALSE) &&
               is.na(et$table_construite[k]),
@@ -708,7 +709,7 @@ verifier("M17 (valeur calculée à la main) avertissement marge_qx_arrondi_un : 
 
 # --- G. rapport figé (point 10) --------------------------------------------------------
 
-verifier("M18 (valeur calculée à la main) rapport figé : section etape_marge après etape_table_unique et avant etape_homogeneite ; sans l'étape, « non demandée par le plan » ; sous l'étape, mention marge_usage puis règle de l'échelle (qx ou intensite), quatre éléments du resultat restitués en entier (aucune structure seule) ; section table_finale : mention table_apres_marge sous l'étape, absente sans ; section etape_coherence_regularite : mention coherence_marge sous l'étape, absente sans (mutation : mention choisie par le plan)", {
+verifier("M18 (valeur calculée à la main) rapport figé : section etape_marge après etape_table_unique et etape_incertitude (#643), avant etape_homogeneite ; sans l'étape, « non demandée par le plan » ; sous l'étape, mention marge_usage puis règle de l'échelle (qx ou intensite), quatre éléments du resultat restitués en entier (aucune structure seule) ; section table_finale : mention table_apres_marge sous l'étape, absente sans ; section etape_coherence_regularite : mention coherence_marge sous l'étape, absente sans (mutation : mention choisie par le plan)", {
   s <- tablexp:::SECTIONS_RAPPORT$section
   m <- tablexp:::MENTIONS_RAPPORT
   h0 <- html(X0); hq <- html(XQ); hi <- html(XI)
@@ -716,7 +717,7 @@ verifier("M18 (valeur calculée à la main) rapport figé : section etape_marge 
               ordre_superieur = character(0), ordre_inferieur = character(0))
   hc <- html(construire(plan_m(coherence = coh))); hc0 <- html(construire(plan_m(marge = NULL, coherence = coh)))
   sq <- section(hq, "etape_marge")
-  tous(list(ordre = identical(match(c("etape_table_unique", "etape_marge", "etape_homogeneite"), s), c(16L, 17L, 18L)),
+  tous(list(ordre = identical(match(c("etape_table_unique", "etape_incertitude", "etape_marge", "etape_homogeneite"), s), 16:19),
             absente = grepl("non demandée par le plan", section(h0, "etape_marge"), fixed = TRUE),
             usage = regexpr(esc(m[["marge_usage"]]), sq, fixed = TRUE) < regexpr(esc(m[["marge_echelle_qx"]]), sq, fixed = TRUE),
             intensite = grepl(esc(m[["marge_echelle_intensite"]]), section(hi, "etape_marge"), fixed = TRUE),

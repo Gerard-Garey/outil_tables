@@ -69,6 +69,9 @@
 #  transitions de changement de résultat annoncé (ADR 0009, point 9.5, #47) :
 #  liste unique TRANSITIONS_EN_COURS (vide hors transition), utilitaire
 #  générique et témoins de chaque nature, de l'union et du succès inattendu.
+#  Étape incertitude (#643 ; ADR 0028, point 3.2) : sous chaque plan de
+#  référence à table finale qui l'admet (PLANS_INCERTITUDE), la chaîne de
+#  réplication à poids tous égaux à 1 rend la table avant marge identical().
 #  Rapport figé (#87, U24, U25) : ecrire_rapport() sur R1 à R12 (sections et
 #  leur ordre, cellules décimales en %.17g, textes fixes, section brut ; taille
 #  et durée imprimées), ligne « # rejeu » de la fiche égale à TEXTE_REJEU_FICHE.
@@ -4922,6 +4925,18 @@ local({
 # execution à l'objet comparé aux références ci-dessus (même entrée, même
 # plan) ; le plan relu passe par valider_plan() (ADR 0011, point 9.2).
 fichier_courant("sérialisation (#50) : plans et fiches de R1 à R33, aller-retour identical(), rejeu depuis le texte")
+# Plans de référence à table finale que l'étape incertitude admet (#643) : tous,
+# hors agrégats (R13, R17) et pondération par les montants (R33).
+PLANS_INCERTITUDE <- setdiff(names(Filter(function(p) any(c("lissage", "positionnement") %in% names(p$plan$etapes)), plans_reference())),
+                             c("R13", "R17", "R33"))
+# Plan muni de l'étape, au rang d'ETAPES ; graine ajoutée si le plan n'en a pas
+# (aucun tirage n'est fait).
+avec_incertitude <- function(plan) {
+  e <- c(plan$etapes, list(incertitude = list(replications = 400, niveau = 0.95)))
+  plan$etapes <- e[order(match(names(e), tablexp:::ETAPES$etape))]
+  if (is.null(plan$graine)) plan$graine <- 1L
+  plan
+}
 local({
   for (p in plans_reference()) {
     id <- p$identifiant
@@ -4953,6 +4968,19 @@ local({
     y <- construire_table(entree_p$donnees, f$roles, valider_plan(f$plan), f$provenance, tables_reference = tables_du_plan(p))
     verifier(sprintf("%s : rejeu sur le plan relu de la fiche écrite identical() hors execution", id),
              identical(sans_execution(y), sans_execution(x)))
+    # #643 (ADR 0028, point 3.2) : chaîne de réplication à poids tous égaux à 1.
+    if (id %in% PLANS_INCERTITUDE)
+      verifier(sprintf("%s : sous l'étape incertitude, la chaîne à poids tous égaux à 1, partant des étapes donnees et exposition de la construction, rend la table avant marge identical() (#643)", id), {
+        en <- tablexp:::controler_entrees(entree_p$donnees, entree_p$roles, avec_incertitude(p$plan), NULL, tables_du_plan(p))
+        etat <- c(list(donnees = entree_p$donnees, roles = entree_p$roles, plan = en$plan, entrees = en, ponderation_x = NULL),
+                  tablexp:::etat_vide())
+        etat$etapes <- x$etapes["donnees"]
+        noms <- names(en$plan$etapes)
+        for (nom in noms[2:(match("incertitude", noms) - 1L)]) etat <- tablexp:::executer_etape(nom, etat)
+        rendue <- tablexp:::chaine_replication(etat)(rep(1L, length(etat$contributions$unites)))
+        avant <- if (is.null(x$table$marge)) x$table$valeurs$qx else x$etapes$marge$resultat$valeurs_marge$qx_avant
+        identical(etat$etapes$exposition, x$etapes$exposition) && identical(rendue, etat$table_x) && identical(rendue$valeurs$qx, avant)
+      })
     if (id != "R1") next
     # Fiche de R1 (ADR 0011, troisième annotation, (d) et (h)) : tout préfixe
     # strict du corps, coupé à une frontière de ligne, est refusé ; les blocs de

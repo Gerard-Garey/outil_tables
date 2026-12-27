@@ -311,7 +311,8 @@ verifier("valider_plan : fermeture avant l'étape productrice -> etapes_hors_ord
   !is.null(r) && identical(r$motif, "etapes_hors_ordre") &&
     grepl("ordre attendu « donnees », « exposition », « positionnement », « fermeture »", conditionMessage(r), fixed = TRUE) &&
     !is.null(r2) && identical(r2$motif, "etape_inconnue") &&
-    grepl("« positionnement », « fermeture », « table_unique », « marge », « homogeneite »", conditionMessage(r2), fixed = TRUE)
+    grepl("« positionnement », « fermeture », « table_unique », « incertitude », « marge », « homogeneite »",
+          conditionMessage(r2), fixed = TRUE)
 })
 
 # --- C. Refus à l'exécution ------------------------------------------------------------
@@ -706,13 +707,13 @@ verifier("T33 (N) forme attendue (I3) : table finale à la main, âges 60 à 120
 
 # --- G. Orchestration, fiche, rejeu, rapport ------------------------------------------------
 
-verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table_unique (#450 ; homogeneite avant #450), module fermeture, calculer_fermeture, préalables donnees et exposition, non aléatoire, table_construite NA ; 13 étapes (marge, #530) ; MATRICE_RECETTES : 3 lignes oui", {
+verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table_unique (#450 ; homogeneite avant #450), module fermeture, calculer_fermeture, préalables donnees et exposition, non aléatoire, table_construite NA ; 14 étapes (marge, #530 ; incertitude, #643) ; MATRICE_RECETTES : 3 lignes oui", {
   e <- tablexp:::ETAPES; k <- match("fermeture", e$etape)
   m <- tablexp:::MATRICE_RECETTES[tablexp:::MATRICE_RECETTES$etape == "fermeture", ]
   identical(k, 6L) && identical(e$etape[k + c(-1L, 1L)], c("positionnement", "table_unique")) &&
     identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_fermeture") &&
     identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
-    is.na(e$table_construite[k]) && nrow(e) == 13L &&
+    is.na(e$table_construite[k]) && nrow(e) == 14L &&
     identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) && all(m$admis == "oui") &&
     all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur))
 })

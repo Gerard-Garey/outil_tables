@@ -2125,8 +2125,8 @@ lire_fiche <- function(octets) {
 SECTIONS_RAPPORT <- data.frame(
   section = c("lecture", "identification", "alea", "donnees_recues", "plan", "validite_usage", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
-              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_marge", "etape_homogeneite",
-              "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale",
+              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_incertitude", "etape_marge",
+              "etape_homogeneite", "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale",
               "etape_comparaison", "rejeu"),
   titre = texte_moteur(c(
     "Lecture du rapport",
@@ -2147,6 +2147,7 @@ SECTIONS_RAPPORT <- data.frame(
           "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
     paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe ou",
           "estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe"),
+    "Étape incertitude : intervalles par âge de la table finale avant marge (bootstrap par têtes, E2.14)",
     # Section etape_marge (#530 ; ADR 0024, point 10.1) : texte en échappements.
     paste("\u00c9tape marge : abattement ou majoration d\u00e9clar\u00e9s des taux de la table finale, effet sur les q_x,",
           "les esp\u00e9rances de vie r\u00e9siduelles et les facteurs de rente (E2.16)"),
@@ -2162,10 +2163,10 @@ SECTIONS_RAPPORT <- data.frame(
           "résiduelles et facteurs de rente purs ; E2.17)"),
     "Rejeu")),
   nature = c("texte", "objet", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
-             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "etape",
-             "texte"),
+             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet",
+             "etape", "texte"),
   etape = c(NA, NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
-            "fermeture", "table_unique", "marge", "homogeneite", "coherence_regularite", "validation",
+            "fermeture", "table_unique", "incertitude", "marge", "homogeneite", "coherence_regularite", "validation",
             "importance_exclusions", NA, "comparaison", NA),
   racines = I(list(
     character(0),
@@ -2187,6 +2188,7 @@ SECTIONS_RAPPORT <- data.frame(
     "etapes/positionnement",
     "etapes/fermeture",
     "etapes/table_unique",
+    "etapes/incertitude",
     "etapes/marge",
     "etapes/homogeneite",
     "etapes/coherence_regularite",
@@ -2198,7 +2200,7 @@ SECTIONS_RAPPORT <- data.frame(
   renvois = I(list(
     character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
-    character(0), character(0), character(0), character(0), character(0), character(0), character(0),
+    character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), character(0), character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
 

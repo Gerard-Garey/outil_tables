@@ -394,30 +394,36 @@ CATALOGUE_RECETTES <- data.frame(
 # exigence propre d'une voie sous une recette (réponse (g) d'actuary, M809).
 # `comparaison` (#524 ; ADR 0023, point 1.5) : admise sous les trois recettes
 # (elle ne lit que la table finale et les tables de comparaison, aucune
-# observation). `marge` (#530 ; ADR 0024, point 1.5) : admise sous les trois
-# recettes (elle ne lit que la table finale, aucune observation), au rang
-# d'ETAPES, après table_unique.
+# observation). `incertitude` (#643 ; ADR 0028, point 7.1) : admise sous les
+# lignes et sous les stocks, refusée sous `agregats`, qui n'ont pas de tête à
+# tirer. `marge` (#530 ; ADR 0024, point 1.5) : admise sous les trois
+# recettes (elle ne lit que la table finale, aucune observation). Lignes de
+# chaque recette dans l'ordre d'ETAPES.
 MATRICE_RECETTES <- data.frame(
-  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 16L),
+  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 17L),
   etape = c("donnees", "exposition", "brut", "brut", "brut", "brut", "lissage", "positionnement", "fermeture",
-            "table_unique", "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
-            "comparaison"),
-  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA, NA),
-  admis = c(rep("oui", 16L),
-            "oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "oui", "si_role", "oui",
-            "si_role", "non", "oui",
-            rep("oui", 14L), "non", "oui"),
-  role_requis = c(rep(NA_character_, 16L),
-                  NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA, NA,
+            "table_unique", "incertitude", "marge", "homogeneite", "coherence_regularite", "validation",
+            "importance_exclusions", "comparaison"),
+  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA),
+  admis = c(rep("oui", 17L),
+            "oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "non", "oui", "si_role",
+            "oui", "si_role", "non", "oui",
+            rep("oui", 15L), "non", "oui"),
+  role_requis = c(rep(NA_character_, 17L),
+                  NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA, NA, NA,
                   "exposition_centrale", NA, "exposition_centrale", NA, NA,
-                  rep(NA_character_, 16L)),
-  motif = c(rep(NA_character_, 16L),
+                  rep(NA_character_, 17L)),
+  motif = c(rep(NA_character_, 17L),
             NA, NA, NA, "poisson_sans_exposition_centrale", "binomial_sans_exposition_initiale",
-            "kaplan_meier_agregats", NA, "etape_exige_exposition_centrale", NA, NA, NA, "etape_exige_exposition_centrale",
-            NA, "etape_exige_exposition_centrale", "importance_exclusions_agregats", NA,
-            rep(NA_character_, 14L), "importance_exclusions_stocks", NA),
+            "kaplan_meier_agregats", NA, "etape_exige_exposition_centrale", NA, NA, "incertitude_agregats", NA,
+            "etape_exige_exposition_centrale", NA, "etape_exige_exposition_centrale", "importance_exclusions_agregats", NA,
+            rep(NA_character_, 15L), "importance_exclusions_stocks", NA),
   stringsAsFactors = FALSE
 )
+
+# Raison ajoutée au message d'un refus de MATRICE_RECETTES, par motif (texte
+# de la spécification de #643, § 5) ; un motif sans entrée garde le seul message commun.
+RAISONS_REFUS_RECETTE <- c(incertitude_agregats = "Des agrégats ne portent aucune tête à tirer.")
 
 # Admission sous une pondération par les montants (E2.8 ; ADR 0027, point 3),
 # format long et complet, seul lieu de cette admission :
@@ -439,13 +445,14 @@ MATRICE_RECETTES <- data.frame(
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 59L)),
+  dimension = c("porteur", "porteur", rep("etape", 14L), rep("valeur", 59L)),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
-            "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
+            "incertitude", "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
+            "comparaison",
             "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut", rep("positionnement", 4L),
             rep("fermeture", 14L), rep("marge", 6L), rep("coherence_regularite", 4L), rep("validation", 5L),
             rep("comparaison", 19L)),
-  parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
+  parametre = c(rep(NA_character_, 16L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
                 "estimateurs", "estimateurs", "estimateurs", "methode", "methode", "methode", "table_reference",
                 rep("methode", 4L), "cle_sexe", "cle_segment", "provenance_age_fin_table", "provenance_force_terminale",
                 "convention_paiement", rep("variante_methode", 5L),
@@ -456,18 +463,19 @@ ADMISSION_PONDERATION <- data.frame(
                 "cellules_tarif", "cellules_provisions", "convention_paiement", rep("methode_fermeture_comparaison", 4L),
                 "fermeture_table", "fermeture_sexe_table", "fermeture_provenance_age_fin_table",
                 "fermeture_provenance_force_terminale"),
-  valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier", "smr", "brass",
+  valeur = c("tete", "contrat", rep(NA_character_, 18L), "poisson", "binomial", "kaplan_meier", "smr", "brass",
              "glm_reference", NA,
              "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker", rep(NA, 5L),
              "aucune", "denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker",
              "qx", "intensite", rep(NA, 8L),
              NA, "independante", "ajustee_hors_outil", "positionnee", "lissee", rep(NA, 11L),
              "aucune", "denuit_goderniaux", "kannisto_k1", "coale_kisker", rep(NA, 4L)),
-  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", "oui", "non", "oui", "non", "oui", "oui", "non", "oui",
+  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", "oui", "non", "non", "oui", "non", "oui", "oui", "non",
+            "oui",
             rep("oui", 5L), "non", "non", "oui", "non", "non", "oui",
             "oui", "non", rep("oui", 9L), "non", rep("oui", 16L), "non", rep("oui", 19L)),
   motif = c(NA, "ponderation_transition_contrat", NA, NA, NA, "lissage_pondere",
-            NA, NA, "table_unique_ponderee", NA,
+            NA, NA, "table_unique_ponderee", "incertitude_ponderee", NA,
             "homogeneite_ponderee", NA, NA, "importance_exclusions_ponderee",
             NA, rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere", NA,
             rep("positionnement_modele_pondere", 2L), NA,
@@ -506,6 +514,8 @@ RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
   table_unique_ponderee = paste(
     "l'étape « table_unique » est refusée : la forme pondérée par les montants de la table unique et de sa",
     "structure par sexe, fondée sur des décomptes, n'est pas spécifiée."),
+  incertitude_ponderee = paste(
+    "l'étape « incertitude » est refusée : le bootstrap d'une table pondérée par les montants n'est pas spécifié."),
   homogeneite_ponderee = paste(
     "l'étape « homogeneite » est refusée : la loi de ses statistiques est établie sur des décomptes ; faire le",
     "test par une construction sans le rôle « montant »."),
@@ -1538,8 +1548,11 @@ controler_matrice_recette <- function(recette, roles, plan, conv, p) {
                        citer(recette$recette), quoi, liste_guillemets(m$role_requis[k])),
               list(recette = recette$recette, etape = e, estimateur = est, role = m$role_requis[k]))
     refuser("donnees", m$motif[k],
-            formuler("Sous la recette « %s », %s ; la construction est refusée.",
-                     citer(recette$recette), quoi),
+            if (m$motif[k] %in% names(RAISONS_REFUS_RECETTE))
+              formuler("Sous la recette « %s », %s ; la construction est refusée. %s",
+                       citer(recette$recette), quoi, texte_moteur(RAISONS_REFUS_RECETTE[[m$motif[k]]]))
+            else formuler("Sous la recette « %s », %s ; la construction est refusée.",
+                          citer(recette$recette), quoi),
             list(recette = recette$recette, etape = e, estimateur = est))
   }
   regles_conditionnelles_recette(recette, roles, etapes, conv, p)
