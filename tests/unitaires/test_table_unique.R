@@ -486,6 +486,15 @@ verifier("TU7 (P) contrat de x$table sous la voie A : cles = transition, valeurs
             zone = identical(X$table$zone_fermee, X0$table$zone_fermee) && identical(X$table$zone_fermee$sexe, c("F", "H")),
             ages = identical(V$age, 40:115) && identical(V$etat[V$age == 115L], "fin_de_table")))
 })
+verifier("TU7 (P) textes de l'intervalle, bornés à l'étape table_unique (M1250 ; littéral d'actuary) : statut intervalle des voies A et B ; fin du statut de la sortie qx des trois règles de SORTIES_TABLE_UNIQUE", {
+  iv <- function(t) { t <- tablexp:::texte_moteur(t); t$statut[t$grandeur == "intervalle"] }
+  s <- vapply(tablexp:::SORTIES_TABLE_UNIQUE, function(t) tablexp:::texte_moteur(t$statut[1L]), "", USE.NAMES = FALSE)
+  tous(list(voie_a = identical(iv(tablexp:::STATUTS_TABLE_UNIQUE), "l'étape table_unique ne calcule aucun intervalle"),
+            voie_b = identical(iv(tablexp:::STATUTS_TABLE_UNIQUE_REGROUPEE),
+                               paste("l'étape table_unique ne calcule aucun intervalle sur la table ; seul intervalle :",
+                                     "celui du rapport O/A de informativite_sexe")),
+            sorties = length(s) == 3L && all(endsWith(s, " ; aucun intervalle calculé par l'étape table_unique"))))
+})
 verifier("TU7 (P) fonction pure des étapes (ADR 0022, point 3.4) : x$table identical() à table_finale(..., combinaison = resultat de l'étape) ; table_finale(..., NULL) identical() à la table finale du même plan sans l'étape (tables finales par sexe) ; tables_par_sexe du résultat identical() à ses colonnes ; étapes communes identical() avec et sans table_unique", {
   tp <- TF(X, NULL)
   tous(list(unique = identical(X$table, TF(X)),

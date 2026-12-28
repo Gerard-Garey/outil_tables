@@ -2959,7 +2959,8 @@ SORTIES_TABLE_UNIQUE <- local({
                   "\u00e2ges compris entre x0 et x sous combinaison_lx (par la part implicite \u03c0_x) \u2014 : statut de la table",
                   "construite aux \u00e2ges `estimee`, de la m\u00e9thode de fermeture aux \u00e2ges `remplacee` et `extrapolee`,",
                   "convention q_\u03c9 = 1 sans statut statistique en fin de table ; sous combinaison_lx \u00e0 \u03c9 distincts, au",
-                  "plus petit \u03c9, q^U contient la part de la convention q_\u03c9 = 1 de ce sexe ; aucun intervalle")
+                  "plus petit \u03c9, q^U contient la part de la convention q_\u03c9 = 1 de ce sexe ; aucun intervalle",
+                  "calcul\u00e9 par l'\u00e9tape table_unique")
   statut_qx <- c(
     combinaison_qx = paste(
       "table unique construite par l'outil, combinaison en q_x des tables finales par sexe : q^U_x = w q^H_x + (1 \u2212",
@@ -3073,7 +3074,7 @@ STATUTS_TABLE_UNIQUE <- local({
       "; les trois tables s'arr\u00eatant alors au m\u00eame \u00e2ge, l'identit\u00e9 R_x = 1 quand s_x = \u03c0_x tient aussi",
       "pour ces rentes tronqu\u00e9es ; structure d\u00e9clar\u00e9e et pond\u00e9ration : conventions de l'utilisateur ;",
       "calcul d\u00e9terministe, sans intervalle ni verdict ; NULL sous effet_structure = aucune")),
-    c("intervalle", "aucun intervalle de la table unique construite par l'outil en v1"))
+    c("intervalle", "l'\u00e9tape table_unique ne calcule aucun intervalle"))
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
 })
 
@@ -3166,7 +3167,8 @@ STATUTS_TABLE_UNIQUE_REGROUPEE <- local({
                       "sexe (aucun diagnostic calcul\u00e9) ou quand aucun segment n'est \u00e0 l'\u00e9tat produite (aucun",
                       "intervalle calcul\u00e9)")),
     c("grandeur", "sans objet sous la voie B : aucune grandeur combin\u00e9e, parametres ne porte que la voie et le niveau"),
-    c("intervalle", "aucun intervalle sur la table ; seul intervalle : celui du rapport O/A de informativite_sexe"))
+    c("intervalle", paste("l'\u00e9tape table_unique ne calcule aucun intervalle sur la table ; seul intervalle : celui du",
+                          "rapport O/A de informativite_sexe")))
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
 })
 
