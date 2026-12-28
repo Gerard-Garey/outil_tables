@@ -713,4 +713,13 @@ Issues : #628, #632, #633. ADR 0027.
 
 **Effet sur les résultats** : aucun. Dans le rapport figé de chacune des constructions R1 à R33, une ligne change, celle de la largeur ; objets et exports identiques, hors empreinte du code et bloc d'exécution (*rapporté*, message de `8b7c2e9`).
 
+***Précision du 28/12/2026*** (`architect-approfondi`, consignation de fin de B75 ; constat C2 de la revue finale d'`audit`). « Une ligne change » compare `8b7c2e9` à `f4f2c8e`, non à la version d'avant l'étape. `f4f2c8e` (#643) avait déjà ajouté à chaque rapport figé la section `etape_incertitude`, qui dit l'étape non demandée par le plan, et son entrée dans la table des matières. Mesure sur R1 à R33, lignes comparées hors empreinte du code (*vérifié*) :
+
+| Comparaison | Lignes du rapport figé | Export de la table finale |
+|---|---|---|
+| `2c615d7` → `f4f2c8e` | cinq ajoutées, aucune retirée | identique |
+| `f4f2c8e` → `8b7c2e9` | une remplacée, celle de la largeur | identique |
+
+Aucun résultat n'en dépend : le rapport figé n'a pas de référence d'octets.
+
 Issue : #644. ADR 0028.
