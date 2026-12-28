@@ -2,7 +2,7 @@
 
 Outil R (package `tablexp` + application Shiny locale) qui construit des **tables d'expérience** à partir d'une base d'observation d'un portefeuille d'assurés : estimation des taux d'une transition (noyau multi-états), lissage ou positionnement sur une table de référence, fermeture aux âges extrêmes, validation, suivi d'expérience. Cas principal : la mortalité (tables du moment, puis prospectives) ; ensuite le rachat, l'incapacité-invalidité, la dépendance, le chômage des emprunteurs. Les résultats servent d'hypothèses biométriques de best estimate (Solvabilité II) et de support à la certification d'une table d'expérience (Code des assurances, A132-18).
 
-**État : cadrage terminé le 14 octobre 2026 ; première branche de travail de code en cours (`claude/socle-donnees-exposition`, PR #12).** Décisions : `docs/cadrage/2026-10-14-entretien-cadrage.md` ; faits sourcés : `docs/recherche/2026-10-14-cadre-tables-experience.md` ; cahier des charges : `docs/exigences.md` ; ADR : `docs/adr/`. Plan de la branche : `docs/feuille-de-route.md`, § 1.
+**État : version 1 en cours de développement (tables de mortalité du moment). Branche en cours, branches restantes et versions : `docs/feuille-de-route.md`, § 1, § 2 et § 6.** Décisions : `docs/cadrage/2026-10-14-entretien-cadrage.md` ; faits sourcés : `docs/recherche/2026-10-14-cadre-tables-experience.md` ; cahier des charges : `docs/exigences.md` ; ADR : `docs/adr/`.
 
 Le dépôt ne contient **aucune donnée réelle** : tous les jeux sont simulés sous une loi vraie connue et une graine. Licence : PolyForm Noncommercial 1.0.0 (`LICENSE`).
 
