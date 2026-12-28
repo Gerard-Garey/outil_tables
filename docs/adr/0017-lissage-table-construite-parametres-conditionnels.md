@@ -523,4 +523,6 @@ Issues : #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.
 
 **Effet sur les résultats** : aucun nombre de R1 à R35 (*rapporté* ; ddl de 129,5 à 135,1) ; quatorze textes de statut dans R15 à R21, R25, R26 et R35, à régénérer en (R1), avec les textes de M1250. Hors des références, des p publiées deviennent `NA`. `VERSION_FICHE`, format du plan et structure du résultat inchangés.
 
+***Mention du 28/12/2026, après le code (`b247c0a`)*** : l'effet porte sur **quinze** textes par référence sous `lissee`, et non quatorze : les quatorze statuts, plus `etapes/validation/parametres/hypothese_nulle`, complétée sur avis d'`actuary` : « aucune de ces p n'est produite si n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ». Ni la règle ni aucune valeur ne change.
+
 Issues : #241, #239. Décision M1259. Branche `claude/bootstrap-suites` (B76), PR #649.

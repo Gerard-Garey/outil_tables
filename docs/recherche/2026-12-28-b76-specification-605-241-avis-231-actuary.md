@@ -214,6 +214,8 @@ Sous `wh_quadratique`, une table qui colle aux données laisse un résidu minusc
 
 Bilan : **14 lignes de statut** changent sous `lissee` [V, prototype].
 
+> **Note du 28/12/2026** (consignée par `architect`, *rapporté*). Le code (`b247c0a`) change **quinze** textes par référence sous `lissee`, et non quatorze : les quatorze statuts, plus `etapes/validation/parametres/hypothese_nulle`, complétée sur avis d'`actuary` : « aucune de ces p n'est produite si n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ». Le tableau du § 4 se lit avec cette ligne en plus. Ni la règle ni aucune valeur ne change.
+
 ### 2.5 Critères d'acceptation et tests
 
 1. Cas de l'issue : ddl dans (0, 1) ; statistiques et ddl `produite` ; les 14 grandeurs du § 2.3 `NA`, état `contraint_par_lissage`.
