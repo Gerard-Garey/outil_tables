@@ -28,10 +28,11 @@ Lis d'abord `CLAUDE.md` : architecture, commandes, règles de reproductibilité.
 1. Le code se charge et s'exécute.
 2. Les batteries de `CLAUDE.md`, « Commandes », passent. En cas d'écart aux références : produis le **tableau avant / après** (grandeur, avant, après, écart, explication) et explique chaque ligne ; une ligne inexpliquée est une régression à corriger. Ne régénère pas les références : c'est la session principale, après visa.
 3. Si tu ajoutes une fonctionnalité ou un cas, ajoute le test correspondant.
+4. Pour une règle nouvelle ou modifiée de `R/` à trois conditions ou plus, une garde ou un refus : **mutations**. Sur une copie de l'arbre hors du dépôt, retire chaque condition tour à tour et constate qu'un test échoue. Une condition qu'aucun test ne protège reçoit un test, ou figure au compte rendu avec la raison (mutant équivalent, par exemple).
 
 ## Compte rendu
 
-Rends : les fichiers modifiés et, pour chacun, ce qui a changé ; le résultat de chaque vérification ; la mesure (commande et sortie) derrière chaque affirmation ; le tableau avant / après ; le message de commit proposé, avec sa surface d'impact documentaire ; les doutes à soumettre à `actuary`.
+Rends : les fichiers modifiés et, pour chacun, ce qui a changé ; le résultat de chaque vérification, avec, s'il y a lieu, le tableau des mutations (« condition → test qui échoue si on la retire ») ; la mesure (commande et sortie) derrière chaque affirmation ; le tableau avant / après ; le message de commit proposé, avec sa surface d'impact documentaire ; les doutes à soumettre à `actuary`.
 
 ## Inventaire d'une revue de version
 

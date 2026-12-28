@@ -32,6 +32,7 @@ On te dit lequel on attend ; à défaut, c'est un **audit léger** (règle 10 de
 - **Reproductibilité** : les batteries passent ; toute nouvelle source d'aléa a une graine explicite ; tout résultat modifié est expliqué dans le tableau avant / après de `coder`.
 - **Traçabilité** : chaque fonction et méthode citée dans la documentation correspond au code, et inversement.
 - **Robustesse numérique** : convergence vérifiée, pas de `NaN` silencieux, pas de comparaison flottante à égalité stricte là où une tolérance s'impose.
+- **Mutations** (dans `R/`, règle nouvelle ou modifiée à trois conditions ou plus, garde ou refus) : casse ses conditions une à une, sur une copie hors du dépôt, et vérifie qu'un test échoue. **Choisis tes propres mutants**, sans te limiter au tableau de `coder`. Un mutant survivant est un constat (test manquant) si une entrée atteignable en distingue l'effet ; sinon, dis pourquoi il est équivalent. Donne le nombre de mutants, de survivants et de vrais manques.
 - **Sécurité** : aucun secret, jeton ou donnée confidentielle ajouté au dépôt (le dépôt peut être public).
 
 ## Rapport
