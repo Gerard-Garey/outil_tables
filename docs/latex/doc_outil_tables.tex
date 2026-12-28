@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{27/12/2026}
+\newcommand{\datedoc}{28/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -7369,7 +7369,10 @@ d'étape, sont retirées avec la fin des refus en appel direct (issue~\#82,
 décisions M216 et M291~; section~\ref{sec:execution}). Pour
 chaque paramètre, la forme est contrôlée avant la valeur, si bien qu'un vecteur nommé de codes inconnus est
 refusé sous \code{exclusions\_invalides} ou \code{estimateurs\_invalides},
-et non sous \code{exclusion\_inconnue} ou \code{estimateur\_inconnu}.
+et non sous \code{exclusion\_inconnue} ou \code{estimateur\_inconnu}. Une
+exception~: à l'étape \code{fermeture}, la forme des vecteurs de la plage
+d'ajustement est contrôlée après leurs valeurs
+(section~\ref{sec:fermeture-etape}~; issue~\#641).
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{\code{valider\_plan(plan)}}, exportée parce que l'application l'appellera
@@ -9841,10 +9844,14 @@ défauts corrigés au titre des issues~\#296 et~\#142.\par
 
 {\sloppy\hbadness=10000 \code{tests/unitaires/test\_construire\_table.R} vérifie la liste des exports,
 chaque refus de \code{valider\_plan()} (noms exacts des champs de transition et
-de période compris), la règle commune de forme (pour chaque paramètre d'étape
-et chaque champ du plan, une valeur valide munie de noms, d'une dimension ou
-d'un autre attribut est refusée sous le motif du paramètre, porté par le
-module qui le contrôle~; issue~\#23), la cohérence entre \code{ETAPES} et les fonctions
+de période compris), la règle commune de forme (pour les paramètres sans
+condition des étapes \code{donnees}, \code{exposition} et \code{brut}, et pour
+le délai de déclaration, la segmentation, la transition et la période, une
+valeur valide munie de noms, d'une dimension ou d'un autre attribut est refusée
+sous le motif du paramètre, porté par le module qui le contrôle~;
+issue~\#23~; pour chaque paramètre de \code{PARAMETRES\_ETAPES}, une valeur
+valide munie d'un attribut étranger est refusée sous le motif du paramètre~;
+issue~\#641), la cohérence entre \code{ETAPES} et les fonctions
 d'étape appelées, la structure de l'objet et de la fiche, et des identités
 exactes sur un portefeuille simulé (section~\ref{sec:verifications-exposition}).
 Il vérifie aussi que les contrôles ne sont pas répétés (issue~\#22)~: le
@@ -25913,10 +25920,54 @@ d'ajustement, \code{plage\_ajustement\_invalide} (il faut $x_{\min}^{c}
 \le x^* < x_{\max} \le x_{\max}^{c}$, entiers, au moins deux âges) et
 \code{raccordement\_avant\_ajustement} ($x_r < x^*$), sous la procédure de
 type Coale-Kisker, ses quatre refus d'âges propres
-(section~\ref{sec:fermeture-coale-kisker})~; viennent ensuite
+(section~\ref{sec:fermeture-coale-kisker})~; puis, une fois tous les
+segments contrôlés, la forme des deux vecteurs de la plage d'ajustement,
+sous le même motif \code{plage\_ajustement\_invalide} (paragraphe
+suivant)~; viennent ensuite
 les refus de la sensibilité (section~\ref{sec:fermeture-sensibilite}).
 $x_{\max} < \omega$ découle de $x_{\max} \le x_{\max}^{c} < \omega$ et
 n'a pas de refus propre.\par}
+
+\medskip
+{\sloppy\hbadness=10000\noindent
+\textbf{Forme de la plage d'ajustement} (issue~\#641). Sous une méthode à
+plage d'ajustement, \code{age\_min\_ajustement} et
+\code{age\_max\_ajustement} sont chacun un vecteur \code{double} de valeurs
+entières finies, sans attribut (règle commune de forme,
+section~\ref{sec:plan}). Le contrôle segment par segment lit ces vecteurs
+élément par élément, et cette lecture perd la plupart des attributs. La forme
+des vecteurs entiers est donc contrôlée à part, à la fin de
+\code{controler\_segments\_fermeture()}. Le même contrôle porte sur
+\code{variante\_age\_min\_ajustement} et
+\code{variante\_age\_max\_ajustement} quand la variante de méthode a une plage
+d'ajustement.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Message}~: «~Fermeture ([méthode])~: le(s) paramètre(s)
+    «~[paramètres]~» de la plage d'ajustement doit(vent) être un vecteur double
+    de valeurs entières finies, sans attribut (un integer est refusé).~» La
+    mention «~, variante de méthode~» suit «~Fermeture ([méthode])~» pour une
+    variante.
+  \item \emph{Champ} \code{details}~: \code{parametre}, un nom ou les deux~; pour
+    une variante, aussi \code{objet} égal à \code{"variante"}. Le refus par
+    segment, lui, porte \code{segment}, les deux âges et la plage de la table
+    construite.
+  \item \emph{Place}~: ce contrôle vient en dernier pour que les refus par segment
+    gardent leur motif, leur message et leur ordre. Un vecteur à attribut dont une
+    valeur est aussi hors bornes est donc refusé pour ses bornes.
+\end{itemize}
+\emph{Avant l'issue}, \code{valider\_plan()} admettait un tel attribut sur ces
+quatre paramètres. Les étapes du plan s'exécutaient, puis la construction
+s'arrêtait au calcul de l'empreinte du résultat, sur une erreur de programmation
+et non par un refus (\emph{constat} de mesure, code \code{ebda075}, R~4.3.3 sous
+Linux). Aucun résultat d'un plan admis ne change (\emph{lecture} du code~: le
+contrôle ne fait que refuser).
+
+\emph{Limites} (issue~\#647~; \emph{constats} de mesure, R~4.3.3 sous Linux).
+Quelques formes fautives n'atteignent pas ce contrôle. Des âges nommés, de classe
+\code{Date} ou \code{noquote}, sont refusés dès le premier segment, par un message
+qui n'énonce que la condition sur les bornes, même si elle est remplie~: la cause
+n'est pas dite. Et une classe dont la méthode d'indexation lève une erreur arrête
+\code{valider\_plan()} sur cette erreur, sans refus.\par}
 
 \medskip
 {\sloppy\noindent
@@ -30890,6 +30941,15 @@ fermeture ($O = 5$, $A = 4$) fini et \code{identical()} à
 finies sous Denuit-Goderniaux et bornes des paramètres finies sous
 Kannisto~K2~; témoin de nécessité~: à $1 - 2^{-53}$, hors domaine, la
 borne supérieure de l'intervalle vaut \code{Inf}.
+Pour la forme de la plage d'ajustement (issue~\#641~;
+section~\ref{sec:fermeture-etape})~: un attribut étranger, posé tour à tour sur
+chaque paramètre d'étape de chaque plan de référence, est toujours refusé par
+\code{valider\_plan()}, et ces plans sont admis sans lui~; pour chacun des quatre
+paramètres, même refus par \code{valider\_plan()}, \code{construire\_table()} et
+\code{rejouer\_fiche()}, \code{details} compris, et refus d'une dimension ou d'une
+classe~; deux paramètres en défaut cités ensemble~; libellé de la méthode dans le
+message~; refus par segment inchangés en présence d'un attribut (bornes,
+raccordement avant la plage), comme pour des âges nommés ou en \code{integer}.
 Le plan de référence R18 (section~\ref{sec:non-regression}) fige une
 fermeture de Denuit-Goderniaux sur la table lissée de R15, R19 une
 fermeture de Kannisto~K2 sur la même table
@@ -31429,7 +31489,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{controler\_variante\_methode\_fermeture()} & interne & variante de méthode & \code{TRUE} invisible, ou refus \code{variante\_methode\_}\allowbreak\code{invalide}~; même place \\
 \catalogue{fonctions-fermeture}{libelle\_segment\_fermeture()} & interne & valeurs d'un segment par rôle & libellé du segment dans un message, «~unique (sans segmentation)~» sans segmentation \\
 \catalogue{fonctions-fermeture}{texte\_age\_fermeture()} & interne & valeur du plan & âge écrit dans un message, ou mention d'une valeur non \code{double} \\
-\catalogue{fonctions-fermeture}{controler\_segments\_fermeture()} & interne & méthode, segments déclarés, $x_r$, $\omega$, plage d'ajustement, plage de la table construite, variante, paramètres de la procédure & refus par segment~: $\omega \le x_r$, raccordement hors plage, $\omega$ dans la plage (M652, R2), plage d'ajustement, raccordement avant la plage, et ceux de la procédure de type Coale-Kisker~; partagée par la fermeture principale et la variante de méthode \\
+\catalogue{fonctions-fermeture}{controler\_segments\_fermeture()} & interne & méthode, segments déclarés, $x_r$, $\omega$, plage d'ajustement, plage de la table construite, variante, paramètres de la procédure & refus par segment~: $\omega \le x_r$, raccordement hors plage, $\omega$ dans la plage (M652, R2), plage d'ajustement, raccordement avant la plage, et ceux de la procédure de type Coale-Kisker~; puis refus de forme des deux vecteurs de la plage d'ajustement, paramètres en défaut cités (issue~\#641)~; partagée par la fermeture principale et la variante de méthode \\
 \catalogue{fonctions-fermeture}{controler\_ages\_parametres\_fermeture()} & interne & paramètres par segment, $k$, variante & refus \code{longueur\_parametre\_}\allowbreak\code{fermeture} (aucun recyclage), \code{age\_raccordement\_}\allowbreak\code{invalide}, \code{age\_fin\_table\_}\allowbreak\code{invalide} (dont $\omega > 130$) \\
 \catalogue{fonctions-fermeture}{controler\_parametres\_coale\_kisker()} & interne & paramètres par segment, variante & refus de forme des paramètres propres de la procédure de type Coale-Kisker \\
 \catalogue{fonctions-fermeture}{controler\_parametres\_fermeture()} & interne & paramètres de l'étape, segmentation, plage de la table construite & \code{TRUE} invisible, ou le premier refus dans l'ordre de la section~\ref{sec:fermeture-etape}~; appelée par le validateur du plan seul \\
