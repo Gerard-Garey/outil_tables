@@ -398,7 +398,7 @@ présent \\
 d'observation, table de référence (section~\ref{sec:donnees}) & présent \\
 \code{R/exposition.R} & recettes d'exposition, conventions d'âge, troncature
 et censure~; plage d'âges et grille des cellules de la plage, partagées par
-les étapes qui lisent une plage (section~\ref{sec:exposition}) & présent \\
+les étapes qui lisent une plage~; somme unique des colonnes additives, sous les poids de tirage du bootstrap par têtes aussi (section~\ref{sec:exposition}) & présent \\
 \code{R/brut.R} & taux bruts, intervalles et statuts (section~\ref{sec:brut})~; mention d'indépendance des unités, source unique pour les statuts des modules suivants (\code{mention\_independance()}, section~\ref{sec:brut-statuts}), jeux de textes par porteur de l'état de départ (\code{jeux\_par\_etat\_de()}, \code{selon\_etat\_de()}, section~\ref{sec:validation-statistiques}) et vocabulaire des événements de la transition dans ces textes (\code{vocabulaire\_transition()}, issue~\#460) & présent \\
 \code{R/lissage.R} & lissage de Whittaker-Henderson~: étape \code{lissage}
 et table lissée (section~\ref{sec:lissage}) & présent \\
@@ -411,6 +411,7 @@ d'appariement et de SMR partagées avec la validation
 Denuit-Goderniaux, méthodes de Kannisto~K2 et~K1, procédure de type
 Coale-Kisker), observations en zone fermée, sensibilité et facteur de rente~;
 étape \code{table\_unique} (section~\ref{sec:table-unique})~; étape
+\code{incertitude}, bootstrap par têtes (section~\ref{sec:incertitude})~; étape
 \code{marge} (section~\ref{sec:marge})~;
 producteur unique de la table finale \code{x\$table} (section~\ref{sec:fermeture}) & présent \\
 \code{R/validation.R} & statistiques de validation d'une table de référence
@@ -616,7 +617,10 @@ l'annotation du 16/10/2026)~:
 \noindent
 Une fonction passée en argument puis appelée dans le corps de la fonction qui la reçoit crée une arête
 que le script attribue à l'appelant qui l'a passée~: c'est voulu, la
-dépendance existe bien là. Les tests, seuls, appellent les fonctions non
+dépendance existe bien là. Un emploi~: l'étape \code{incertitude} (module
+\code{fermeture}) reçoit de \code{construire\_table} la chaîne qui refait la
+table, sans arête de \code{fermeture} vers \code{construire\_table}
+(section~\ref{sec:incertitude}~; ADR 0028, point~2.4). Les tests, seuls, appellent les fonctions non
 exportées par \code{tablexp:::} (ADR 0007, point 11.3).
 
 % =============================================================================
@@ -665,7 +669,8 @@ d'ajustement du positionnement (section~\ref{sec:positionnement-etape},
 \code{wh\_poisson} (\code{lisser\_poisson()},
 section~\ref{sec:lissage-poisson}~; issue~\#591, décision M1088) les
 appellent. Il n'appelle aucun module. Sans lui, la fonction de graine locale serait dupliquée
-dans le simulateur et dans le futur bootstrap par têtes, et chaque module
+dans le simulateur, dans les réplications de Monte-Carlo de la validation et
+dans le bootstrap par têtes (section~\ref{sec:incertitude}), et chaque module
 inventerait sa forme de refus.
 
 \subsection{Refus~: une condition R typée}
@@ -1544,13 +1549,16 @@ tire un aléa (ADR 0007, point 8.1). Elle procède ainsi~:
 Les tirages ne dépendent donc que de la graine~: ni de l'état du générateur
 de l'appelant, ni de son réglage, que \code{sous\_graine()} laisse inchangés.
 Deux parties du package tirent un aléa, l'une et l'autre par
-\code{sous\_graine()}~: le simulateur (section~\ref{sec:simulation}), qui
+\code{sous\_graine()}. La première est le simulateur (section~\ref{sec:simulation}), qui
 reçoit sa graine en argument et la consigne, avec \code{GENERATEUR}, dans le
 jeu simulé (et, pour des défauts paramétrés, une seconde graine déclarée,
-distincte, section~\ref{sec:defauts-parametres})~; et l'étape
-\code{validation} du plan, par \code{replications\_poisson()}, sous la
-graine du plan, consignée dans la fiche (\code{fiche\$graine}) et dans
-\code{etapes\$validation\$resultat\$monte\_carlo}
+distincte, section~\ref{sec:defauts-parametres}). La seconde est faite des
+trois étapes aléatoires du plan, sous la graine du plan, consignée dans la
+fiche (\code{fiche\$graine})~: \code{incertitude}, qui tire les têtes du
+bootstrap (section~\ref{sec:incertitude})~; \code{homogeneite}, par
+\code{replications\_multinomiales()} (section~\ref{sec:homogeneite})~; et
+\code{validation}, par \code{replications\_poisson()}, qui consigne aussi la
+graine dans \code{etapes\$validation\$resultat\$monte\_carlo}
 (section~\ref{sec:validation-monte-carlo}).
 
 \medskip
@@ -7068,8 +7076,9 @@ décision M886~; issue~\#523)~:
     valeur absolue au plus \code{.Machine\$integer.max}~: même règle que
     pour la graine de \code{sous\_graine()}, section~\ref{sec:sous-graine}~;
     issue~\#61), requis dès qu'une étape du plan tire un aléa,
-    interdit sinon. Les étapes \code{homogeneite} et \code{validation}
-    tirent un aléa (p-valeurs de Monte-Carlo,
+    interdit sinon. Trois étapes tirent un aléa~: \code{incertitude}
+    (bootstrap par têtes, section~\ref{sec:incertitude}), \code{homogeneite}
+    et \code{validation} (p-valeurs de Monte-Carlo,
     sections~\ref{sec:homogeneite} et~\ref{sec:validation-monte-carlo})~:
     la graine est requise dès que l'une d'elles est au plan, refusée
     sinon, chacune tirant sous cette même graine (section~\ref{sec:homogeneite},
@@ -7213,6 +7222,12 @@ gouvernant, et, sous \code{structure\_declaree}, structure par sexe
 déclarée en vecteurs parallèles (paramètres \code{structure\_*}~;
 issue~\#485)~; étape
 productrice au plan (section~\ref{sec:table-unique}) \\
+\code{incertitude} & \code{calculer\_incertitude()} & \code{donnees},
+\code{exposition} &
+\code{replications}~: entier de 200 à 100\,000, dont dix au moins au-delà de
+chaque borne~; \code{niveau}~: niveau nominal des intervalles, comme pour
+\code{brut}~; étape productrice au plan, \code{par\_annee = FALSE}
+(section~\ref{sec:incertitude}) \\
 \code{marge} & \code{calculer\_marge()} & \code{donnees},
 \code{exposition} &
 \code{echelle}~: \code{qx} ou \code{intensite}~; désignateurs des
@@ -7266,7 +7281,7 @@ méthode, couples fermés en vecteurs parallèles (paramètres
 }
 
 {\sloppy\noindent
-Les étapes \code{homogeneite} et \code{validation} tirent un aléa
+Les étapes \code{incertitude}, \code{homogeneite} et \code{validation} tirent un aléa
 (colonne \code{aleatoire} de \code{ETAPES})~; les étapes \code{positionnement} et \code{validation}
 citent chacune une table de référence, par sa clé, l'étape
 \code{coherence\_regularite} $k \ge 0$ tables, par leurs clés, et l'étape
@@ -7293,7 +7308,12 @@ exige de même une étape productrice au plan (ci-dessous,
 \code{table\_unique\_sans\_table\_construite}), la fermeture n'étant pas
 requise, et n'est admise que sous une transition dont l'état de départ
 est porté par la tête (\code{table\_unique\_transition\_contrat}~; E2.10~;
-issue~\#450~; section~\ref{sec:table-unique}). L'étape \code{marge},
+issue~\#450~; section~\ref{sec:table-unique}). L'étape
+\code{incertitude}, ni productrice, ni modificatrice de la table, rend les
+intervalles de la table finale avant marge par bootstrap par têtes~; elle exige
+de même une étape productrice au plan (\code{incertitude\_sans\_table\_finale}~;
+ADR 0028, points~1.1 et~1.3~; issue~\#643~; section~\ref{sec:incertitude}).
+L'étape \code{marge},
 qui n'est pas productrice non plus, transforme la table finale par un
 facteur de marge déclaré pour chaque table~; elle exige de même une
 étape productrice au plan (\code{marge\_sans\_table\_finale}) et n'est
@@ -7488,7 +7508,9 @@ propriété, \code{table\_unique\_sans\_table\_construite} pour l'étape
 \code{table\_unique} (ADR 0022, point~1.1~; issue~\#450), et
 \code{comparaison\_sans\_table\_finale} pour l'étape \code{comparaison},
 qui compare la table finale de la construction (ADR 0023, point~1.1~;
-issue~\#524), puis \code{marge\_sans\_table\_finale} pour l'étape
+issue~\#524), \code{incertitude\_sans\_table\_finale} pour l'étape
+\code{incertitude}, qui la refait (ADR 0028, point~1.1~; issue~\#643), puis
+\code{marge\_sans\_table\_finale} pour l'étape
 \code{marge}, qui la transforme (ADR 0024, point~1.1~; issue~\#530).
 Les trois refus de la graine viennent ensuite, portés par
 \code{controler\_graine\_plan()}, dans cet ordre (issue~\#61~; décision
@@ -7532,6 +7554,10 @@ Elle ne réimplémente pas les contrôles de valeur~: elle appelle ceux des modu
 \code{controler\_parametres\_positionnement()},
 \code{controler\_parametres\_fermeture()},
 \code{controler\_parametres\_table\_unique()},
+\code{controler\_parametres\_incertitude()} et
+\code{controler\_admission\_incertitude()} pour l'étape \code{incertitude},
+suivies du refus \code{incertitude\_par\_annee}, propre à
+\code{valider\_plan()} (section~\ref{sec:incertitude}),
 \code{controler\_parametres\_marge()}, dont les désignateurs sont
 confrontés aux clés de \code{x\$table} déduites du plan par
 \code{cles\_table\_plan()},
@@ -7764,7 +7790,9 @@ section~\ref{sec:lissage-etape}), le refus \code{ordre\_modalite\_absente}
 de l'étape \code{coherence\_regularite} (section~\ref{sec:coherence-regularite}), les refus
 \code{comparaison\_segment\_inconnu} et
 \code{comparaison\_age\_hors\_table\_finale} de l'étape \code{comparaison},
-qui portent sur la table finale (section~\ref{sec:comparaison}), le refus de capacité
+qui portent sur la table finale (section~\ref{sec:comparaison}), le refus
+\code{incertitude\_unites\_insuffisantes} de l'étape \code{incertitude}, sur
+le nombre d'unités à tirer (section~\ref{sec:incertitude}), le refus de capacité
 \code{evenements\_retires\_hors\_plage} de l'étape
 \code{importance\_exclusions}, sur ses ensembles de lignes exclues
 (issue~\#174), le refus \code{donnees\_mal\_formees} de la même étape,
@@ -7820,7 +7848,17 @@ calcul, levés en cours d'étape (par exemple \code{base\_vide} de l'étape
 \code{donnees}, \code{cellule\_sans\_valeur\_table} de l'étape
 \code{validation}). Les étapes s'exécutent ensuite dans l'ordre du plan,
 chacune par sa fonction d'étape, qui rend ses paramètres effectifs, son
-résultat, ses diagnostics et ses avertissements~; l'étape \code{exposition}
+résultat, ses diagnostics et ses avertissements. Une seule fonction,
+\code{executer\_etape()}, fait ce passage d'une étape à la suivante~: elle
+reçoit le nom d'une étape et l'\emph{état} de la construction (plan, entrées
+validées, étapes exécutées, tables construite, finale, unique et avant marge,
+avertissements), appelle la fonction d'étape et rend l'état suivant. La
+construction l'appelle pour chaque étape du plan, à partir de l'état vide
+(\code{etat\_vide()})~; une réplication du bootstrap par têtes l'appelle pour
+les seules étapes qui déterminent la table (\code{chaine\_replication()},
+section~\ref{sec:incertitude}). La table d'une réplication est donc faite par
+le code qui fait celle de la construction (issue~\#643~; ADR 0028,
+point~2.1). Ce que lit chaque étape~: l'étape \code{exposition}
 lit la table des observations de l'étape \code{donnees}~; l'étape \code{brut}
 lit la table d'exposition et les paramètres effectifs de l'étape
 \code{exposition} (découpage par année, convention retenue, unité de
@@ -7838,6 +7876,10 @@ la table de la clé citée (section~\ref{sec:positionnement-etape})~; l'étape
 \code{homogeneite} lit la table d'exposition, les paramètres effectifs de
 l'étape \code{exposition} (découpage par année, convention retenue), la
 segmentation et la graine du plan (section~\ref{sec:homogeneite})~; l'étape
+\code{incertitude} reçoit en valeur la table avant marge, la graine du plan,
+le critère de lissage et les événements de chaque table lissée, l'unité tirée
+et la taille de la population tirée, et, en argument, la fonction qui refait la
+table (section~\ref{sec:incertitude})~; l'étape
 \code{validation} lit la table
 d'exposition et les paramètres effectifs de l'étape \code{exposition}
 (découpage par année, convention retenue), la table de la clé citée, la
@@ -7862,9 +7904,10 @@ avec les valeurs validées (transition, période, délai, recette, convention)
 et la segmentation du plan~; elle
 recalcule l'exposition des lignes qu'elle réintègre par les fonctions des
 étapes \code{donnees} et \code{exposition}
-(section~\ref{sec:importance-exclusions}). Les fenêtres de l'estimateur
-\code{kaplan\_meier} sont la seule donnée qu'une étape
-transmet à une autre hors de l'objet résultat (issue~\#38~; ADR 0007, seconde
+(section~\ref{sec:importance-exclusions}). Deux données passent d'une étape à
+une autre hors de l'objet résultat~: les fenêtres de l'estimateur
+\code{kaplan\_meier} et les contributions à l'exposition de l'étape
+\code{incertitude}. \emph{Fenêtres} (issue~\#38~; ADR 0007, seconde
 annotation du 19/10/2026)~: \code{calculer\_exposition()} les rend dans un
 élément \code{fenetres} à côté de son résultat
 (section~\ref{sec:troncature-censure})~; \code{construire\_table()} ne les
@@ -7872,9 +7915,12 @@ conserve que si le plan retient l'estimateur \code{kaplan\_meier}, et les
 abandonne sinon dès la fin de l'étape \code{exposition}~; conservées, elle les
 garde dans une variable locale, les passe à \code{calculer\_taux\_bruts()}
 par son argument \code{observations}, puis les libère après l'étape
-\code{brut}. Seuls
+\code{brut}. \emph{Contributions} (issue~\#643~; ADR 0028, point~4)~:
+l'étape \code{exposition} ne les rend que si l'étape \code{incertitude} est au
+plan~; elles sont gardées jusqu'à elle, puis libérées
+(section~\ref{sec:troncature-censure}, «~Contributions à l'exposition~»). Seuls
 les paramètres effectifs, le résultat et les diagnostics de chaque étape
-entrent dans \code{etapes}~; les fenêtres n'entrent ni dans l'objet résultat
+entrent dans \code{etapes}~; les fenêtres et les contributions n'entrent ni dans l'objet résultat
 ni dans la fiche, qui sont ceux de la section~\ref{sec:objet-resultat}.
 L'étape \code{exposition} précède toujours l'étape \code{brut}, préalable que
 \code{valider\_plan()} contrôle~; dans une construction, l'étape \code{brut}
@@ -7883,7 +7929,7 @@ elle-même, mais ses fenêtres.
 \textbf{Table construite} (ADR 0017, points~1.2 et~1.5~; décision M415).
 Juste après l'exécution d'une étape productrice (colonne
 \code{table\_construite} de \code{ETAPES} non \code{NA}),
-\code{construire\_table()} appelle \code{table\_construite()}, qui lit
+\code{executer\_etape()} appelle \code{table\_construite()}, qui lit
 dans le \code{resultat} de l'étape l'élément nommé par cette colonne et
 en contrôle le contrat commun, sans connaître le nom de l'étape~: un
 \code{data.frame} nu (classe exacte \code{data.frame}, seuls attributs
@@ -7947,7 +7993,7 @@ de l'étape \code{lissage} (ADR 0017, point~5.7). Une table qui ne tient pas ce 
 d'un défaut du producteur, non des données. La table construite n'est pas
 la table finale~: elle reste dans le \code{resultat} de son étape.
 \textbf{Table finale} (ADR 0020, points~1.2, 2.2 et~2.3~; issue~\#430).
-\code{construire\_table()} appelle \code{table\_finale()} (module
+\code{executer\_etape()} appelle \code{table\_finale()} (module
 \code{fermeture}) une première fois, dès que la table est déterminée~: juste
 après l'étape \code{fermeture} si elle est au plan, sinon juste après
 l'étape productrice~; puis \code{controler\_table\_finale()} en contrôle
@@ -7969,6 +8015,8 @@ issue~\#492), et qui est rangée dans \code{x\$table}. Le second appel a lieu si
 \code{resultat} de l'étape porte des valeurs combinées (élément
 \code{valeurs\_combinees})~: l'orchestration teste cette propriété du
 résultat, jamais la valeur de la voie (section~\ref{sec:table-finale}).
+L'étape \code{incertitude} reçoit en valeur la table ainsi déterminée et ne la
+remplace pas (section~\ref{sec:incertitude}).
 Sous l'étape \code{marge} (ADR 0024, point~3.3~; issue~\#530), l'étape
 reçoit en valeur la table déterminée par les étapes qui la précèdent (la
 table avant marge)~; un troisième appel de \code{table\_finale()}, juste
@@ -9852,7 +9900,9 @@ sous le motif du paramètre, porté par le module qui le contrôle~;
 issue~\#23~; pour chaque paramètre de \code{PARAMETRES\_ETAPES}, une valeur
 valide munie d'un attribut étranger est refusée sous le motif du paramètre~;
 issue~\#641), la cohérence entre \code{ETAPES} et les fonctions
-d'étape appelées, la structure de l'objet et de la fiche, et des identités
+d'étape qu'appelle \code{executer\_etape()}, l'exécution des étapes une à une
+par cette fonction (mêmes étapes que \code{construire\_table()}, état reçu
+inchangé, plan et table d'exposition lus dans l'état~; issue~\#643), la structure de l'objet et de la fiche, et des identités
 exactes sur un portefeuille simulé (section~\ref{sec:verifications-exposition}).
 Il vérifie aussi que les contrôles ne sont pas répétés (issue~\#22)~: le
 nombre d'exécutions de chaque contrôle, compté par \code{trace()} sur
@@ -10214,7 +10264,7 @@ locales.\par}
 \endhead
 \catalogue{fonctions-construire-table}{CHAMPS\_PLAN} & constante & --- & les neuf champs de premier niveau du plan, dans l'ordre canonique (\code{inventaires}, puis \code{definition\_montant} (issue~\#626), après \code{delai\_declaration}, \code{validite\_usage} juste avant \code{etapes}~; issue~\#523) \\
 \catalogue{fonctions-construire-table}{CHAMPS\_PLAN\_REQUIS} & constante & --- & les six champs toujours requis (tous sauf \code{inventaires}, \code{definition\_montant} et \code{graine}, conditionnels), dont \code{validite\_usage} (décision M886~; issue~\#523) \\
-\catalogue{fonctions-construire-table}{ETAPES} & constante & --- & étapes, dans l'ordre des modules (treize, \code{fermeture}, \code{table\_unique}, \code{marge} et \code{comparaison} comprises)~: module, fonction d'étape, préalables (colonne liste), tirage d'un aléa, table construite (élément du \code{resultat} qui la porte, \code{NA} hors des étapes productrices) \\
+\catalogue{fonctions-construire-table}{ETAPES} & constante & --- & étapes, dans l'ordre des modules (quatorze, \code{fermeture}, \code{table\_unique}, \code{incertitude}, \code{marge} et \code{comparaison} comprises)~: module, fonction d'étape, préalables (colonne liste), tirage d'un aléa, table construite (élément du \code{resultat} qui la porte, \code{NA} hors des étapes productrices) \\
 \catalogue{fonctions-construire-table}{PARAMETRES\_ETAPES} & constante & --- & paramètres de chaque étape~: nom, type de base exigé (règle commune de forme, section~\ref{sec:plan}), domaine, recette (\code{NA}, ou recette sous laquelle le paramètre est requis et hors de laquelle il est interdit), \code{selon} et \code{valeurs} (\code{NA} et \code{character(0)}, ou gouvernant de la même étape et valeurs sous lesquelles le paramètre est requis~; section~\ref{sec:plan}) \\
 \catalogue{fonctions-construire-table}{PARAMETRES\_CLE\_TABLE} & constante & --- & chemins \code{etapes/}\allowbreak\code{<étape>/}\allowbreak\code{<paramètre>} des paramètres du plan qui citent une ou plusieurs tables de référence par leurs clés (\code{positionnement}, \code{coherence\_regularite}, \code{validation}, puis \code{comparaison}, une clé par ligne~; issue~\#524), chacun un paramètre \code{character} de \code{PARAMETRES\_ETAPES} (section~\ref{sec:tables-reference-recues}) \\
 \catalogue{fonctions-construire-table}{CHAMPS\_TABLE\_FICHE} & constante & --- & les sept champs d'un élément de \code{fiche\$tables\_reference}, dans l'ordre~: \code{nom}, \code{statut}, \code{source}, \code{forme\_origine}, \code{parametres}, \code{representation}, \code{empreinte}~; contrôle de forme de l'étape~2 du rejeu, et champs comparés au catalogue, pour une table de statut \code{embarquee}, par le contrôle des tables reçues (refus \code{table\_embarquee\_}\allowbreak\code{discordante}) et par le rejeu (témoin «~catalogue~», sans refus) \\
@@ -10243,10 +10293,15 @@ locales.\par}
 \catalogue{fonctions-construire-table}{controler\_entrees()} & interne & données, rôles, plan, provenance, tables de référence & seconde couche~: \code{controler\_plan\_roles()}, puis le contrôle des tables reçues (section~\ref{sec:tables-reference-recues}), la convention retenue de l'étape \code{lissage} si elle est au plan (fonction de contrôle du module \code{lissage}) et, pour chaque étape du plan qui lit une table (\code{validation} seulement si elle en cite une, non sous \code{lissee}), la lecture de sa table (\code{table\_citee()}) et ses contrôles d'entrée (section~\ref{sec:validation-etape})~; sous l'étape \code{comparaison}, ses tables par clé, les décalages nommés relus dans le package et ses contrôles d'entrée (section~\ref{sec:comparaison})~; rend les valeurs de la première couche, la valeur de \code{fiche\$tables\_reference}, la table citée par étape (liste par clé pour \code{coherence\_regularite} et \code{comparaison}, plus les décalages par nom) et la valeur de \code{fiche\$decalages\_age}~; appelée une fois par \code{construire\_table()}, seule (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{CHAMPS\_DECALAGES\_FICHE} & constante & --- & \code{table}, \code{source}, \code{representation}, \code{empreinte}~: champs d'un élément de \code{fiche\$decalages\_age}, dans l'ordre (issue~\#524) \\
 \catalogue{fonctions-construire-table}{fiche\_decalages()} & interne & objets \code{decalages\_age} par nom & valeur de \code{fiche\$decalages\_age}~: \code{NULL} sans décalage, sinon liste par nom de ces champs, empreinte par la fonction du module \code{rapport}~; seul constructeur du champ (section~\ref{sec:fiche}~; issue~\#524) \\
-\catalogue{fonctions-construire-table}{table\_construite()} & interne & étapes exécutées, segmentation, nom de l'étape productrice & table construite, plage d'âges de l'étape et ddl effectifs par segment, avec la dimension de l'espace non pénalisé (\code{NULL} si la table \code{segments} du résultat n'en porte pas)~; contrat commun contrôlé, dont la présence conjointe des quatre colonnes facultatives (\code{levier} et \code{ponderee} de la table, \code{ddl\_effectifs} et \code{dimension\_non\_penalisee} de la table \code{segments}), $0 \le d_s \le n_s$ (issue~\#242) et le levier nul sur toute cellule où \code{ponderee} est faux (issue~\#386), toute violation étant une erreur de programmation~; appelée par \code{construire\_table()} juste après l'étape productrice (section~\ref{sec:execution}) \\
-\catalogue{fonctions-construire-table}{controler\_table\_finale()} & interne & table finale, table construite et sa plage, segmentation, présence de l'étape \code{fermeture}, recette pondérée ou non, champ \code{definition\_}\allowbreak\code{montant} du plan~; au second passage, résultat de l'étape \code{table\_unique} et valeur du premier passage (\code{NULL} par défaut) & \code{TRUE} invisible~; contrat de la table finale, invariants (i) à~(x) contrôlés dans l'ordre, ou, au second passage, ceux de la table unique ((i), (ii$'$), (iii$'$), (iv) à~(vi), (vii$'$) à~(ix$'$)~; section~\ref{sec:table-finale}), toute violation étant une erreur de programmation préfixée (\code{stop()}, jamais un refus)~; invariant~(xi)~: élément \code{marge} \code{NULL} (la table contrôlée est la table avant marge)~; appelée par \code{construire\_table()} juste après chacun des deux premiers passages de \code{table\_finale()}, avant tout lecteur~; invariant~(xii)~: élément \code{ponderation} non \code{NULL} si et seulement si la recette est pondérée, égal à la définition du plan (issue~\#632) \\
-\catalogue{fonctions-construire-table}{controler\_table\_apres\_marge()} & interne & table après marge, table avant marge, résultat de l'étape \code{marge}, recette pondérée ou non & \code{TRUE} invisible~; contrat de la table après marge, invariants (m-i) à~(m-ix) contrôlés dans l'ordre, relatifs à la table avant marge (section~\ref{sec:marge}), toute violation étant une erreur de programmation préfixée (\code{stop()}, jamais un refus)~; appelée par \code{construire\_table()} juste après le troisième passage de \code{table\_finale()}, avant tout lecteur \\
-\catalogue{fonctions-construire-table}{construire\_table()} & exportée & données, rôles, plan, provenance, tables de référence & objet \code{construction} (section~\ref{sec:objet-resultat})~; table construite contrôlée après l'étape productrice~; table finale assemblée par \code{table\_finale()} et contrôlée, une fois, deux sous la voie~A de la table unique, une de plus sous l'étape \code{marge} (section~\ref{sec:execution})~; empreinte du résultat posée avant \code{execution} \\
+\catalogue{fonctions-construire-table}{table\_construite()} & interne & étapes exécutées, segmentation, nom de l'étape productrice & table construite, plage d'âges de l'étape et ddl effectifs par segment, avec la dimension de l'espace non pénalisé (\code{NULL} si la table \code{segments} du résultat n'en porte pas)~; contrat commun contrôlé, dont la présence conjointe des quatre colonnes facultatives (\code{levier} et \code{ponderee} de la table, \code{ddl\_effectifs} et \code{dimension\_non\_penalisee} de la table \code{segments}), $0 \le d_s \le n_s$ (issue~\#242) et le levier nul sur toute cellule où \code{ponderee} est faux (issue~\#386), toute violation étant une erreur de programmation~; appelée par \code{executer\_etape()} juste après l'étape productrice (section~\ref{sec:execution}) \\
+\catalogue{fonctions-construire-table}{controler\_table\_finale()} & interne & table finale, table construite et sa plage, segmentation, présence de l'étape \code{fermeture}, recette pondérée ou non, champ \code{definition\_}\allowbreak\code{montant} du plan~; au second passage, résultat de l'étape \code{table\_unique} et valeur du premier passage (\code{NULL} par défaut) & \code{TRUE} invisible~; contrat de la table finale, invariants (i) à~(x) contrôlés dans l'ordre, ou, au second passage, ceux de la table unique ((i), (ii$'$), (iii$'$), (iv) à~(vi), (vii$'$) à~(ix$'$)~; section~\ref{sec:table-finale}), toute violation étant une erreur de programmation préfixée (\code{stop()}, jamais un refus)~; invariant~(xi)~: élément \code{marge} \code{NULL} (la table contrôlée est la table avant marge)~; appelée par \code{executer\_etape()} juste après chacun des deux premiers passages de \code{table\_finale()}, avant tout lecteur~; invariant~(xii)~: élément \code{ponderation} non \code{NULL} si et seulement si la recette est pondérée, égal à la définition du plan (issue~\#632) \\
+\catalogue{fonctions-construire-table}{controler\_table\_apres\_marge()} & interne & table après marge, table avant marge, résultat de l'étape \code{marge}, recette pondérée ou non & \code{TRUE} invisible~; contrat de la table après marge, invariants (m-i) à~(m-ix) contrôlés dans l'ordre, relatifs à la table avant marge (section~\ref{sec:marge}), toute violation étant une erreur de programmation préfixée (\code{stop()}, jamais un refus)~; appelée par \code{executer\_etape()} juste après le troisième passage de \code{table\_finale()}, avant tout lecteur \\
+\catalogue{fonctions-construire-table}{executer\_etape()} & interne & nom d'une étape du plan, état de la construction & état suivant~: triplet de l'étape, avertissements, tables~; seul aiguillage des fonctions d'étape~; table construite contrôlée après l'étape productrice~; table finale assemblée par \code{table\_finale()} et contrôlée, une fois, deux sous la voie~A de la table unique, une de plus sous l'étape \code{marge}~; fenêtres et contributions gardées puis libérées~; appelée pour chaque étape de la construction et de chaque réplication (section~\ref{sec:execution}~; issue~\#643) \\
+\catalogue{fonctions-construire-table}{etat\_vide()} & interne & --- & éléments de l'état mis à jour par la fonction précédente, vides~; seule définition, pour la construction et pour chaque réplication (issue~\#643) \\
+\catalogue{fonctions-construire-table}{RESTITUTIONS\_NEUTRES} & constante & --- & valeur neutre, déjà admise au plan, des paramètres de restitution des étapes \code{fermeture} (variantes d'âge de fin et de méthode) et \code{table\_unique} (effet de structure) dans le plan de réplication (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-construire-table}{plan\_replication()} & interne & plan canonique & plan de réplication~: étapes jusqu'à la table avant marge, sous le seul estimateur brut que lit le lissage, restitutions neutralisées et paramètres alors sans objet retirés, \code{table\_unique} omise sous la population regroupée (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-construire-table}{chaine\_replication()} & interne & état de la construction, contributions à l'exposition comprises & fonction d'un vecteur de poids, un entier par unité tirée, qui rend la table avant marge de la réplication ou lève la condition d'une étape~: table d'exposition resommée, puis chaque étape du plan de réplication (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-construire-table}{construire\_table()} & exportée & données, rôles, plan, provenance, tables de référence & objet \code{construction} (section~\ref{sec:objet-resultat})~; contrôle des entrées, puis chaque étape du plan par \code{executer\_etape()} (section~\ref{sec:execution})~; empreinte du résultat posée avant \code{execution} \\
 \catalogue{fonctions-construire-table}{texte\_lu()} & interne & valeur lue & «~absente~» (\code{NULL}), la chaîne (chaîne unique sans attribut, \code{NA} écrit «~NA~») ou «~illisible (type de longueur n)~», longueur lue sans la classe si celle-ci est d'encodage \code{bytes} (issue~\#128), pour un message ou le bilan du rejeu~; sortie brute, citée par \code{sans\_controle()} chez l'appelant dans un message ou une cellule du bilan, brute dans les \code{details} (issue~\#142) \\
 \catalogue{fonctions-construire-table}{sans\_controle()} & interne & texte & valeur citée selon la règle unique des refus (section~\ref{sec:refus}~: \code{<U+XXXX>}, \code{<xx>}, repère \code{bytes}, marque UTF-8~; issue~\#94)~; messages de refus du rejeu et cellules du bilan du rejeu (issue~\#142) \\
 \catalogue{fonctions-construire-table}{decrire\_forme()} & interne & conteneur, nom & forme lue d'un champ pour \code{fiche\_non\_conforme}~: «~champ absent~», ou type et longueur complétés de \code{NA}, vide, attributs, noms en double, noms incomplets, nom(s) d'encodage \code{bytes}~; valeur de classe \code{bytes} décrite sans sa classe (section~\ref{sec:rejeu}~; issue~\#128) \\
@@ -12603,8 +12658,8 @@ contradiction avec eux~: une tête déclarée «~contrat~» alors que
 \code{id\_tete} est présent compterait plusieurs fois un même décès. Pour le
 rachat, l'unité est le contrat~; l'identifiant de tête sert alors aux contrôles
 de cohérence (naissance, sexe, observation après le décès~; non le segment,
-ci-dessous, «~Segment d'une tête selon la transition~») et au futur
-rééchantillonnage par têtes (E2.4, E2.14)~: il est
+ci-dessous, «~Segment d'une tête selon la transition~») et au tirage des têtes
+du bootstrap (E2.4, E2.14~; section~\ref{sec:incertitude})~: il est
 gardé dans la table des observations. Sous la recette
 \code{lignes\_dates\_completes}, l'unité, les observations et la fusion
 décrite ci-dessous sont calculées par \code{construire\_observations()}, que
@@ -12879,8 +12934,10 @@ Quatre points, chacun avec son statut~:\par}
     laquelle commence la mention de nature \code{tests\_segments} de ses
     statuts (issue~\#374, section~\ref{sec:homogeneite}), et la
     somme des tables par segment n'est pas la table sans segmentation~;
-    (d)~le rééchantillonnage par têtes d'E2.14, pas encore implémenté,
-    devra tirer par la tête d'origine~; (e)~l'identifiant est construit
+    (d)~le bootstrap par têtes de l'étape \code{incertitude} (E2.14) tire
+    l'identifiant recodé, seul connu de l'outil~: les segments d'une même
+    personne sont tirés comme s'ils étaient indépendants, et les intervalles
+    sont en général trop étroits (section~\ref{sec:incertitude})~; (e)~l'identifiant est construit
     hors de l'outil, et ce recodage \textbf{se consigne dans le rapport sur le
     nettoyage des données} (Lignes directrices, chap.~1, IV, p.~6/40), établi hors
     de l'outil. La fiche ne le porte pas~: sa provenance n'admet que
@@ -13554,7 +13611,7 @@ couvre pas.} Sous le rôle \code{montant}, la recette \code{lignes\_dates\_compl
 et une transition de la personne, le moteur produit une \textbf{table finale
 pondérée}~: la table positionnée par le SMR pondéré, puis, si le plan le demande, sa
 fermeture et sa marge. Les étapes \code{lissage}, \code{table\_unique},
-\code{homogeneite} et \code{importance\_exclusions} sont refusées, comme les
+\code{incertitude}, \code{homogeneite} et \code{importance\_exclusions} sont refusées, comme les
 estimateurs \code{binomial} et \code{kaplan\_meier}, les méthodes de positionnement
 \code{brass} et \code{glm\_reference}, et la fermeture par \code{kannisto\_k2}
 (tableau~\ref{tab:admission-ponderation}). Une table finale pondérée vient donc
@@ -13742,6 +13799,7 @@ transition du contrat & non & \code{ponderation\_transition\_contrat}~: la varia
 \code{brut}, estimateur \code{kaplan\_meier} & non & \code{kaplan\_meier\_pondere}~: sa variance est établie sur des décomptes \\
 \code{lissage} & non & \code{lissage\_pondere}~: sous \code{wh\_poisson}, la vraisemblance et le choix du paramètre de lissage portent sur des décomptes et dépendraient de l'unité monétaire~; \code{wh\_quadratique} exige l'estimateur \code{binomial} \\
 \code{table\_unique} & non & \code{table\_unique\_ponderee}~: la forme pondérée de la table unique construite par l'outil et de sa structure par sexe, fondée sur des décomptes, n'est pas spécifiée \\
+\code{incertitude} & non & \code{incertitude\_ponderee}~: le bootstrap d'une table pondérée par les montants n'est pas spécifié (section~\ref{sec:incertitude}) \\
 \code{homogeneite} & non & \code{homogeneite\_ponderee}~: la loi de ses statistiques est établie sur des décomptes~; faire le test par une construction sans le rôle \\
 \code{importance\_exclusions} & non & \code{importance\_exclusions\_}\allowbreak\code{ponderee}~: la mesure en montants du poids des exclusions n'est pas spécifiée \\
 \code{positionnement}, méthode \code{smr} & oui & --- \\
@@ -16701,7 +16759,8 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{LIBELLES\_MOTIFS} & constante & --- & libellé de chaque code de motif de l'union des recettes, un seul par code quelle que soit la recette qui le lève, marqué UTF-8 à la source (\#151) \\
 \catalogue{fonctions-donnees}{NB\_LIGNES\_CITEES} & constante & --- & 10 numéros de ligne cités par motif dans un message de refus~; aussi plafond des colonnes discordantes citées par le refus des décomptes de lignes (issue~\#312) et des colonnes citées par celui d'une extraction fausse des lignes conservées (discordantes, absentes, en trop~; issue~\#319) \\
 \catalogue{fonctions-donnees}{CATALOGUE\_RECETTES} & constante & --- & catalogue des recettes d'exposition, une ligne par recette~: rôles requis, groupes de rôles dont un au moins est requis, rôles facultatifs, rôles propres (discriminants), convention native (\code{NA} si elle ne se déduit pas des rôles), forme rendue au noyau (\code{fenetres} ou \code{cellules}), motifs de ligne, puis d'unité et de tête (\code{MOTIFS\_TETE} sous \code{stocks\_successifs} aussi~; issue~\#190)~; lignes \code{lignes\_dates\_completes}, \code{agregats} et \code{stocks\_successifs} (tableau~\ref{tab:recettes}) \\
-\catalogue{fonctions-donnees}{MATRICE\_RECETTES} & constante & --- & matrice recette $\times$ étape $\times$ estimateur, complète, une ligne par étape et par estimateur de \code{brut}~: admis (\code{oui}, \code{non}, \code{si\_role}), rôle qui conditionne \code{si\_role}, motif du refus~; tout est admis sous \code{lignes\_dates\_completes}~; sous \code{agregats}, lignes \code{si\_role} et \code{non}~; sous \code{stocks\_successifs}, tout est admis sauf \code{importance\_exclusions}~; trois recettes $\times$ (étapes de \code{ETAPES} $+$ trois estimateurs) lignes~; les étapes \code{lissage}, \code{fermeture}, \code{table\_unique}, \code{marge} et \code{comparaison} admises (\code{oui}) sous les trois recettes (section~\ref{sec:recettes}) \\
+\catalogue{fonctions-donnees}{MATRICE\_RECETTES} & constante & --- & matrice recette $\times$ étape $\times$ estimateur, complète, une ligne par étape et par estimateur de \code{brut}~: admis (\code{oui}, \code{non}, \code{si\_role}), rôle qui conditionne \code{si\_role}, motif du refus~; tout est admis sous \code{lignes\_dates\_completes}~; sous \code{agregats}, lignes \code{si\_role} et \code{non}~; sous \code{stocks\_successifs}, tout est admis sauf \code{importance\_exclusions}~; trois recettes $\times$ (étapes de \code{ETAPES} $+$ trois estimateurs) lignes~; étape \code{incertitude} refusée sous \code{agregats} (issue~\#643)~; les étapes \code{lissage}, \code{fermeture}, \code{table\_unique}, \code{marge} et \code{comparaison} admises (\code{oui}) sous les trois recettes (section~\ref{sec:recettes}) \\
+\catalogue{fonctions-donnees}{RAISONS\_REFUS\_RECETTE} & constante & --- & raison ajoutée au message commun d'un refus de la matrice, par motif~: \code{incertitude\_agregats} seul~; un motif sans entrée garde le message commun (issue~\#643) \\
 \catalogue{fonctions-donnees}{ADMISSION\_PONDERATION} & constante & --- & admission sous le rôle \code{montant}, liste fermée et complète~: une ligne par porteur de l'état de départ, par étape, et par valeur (ou «~toute valeur~») de chaque paramètre non \code{double} d'une étape admise~; admis (\code{oui}, \code{non}), motif du refus (tableau~\ref{tab:admission-ponderation}~; issue~\#626) \\
 \catalogue{fonctions-donnees}{RAISONS\_REFUS\_PONDERATION} & constante & --- & texte de la raison de chaque motif de refus de la constante précédente, un par motif, marqué UTF-8 à la source (issue~\#626) \\
 \catalogue{fonctions-donnees}{roles\_recette()} & interne & catalogue, rang & rôles employés par la recette~: requis, d'un groupe, facultatifs, sans doublon \\
@@ -16722,7 +16781,7 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{liste\_guillemets()} & interne & chaînes & liste entre guillemets, jointe par «~,~», pour les messages, chaque chaîne passée d'abord par \code{citer()}~; guillemets marqués par \code{texte\_moteur()} avant le collage, si bien que le résultat est un texte formé, admis tel quel par \code{formuler()} sans nouvelle citation (section~\ref{sec:refus}, «~Règle de rédaction des messages~»~; issues~\#111 et~\#127) \\
 \catalogue{fonctions-donnees}{message\_aucune\_recette()} & interne & recettes, rôles requis absents, groupes non couverts & message du refus \code{aucune\_recette}, recette par recette \\
 \catalogue{fonctions-donnees}{controler\_recettes\_concurrentes()} & interne & rôles, catalogue & refus \code{recettes\_concurrentes} si des rôles propres à plusieurs recettes sont déclarés ensemble~; ne lit que les noms des rôles~; rend \code{NULL} \\
-\catalogue{fonctions-donnees}{deduire\_recette()} & interne & rôles, catalogue et matrice (par défaut, ceux du module~; injection en test) & seul endroit où s'écrit la sélection~: refus \code{recettes\_concurrentes}, puis recette dont tous les rôles requis sont déclarés, sinon refus \code{aucune\_recette}~; rend la recette, sa convention native, ses rôles requis et employés, sa forme rendue au noyau, ses motifs et ses lignes de la matrice reçue (aucune ligne pour une recette absente de cette matrice~; issue~\#196), et trois propriétés, \code{ponderation\_montants}, \code{montants\_par\_tete} et \code{montants\_par\_ligne} (section~\ref{sec:ponderation-montants}~; issue~\#626)~; appelée par \code{controler\_roles()}, valeur validée transmise aux étapes (issue~\#82) \\
+\catalogue{fonctions-donnees}{deduire\_recette()} & interne & rôles, catalogue et matrice (par défaut, ceux du module~; injection en test) & seul endroit où s'écrit la sélection~: refus \code{recettes\_concurrentes}, puis recette dont tous les rôles requis sont déclarés, sinon refus \code{aucune\_recette}~; rend la recette, sa convention native, ses rôles requis et employés, sa forme rendue au noyau, ses motifs et ses lignes de la matrice reçue (aucune ligne pour une recette absente de cette matrice~; issue~\#196), trois propriétés de la pondération, \code{ponderation\_montants}, \code{montants\_par\_tete} et \code{montants\_par\_ligne} (section~\ref{sec:ponderation-montants}~; issue~\#626), et \code{unite\_tiree}, unité que tire le bootstrap~: \code{tete} si le rôle \code{id\_tete} est déclaré, \code{contrat} sinon (section~\ref{sec:incertitude}~; issue~\#643)~; appelée par \code{controler\_roles()}, valeur validée transmise aux étapes (issue~\#82) \\
 \catalogue{fonctions-donnees}{decompte\_lisible()} & interne & valeur rendue pour un décompte de lignes & vrai si la valeur, jugée avant toute conversion, est numérique (\code{is.numeric()}, avec dispatch, rendu autre que \code{TRUE} valant non), puis, privée de sa classe par \code{unclass()}, de longueur~1, non \code{NA}, entière, de~0 à \code{.Machine\$integer.max}~; règle commune des décomptes de lignes (section~\ref{sec:controles-donnees}, «~Décomptes de lignes discordants~»~; issues~\#312, \#319 et~\#322) \\
 \catalogue{fonctions-donnees}{decompte\_colonne()} & interne & colonne & nombre de lignes de la colonne, non converti~: \code{dim[1]} si elle porte un attribut \code{dim}, \code{NROW()} (avec dispatch) pour une liste munie d'une classe autre que \code{bytes}, \code{longueur\_lue()} sinon~; une erreur levée par une méthode se propage (issues~\#312 et~\#319)~; argument \code{par\_methode} (\code{TRUE} par défaut)~: sous \code{FALSE}, une liste munie d'une classe autre que \code{bytes} et sans attribut \code{dim} n'est pas comptée, \code{NROW()} n'est pas appelée et la fonction rend \code{NULL} (issue~\#368) \\
 \catalogue{fonctions-donnees}{decomptes\_colonnes()} & interne & liste (données ou lignes extraites) & pour chaque colonne, parcourue par position (\code{unclass()}, sans dispatch ni copie)~: valeur rendue par la fonction précédente, lisibilité, décompte (en double, lu sur \code{unclass()}, \code{NA} s'il est illisible), colonnes non comptées (\code{ignorees}~: rendu \code{NULL} sous \code{par\_methode = FALSE}, toutes \code{FALSE} sinon~; issue~\#368)~; noms des colonnes (fonction \code{noms\_colonnes\_lus()}, issue~\#322)~; partagée par le contrôle des décomptes de lignes et par l'outil de contrôle des extractions de lignes (entrée ci-dessous~: contrôles~(1~bis), sous une entrée de classe exactement \code{data.frame}, et~(2)), appelé sous les étapes \code{donnees} et \code{importance\_exclusions}, avec \code{par\_methode = TRUE}, et par \code{empiler\_stocks()} et \code{table\_reference()}, avec \code{par\_methode = FALSE} (issue~\#368)~; précondition~: liste dont le nombre de colonnes est celui de ses noms (fonction \code{colonnes\_lues()}), que ses quatre appelants contrôlent avant de l'appeler, sinon erreur de programmation (\code{stop()}~; issues~\#312, \#319, \#322 et~\#344) \\
@@ -17013,7 +17072,11 @@ point~1.4, réponse~(g) d'\code{actuary}, décision M809~;
 section~\ref{sec:table-unique}). L'étape \code{comparaison} est admise
 sous les trois recettes, une ligne \code{oui} par recette~: elle ne lit
 que la table finale et les tables de comparaison, aucune observation
-(ADR 0023, point~1.5~; issue~\#524~; section~\ref{sec:comparaison}). La recette \code{agregats} n'a pas de
+(ADR 0023, point~1.5~; issue~\#524~; section~\ref{sec:comparaison}). L'étape
+\code{incertitude} est admise sous \code{lignes\_dates\_completes} et
+\code{stocks\_successifs}, et refusée sous \code{agregats}
+(\code{incertitude\_agregats})~: des agrégats ne portent aucune tête à tirer
+(ADR 0028, point~7.1~; issue~\#643~; section~\ref{sec:incertitude}). La recette \code{agregats} n'a pas de
 convention native~: la convention d'âge des cellules se déclare
 (\code{plus\_fine} est refusé, \code{convention\_non\_declaree}~; fonction
 \code{resoudre\_convention()}). Sa forme rendue au noyau est
@@ -17044,7 +17107,7 @@ refusée~: elle est sans objet (avertissement
 \code{exclusion\_motif\_non\_evalue},
 section~\ref{sec:controles-donnees}).
 La matrice compte, sous chacune des trois recettes, une ligne par étape et
-une par estimateur de \code{brut}, soit 48~lignes, et l'union des motifs
+une par estimateur de \code{brut}, soit 51~lignes, et l'union des motifs
 des trois recettes, codes admis comme exclusions, 56~codes.\par}
 
 {\small
@@ -17450,6 +17513,33 @@ positions des jours dans leur cellule ne sont pas transmises~: seul
 coûterait à toute construction, y compris sans cet estimateur, et ferait
 dépendre le module \code{exposition} des besoins d'un estimateur du module
 \code{brut}.
+
+\medskip
+{\sloppy \textbf{Contributions à l'exposition} (issue~\#643~; ADR 0028, points~2.3,
+4 et~5). Les colonnes additives de la table d'exposition (jours, exposition
+centrale, compléments de l'exposition initiale, événements, sorties
+concurrentes) sont sommées par une seule fonction,
+\code{sommer\_contributions()}, sous la forme \code{fenetres}. La construction
+l'appelle sans poids~; chaque réplication du bootstrap par têtes l'appelle avec
+le nombre de tirages de chaque tête (section~\ref{sec:incertitude}). Chaque
+terme est alors multiplié par le poids de sa tête, chaque événement ou sortie
+compté autant de fois, et les décomptes restent des \code{integer}. Les termes
+sont gardés au grain du morceau d'exposition~: les regrouper par tête changerait
+l'ordre des sommes, et des poids tous égaux à~1 ne redonneraient plus la table
+de la construction au bit près. Si l'étape \code{incertitude} est au plan, et
+seulement alors, \code{calculer\_exposition()} rend ces termes dans un élément
+\code{contributions}, objet de classe \code{contributions\_exposition}~:
+\code{morceaux}, \code{evenements} et \code{sorties\_concurrentes}, chacun avec
+l'observation, la cellule et les termes sommés~; \code{tete}, rang de la tête de
+chaque observation, par première apparition (\code{rangs\_tetes()})~;
+\code{unite\_tiree}, \code{tete} ou \code{contrat}~; \code{unites}, rangs de la
+population tirée, c'est-à-dire des unités dont une observation au moins porte
+un morceau, un événement ou une sortie concurrente. L'ordre des observations,
+donc des têtes, suit celui des lignes reçues sous
+\code{lignes\_dates\_completes}, et les identifiants triés sous
+\code{stocks\_successifs}. Comme les fenêtres, l'objet n'entre ni dans l'objet
+résultat ni dans la fiche~; les colonnes pondérées par les montants n'y sont
+pas, l'étape étant refusée sous le rôle \code{montant}.\par}
 
 \subsection{Table d'exposition des agrégats (forme \code{cellules})}
 \label{sec:exposition-cellules}
@@ -18500,6 +18590,20 @@ et le plus grand montant, et par $2^{20}$ la somme des carrés~; montants 1 et u
 contrat par tête à la fois, où les grandeurs pondérées sont les décomptes
 ($E^{w}$ à $10^{-12}$ près en relatif).\par}
 
+\medskip
+{\sloppy\hbadness=10000 \textbf{Contributions à l'exposition}
+(\code{tests/unitaires/test\_contributions\_exposition.R}~; issue~\#643).
+\emph{Valeurs calculées à la main}, sur une petite base~: rangs des têtes,
+population tirée sans la tête hors période, avec une tête au seul événement et
+une tête à la seule sortie concurrente, sommes sous deux jeux de poids. \emph{Identités
+exactes}~: poids tous égaux à~1~; aucun objet formé sans la demande~; ordre des
+lignes, avec effet sous les lignes, sans effet sous les stocks. \emph{Oracle de
+la base dupliquée}~: sous des poids tirés, la somme égale la table d'exposition de
+\code{construire\_table()} sur la base où chaque tête est écrite autant de fois
+que son poids sous des identifiants neufs (jours et décomptes exacts, autres
+colonnes à $10^{-12}$ près en relatif), sous les lignes à un et à plusieurs
+contrats par tête, sous les stocks, sous le rachat et avec \code{par\_annee}.\par}
+
 \subsection{Fonctions du module}
 \label{sec:fonctions-exposition}
 
@@ -18544,13 +18648,16 @@ contrat par tête à la fois, où les grandeurs pondérées sont les décomptes
 \catalogue{fonctions-exposition}{extraire\_composantes()} & interne & composantes, indices & sous-ensemble \\
 \catalogue{fonctions-exposition}{decouper\_cellules()} & interne & fenêtres, convention & morceaux contenus chacun dans une cellule \\
 \catalogue{fonctions-exposition}{decouper\_annees()} & interne & morceaux & morceaux découpés au 1\textsuperscript{er}~janvier \\
-\catalogue{fonctions-exposition}{somme\_par\_cellule()} & interne & cellules, valeurs & sommes par cellule, zéros explicites \\
+\catalogue{fonctions-exposition}{somme\_par\_cellule()} & interne & cellules, valeurs (vecteur, ou matrice d'une colonne par grandeur) & sommes par cellule, zéros explicites~; un seul regroupement pour toutes les colonnes d'une matrice \\
+\catalogue{fonctions-exposition}{sommer\_contributions()} & interne & contributions à l'exposition~; poids entiers, un par unité tirée (\code{NULL} par défaut) & colonnes additives de la table d'exposition, seul lieu où elles sont sommées sous la forme \code{fenetres}~; sans poids à la construction, sous des poids de tirage à une réplication~; poids mal formés~: erreur de programmation (section~\ref{sec:troncature-censure}~; issue~\#643) \\
+\catalogue{fonctions-exposition}{rangs\_tetes()} & interne & observations de l'étape \code{donnees}, unité tirée, lignes retenues & rang de la tête de chaque observation, par première apparition~; rang de l'observation si les contrats sont tirés (issue~\#643) \\
+\catalogue{fonctions-exposition}{denombrer\_unites()} & interne & contributions à l'exposition & nombre d'unités de la population tirée, et de celles qui ont plusieurs observations contributrices (section~\ref{sec:incertitude}~; issue~\#643) \\
 \catalogue{fonctions-exposition}{nombre\_cellules()} & interne & nombres d'âges par segment, nombre d'années~; libellé et nom du décompte, facultatifs & nombre de cellules de la table, en \code{integer}~; refus \code{trop\_de\_cellules} au-delà de \code{.Machine\$integer.max} (issue~\#37)~; appelée aussi, avant le décompte de présence des âges, sur le produit du nombre de segments par l'étendue des âges, avec son propre libellé et le décompte \code{couples\_presence} (issue~\#45) \\
 \catalogue{fonctions-exposition}{fenetres\_observations()} & interne & observations, début de la période, borne $B$, cause cible & fenêtres $[a, b)$, événements et sorties concurrentes (section~\ref{sec:troncature-censure})~; composantes des naissances, table calendaire \\
 \catalogue{fonctions-exposition}{segments\_observations()} & interne & observations, segmentation & segment de chaque observation et table des clés, triées sans dépendre des niveaux d'un facteur ni du marquage d'encodage (ordre des octets UTF-8 de l'empreinte des données) \\
 \catalogue{fonctions-exposition}{position\_dans\_cellule()} & interne & table calendaire, composantes, jours, convention & cellule $x$ du jour, rang $j$ dans la cellule, longueur $L$ de la cellule, début de la suivante \\
-\catalogue{fonctions-exposition}{calculer\_exposition()} & interne & observations, valeurs validées \code{p}, segmentation, recette et convention validées, \code{par\_annee}, hypothèse d'entrée (stocks successifs), \code{refuser\_vide} (\code{TRUE} par défaut), paliers de montant (\code{NULL} par défaut, requis sous une pondération) & fonction d'étape \code{exposition}, aiguillage sur la forme rendue au noyau par la recette (\code{seam})~: \code{exposition\_fenetres()} (\code{fenetres}) ou \code{exposition\_cellules()} (\code{cellules}), dont elle rend la valeur~; refus \code{periode\_sans\_exposition} d'une table sans exposition strictement positive ni événement de la transition, sauf \code{refuser\_vide = FALSE} (issue~\#210)~; ne contrôle ni les paramètres, ni la recette, ni la convention, et ne les recalcule pas (issues~\#22 et~\#82) \\
-\catalogue{fonctions-exposition}{exposition\_fenetres()} & interne & mêmes arguments & forme \code{fenetres} (recettes \code{lignes\_dates\_completes} et \code{stocks\_successifs}, la seconde après la formation de ses fenêtres, ligne ci-dessous, sans autre différence de calcul)~: paramètres effectifs, résultat, diagnostics, avertissements, et fenêtres transmises à l'étape \code{brut} (objet \code{fenetres\_exposition}, hors de l'objet résultat~; issue~\#38)~; corps de \code{calculer\_exposition()} extrait à l'identique (issue~\#169)~; sous une pondération, cinq colonnes, \code{definition\_montant}, \code{hypotheses\_recette} et quatre diagnostics de plus (issue~\#626) \\
+\catalogue{fonctions-exposition}{calculer\_exposition()} & interne & observations, valeurs validées \code{p}, segmentation, recette et convention validées, \code{par\_annee}, hypothèse d'entrée (stocks successifs), \code{refuser\_vide} (\code{TRUE} par défaut), paliers de montant (\code{NULL} par défaut, requis sous une pondération), \code{contributions} (\code{FALSE} par défaut) & fonction d'étape \code{exposition}, aiguillage sur la forme rendue au noyau par la recette (\code{seam})~: \code{exposition\_fenetres()} (\code{fenetres}) ou \code{exposition\_cellules()} (\code{cellules}), dont elle rend la valeur, contributions à l'exposition comprises si elles sont demandées sous \code{fenetres} (issue~\#643)~; refus \code{periode\_sans\_exposition} d'une table sans exposition strictement positive ni événement de la transition, sauf \code{refuser\_vide = FALSE} (issue~\#210)~; ne contrôle ni les paramètres, ni la recette, ni la convention, et ne les recalcule pas (issues~\#22 et~\#82) \\
+\catalogue{fonctions-exposition}{exposition\_fenetres()} & interne & mêmes arguments & forme \code{fenetres} (recettes \code{lignes\_dates\_completes} et \code{stocks\_successifs}, la seconde après la formation de ses fenêtres, ligne ci-dessous, sans autre différence de calcul)~: paramètres effectifs, résultat, diagnostics, avertissements, et fenêtres transmises à l'étape \code{brut} (objet \code{fenetres\_exposition}, hors de l'objet résultat~; issue~\#38), et, sur demande, contributions à l'exposition (objet \code{contributions\_}\allowbreak\code{exposition}, hors de l'objet aussi~; issue~\#643)~; corps de \code{calculer\_exposition()} extrait à l'identique (issue~\#169)~; sous une pondération, cinq colonnes, \code{definition\_montant}, \code{hypotheses\_recette} et quatre diagnostics de plus (issue~\#626) \\
 \catalogue{fonctions-exposition}{sommes\_ponderees()} & interne & paliers de montant, période, nombre d'observations, fonctions de découpage et de cellule, événements et leur cellule, nombre de cellules, jours d'exposition par cellule & colonnes pondérées de la table d'exposition (tableau~\ref{tab:colonnes-ponderees}) et diagnostics~; montant d'un événement lu au dernier palier, avant bornage à la période~; paliers absents ou d'autres observations~: erreur de programmation (section~\ref{sec:exposition-ponderee}~; issue~\#626) \\
 \catalogue{fonctions-exposition}{controler\_plage\_ponderation()} & interne & colonnes pondérées, jours d'exposition par cellule & \code{NULL} invisible, ou refus \code{ponderation\_}\allowbreak\code{hors\_plage}, \code{details} \code{colonne} et \code{valeur} (section~\ref{sec:exposition-ponderee}~; issues~\#626 et~\#627) \\
 \catalogue{fonctions-exposition}{agreger\_montants()} & interne & cellules, groupe de chaque cellule (\code{NA}~: hors de tout groupe), nombre de groupes & sommes par groupe de $D$, $D^{w}$, $E^{w}$, $A^{w}$ et $\hat V$, et maximum de $w_M$~; seul lieu de la règle (section~\ref{sec:exposition-ponderee}~; issue~\#632) \\
@@ -18565,7 +18672,7 @@ contrat par tête à la fois, où les grandeurs pondérées sont les décomptes
 \catalogue{fonctions-exposition}{hypotheses\_agregats()} & interne & rôles d'exposition déclarés, présence du rôle \code{annee}, convention retenue & hypothèses de la recette \code{agregats} (\code{data.frame}~: code, énoncé, nature, statut), celles des expositions pour les seules expositions déclarées~; champ \code{hypotheses\_recette} des paramètres et de la fiche \\
 \catalogue{fonctions-exposition}{exposition\_cellules()} & interne & mêmes arguments & forme \code{cellules} (recette \code{agregats})~: somme des cellules reçues par clé (segmentation, âge, année sous \code{par\_annee}), sans en créer~; relevés \code{annees\_sommees}, \code{ages\_manquants}, \code{evenement\_sans\_exposition}, avertissement \code{convention\_declaree}~; refus \code{evenements\_hors\_plage}, \code{denombrement\_hors\_plage} (total des événements) et \code{exposition\_hors\_plage} (total de chaque exposition déclarée au-delà de \code{LIMITE\_SOMMES\_}\allowbreak\code{DOUBLE}, issue~\#353)~; aucun objet \code{fenetres\_exposition} \\
 \catalogue{fonctions-exposition}{hypotheses\_stocks()} & interne & hypothèse d'entrée validée, deux identifiants déclarés ou non, réunion par tête ou non & les neuf hypothèses nommées de la recette \code{stocks\_successifs}, dix sous une réunion par tête (\code{data.frame}~: code, énoncé, nature, statut~; énoncé et statut de deux lignes selon le mode, énoncé de \code{exclusion\_par\_unite} selon les identifiants~; issue~\#190)~; champ \code{hypotheses\_recette} des paramètres et de la fiche \\
-\catalogue{fonctions-exposition}{fenetres\_stocks\_successifs()} & interne & observations de l'étape \code{donnees}, valeurs validées \code{p} (dont la grille), segmentation, hypothèse d'entrée & une observation à fenêtre par unité exposable, ou par réunion de contrats d'une même tête si les observations portent la colonne \code{id\_contrat} (issue~\#190) (début $\hat a$, fin $\hat s$, cause), paramètres (\code{entree\_entre\_}\allowbreak\code{inventaires}, \code{hypotheses\_recette}), diagnostics (\code{unites\_sans\_fenetre}, \code{exposition\_}\allowbreak\code{imputee\_jours}, \code{fenetres\_vides}, et six relevés de la réunion), avertissements \code{entres\_sortis\_}\allowbreak\code{entre\_inventaires} et \code{intervalle\_}\allowbreak\code{inventaires\_long}, et, sous une réunion, \code{chevauchements} et \code{disjoints} (section~\ref{sec:stocks-fenetres}) \\
+\catalogue{fonctions-exposition}{fenetres\_stocks\_successifs()} & interne & observations de l'étape \code{donnees}, valeurs validées \code{p} (dont la grille), segmentation, hypothèse d'entrée, unité tirée (\code{NULL} par défaut) & une observation à fenêtre par unité exposable, ou par réunion de contrats d'une même tête si les observations portent la colonne \code{id\_contrat} (issue~\#190) (début $\hat a$, fin $\hat s$, cause), paramètres (\code{entree\_entre\_}\allowbreak\code{inventaires}, \code{hypotheses\_recette}), diagnostics (\code{unites\_sans\_fenetre}, \code{exposition\_}\allowbreak\code{imputee\_jours}, \code{fenetres\_vides}, et six relevés de la réunion), avertissements \code{entres\_sortis\_}\allowbreak\code{entre\_inventaires} et \code{intervalle\_}\allowbreak\code{inventaires\_long}, et, sous une réunion, \code{chevauchements} et \code{disjoints} (section~\ref{sec:stocks-fenetres})~; si l'unité tirée est donnée, rang de la tête de chaque observation formée (issue~\#643) \\
 \catalogue{fonctions-exposition}{CONVENTIONS\_VALIDATION} & constante & --- & conventions d'âge retenues admises~: \code{dernier\_anniversaire} (étapes \code{lissage}, \code{positionnement} et \code{validation}) \\
 \catalogue{fonctions-exposition}{ETAPES\_PLAGE\_AGES} & constante & --- & liste blanche des étapes admises par \code{controler\_plage\_ages()}, chacune donnant au refus son module~; étape hors liste~: erreur de programmation \\
 \catalogue{fonctions-exposition}{controler\_plage\_ages()} & interne & plage, étape appelante & \code{TRUE} invisible, ou refus \code{plage\_ages\_invalide} sous le module de l'étape (étapes de \code{ETAPES\_PLAGE\_AGES}) \\
@@ -21338,8 +21445,9 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     poids non nul), valeur calculée par QR, approximation numérique~;
     estimateur lissé, sans propriété de maximum de vraisemblance ni
     d'absence de biais (biais de lissage, «~Biais de lissage aux bords~»,
-    ci-dessus)~; aucun intervalle restitué (le bootstrap par têtes
-    d'E2.14 est hors périmètre)~; \code{table\_lissee/levier},
+    ci-dessus)~; aucun intervalle restitué par l'étape~: ceux de la table finale viennent
+    de l'étape \code{incertitude}, bootstrap par têtes d'E2.14, qui ne
+    couvrent pas ce biais (section~\ref{sec:incertitude})~; \code{table\_lissee/levier},
     texte du statut~: «~approximation numérique~: élément diagonal de la
     matrice de lissage de la cellule, w\_i V\_ii (résolution QR, R base)~;
     dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment
@@ -22872,7 +22980,8 @@ partagée avec l'étape \code{validation}, et par
 a pas de paramètre de réplications~: l'étape est \textbf{non aléatoire}
 (constante \code{ETAPES}), et un plan dont aucune étape ne tire d'aléa
 refuse la graine (\code{graine\_inattendue}, section~\ref{sec:plan})~; le
-bootstrap par têtes d'E2.14 est hors périmètre. L'étape a pour préalables
+bootstrap par têtes d'E2.14 est une étape distincte, \code{incertitude}
+(section~\ref{sec:incertitude}). L'étape a pour préalables
 \code{donnees} et \code{exposition}~; elle vient après \code{brut} dans
 l'ordre des étapes, qui n'en est pas un préalable.
 
@@ -25641,6 +25750,9 @@ la sensibilité et, depuis l'issue~\#450, l'étape \code{table\_unique},
 qui combine les tables finales par sexe en une table unique ou restitue la
 structure par sexe d'une population regroupée (E2.10~; ADR 0022, accepté
 le 07/12/2026, décisions M800 à M809~; section~\ref{sec:table-unique}),
+depuis l'issue~\#643, l'étape \code{incertitude}, qui rend les intervalles
+de la table finale avant marge par bootstrap par têtes (E2.14~; ADR 0028,
+accepté le 26/12/2026, décision M1240~; section~\ref{sec:incertitude}),
 et, depuis l'issue~\#530, l'étape \code{marge}, qui transforme la table
 finale par un facteur de marge déclaré pour chaque table et en restitue
 l'effet (E2.16~; ADR 0024, accepté le 11/12/2026, décision M923~;
@@ -25663,7 +25775,8 @@ pondération par les montants (issue~\#632), il appelle en outre, par les mêmes
 \code{taux\_poisson\_pondere()} et les textes de statut des montants de \code{brut},
 l'agrégation et les gardes de \code{exposition}
 (section~\ref{sec:exposition-ponderee})~; il
-ne tire aucun aléa et ne rend aucun verdict.\par}
+ne rend aucun verdict et ne tire d'aléa que dans l'étape
+\code{incertitude}, sous la graine du plan.\par}
 
 \medskip
 {\sloppy\noindent
@@ -27509,8 +27622,8 @@ marge à ces règles sont décrits à la section~\ref{sec:marge}.\par}
 \medskip
 {\sloppy\noindent
 \textbf{Producteur unique.} \code{table\_finale()}, fonction pure du
-module \code{fermeture}, est appelée par \code{construire\_table()} seule,
-trois fois au plus (ADR 0020, points~2.2 et~2.4, annotés le 07/12/2026~;
+module \code{fermeture}, est appelée par \code{executer\_etape()} seule,
+trois fois au plus par construction (ADR 0020, points~2.2 et~2.4, annotés le 07/12/2026~;
 ADR 0022, points~3.2 à~3.5, décision M802~; ADR 0024, point~3.3). \emph{Premier passage}~: dès
 que la table est déterminée, juste après
 l'étape \code{fermeture} si elle est au plan, sinon juste après l'étape
@@ -27528,7 +27641,9 @@ porte l'élément \code{valeurs\_marge}, avec les arguments du passage
 précédent et, en plus, ce \code{resultat} (argument \code{marge},
 \code{NULL} aux deux premiers passages)~; la fonction assemble alors la
 table après marge à partir de la table avant marge qu'elle recalcule
-(section~\ref{sec:marge}). Aucun autre code n'écrit \code{x\$table}, et aucune
+(section~\ref{sec:marge}). Chaque réplication de l'étape \code{incertitude}
+refait de même les deux premiers passages pour sa propre table, qui n'est pas
+rangée dans l'objet (section~\ref{sec:incertitude}). Aucun autre code n'écrit \code{x\$table}, et aucune
 fonction d'étape ne recompose une table finale~: la règle des états, de
 l'intensité et de la zone fermée a une seule implémentation (critère
 contrôlé par un test~: une seule définition de \code{table\_finale} dans
@@ -28318,7 +28433,7 @@ d'\code{actuary-approfondi}, commentaire 7405257799 de l'issue~\#450~;
 issue~\#450). Une \emph{table unique} est une table sans distinction de
 sexe (\code{CONTEXT.md}). Elle se déclare par l'étape \code{table\_unique}
 du plan, fonction \code{calculer\_table\_unique()}, placée dans
-\code{ETAPES} après \code{fermeture} et avant \code{homogeneite}, dans le
+\code{ETAPES} après \code{fermeture} et avant \code{incertitude}, dans le
 module \code{fermeture}, qui porte la fin de la chaîne de la table~:
 aucun module nouveau n'est créé (ADR 0022, point~1.2). Elle a pour
 préalables \code{donnees} et \code{exposition}, est \textbf{non
@@ -28850,8 +28965,9 @@ aucune table n'est tronquée en silence.\par}
     fin de table. Sous \code{unite}~: approximation par l'arrondi déclaré.
     $\pi_x$~: formule exacte, égale à $w$ exactement en $q_x$, valeur en
     double en $l_x$. Intensité~: règle unique du moteur, $-\ln(1 - q^U)$,
-    qui hérite du statut de $q^U$. \textbf{Aucun intervalle} en v1~: un
-    intervalle futur serait asymptotique et n'est pas spécifié.
+    qui hérite du statut de $q^U$. \textbf{Aucun intervalle} n'est
+    rendu par l'étape~: ceux de la table unique, sur $q^U$, viennent de
+    l'étape \code{incertitude} (section~\ref{sec:incertitude}).
   \item \textbf{Références}~: E2.10~; spécification
     d'\code{actuary-approfondi} (commentaire 7405257799 de
     l'issue~\#450)~; ADR 0022. La règle en $l_x$ est celle de la table
@@ -30033,6 +30149,494 @@ trois tables de la structure par sexe (\code{structure\_sexe},
 \code{structure\_sexe\_age}, \code{structure\_sexe\_globale}). L'entrée
 porte 500~lignes sans sexe (constante \code{NOMBRE\_PAR\_MOTIF\_R9} de \code{tests/reference/outils\_reference.R}, motif \code{sexe\_manquant}), que la voie~B garde (issue~\#484)~: \code{sexe\_manquant} n'est pas déclaré parmi les exclusions, puisqu'il n'est pas évalué, et R22 protège aussi le groupe «~sexe non renseigné~» et la table \code{informativite\_sexe}. \textbf{Limite} (ADR 0022, point~10.3, rapportée d'\code{actuary})~: R22 protège la \emph{mécanique} (valeurs rendues par le code sur cette entrée), non la justesse de la règle~(E-1) ni du diagnostic~(E-2), qui sont portées par les tests unitaires (TU12, TU13 et scénario informatif, ci-dessus).\par}
 
+\subsection{Incertitude de la table finale~: étape \code{incertitude} (E2.14)}
+\label{sec:incertitude}
+
+{\sloppy\noindent
+\textbf{Objet et place} (E2.14~; ADR 0028, accepté le 26/12/2026, décisions
+M1240 à M1245, et son annotation du 27/12/2026~; spécification
+d'\code{actuary-approfondi},
+\code{docs/recherche/}\allowbreak\code{2026-12-26-b75-specification-643-644-actuary.md},
+et ses notes datées~; issue~\#643). L'étape \code{incertitude} rend, pour
+chaque table et chaque âge de la \emph{table avant marge}
+(section~\ref{sec:marge}), un intervalle et des erreurs types obtenus par
+un \emph{bootstrap par têtes}~: elle tire les têtes du portefeuille avec
+remise, un nombre déclaré de fois, refait à chaque fois la table par le même
+plan, et mesure la dispersion des tables obtenues. Étape facultative,
+fonction \code{calculer\_incertitude()}, elle est au rang~8 des quatorze
+étapes de \code{ETAPES}, après \code{table\_unique} et avant \code{marge},
+dans le module \code{fermeture}. Elle a pour préalables \code{donnees} et
+\code{exposition}, exige une étape productrice au plan, est
+\textbf{aléatoire}, donc demande une graine (section~\ref{sec:plan}), et ne
+produit pas de table construite. \textbf{Elle ne modifie rien}~:
+\code{x\$table}, le résultat des autres étapes et leurs avertissements sont
+ceux du même plan sans elle~; la fiche n'en diffère que par le plan, la
+graine, l'empreinte du résultat et les avertissements. Elle précède
+\code{marge} parce qu'elle décrit l'estimation, non l'écart que la marge y
+ajoute.\par}
+
+\begin{encadre}
+\small
+\textbf{Ce que l'intervalle décrit, et ce qu'il ne couvre pas.} Il décrit la
+variabilité d'échantillonnage de la table~: ce qu'elle deviendrait si l'on
+observait un autre portefeuille de même taille, tiré de la même population,
+et si le même plan y était accepté. Sa cible est la table que la méthode
+rendrait en moyenne, \textbf{non la loi vraie}. Il \textbf{ne couvre pas}~:
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+  \item le biais de lissage (section~\ref{sec:lissage-quadratique}), qui ne
+    diminue pas avec l'exposition sous \code{wh\_quadratique}~;
+  \item l'écart de forme d'une table positionnée à la loi du portefeuille, et
+    l'erreur de la table de référence~;
+  \item le choix de la loi de fermeture, de ses âges et de ses paramètres
+    déclarés~: aux âges extrapolés, un intervalle étroit reflète la
+    contrainte de la loi, non la connaissance des grands âges~;
+  \item l'effet des exclusions et des contrôles des données, tenus pour
+    acquis, et, sous les stocks successifs, celui de l'hypothèse qui date les
+    entrées entre deux inventaires~;
+  \item l'évolution future des taux.
+\end{itemize}
+\textbf{Aucune couverture n'est garantie.} Le niveau déclaré est
+\emph{nominal}. L'intervalle vaut âge par âge, non simultanément~: il ne se
+combine pas en intervalle d'une espérance de vie ou d'une rente, que l'étape
+ne calcule pas.
+\end{encadre}
+
+\subsubsection*{Paramètres, minimums et refus}
+
+{\sloppy\noindent
+Deux paramètres \code{double}, sans défaut et sans condition~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{niveau}~: niveau nominal des intervalles, nombre unique, fini,
+    $0 < \text{niveau} \le 1 - 2^{-52}$ (\code{niveau\_admis()})~;
+  \item \code{replications}~: nombre $B$ de réplications, entier de 200 à
+    100\,000, qui laisse au moins dix réplications au-delà de chaque borne~:
+    $B\,(1 - \text{niveau})/2 \ge 10$, à $10^{-9}$ près pour l'arrondi de
+    $1 - \text{niveau}$ (décision M1243). Le minimum est donc de 200 au
+    niveau $0{,}90$, de 400 à $0{,}95$ et de 2\,000 à $0{,}99$~; au-dessus de
+    $0{,}9998$, aucun nombre admis ne suffit.
+\end{itemize}
+\textbf{Le minimum n'est pas un conseil}~: 1\,000~réplications au moins sont
+conseillées au niveau $0{,}95$. Si la loi des réplications était normale,
+l'erreur Monte-Carlo d'une borne (formule ci-dessous) vaudrait, à ce niveau,
+environ 7~\% de la demi-largeur de l'intervalle pour $B = 400$, et 4~\% pour
+$B = 1\,000$ (valeurs calculées). Hesterberg (p.~30-31) conseille
+10\,000~réplications en routine, et rapporte le nombre de 1\,000 qu'Efron et
+Tibshirani (1993, non lu) jugent suffisant pour un intervalle (p.~28).\par}
+
+\medskip
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.5cm}p{3.3cm}p{6.8cm}@{}}
+\caption{Refus propres à l'étape \code{incertitude}, dans l'ordre où ils
+sont levés.}
+\label{tab:refus-incertitude}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Module}} &
+\textcolor{financeblue}{\textbf{Condition}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Module}} &
+\textcolor{financeblue}{\textbf{Condition}} \\
+\endhead
+\code{incertitude\_sans\_}\allowbreak\code{table\_finale} & \code{construire\_table} & aucune étape productrice au plan~: il n'y a pas de table finale à refaire \\
+\code{incertitude\_replications\_}\allowbreak\code{invalides} & \code{fermeture} & \code{replications} hors du domaine, ou muni d'un attribut \\
+\code{incertitude\_niveau\_}\allowbreak\code{invalide} & \code{fermeture} & \code{niveau} hors du domaine, ou muni d'un attribut \\
+\code{incertitude\_replications\_}\allowbreak\code{insuffisantes} & \code{fermeture} & moins de dix réplications au-delà de chaque borne~; le message donne le minimum, ou, s'il dépasse 100\,000, demande un niveau d'au plus $0{,}9998$ \\
+\code{incertitude\_methode\_}\allowbreak\code{non\_admise} & \code{fermeture} & méthode, critère ou voie du plan à \code{non} dans \code{ADMISSION\_INCERTITUDE}~; aucune ne l'est dans cette version (tableau~\ref{tab:admission-incertitude}) \\
+\code{incertitude\_par\_annee} & \code{construire\_table} & \code{par\_annee = TRUE}. Le positionnement par SMR admet ce découpage~: le refus est donc propre à l'étape. Avec une table de référence sans axe d'année, il rend la même table sans découpage \\
+\code{incertitude\_agregats} & \code{donnees} & recette \code{agregats}~: des agrégats ne portent aucune tête à tirer \\
+\code{incertitude\_ponderee} & \code{donnees} & rôle \code{montant} déclaré~: le bootstrap d'une table pondérée par les montants n'est pas spécifié \\
+\code{incertitude\_unites\_}\allowbreak\code{insuffisantes} & \code{fermeture} & à l'exécution~: moins de deux unités à tirer \\
+\end{longtable}
+}
+
+\noindent
+{\sloppy Les huit premiers refus précèdent toute étape, à la construction comme
+au rejeu d'une fiche. Le premier est levé avec ceux de la structure du plan,
+donc avant ceux de la graine~; les cinq suivants le sont dans la phase des
+valeurs, au rang de l'étape~; \code{incertitude\_agregats} et
+\code{incertitude\_ponderee} une fois la recette connue
+(sections~\ref{sec:recettes} et~\ref{sec:ponderation-montants}).\par}
+
+\subsubsection*{Fiche de méthode}
+
+\begin{itemize}[leftmargin=*, itemsep=4pt]
+  \sloppy
+  \item \textbf{Objet}~: dispersion d'échantillonnage des $q_x$ de la table
+    avant marge, table unique construite par l'outil comprise, à chaque âge
+    et pour chaque table, par bootstrap non paramétrique. Seul $q_x$ est
+    restitué, avec l'erreur type de $\ln m_x$, où $m_x = -\ln(1 - q_x)$.
+  \item \textbf{Hypothèses}~: têtes indépendantes entre elles et tirées d'une
+    même population~; censure non informative (section~\ref{sec:troncature-censure})~;
+    plan, contrôles et exclusions tenus pour fixés. L'indépendance n'est
+    demandée qu'entre têtes, non entre les contrats ou les observations d'une
+    même tête.
+  \item \textbf{Unité tirée}~: la \emph{tête}, si le rôle \code{id\_tete} est
+    déclaré~; le \emph{contrat} sinon (propriété \code{unite\_tiree} de la
+    recette validée). L'unité est tirée \textbf{d'un bloc}, avec toutes ses
+    observations et tous ses segments, sans stratification~: une tête à
+    intervalles disjoints, ou à plusieurs contrats sous le rachat, reste
+    entière. L'unité tirée est distincte de l'unité d'observation
+    (section~\ref{sec:unite-observation})~: sous le rachat avec
+    \code{id\_tete}, on observe des contrats et on tire des têtes. Sans
+    identifiant de tête, les contrats sont tirés comme s'ils étaient
+    indépendants, avec l'avertissement \code{incertitude\_unite\_contrat}
+    (décision M1235)~: si une même personne a plusieurs contrats, les
+    intervalles sont en général trop étroits. Il en va de même si
+    l'identifiant déclaré a été recodé par couple (tête, segment)~:
+    l'outil ne connaît que l'identifiant reçu et n'avertit pas.
+  \item \textbf{Population tirée}~: les $n$~unités dont une observation au
+    moins \emph{contribue} à la table d'exposition, par un morceau exposé, un
+    événement de la transition ou une sortie concurrente. Une tête dont aucune
+    observation ne contribue, par exemple hors de la période, n'en fait pas
+    partie. Les unités sont rangées par première apparition de la tête parmi
+    les observations.
+  \item \textbf{Tirage et graine}~: pour $b = 1, \ldots, B$, dans l'ordre,
+    $n$~unités sont tirées avec remise parmi~$n$ (\code{sample.int()}), et
+    $N_h^{(b)}$ est le nombre de fois où l'unité~$h$ est tirée. Tout le tirage
+    se fait sous un seul \code{sous\_graine()}, à la graine du plan
+    (section~\ref{sec:sous-graine}), sans calcul parallèle. La table
+    d'une réplication est refaite sans tirer d'aléa~: les premières réplications sont
+    donc les mêmes si l'on augmente~$B$.
+  \item \textbf{Dépendance à l'ordre des lignes}~: les poids tirés vont aux
+    unités par leur rang. Sous \code{lignes\_dates\_completes}, ce rang suit
+    l'ordre des lignes reçues~: la même base, lignes permutées, donne la
+    même table, à l'arrondi près, mais d'autres intervalles, dans la limite de l'erreur
+    Monte-Carlo et sans que leur loi change. C'est aussi l'effet d'une ligne
+    hors période ajoutée à une tête observée, si elle est reçue avant la
+    première ligne de cette tête et change son rang. Sous
+    \code{stocks\_successifs}, les observations sont triées par
+    identifiant~: l'ordre des lignes est sans effet.
+  \item \textbf{Resommation}~: les données ne sont ni relues ni dupliquées.
+    Chaque colonne additive de la table d'exposition (jours, exposition
+    centrale, compléments de l'exposition initiale, événements, sorties
+    concurrentes) est resommée en pesant chaque terme par le nombre de
+    tirages de sa tête~:
+    \[
+      T_c^{(b)} = \sum_{h=1}^{n} N_h^{(b)} \sum_{i \in h} t_{i,c},
+    \]
+    où $t_{i,c}$ est la contribution de l'observation~$i$ à la cellule~$c$.
+    La somme est faite par la fonction qui forme la table de la construction,
+    \code{sommer\_contributions()}
+    (section~\ref{sec:troncature-censure}, «~Contributions à l'exposition~»)~;
+    des poids tous égaux à~1 redonnent cette table au bit près. En
+    arithmétique exacte, c'est la table d'exposition de la base où chaque
+    tête serait écrite $N_h^{(b)}$~fois sous des identifiants neufs, aux
+    cellules près~: la grille reste celle de la construction, et une cellule
+    peut y perdre toute exposition.
+  \item \textbf{Chaîne et plan de réplication}~: la table d'une réplication
+    est refaite par la \emph{chaîne de la table avant marge}, celle même de la
+    construction (\code{executer\_etape()}, section~\ref{sec:execution})~:
+    \code{brut} si la table est lissée, puis \code{lissage} ou
+    \code{positionnement}, \code{fermeture} et la combinaison de
+    \code{table\_unique} si elles sont au plan. Elle suit un \emph{plan de
+    réplication} (\code{plan\_replication()}), qui est le plan sans ce qui ne
+    détermine pas la table~: seul l'estimateur brut que lit le lissage est
+    calculé~; les variantes d'âge de fin et de méthode de la fermeture et la
+    structure par sexe déclarée prennent leur valeur neutre~; l'étape
+    \code{table\_unique} est omise sous la population regroupée, où elle ne
+    fait que restituer~; aucune étape postérieure n'est refaite. Sans cela, le
+    refus d'une simple variante ferait compter à tort une table comme refusée.
+    D'autres restitutions, sans valeur neutre au plan, sont calculées puis
+    jetées (sensibilité de base de la fermeture, intervalles des taux bruts,
+    effet de structure sur le portefeuille observé)~; elles ne lèvent aucun
+    refus quand la table est admise (\emph{lecture} du code par
+    \code{actuary}, \emph{rapportée}~; éprouvée par un test à poids extrêmes).
+    Une réplication ne rend que sa table~: ses diagnostics et ses
+    avertissements sont perdus.
+  \item \textbf{Paramètre de lissage}~: fixe s'il est déclaré~;
+    \textbf{rechoisi à chaque réplication} sous la LAML, pour chaque table
+    lissée, si bien que l'intervalle comprend l'effet de ce choix.
+  \item \textbf{Réplication utile, réplication refusée}~: une réplication est
+    \emph{utile} si la chaîne rend une table. Elle est \emph{refusée} si la
+    chaîne lève un refus du moteur (condition \code{refus\_tablexp})~; elle est
+    alors comptée par module et motif, et aucun tirage ne la remplace. Cas
+    type~: un portefeuille tiré où le lissage quadratique donne un taux
+    négatif (\code{lissage\_taux\_hors\_domaine}). Autre cas~: sous
+    \code{combinaison\_lx} sans arrondi, avec des âges de fin de table
+    différents selon le sexe, $q^U$ peut valoir~1 avant le dernier âge dans une
+    réplication alors que la construction est admise~; le refus
+    \code{qx\_unique\_un\_avant\_fin} (section~\ref{sec:table-unique}) la fait
+    compter comme refusée, là où l'erreur de programmation d'avant
+    l'issue~\#646 aurait arrêté la construction. \textbf{Toute autre erreur}
+    arrête la construction, en citant le rang de la réplication~; il en va de
+    même d'une table aux clés ou aux âges différents de ceux de la table avant
+    marge.
+  \item \textbf{Règle des réplications refusées} (décisions M1241 et M1242)~:
+    soit $k$ le nombre de réplications refusées. Si $4k \le B$, les
+    intervalles sont calculés sur les $U = B - k$ réplications utiles, avec un
+    avertissement dès que $k > 0$. Si $4k > B$, \textbf{aucun intervalle n'est
+    rendu}, à aucun âge~: l'état est \code{non\_produite}, avec un
+    avertissement, et la construction n'est pas refusée. La règle porte sur la
+    table entière, compare des entiers et ne dépend pas du niveau. Le seuil
+    d'un quart est une \emph{convention} de l'outil, non un résultat~: plus
+    strict, il réserverait les intervalles aux portefeuilles dont le tirage a
+    été favorable~; plus large, il en rendrait là où le plan lui-même est
+    souvent refusé. Au-delà du seuil, l'avertissement invite à revoir la plage
+    d'âges, la méthode ou le paramètre de lissage.
+  \item \textbf{Estimateur}~: intervalle \emph{percentile}. À un âge donné,
+    soit $x_{(1)} \le \ldots \le x_{(U)}$ les $q_x$ des réplications utiles,
+    et $p = \alpha/2$ ou $1 - \alpha/2$, avec $\alpha = 1 - \text{niveau}$.
+    Chaque borne est le quantile de type~7 de R~:
+    \[
+      Q(p) = x_{(\lfloor r \rfloor)} + (r - \lfloor r \rfloor)
+      \bigl(x_{(\lfloor r \rfloor + 1)} - x_{(\lfloor r \rfloor)}\bigr),
+      \qquad r = (U - 1)\,p + 1.
+    \]
+    Une borne est entre deux $q_x$ calculés, donc dans $[0, 1]$, sans
+    écrêtage~; l'intervalle est le même, à l'interpolation près, qu'on
+    raisonne sur $q_x$ ou sur $m_x$ (invariance par transformation monotone~:
+    Hesterberg, p.~32). L'erreur type est l'écart type, de diviseur $U - 1$,
+    de $q_x$ puis de $\ln m_x$ entre réplications utiles. \emph{Limite du
+    choix}~: si l'estimateur est biaisé, l'intervalle percentile porte deux
+    fois ce biais, celui de l'estimation et celui de sa réplique (Hesterberg,
+    p.~47).
+  \item \textbf{Justification}~: une cellule est une somme de contributions
+    par tête. À plan et grille fixés, chaque $q_x$ de la table est donc une
+    fonction de moyennes de $n$~vecteurs indépendants, un par tête.
+    \begin{itemize}[leftmargin=*, itemsep=2pt]
+      \item \emph{Cadre général}. Pour une telle fonction, dérivable
+        («~smooth function model~», Horowitz, p.~16), le bootstrap non
+        paramétrique estime de façon cohérente la loi asymptotique, normale,
+        de l'estimateur (Horowitz, p.~7). Résultat asymptotique, quand $n$
+        tend vers l'infini.
+      \item \emph{SMR}. $\hat\theta = D/A$ est un rapport de moyennes par
+        tête. La cohérence ponctuelle de l'intervalle percentile y est
+        démontrée (Derumigny, Girard et Guyonvarch, théorème~3.3, p.~14),
+        sous des conditions sur la loi de $(d_h, a_h)$~: matrice de variance
+        limite définie positive, moments d'ordre supérieur à~4 bornés,
+        dénominateur nul de probabilité négligeable et moyenne du dénominateur
+        grande devant son erreur d'échantillonnage.
+      \item \emph{Formes closes}. \code{wh\_quadratique} à paramètre déclaré,
+        Denuit-Goderniaux, Kannisto~K1 et la procédure de type Coale-Kisker
+        sont des fonctions explicites et dérivables des cellules là où elles
+        sont admises (raisonnement).
+      \item \emph{Maximums de vraisemblance}. Pour Brass, le modèle linéaire
+        généralisé, Kannisto~K2 et \code{wh\_poisson} à paramètre déclaré, la
+        dérivabilité suit du théorème des fonctions implicites si
+        l'information est inversible~: \emph{hypothèse}, non vérifiée par
+        l'outil.
+      \item \emph{Choix par la LAML}. Aucun résultat asymptotique n'a été
+        trouvé pour une table dont le paramètre de lissage est rechoisi~: seul
+        un constat de simulation l'appuie.
+    \end{itemize}
+    Ces résultats portent sur la cible, la table que la méthode rend en
+    moyenne, non sur la loi vraie~; ils sont \emph{conditionnels} à
+    l'acceptation du plan dès que des réplications sont refusées. Ils ne
+    disent rien de la couverture à taille finie.
+  \item \textbf{Âges particuliers}, dans l'ordre d'examen~:
+    \begin{itemize}[leftmargin=*, itemsep=2pt]
+      \item \code{sans\_dispersion}~: l'étendue des $q_x$ utiles est au plus
+        $10^{-12}$~fois le plus grand. Les deux bornes sont alors égales à cet
+        arrondi près, les erreurs valent~0. La valeur est fixée par le plan
+        ($q_\omega = 1$ en fin de table, force terminale déclarée de la
+        procédure de type Coale-Kisker), par la table de référence ($q = 0$)
+        ou par l'arrondi déclaré de la table unique. \textbf{Ce n'est pas une
+        certitude sur le taux réel}~;
+      \item \code{ln\_intensite\_infinie}~: un $q_x$ utile au moins vaut 0
+        ou~1, et $\ln m_x$ y est infini. L'intervalle est rendu, mais l'erreur
+        type de $\ln m_x$ et son erreur Monte-Carlo sont \code{NA}~;
+      \item \code{produite} sinon.
+    \end{itemize}
+  \item \textbf{Erreur Monte-Carlo}, due au nombre fini de réplications et
+    distincte de l'erreur d'estimation que l'intervalle décrit
+    (section~\ref{sec:statuts}). Avec $\delta = \sqrt{p(1-p)/U}$, celle d'une
+    borne est $[Q(p + \delta) - Q(p - \delta)]/2$~; celle d'une erreur type
+    $s$ est $s\sqrt{(b_2 - 1)/(4U)}$, où $b_2 = m_4/m_2^2$ est le rapport du
+    moment centré d'ordre~4 au carré de celui d'ordre~2. Augmenter $B$ réduit
+    ces erreurs, non la largeur de l'intervalle.
+  \item \textbf{Part refusée et masse}~: $f = k/B$ estime la probabilité que
+    le même plan soit refusé sur un portefeuille tiré du portefeuille
+    observé~; son erreur Monte-Carlo est $\sqrt{f(1 - f)/B}$, et sa borne
+    supérieure unilatérale à 95~\%, niveau fixe, est celle de
+    Clopper-Pearson, le quantile d'ordre $0{,}95$ de la loi bêta de
+    paramètres $k + 1$ et $B - k$, ou~1 si $k = B$. La
+    \emph{masse} encadre la part de la loi bootstrap, réplications refusées
+    comprises, qui est dans l'intervalle~: de $\text{niveau}\,(1 - f)$ à
+    $\text{niveau}\,(1 - f) + f$, puisqu'on ignore où seraient tombées les
+    réplications refusées. Au seuil d'un quart et au niveau $0{,}95$, cet
+    encadrement va de $0{,}7125$ à $0{,}9625$. \emph{Sens du biais}
+    (raisonnement, non démontré)~: le refus d'un taux négatif écarte les
+    portefeuilles aux taux les plus bas~; la borne basse tend alors à être
+    trop haute aux âges en cause. Pour la plupart des autres motifs, le sens
+    n'est pas établi.
+  \item \textbf{Calcul}~: \code{calculer\_incertitude()} (module
+    \code{fermeture}) tire, compte et calcule~; elle reçoit la chaîne en
+    argument, de \code{chaine\_replication()} (module
+    \code{construire\_table}), et ne voit ni les observations ni la table
+    d'exposition. Fonctions de base~: \code{sample.int()},
+    \code{tabulate()}, \code{stats::sd()}, \code{stats::qbeta()}~; les quantiles sont
+    recalculés et comparés dans les tests à \code{stats::quantile()}. La
+    matrice des $q_x$ des réplications n'est ni restituée, ni dans la fiche~:
+    elle se retrouve en rejouant la fiche, ce qui refait le bootstrap entier.
+    La forme de la marge par quantile, qui la lira, est l'objet de
+    l'issue~\#531.
+  \item \textbf{Statut}~: tableau~\ref{tab:statuts-incertitude}.
+  \item \textbf{Références} (section~\ref{sec:references})~: J.\,L.~Horowitz,
+    arXiv:1809.04016~; A.~Derumigny, L.~Girard et Y.~Guyonvarch,
+    arXiv:1904.07111~; T.~Hesterberg, arXiv:1411.5279~; S.\,T.~Gross et
+    T.\,L.~Lai (1996), pour le tirage d'unités observées entières sous
+    troncature à gauche et censure à droite, d'après une lecture consignée,
+    \emph{rapportée}. D'après cette lecture, leur modèle porte une seule
+    fenêtre d'observation par unité, et l'article n'établit rien pour une
+    table lissée ou positionnée. Aucune référence n'a été trouvée pour le
+    bootstrap d'une table lissée à paramètre rechoisi.
+\end{itemize}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.3cm}p{10.3cm}@{}}
+\caption{Statuts des grandeurs de l'étape (E2.20~; constante
+\code{STATUTS\_INCERTITUDE}, restituée dans \code{parametres\$statuts}).}
+\label{tab:statuts-incertitude}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Grandeur}} &
+\textcolor{financeblue}{\textbf{Statut}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Grandeur}} &
+\textcolor{financeblue}{\textbf{Statut}} \\
+\endhead
+\code{bornes} & asymptotique quand le nombre de têtes croît, à méthode, plage et paramètre de lissage fixés~; valeur calculée par simulation, à l'erreur Monte-Carlo près. Sous la LAML, texte complété~: aucun résultat asymptotique invoqué, seul un constat de simulation. Le texte restitué porte les limites de l'encadré ci-dessus \\
+\code{erreurs\_types} & celui des bornes \\
+\code{emc\_bornes}, \code{emc\_erreurs\_types} & asymptotique quand $U$ croît~; erreur Monte-Carlo, distincte de l'erreur d'estimation \\
+\code{part\_refusee} & constat de simulation~; son erreur Monte-Carlo est asymptotique quand $B$ croît \\
+\code{borne\_sup\_}\allowbreak\code{part\_refusee} & exacte sous la loi binomiale \\
+\code{masse} & encadrement où la part des réplications acceptées contenue dans l'intervalle est prise égale au niveau~: à l'erreur Monte-Carlo des bornes près, et hors des âges où des $q_x$ se répètent (elle vaut~1 à un âge sans dispersion)~; $f$ y est estimée \\
+\code{portee} & sans objet statistique~: «~aucun intervalle~» ou «~sans intervalle~», dans les statuts des autres étapes et de \code{x\$table}, ne vise que ce que ces étapes calculent~; les intervalles de l'étape portent sur les $q_x$ de la table avant marge \\
+\code{etat\_incertitude} & sens des quatre états \\
+\end{longtable}
+}
+
+\subsubsection*{Méthodes admises}
+
+{\sloppy\noindent
+La constante \code{ADMISSION\_INCERTITUDE} porte une ligne par méthode, par
+critère de lissage et par voie de table unique~; une méthode ajoutée au moteur
+sans sa ligne fait échouer un test. Dans cette version, \textbf{toutes sont
+admises}. «~Admise~» signifie que l'équivalence avec la base aux têtes
+dupliquées a été éprouvée sur des poids tirés~: même table à la tolérance du
+test, ou refus au même motif. \textbf{Cela ne dit rien de la couverture}, que
+la dernière colonne distingue.\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{3.0cm}p{5.6cm}p{6.0cm}@{}}
+\caption{Admission sous l'étape \code{incertitude}, et existence d'une mesure
+de la couverture par simulation.}
+\label{tab:admission-incertitude}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Étape}} &
+\textcolor{financeblue}{\textbf{Méthode, critère ou voie admis}} &
+\textcolor{financeblue}{\textbf{Couverture mesurée par simulation}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Étape}} &
+\textcolor{financeblue}{\textbf{Méthode, critère ou voie admis}} &
+\textcolor{financeblue}{\textbf{Couverture mesurée par simulation}} \\
+\endhead
+\code{lissage} & \code{wh\_quadratique} (critère \code{declare})~; \code{wh\_poisson} sous \code{laml} & oui \\
+\code{lissage} & \code{wh\_poisson} sous \code{declare} & non par le moteur~; mesure exploratoire hors du moteur seulement (\emph{rapportée}, spécification, §~3.2) \\
+\code{positionnement} & \code{smr} & oui, sous une référence égale à la loi vraie \\
+\code{positionnement} & \code{brass}, \code{glm\_reference} & non \\
+\code{fermeture} & \code{denuit\_goderniaux}, \code{kannisto\_k1} & non par le moteur~; mesure exploratoire hors du moteur seulement (\emph{rapportée}, spécification, §~3.2) \\
+\code{fermeture} & \code{kannisto\_k2}, \code{coale\_kisker} & non \\
+\code{table\_unique} & \code{combinaison\_qx}, \code{combinaison\_lx}, \code{population\_regroupee} & non \\
+\end{longtable}
+}
+
+\noindent
+{\sloppy «~Oui~» veut dire qu'une mesure existe, pour les lois, les tailles et
+les réglages simulés~; ce n'est pas un avis favorable sur la couverture.\par}
+
+\subsubsection*{Résultat, diagnostics et avertissements}
+
+{\sloppy\noindent
+\textbf{\code{parametres}}~: \code{replications}, \code{niveau},
+\code{unite\_tiree}, \code{type\_intervalle} (\code{percentile}),
+\code{type\_quantile} (7), \code{regle\_refus} (texte de la règle ci-dessus) et
+\code{statuts}.
+\textbf{\code{resultat}}, trois \code{data.frame}~: \code{valeurs}, une ligne
+par ligne de la table avant marge, avec ses clés, \code{age}, \code{etat} et
+\code{qx} recopiés, puis \code{borne\_inf}, \code{borne\_sup}, leurs erreurs
+Monte-Carlo \code{emc\_borne\_inf} et \code{emc\_borne\_sup},
+\code{erreur\_type\_qx}, \code{erreur\_type\_ln\_intensite}, les leurs
+(\code{emc\_erreur\_type\_qx}, \code{emc\_erreur\_type\_ln\_intensite}), et
+\code{etat\_incertitude}~; \code{replications}, une ligne (demandées, utiles,
+refusées, plus grand nombre de refus admis, part refusée, son erreur
+Monte-Carlo et sa borne supérieure, masse minimale et maximale, \code{NA} sans
+intervalle)~; \code{refus}, une ligne par module et motif, avec leur nombre.
+\textbf{\code{diagnostics}}~: nombre d'unités tirées, de celles qui ont
+plusieurs observations contributrices, d'âges, et d'âges où la valeur estimée
+est hors de son propre intervalle (\code{ages\_estimation\_}\allowbreak\code{hors\_bornes},
+\code{NA} sans intervalle). Ce dernier cas est possible avec un intervalle
+percentile~; il signale un estimateur dont les réplications sont décalées par
+rapport à l'estimation. Sous une marge, \code{qx} est ici le taux
+\emph{avant} marge, non celui de \code{x\$table}.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Avertissements}~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{incertitude\_unite\_contrat}, dénombré par les contrats tirés~:
+    aucun identifiant de tête déclaré. Sans intervalle rendu, le texte dit
+    seulement que la part refusée est mesurée sous l'hypothèse de contrats
+    indépendants~;
+  \item \code{incertitude\_replications\_refusees}, dénombré par~$k$~:
+    $0 < 4k \le B$. Il cite les motifs et leur nombre, dit que les intervalles
+    décrivent les seules réplications acceptées, et donne la masse en regard
+    du niveau~;
+  \item \code{incertitude\_sans\_bornes}, dénombré par~$k$~: $4k > B$~;
+  \item \code{incertitude\_peu\_evenements}, dénombré par les tables~:
+    intervalles rendus, table lissée sur moins de 600~événements dans la plage
+    du lissage, nommée avec son nombre. La fin du texte dépend du critère de
+    lissage. Sous la LAML, elle rapporte un constat de simulation~: aux âges
+    où les événements sont rares, l'intervalle contient la loi vraie moins
+    souvent que son niveau. Sous un paramètre déclaré, elle dit que la
+    couverture n'a été mesurée sur aucun scénario de moins de 600~événements en
+    moyenne. Le seuil de~600 (\code{SEUIL\_PEU\_EVENEMENTS}) est une
+    \emph{convention d'avertissement}, lue sur un seul scénario exploratoire,
+    hors du moteur~; aucun constat ne l'établit. L'avertissement ne vaut pas
+    pour une table positionnée~: son absence n'y dit rien.
+\end{itemize}\par}
+
+\subsubsection*{Vérifications de l'étape}
+
+{\sloppy\noindent
+\code{tests/unitaires/test\_incertitude.R}, chaque test nommant la nature de
+son attendu, sur des jeux simulés à graines fixées.
+\emph{Catalogues et refus}~: rang et ligne de l'étape, matrice des recettes,
+complétude de l'admission~; classement de chaque paramètre des étapes de la
+chaîne (il détermine la table, est neutralisé, ou est calculé puis jeté)~;
+chaque refus atteignable, par construction et par rejeu,
+\code{incertitude\_methode\_}\allowbreak\code{non\_admise} par injection d'une constante
+modifiée~; minimums de réplications de part et d'autre du seuil.
+\emph{Formules}~: bornes égales à \code{stats::quantile()}, erreurs types et
+erreurs Monte-Carlo recalculées dans le test, à $10^{-12}$ près en relatif~;
+âges particuliers, valeurs écrites à la main.
+\emph{Règle des refus}, sur une chaîne de substitution qui impose leur nombre~:
+aucun, un, exactement un quart, un de plus, tous~; mêmes premières
+réplications quand $B$ augmente~; une erreur ordinaire arrête la construction.
+\emph{Chaîne réelle}, sous treize plans~: à poids tous égaux à~1, la table
+avant marge est \code{identical()}~; à poids tirés, même issue que
+\code{construire\_table()} sur la base aux têtes dupliquées, à $10^{-10}$ près
+en relatif sur $q_x$ ($10^{-4}$ sous la LAML), sous les lignes à un et à
+plusieurs contrats par tête, non contiguës, et, sous une partie des méthodes,
+sous les stocks et sous le rachat~; refus d'une variante de fermeture non
+compté~; poids extrêmes~; générateur laissé inchangé par la chaîne.
+\emph{Constructions entières}~: autres éléments de l'objet identiques au plan
+sans l'étape~; seconde exécution et rejeu \code{identical()} hors
+\code{execution}~; lignes
+permutées et lignes hors période~; tête tirée d'un bloc, dont le résultat
+diffère du tirage par contrats.
+\emph{Recoupement sous SMR}~: à plus de 1\,000~décès par table et
+2\,000~réplications, l'erreur type de $\ln m_x$ égale à 5~\% près
+$\sqrt{\sum_h (d_h - \hat\theta a_h)^2} / D$, où $d_h$ et $a_h$ sont les décès
+observés et attendus de la tête~$h$ et $D = \sum_h d_h$~: c'est l'erreur type
+asymptotique d'un rapport de moyennes, calculée sans bootstrap.\par}
+
 \subsection{Marge~: étape \code{marge} (E2.16)}
 \label{sec:marge}
 
@@ -30051,14 +30655,15 @@ d'estimation du bootstrap par têtes (E2.14), que E2.16 prévoit aussi,
 n'est pas portée par cette version (issue~\#531, décision M912)~: une
 échelle \code{quantile} est refusée (\code{marge\_echelle\_invalide},
 ci-dessous). L'étape \code{marge}, fonction \code{calculer\_marge()},
-est au rang~8 des treize étapes de \code{ETAPES}, après
-\code{table\_unique} et avant \code{homogeneite}, dans le module
+est au rang~9 des quatorze étapes de \code{ETAPES}, après
+\code{incertitude} et avant \code{homogeneite}, dans le module
 \code{fermeture}~; elle a pour préalables \code{donnees} et
 \code{exposition}, est \textbf{non aléatoire} et ne produit pas de table
 construite (colonne \code{table\_construite} à \code{NA}). Raisons du
 rang (ADR 0024, point~1.2)~: les trois étapes qui déterminent
 \code{x\$table} se suivent dans l'ordre des transformations (fermeture,
-table unique, marge)~; la marge porte sur la table employée, la table
+table unique, marge), l'étape \code{incertitude}, qui décrit la table avant
+marge sans la modifier, étant placée juste avant la marge~; la marge porte sur la table employée, la table
 unique sous la combinaison, la table finale par segment sinon (une marge
 par sexe avant la combinaison est hors périmètre~: sous la combinaison
 en $l_x$, un même facteur appliqué à chaque sexe puis combiné ou appliqué
@@ -30093,7 +30698,7 @@ changement. La \emph{table après marge} en est la transformation par le
 facteur déclaré de chaque table. \textbf{Sous un plan qui déclare
 l'étape, \code{x\$table} est la table après marge}~: c'est elle que
 lisent l'étape \code{comparaison} (section~\ref{sec:comparaison}), le
-rapport figé, à venir, l'export, et la nature \code{apres\_marge} de
+rapport figé, l'export, et la nature \code{apres\_marge} de
 \code{coherence\_regularite} (ordre entre segments), qui la reçoit avec
 la table avant marge~; la cohérence des taux
 (\code{coherence\_regularite}, natures \code{finale} et \code{unique})
@@ -30347,7 +30952,9 @@ ni pour l'usage déclaré (E2.16~: «~sans refuser~»).\par}
     double précision~; «~ce n'est plus une estimation de la loi de la
     transition, mais un écart déclaré à cette estimation~»~;
     l'incertitude d'estimation de la table avant marge se transmet aux
-    $q$ après marge, \textbf{sans être quantifiée} (aucun intervalle).
+    $q$ après marge, \textbf{sans être quantifiée} (aucun intervalle)~; l'étape
+    \code{incertitude} donne des intervalles sur les $q$ avant marge, non sur
+    ceux-ci (section~\ref{sec:incertitude}).
     Espérances, facteurs, écarts et rapports~: calcul déterministe à
     partir des $q_x$ avant et après marge (somme finie), résultat exact
     en arithmétique exacte, approximation numérique en double
@@ -31626,6 +32233,21 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{effet\_structure\_attendus\_table()} & interne & clés de la table unique, table d'exposition et ses lignes du segment, âges et $q$ de la table unique et des deux tables finales par sexe & effet sur le portefeuille observé d'une table unique~: par âge et global, $D$, $A^U$, $A^S$, rapport et état, âges exclus et leurs événements à part \\
 \catalogue{fonctions-fermeture}{effet\_structure\_valeur\_table()} & interne & clés, âges et effectifs déclarés, taux, convention, provenance, table unique et $\pi_x$, tables par sexe & rapport des valeurs actuelles sous la structure déclarée~: par (âge, taux) et global par taux, facteurs par \code{facteur\_rente()}, survies au dernier âge et indicateur de troncature (convention~R1) \\
 \catalogue{fonctions-fermeture}{calculer\_table\_unique()} & interne & tables finales par sexe, table d'exposition, segmentation, paramètres de l'étape (\code{niveau} sous la voie~B)~; sous la voie~B, observations et valeurs validées & fonction d'étape \code{table\_unique}~: paramètres (écho de \code{effet\_structure} et, sous \code{structure\_declaree}, des paramètres \code{structure\_*}), résultat (sous la combinaison, quatre éléments de l'effet de structure~; issue~\#485), diagnostics, avertissements (section~\ref{sec:table-unique}) \\
+\catalogue{fonctions-fermeture}{ADMISSION\_INCERTITUDE} & constante & --- & admission de chaque méthode de lissage, de positionnement et de fermeture, de chaque critère de lissage et de chaque voie de table unique sous l'étape \code{incertitude}~: quatorze lignes, toutes à \code{oui} (tableau~\ref{tab:admission-incertitude}) (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{REPLICATIONS\_INCERTITUDE} & constante & --- & bornes du nombre de réplications~: 200 et 100\,000 (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{REPLICATIONS\_AU\_DELA} & constante & --- & nombre de réplications exigées au-delà de chaque borne~: 10, moins $10^{-9}$ pour l'arrondi de $1 - \text{niveau}$ (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{SEUIL\_SANS\_DISPERSION} & constante & --- & $10^{-12}$~: étendue relative des $q_x$ des réplications sous laquelle un âge est sans dispersion (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{SEUIL\_PEU\_EVENEMENTS} & constante & --- & 600~: événements par table lissée sous lesquels l'étape avertit, convention (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{ETATS\_INCERTITUDE} & constante & --- & quatre états d'un âge~: \code{produite}, \code{sans\_dispersion}, \code{ln\_intensite\_infinie}, \code{non\_produite} (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{REGLE\_REFUS\_INCERTITUDE} & constante & --- & texte de la règle des réplications refusées, restitué dans les paramètres de l'étape (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{STATUTS\_INCERTITUDE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: neuf lignes (tableau~\ref{tab:statuts-incertitude}) (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{COMPLEMENT\_STATUT\_LAML} & constante & --- & complément du statut des bornes quand le paramètre de lissage est choisi par la LAML (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{nombre\_a\_virgule()} & interne & nombre & le nombre écrit à virgule décimale, pour un message (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{controler\_parametres\_incertitude()} & interne & \code{replications}, \code{niveau} & \code{TRUE} invisible, ou, au premier défaut, l'un des trois refus de valeur de l'étape (tableau~\ref{tab:refus-incertitude})~; appelée par \code{valider\_plan()} seule (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{controler\_admission\_incertitude()} & interne & étapes du plan~; constante d'admission (injection en test) & \code{TRUE} invisible, ou refus \code{incertitude\_methode\_}\allowbreak\code{non\_admise}~; méthode sans ligne~: erreur de programmation (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{bilan\_replications()} & interne & $B$, $k$, niveau & règle des réplications refusées, seul lieu où elle s'écrit~: ligne \code{replications} du résultat (décomptes, part refusée, son erreur et sa borne, masse) (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{intervalle\_replications()} & interne & $q_x$ des réplications utiles à un âge, niveau & bornes, erreurs types, erreurs Monte-Carlo et état de l'âge~; fonction pure (section~\ref{sec:incertitude}~; issue~\#643) \\
+\catalogue{fonctions-fermeture}{calculer\_incertitude()} & interne & table avant marge, réplications, niveau, graine, unité et population tirées, critère et événements du lissage, fonction qui refait la table & fonction d'étape \code{incertitude}~: tirage, décompte des refus, intervalles, paramètres, diagnostics et avertissements~; refus \code{incertitude\_unites\_}\allowbreak\code{insuffisantes}~; ne modifie pas la table (section~\ref{sec:incertitude}~; issue~\#643) \\
 \catalogue{fonctions-fermeture}{ECHELLES\_MARGE} & constante & --- & échelles de l'étape \code{marge}~: \code{qx} ($q' = \min(k\,q, 1)$) et \code{intensite} ($\mu' = k\,\mu$)~; valeurs du paramètre \code{echelle}, sans défaut (section~\ref{sec:marge}) \\
 \catalogue{fonctions-fermeture}{REGLE\_PLAFONNEMENT\_MARGE} & constante & --- & règle de plafonnement par échelle~: \code{plafonnement\_un} sous \code{qx}, \code{NA} sous \code{intensite}~; colonne \code{regle\_plafonnement} de l'élément \code{marge} \\
 \catalogue{fonctions-fermeture}{ETATS\_MARGE} & constante & --- & états de marge d'un âge, dans l'ordre de priorité~: \code{inchangee}, \code{un\_conserve}, \code{plafonnee}, \code{arrondie\_un}, \code{transformee}~; lus par leur nom, aucun littéral d'état ailleurs \\
@@ -31645,7 +32267,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{grandeurs\_marge()} & interne & $q$, premier âge, taux, convention & $e_x$, $\mathring e_x$, facteurs viagers par âge et par taux et survie au dernier âge à valeur d'une suite de $q$, par \code{facteur\_rente()} seule \\
 \catalogue{fonctions-fermeture}{survie\_entre\_marge()} & interne & $q$, premier âge, âges de début et de fin & $l_{\text{fin}} / l_{\text{début}}$, lue dans la survie que rend \code{facteur\_rente()} sur la suite arrêtée~; 1 si les deux âges sont égaux \\
 \catalogue{fonctions-fermeture}{calculer\_marge()} & interne & table avant marge, paramètres de l'étape, usage déclaré & fonction d'étape \code{marge}~: paramètres et règles, résultat (\code{tables}, \code{valeurs\_marge}, \code{facteurs}, \code{statuts}), diagnostics, avertissements \code{marge\_qx\_arrondi\_un} et \code{marge\_usage\_}\allowbreak\code{best\_estimate}~; refus \code{marge\_tables\_}\allowbreak\code{discordantes}~; n'écrit pas \code{x\$table} (section~\ref{sec:marge}) \\
-\catalogue{fonctions-fermeture}{table\_finale()} & interne & table construite et sa plage, résultat de la fermeture ou \code{NULL}, transition, segmentation~; au second passage, résultat de l'étape \code{table\_unique} (\code{NULL} par défaut)~; au troisième, résultat de l'étape \code{marge} (\code{NULL} par défaut)~; aux trois, élément \code{ponderation} (\code{NULL} par défaut) & producteur unique de \code{x\$table}, liste à huit éléments, fonction pure, appelée par \code{construire\_table()} seule, trois fois au plus~: tables finales par segment du plan, puis table unique sous la voie~A, puis table après marge sous l'étape \code{marge} (sections~\ref{sec:table-finale} et~\ref{sec:marge})~; sous une pondération, complément au statut des sorties de la table avant marge (issue~\#632) \\
+\catalogue{fonctions-fermeture}{table\_finale()} & interne & table construite et sa plage, résultat de la fermeture ou \code{NULL}, transition, segmentation~; au second passage, résultat de l'étape \code{table\_unique} (\code{NULL} par défaut)~; au troisième, résultat de l'étape \code{marge} (\code{NULL} par défaut)~; aux trois, élément \code{ponderation} (\code{NULL} par défaut) & producteur unique de \code{x\$table}, liste à huit éléments, fonction pure, appelée par \code{executer\_etape()} seule, trois fois au plus par construction~: tables finales par segment du plan, puis table unique sous la voie~A, puis table après marge sous l'étape \code{marge} (sections~\ref{sec:table-finale} et~\ref{sec:marge})~; sous une pondération, complément au statut des sorties de la table avant marge (issue~\#632) \\
 \end{longtable}
 }
 
@@ -31721,7 +32343,7 @@ le module lisait dans \code{positionnement}, sont depuis l'issue~\#223 dans
 \code{table\_reference} (la clé de la table), arêtes autorisées de toute
 façon (section~\ref{sec:graphe}~; ADR 0007, seconde
 annotation du 06/11/2026, (d)). Les étapes \code{validation} et
-\code{homogeneite} sont les deux étapes du plan qui tirent un aléa
+\code{homogeneite} sont les deux étapes du module qui tirent un aléa
 (Monte-Carlo, sections~\ref{sec:validation-monte-carlo} et~\ref{sec:homogeneite})~; la
 première n'en tire aucun sous une pondération par les montants.\par}
 
@@ -33599,7 +34221,9 @@ et non relues ici.
 Hors du périmètre de l'étape (spécification, §~2 et~6)~: les marqueurs de
 la durée de vie (§~4 de la note, qui exigent une table fermée), les
 intervalles sur les espérances de vie (§~5.2, bootstrap de Poisson par
-cellule, alors que E2.14 retient le bootstrap par têtes), les critères de
+cellule, alors que E2.14 retient le bootstrap par têtes~; l'étape
+\code{incertitude}, section~\ref{sec:incertitude}, ne porte que sur les
+$q_x$), les critères de
 régularité et de cohérence des Lignes directrices (issue~\#144), le test
 d'homogénéité entre
 segments (E2.12, issue~\#124), qui est une étape distincte
@@ -35390,10 +36014,12 @@ change pas la définition de la fiche.\par}
 \noindent
 \textbf{Graine des étapes aléatoires et p-valeurs de deux étapes}
 (avis de forme, F11~; décisions M294 et M302~; ADR 0015, annotation du
-07/11/2026, (b)). Chaque étape aléatoire (\code{homogeneite},
-\code{validation}) tire sous \code{sous\_graine()} avec la graine du plan,
+07/11/2026, (b)). Chaque étape aléatoire (\code{incertitude},
+\code{homogeneite}, \code{validation}) tire sous \code{sous\_graine()} avec la graine du plan,
 depuis le même état initial du générateur~: les flux sont
-\textbf{identiques}, non seulement dépendants. Ajouter ou retirer une étape
+\textbf{identiques}, non seulement dépendants. L'étape \code{incertitude} en
+fait un autre usage (elle tire des têtes, non des décomptes)~: ses erreurs
+Monte-Carlo ne sont pas pour autant indépendantes de celles des deux autres. Ajouter ou retirer une étape
 ne change donc les réplications d'aucune autre (localité vérifiée par un
 test, dans les deux sens, avec \code{importance\_exclusions} au plan). Le
 niveau de chaque p-valeur de Monte-Carlo, pris seul, reste exact~; les
@@ -39416,7 +40042,7 @@ identiques. Ses champs, dans cet ordre, en huit blocs~:
     (section~\ref{sec:brut-resultat})~;
   \item \textbf{aléa}~: \code{graine} et \code{graine\_mention} (la graine
     du plan canonique et «~graine du plan~» quand une étape du plan tire un
-    aléa, ce que seule fait l'étape «~validation~»~; \code{NA} et
+    aléa, «~incertitude~», «~homogeneite~» ou «~validation~»~; \code{NA} et
     «~aucune étape aléatoire~» sinon)~; \code{generateur}
     (\code{GENERATEUR})~;
   \item \textbf{avertissements}~: \code{avertissements}, en dernier.
@@ -47819,24 +48445,24 @@ E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; base refusée, sans exclusion possible, si une modalité de segment ou un identifiant porte un caractère de commande, ou si deux identifiants ne diffèrent que par des espaces de bord (issues~\#576 et~\#642)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
-E2.8 & pondération par les montants (cible de la v1 atteinte~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle en v1) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
+E2.8 & pondération par les montants (cible de la v1 atteinte~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, bootstrap par têtes, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle en v1) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture~; tables du moment, sans évolution future de la mortalité, ce que disent le rapport figé et l'export (issue~\#628) (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; la méthode~4 du positionnement est reportée en v2, décision M1189~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche~; rapports en montants~: E2.8) & \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
-E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8) \\
+E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut~; bootstrap par têtes, sous graine et à nombre de réplications déclaré, des tables lissées et positionnées, fermées ou non, table unique construite par l'outil comprise (étape \code{incertitude}~: intervalles percentiles et erreurs types des $q_x$ avant marge, erreur Monte-Carlo à part, statut asymptotique sans couverture garantie, aucun intervalle au-delà d'un quart de réplications refusées~; contrats tirés, avec avertissement, sans identifiant de tête~; refusée sous des agrégats, sous le rôle \code{montant} et sous \code{par\_annee}~; issue~\#643) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8), \ref{sec:incertitude} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
 E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (en partie~: abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; la forme par quantile de l'incertitude du bootstrap par têtes, issue~\#531, n'est pas mise en œuvre) & \ref{sec:marge}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts, pondérés compris (issue~\#627), et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:verifications-brut}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
-E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
+E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:incertitude} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268, et règlement
 délégué (UE) 2015/35, art.~19 et~29 (JO L~12 du 17/01/2015, p.~L~12/31 et~L~12/35)~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
 E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale (sur les tables finales par sexe sous la voie~A de la table unique, la table unique étant évaluée à part~; (3)~(f))~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4))~; sous la voie~A de la table unique, table finale à clés sans le sexe, zone fermée par table finale par sexe, états de la combinaison ((2), amendée) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
-E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-coale-kisker}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications} \\
+E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-coale-kisker}, \ref{sec:table-unique}, \ref{sec:incertitude}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
 E3.4 & aucun chiffre issu d'une exécution & Objet du document \\
 E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025)~; le rapport figé et l'export disent d'une table finale de mortalité qu'elle est une table du moment (issue~\#628) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
@@ -47889,6 +48515,29 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     §~4.1 (vraisemblance de Poisson pénalisée), §~4.2, p.~14 (limite $\lambda \to \infty$) et p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML), §~7.2, p.~37, §~8, p.~41, et annexe~G, p.~63 (comportement hors des données), annexe~D, algorithme~1, p.~54 (pages 15,
     19 et 54 relues le 12/11/2026 sur le texte extrait du même PDF~; pages 14, 37, 41 et~63 relues le 01/12/2026 sur le texte extrait du même PDF, la page~41 aussi sur son image, pour les suites de bord sans décès, issue~\#408)~;
     sections~\ref{sec:lissage-quadratique} et~\ref{sec:lissage-poisson}.\par}
+  \item {\sloppy A.~Derumigny, L.~Girard, Y.~Guyonvarch, \emph{On the
+    construction of confidence intervals for ratios of expectations},
+    prépublication, arXiv:1904.07111, v1 du 10/04/2019
+    (\url{https://arxiv.org/pdf/1904.07111v1}~; SHA-256
+    \code{13b3a901d9224dcb3f01e733b6048a11}\allowbreak\code{18cef1af57790f9b067ee53040a0f7c2}~;
+    p.~13-14 lues le 28/12/2026 sur le texte extrait~: intervalle percentile et
+    théorème~3.3)~; section~\ref{sec:incertitude}.\par}
+  \item {\sloppy S.\,T.~Gross, T.\,L.~Lai, \emph{Bootstrap methods for truncated
+    and censored data}, \emph{Statistica Sinica}, 6(3), 1996, p.~509--530
+    (\url{https://www3.stat.sinica.edu.tw/statistica/oldpdf/A6n31.pdf}~; SHA-256
+    \code{b829735649c5e57eb40b240effad46b4}\allowbreak\code{976acbae851098bedb15666d8c0c7862}~;
+    \textbf{cité d'après une lecture du 11/11/2026} consignée sur
+    l'issue~\#222, commentaire 6797728972, \emph{rapportée}~; non relu pour la
+    présente rédaction, l'hôte étant inaccessible)~;
+    section~\ref{sec:incertitude}.\par}
+  \item {\sloppy T.~Hesterberg, \emph{What Teachers Should Know about the
+    Bootstrap: Resampling in the Undergraduate Statistics Curriculum},
+    arXiv:1411.5279, v1 du 19/11/2014
+    (\url{https://arxiv.org/pdf/1411.5279v1}~; SHA-256
+    \code{80e30e7435f9860a584d7d0da5859b97}\allowbreak\code{f00d0c9cea2d1ca81dc1f51f42532430}~;
+    p.~28, 30 à~32 et~47 lues le 28/12/2026 sur le texte extrait)~;
+    section~\ref{sec:incertitude}. Il rapporte, p.~28, le nombre de
+    réplications de B.~Efron et R.~Tibshirani (1993), non lu.\par}
   \item W.~Hoeffding, \emph{Probability inequalities for sums of bounded
     random variables}, \emph{Journal of the American Statistical
     Association}, 58, 1963, p.~13--30 (numéro du théorème non vérifié sur
@@ -47899,6 +48548,12 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     p.~65--70 (notice bibliographique vérifiée le 22/12/2026, DOI
     \code{10.2307/4615733}~; contenu non lu sur l'original)~;
     section~\ref{sec:stocks-fenetres}, constat de la réunion par tête.
+  \item {\sloppy J.\,L.~Horowitz, \emph{Bootstrap Methods in Econometrics},
+    arXiv:1809.04016, v1 du 11/09/2018 (\url{https://arxiv.org/pdf/1809.04016v1}~; SHA-256
+    \code{d3dbeb2d9b62ce1491fcda7ac7b69e56}\allowbreak\code{8bf819255c7cd8e1af142e48b6b2bfae}~;
+    p.~6, 7 et~16, pagination imprimée, lues le 28/12/2026 sur le texte
+    extrait~: cohérence du bootstrap non paramétrique, «~smooth function
+    model~»)~; section~\ref{sec:incertitude}.\par}
   \item J.\,P.~Imhof, \emph{Computing the distribution of quadratic forms
     in normal variables}, \emph{Biometrika}, 48(3-4), 1961, p.~419--426
     (notice bibliographique vérifiée le 04/12/2026, DOI
