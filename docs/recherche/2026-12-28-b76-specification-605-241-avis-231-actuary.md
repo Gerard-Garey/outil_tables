@@ -105,6 +105,13 @@ Prototypés pour la validation [V] ; non prototypés pour le positionnement. À 
 | `khi2_pearson/p_asymptotique`, `deviance/p_asymptotique` | après la phrase sur les attendus petits : « ; une cellule d'attendu voisin de 0, nul en double compris, compte pour un degré de liberté sans presque rien ajouter à la statistique, ce qui augmente la p » |
 | `signes/nuls`, `wilcoxon/nuls` | « ; y compris une cellule à D = 0 dont A_c est nul en double (sous-dépassement), de résidu exact négatif, -A_c » |
 
+> **Note du 28/12/2026** (consignée par `architect`). Trois textes du tableau ci-dessus ont été corrigés par `actuary` pendant le codage de #605 (*rapporté*). Font foi les textes du code, lus dans `R/validation.R`, `statuts_validation_positionnee_ajustee_depuis()`, à `3d24d57` :
+> - `khi2_pearson/statistique` : « ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement), approximation numérique de la valeur exacte du terme, égale à l'attendu exact, strictement positif » ;
+> - `khi2_pearson/p_asymptotique`, `deviance/p_asymptotique` : « ; une cellule retenue à D = 0, d'attendu voisin de 0, nul en double compris, compte pour un degré de liberté sans presque rien ajouter à la statistique, ce qui augmente la p » ;
+> - `signes/nuls`, `wilcoxon/nuls` : « ; y compris une cellule à D = 0 dont A_c est nul en double (sous-dépassement) : son résidu exact, opposé de l'attendu exact, est négatif ».
+>
+> Motif : A_c désigne la valeur en double, nulle ici ; la valeur exacte est l'attendu exact, positif. La phrase sur la p ne vaut qu'à D = 0. Aucun nombre n'en dépend.
+
 `R/positionnement.R`, sous les deux méthodes (l. 672 et 777, l. 701 et 832) :
 
 | Ligne | Ajout |
