@@ -28898,7 +28898,8 @@ aucune table n'est tronquée en silence.\par}
     fermeture, le refus demande en pratique une table reçue où $q = 1$ avant la fin de
     la plage d'âges, et une forte surmortalité relative de l'autre sexe. L'autre origine
     possible, un taux positionné qui s'arrondit à~1, supposerait avec les tables
-    embarquées un SMR d'environ 27 au moins (\emph{rapporté}, spécification, §~1.3).
+    embarquées un SMR d'environ 27 au moins (\emph{rapporté}, spécification de l'issue~\#646, §~1.3,
+    \code{docs/recherche/}\allowbreak\code{2026-12-26-b75-specification-646-actuary.md}).
     Exemple~: hommes sur TH 00-02 complétée par $q = 1$ dès 110~ans, femmes
     sur TV 88-90 prolongée jusqu'à 115~ans par son dernier taux, plage de
     40 à 115~ans, $w = 0{,}6$, $x_0 = 40$, SMR des hommes de~1. La construction est
@@ -30717,7 +30718,8 @@ vraie. L'erreur Monte-Carlo, entre parenthèses, est due au nombre de portefeuil
 n'est ni celle des bornes, due aux 400~réplications, ni l'erreur d'estimation de chaque portefeuille
 (section~\ref{sec:statuts}). Script \code{tests/mesures/}\allowbreak\code{constat\_couverture\_bootstrap.R},
 hors CI~; les intervalles du tableau et de la règle d'arrêt sont ceux que rend \code{construire\_table()},
-ceux de la comparaison sans seuil sont calculés par la même fonction sur les réplications relevées
+ceux de la comparaison sans seuil sont calculés par \code{intervalle\_replications()}, la fonction du moteur
+qui calcule les bornes de l'étape, sur les réplications relevées
 (issue~\#644~; note de lecture d'\code{actuary},
 \code{docs/recherche/}\allowbreak\code{2026-12-27-b75-constat-couverture-actuary.md}, sortie en annexe).\par}
 
@@ -30816,7 +30818,10 @@ près~: un écart réel plus petit que le seuil a moins d'une chance sur deux en
     (2,6) de 25 à 29~ans, sur 100~portefeuilles seulement~: ce constat n'établit ni n'écarte une couverture
     inférieure au niveau avant 30~ans. La mesure
     exploratoire faite hors du moteur, à environ 630~décès, la suggère~: 90,0~\% (1,5) de 20 à
-    24~ans et 92,0~\% (1,3) de 25 à 29~ans, sur 400~portefeuilles (\emph{rapporté}, spécification, §~3.2).
+    24~ans et 92,0~\% (1,3) de 25 à 29~ans, sur 400~portefeuilles. Les deux couvertures sont
+    \emph{rapportées} de la spécification, §~3.2~; leurs erreurs Monte-Carlo et le nombre de portefeuilles, qu'elle ne
+    donne pas pour ce scénario, ont été recalculés par \code{actuary} le 28/12/2026 sur le fichier de résultats
+    de cette mesure, non versé au dépôt.
   \item \textbf{Biais de lissage}. L'intervalle ne corrige pas le biais de lissage. Sous le lissage
     quadratique, la table simulée est trop basse aux derniers âges, et l'intervalle y manque la loi vraie plus
     souvent que ne le dit son niveau~: dans C2, de 85 à 90~ans, elle est au-dessus de la borne haute dans 9,8~\% des cas,
@@ -30827,10 +30832,10 @@ près~: un écart réel plus petit que le seuil a moins d'une chance sur deux en
   \item \textbf{Réplications refusées}. Sous le lissage quadratique de 20 à 90~ans, avec 12\,000~têtes,
     144~portefeuilles sur 500 ont été refusés à la construction, et 127 des 356~autres n'ont pas reçu
     d'intervalle. Le seuil d'un quart est une règle décidée, que ce constat ne contredit pas~; il ne montre pas
-    qu'elle soit la meilleure. Sans ce seuil, la couverture de 20 à 24~ans serait de 96,5~\% (0,8) sur les
+    qu'elle soit la meilleure. Sans ce seuil, la couverture de la loi vraie de 20 à 24~ans serait de 96,5~\% (0,8) sur les
     356~jeux, au lieu de 96,3~\% (1,0) sur~229.
-    Mais dans les 51~jeux où plus de 40~\% des réplications sont refusées, elle n'est plus que de
-    75,7~\% (5,6) à ces âges contre la cible moyenne. Entre 25 et 40~\%, rien ne tranche. Aux jeunes âges, une couverture élevée y va avec des intervalles très larges et
+    Dans les 51~jeux où plus de 40~\% des réplications sont refusées, elle serait, aux mêmes âges, de
+    92,5~\% (3,1)~; mais la cible moyenne n'y serait couverte qu'à 75,7~\% (5,6). Entre 25 et 40~\%, rien ne tranche. Aux jeunes âges, une couverture élevée y va avec des intervalles très larges et
     une table en moyenne trop haute~: elle ne signale pas une estimation précise.
   \item \textbf{Identifiant de tête}. Quand une même personne a plusieurs contrats, l'absence
     d'identifiant de tête rend les intervalles trop étroits~: dans le scénario mesuré (un, deux ou trois
@@ -30890,7 +30895,10 @@ asymptotique d'un rapport de moyennes, calculée sans bootstrap.
 non, table fermée ou non, avec ou sans marge, usage best estimate ou non déclaré, têtes ou
 contrats tirés, et deux plans sans l'étape. Titre de la section et mentions attendues, elles
 seules et dans l'ordre, puis l'étape entière~; les trois textes de la largeur des intervalles~;
-\code{intervalles\_incertitude()} de part et d'autre du seuil~; les deux variantes de la mention
+\code{intervalles\_incertitude()}, sur des fiches écrites à la main (étape au plan ou non, avec ou sans
+l'avertissement \code{incertitude\_sans\_bornes})~; puis, sur les neuf constructions, son accord avec le
+décompte des réplications et avec les états par âge, et les lignes de texte de l'export inchangées
+quand \code{etapes} est retiré de l'objet~; les deux variantes de la mention
 best estimate de la zone fermée, au rapport et à l'export, épinglées par leur MD5 et qui ne
 diffèrent que par la phrase sur les intervalles~; \code{table\_incertitude}, une fois, à sa
 place. Sans intervalle rendu, la section \emph{table finale} du rapport et les lignes de texte de l'export
@@ -44172,9 +44180,11 @@ l'objet, sans calcul, dans cet ordre~:
     n'est déclaré, et, si une même personne a plusieurs contrats, la dispersion entre réplications
     est en général trop faible.
 \end{itemize}
-«~Des intervalles sont rendus~» se lit dans \code{etapes/incertitude/resultat/replications}~: le nombre
-de réplications refusées est au plus égal au nombre admis (\code{intervalles\_incertitude()}, qui
-sert aussi les sections \emph{suffisance} et \emph{table finale} et l'export). La règle elle-même
+«~Des intervalles sont rendus~» se lit dans la fiche seule~: l'étape est dans \code{fiche/plan/etapes}, et
+\code{fiche/avertissements} ne porte pas \code{incertitude\_sans\_bornes}, que l'étape émet si et
+seulement si elle ne rend aucun intervalle (\code{intervalles\_incertitude()}, qui sert aussi les
+sections \emph{suffisance} et \emph{table finale} et l'export, lequel ne lit rien sous
+\code{etapes}~; section~\ref{sec:export-table-finale}). La règle elle-même
 n'est écrite qu'une fois, dans l'étape (\code{bilan\_replications()}).\par}
 
 \medskip
@@ -44449,12 +44459,12 @@ dans \code{rapport}.
 \medskip
 \noindent
 \textbf{Ce que l'export lit} (ADR 0025, point~1). L'export lit
-\code{x\$table} et \code{x\$fiche}, à une exception près~: ni \code{execution}, ni
-\code{x\$avertissements} (copie de \code{fiche\$avertissements}), ni \code{etapes}, sauf, depuis
-l'issue~\#644, les nombres de réplications refusées et admises de l'étape \code{incertitude}
-(\code{etapes/incertitude/}\allowbreak\code{resultat/replications}). Ils ne sont pas écrits~: ils disent
-seulement si des intervalles existent, donc quelle mention écrire. Le plan ne peut pas le dire,
-puisqu'une étape demandée peut n'en rendre aucun. Trois faits viennent du plan consigné dans
+\code{x\$table} et \code{x\$fiche}, et rien d'autre~: ni \code{etapes},
+ni \code{execution}, ni \code{x\$avertissements} (copie de
+\code{fiche\$avertissements}). Que l'étape \code{incertitude} rende ses intervalles, ce dont
+dépend le choix des mentions (issue~\#644), se lit aussi dans la fiche~: l'étape est au plan, et
+\code{fiche/avertissements} ne porte pas \code{incertitude\_sans\_bornes}. Le plan seul ne le dirait
+pas, puisqu'une étape demandée peut n'en rendre aucun. Trois autres faits viennent du plan consigné dans
 la fiche (\code{fiche/plan})~: l'étape productrice, les paramètres de la
 procédure de type Coale-Kisker et la voie de la table unique. La voie~B
 est lue par le prédicat \code{voie\_population\_regroupee()} du module
@@ -44575,7 +44585,7 @@ rapport figé peut être écrit, qu'il porte une table finale et que les
 chaînes de son corps ne sont ni vides ni porteuses d'un LF ou d'un CR. Le
 code n'en établit pas les deux sens~: l'export applique les contrôles du
 rapport puis ses propres refus, mais le rapport rend ensuite toutes ses
-sections, qui lisent sous \code{etapes} presque tout ce que l'export n'y lit pas, si bien
+sections, qui lisent sous \code{etapes} ce que l'export ne lit pas, si bien
 que rien dans le code n'assure qu'un objet exporté ait un rapport
 écrivable. Ce sens est un \emph{constat} des tests (le rapport s'écrit pour
 chaque objet dont l'export réussit, sur les dix-neuf constructions de
@@ -45632,7 +45642,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{paragraphe()} & interne & textes & paragraphe HTML, texte échappé \\
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
 \catalogue{fonctions-rapport}{rapport\_pondere()} & interne & objet & \code{TRUE} si la construction est pondérée par les montants, reconnue au champ \code{definition\_montant} du plan de la fiche~; simple lecture, sans calcul (section~\ref{sec:rapport-fige}~; issue~\#627) \\
-\catalogue{fonctions-rapport}{intervalles\_incertitude()} & interne & objet & \code{TRUE} si l'étape \code{incertitude} est au plan et rend ses intervalles (réplications refusées au plus égales au nombre admis, tous deux lus dans son résultat), \code{FALSE} sinon, étape absente comprise~; condition des mentions du rapport figé et de l'export~; aucun calcul (section~\ref{sec:rapport-fige}~; issue~\#644) \\
+\catalogue{fonctions-rapport}{intervalles\_incertitude()} & interne & objet & \code{TRUE} si l'étape \code{incertitude} est au plan et rend ses intervalles, lu dans la fiche seule (étape présente dans \code{fiche/plan/etapes}, avertissement \code{incertitude\_}\allowbreak\code{sans\_bornes} absent de \code{fiche/avertissements}), \code{FALSE} sinon, étape absente comprise~; condition des mentions du rapport figé et de l'export~; aucun calcul (section~\ref{sec:rapport-fige}~; issue~\#644) \\
 \catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation}, une méthode de positionnement, une voie de la table unique ou une échelle de la marge sans mentions \\
 \catalogue{fonctions-rapport}{mentions\_table\_finale()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & textes nus des mentions de la table finale, nommés par leur clé, dans l'ordre~: table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique})~; mention de la zone fermée sous un usage best estimate si le drapeau de \code{fiche/validite\_usage} vaut \code{TRUE}, lu sans rien évaluer (issue~\#541), dans sa variante si l'étape \code{incertitude} rend ses intervalles~; mention de la table après marge si \code{table/marge} n'est pas \code{NULL}~; \code{table\_incertitude} si ces intervalles sont rendus (issue~\#644)~; mentions \code{table\_ponderee}, composée avec la définition du montant, et \code{table\_ponderee\_}\allowbreak\code{certification} si \code{table/ponderation} n'est pas \code{NULL} (issue~\#632)~; en dernier, \code{table\_du\_moment} si l'état d'arrivée, lu dans \code{TRANSITIONS}, est \code{deces} (issue~\#628)~; valeurs écrites par l'écrivain, sans calcul~; seule fonction qui choisit ces mentions, pour le rapport figé et pour l'export (ADR 0025, point~2.5~; issue~\#437) \\
 \catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente~; sinon, une par paragraphe, les mentions rendues par la fonction de la ligne précédente (table non fermée, ou zone fermée et phrase neutre par ligne de \code{table/zone\_fermee}~; \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une fois pour la section, issue~\#541~; \code{table\_apres\_marge} sous l'étape \code{marge}~; \code{table\_incertitude}, issue~\#644~; mentions d'une table pondérée par les montants, issue~\#632~; \code{table\_du\_moment} pour toute table de mortalité, issue~\#628)~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
