@@ -420,11 +420,12 @@ verifier("avertissements de refus (textes d'actuary) : motifs par module et moti
               "intervalle n'est rendu. La table n'est pas modifiée, mais le même plan échouerait souvent sur un portefeuille semblable. Revoir la",
               "plage d'âges, la méthode ou le paramètre de lissage."))))
 })
-verifier("incertitude_unite_contrat et incertitude_peu_evenements (textes d'actuary) : le premier sous l'unité contrat seulement, dénombré par les contrats tirés ; le second pour les tables lissées à moins de 600 événements (599, non 600), nommées ; sa fin dépend du critère de lissage (laml, declare)", {
+verifier("incertitude_unite_contrat et incertitude_peu_evenements (textes d'actuary) : le premier sous l'unité contrat seulement, dénombré par les contrats tirés ; le second pour les tables lissées à moins de 600 événements (599, non 600), toutes nommées et dénombrées (deux segments) ; sa fin dépend du critère de lissage (laml, declare)", {
   seg <- data.frame(sexe = c("F", "H"), evenements = c(599L, 600L), stringsAsFactors = FALSE)
   r <- etape(substitut(), unite = "contrat", critere = "laml", segments = seg)
   d <- etape(substitut(), critere = "declare", segments = seg)$avertissements
   sans <- etape(substitut(), segments = seg[2L, ]); unique_ <- etape(substitut(), segments = data.frame(evenements = 12L))
+  deux <- etape(substitut(), critere = "laml", segments = data.frame(sexe = c("F", "H"), evenements = c(54L, 111L), stringsAsFactors = FALSE))$avertissements
   tous(list(codes = identical(r$avertissements$code, c("incertitude_unite_contrat", "incertitude_peu_evenements")) &&
               identical(r$avertissements$nombre, c(7L, 1L)) && identical(unique(r$avertissements$etape), "incertitude"),
             contrat = identical(r$avertissements$message[1L], paste(
@@ -436,6 +437,9 @@ verifier("incertitude_unite_contrat et incertitude_peu_evenements (textes d'actu
             declare = identical(d$code, "incertitude_peu_evenements") && identical(d$nombre, 1L) && identical(d$message, paste(
               "Table(s) lissée(s) sur moins de 600 événements : sexe = « F » (599). Sous ce réglage du lissage, la couverture de l'intervalle",
               "n'a été mesurée sur aucun scénario de moins de 600 événements en moyenne.")),
+            deux = identical(deux$code, "incertitude_peu_evenements") && identical(deux$nombre, 2L) && identical(deux$message, paste(
+              "Table(s) lissée(s) sur moins de 600 événements : sexe = « F » (54) ; sexe = « H » (111). Constat de simulation : aux âges où",
+              "les événements sont rares, l'intervalle contient la loi vraie moins souvent que son niveau.")),
             aucun = nrow(sans$avertissements) == 0L,
             unique = grepl("unique (sans segmentation) (12)", unique_$avertissements$message, fixed = TRUE)))
 })
