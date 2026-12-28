@@ -887,10 +887,23 @@ verifier("rapport figé, section suffisance (textes écrits à la main ; actuary
   tous(lapply(stats::setNames(nm = names(attendu)), function(n)
     identical(grep("^<li>Largeur", section_de(XG[[n]], "suffisance"), value = TRUE), paste0("<li>", attendu[[n]], "</li>"))))
 })
-verifier("intervalles_incertitude() (valeurs écrites à la main) : 50 refus pour 50 admis, vrai ; 51, faux ; étape absente, faux", {
-  f <- function(k) tablexp:::intervalles_incertitude(list(etapes = list(incertitude = list(resultat = list(
-    replications = tablexp:::bilan_replications(200L, k, 0.9))))))
-  identical(c(f(0L), f(50L), f(51L), f(200L), tablexp:::intervalles_incertitude(list(etapes = list(donnees = 1)))), c(TRUE, TRUE, FALSE, FALSE, FALSE))
+verifier("intervalles_incertitude() (valeurs écrites à la main), lue dans la fiche seule : étape au plan sans avertissement, ou avec incertitude_replications_refusees, vrai ; avec incertitude_sans_bornes, seul ou non, faux ; étape absente du plan, faux", {
+  f <- function(codes, etapes = list(incertitude = list(replications = 200, niveau = 0.9))) tablexp:::intervalles_incertitude(list(
+    fiche = list(plan = list(etapes = etapes), avertissements = data.frame(code = codes, stringsAsFactors = FALSE))))
+  identical(c(f(character(0)), f("incertitude_replications_refusees"), f("incertitude_sans_bornes"),
+              f(c("incertitude_unite_contrat", "incertitude_sans_bornes")), f(character(0), list(donnees = 1))),
+            c(TRUE, TRUE, FALSE, FALSE, FALSE))
+})
+verifier("intervalles_incertitude() et l'export (ADR 0025, point 1.1) : la lecture de la fiche s'accorde avec le décompte des réplications et avec les états par âge ; lignes de texte de l'export identiques quand etapes est retiré de l'objet", {
+  l <- lapply(XG, function(x) {
+    r <- x$etapes$incertitude$resultat
+    rendus <- !is.null(r) && r$replications$refusees <= r$replications$refusees_admises
+    m <- tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, tablexp:::etat_de_rapport(x))
+    y <- x; y$etapes <- NULL
+    identical(tablexp:::intervalles_incertitude(x), rendus) && identical(rendus, !is.null(r) && !("non_produite" %in% r$valeurs$etat_incertitude)) &&
+      identical(tablexp:::textes_export(y, m), tablexp:::textes_export(x, m))
+  })
+  tous(c(l, deux_cas = length(unique(vapply(XG[!vapply(XG, function(x) is.null(x$etapes$incertitude), NA)], tablexp:::intervalles_incertitude, NA))) == 2L))
 })
 verifier("zone fermée sous un usage best estimate, intervalles rendus (texte de regulatory-approfondi et d'actuary-approfondi, épinglé par son MD5) : au rapport et à l'export, une fois, avec ou sans marge, sous la clé zone_fermee_best_estimate ; la mention d'avant #644, au même MD5, reste celle des intervalles non rendus et de l'étape absente ; les deux ne diffèrent que par la phrase sur les intervalles", {
   a <- MR[["zone_fermee_best_estimate"]]; b <- MR[["zone_fermee_best_estimate_incertitude"]]

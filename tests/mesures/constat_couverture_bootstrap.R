@@ -5,8 +5,10 @@
 #  étape (4) de B75 ; spécification d'actuary-approfondi du 26/12/2026,
 #  docs/recherche/2026-12-26-b75-specification-643-644-actuary.md, § 3.1 et 10)
 #
-#  Les intervalles viennent toujours de construire_table() : c'est le code du
-#  moteur qui est mesuré. 400 réplications, niveau 0,95.
+#  Les intervalles viennent de construire_table() : c'est le code du moteur qui
+#  est mesuré. Seule exception, la comparaison « sans seuil » : ses bornes sont
+#  calculées par intervalle_replications(), fonction du moteur, sur les
+#  réplications relevées. 400 réplications, niveau 0,95.
 #
 #  Loi vraie (§ 3.1) : décès de Gompertz-Makeham (2e-4 ; 2,5e-5 ; 1,1), une
 #  table, rachat constant de 5 % ; mode uniforme, âge à l'entrée de 20 à 75 ans,

@@ -3832,13 +3832,15 @@ element_liste <- function(...) paste0("<li>", echapper_html(paste0(...)), "</li>
 # 2.2 et 5.1) ; lecture du champ, aucun calcul.
 rapport_pondere <- function(x) !is.null(lire_chemin(x, c("fiche", "plan", "definition_montant"))$valeur)
 
-# L'étape incertitude est au plan et rend ses intervalles : réplications refusées
-# au plus égales au nombre admis, tous deux lus dans
-# etapes/incertitude/resultat/replications (règle : bilan_replications(), module
-# fermeture). FALSE sans l'étape.
+# L'étape incertitude est au plan et rend ses intervalles, lu dans la fiche
+# seule (ADR 0025, point 1.1 : l'export ne lit rien sous etapes) : étape
+# présente dans fiche/plan/etapes, avertissement incertitude_sans_bornes absent
+# de fiche/avertissements. calculer_incertitude() (module fermeture) l'émet si
+# et seulement si aucun intervalle n'est rendu (règle : bilan_replications()).
+# FALSE sans l'étape.
 intervalles_incertitude <- function(x) {
-  r <- lire_chemin(x, c("etapes", "incertitude", "resultat", "replications"))$valeur
-  !is.null(r) && isTRUE(lire_champ(r, "refusees") <= lire_champ(r, "refusees_admises"))
+  !is.null(lire_chemin(x, c("fiche", "plan", "etapes", "incertitude"))$valeur) &&
+    !("incertitude_sans_bornes" %in% lire_chemin(x, c("fiche", "avertissements", "code"))$valeur)
 }
 
 # Corps HTML de la section k de SECTIONS_RAPPORT pour l'objet x (contrôlé).
