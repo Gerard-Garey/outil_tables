@@ -3708,7 +3708,8 @@ $2 \cdot 10^{-14}$ des expositions de R18, mêmes réplications refusées, et é
 \cdot 10^{-11}$ sur les $q$ et $3{,}7 \cdot 10^{-11}$ sur les erreurs Monte-Carlo, ce qui ne laisserait
 pas une marge de~10 à $10^{-10}$ (\emph{constat de mesure}, non une borne, hors plateforme de
 référence, \emph{rapporté} par la spécification, §~6). La permutation des lignes, qui mesure les autres classes, ne
-convient pas ici~: sous \code{lignes\_dates\_completes}, elle change les têtes tirées
+convient pas ici~: sous \code{lignes\_dates\_completes}, elle change les têtes tirées, et sous
+\code{stocks\_successifs} (R34) elle est sans effet
 (section~\ref{sec:incertitude}, «~Dépendance à l'ordre des lignes~»).\par}
 
 \textbf{Décompte des clés avant l'étape \code{table\_unique}} (le
@@ -11759,9 +11760,9 @@ contrats.\par}
     suffit à perdre le décès. Les avertissements \code{exclusion} donnent le
     nombre de lignes écartées, non le nombre de décès. La correction de
     l'identifiant à la source est la seule voie sans perte (\emph{constat} sur
-    des exemples construits, R~4.3.3). Si un autre contrat de la tête contredit
+    des exemples construits, R~4.3.3). Si le rôle \code{id\_tete} est déclaré et qu'un autre contrat de la tête contredit
     ce décès, la base reste refusée sous \code{tete\_observee\_apres\_deces}
-    (issue~\#630)~;
+    (issue~\#630)~; sans ce rôle, elle est admise et le décès est perdu~;
   \item \emph{coût}~: toute l'exposition d'une unité propagée est perdue~;
     le relevé en donne le nombre d'unités, non l'exposition~;
   \item \emph{exclusion de lignes dépendante de la durée} (issue~\#190)~:
@@ -13011,9 +13012,12 @@ Quatre points, chacun avec son statut~:\par}
     statuts (issue~\#374, section~\ref{sec:homogeneite}), et la
     somme des tables par segment n'est pas la table sans segmentation~;
     (d)~le bootstrap par têtes de l'étape \code{incertitude} (E2.14) tire
-    l'identifiant recodé, seul connu de l'outil~: les segments d'une même
-    personne sont tirés comme s'ils étaient indépendants, et les intervalles
-    sont en général trop étroits (section~\ref{sec:incertitude})~; (e)~l'identifiant est construit
+    l'identifiant recodé, seul connu de l'outil. Les intervalles de chaque table par
+    segment n'en sont pas rendus trop étroits, la contribution d'une personne à un
+    segment étant inchangée~; mais les segments d'une même personne sont tirés comme
+    s'ils étaient indépendants, si bien que l'étape ne renseigne pas sur la précision
+    d'un écart ou d'une somme entre segments (section~\ref{sec:incertitude})~;
+    (e)~l'identifiant est construit
     hors de l'outil, et ce recodage \textbf{se consigne dans le rapport sur le
     nettoyage des données} (Lignes directrices, chap.~1, IV, p.~6/40), établi hors
     de l'outil. La fiche ne le porte pas~: sa provenance n'admet que
@@ -28891,8 +28895,10 @@ aucune table n'est tronquée en silence.\par}
     2^{52}$ entraîne $L_0\, \nu_{x+1} \le 1/4$, arrondi à~0, que
     \code{arrondi\_lx\_nul\_avant\_fin} refuse déjà~; son message propose
     \code{aucun}, qui conduit alors au présent refus. \emph{Limite}~: sans
-    fermeture, le refus demande une table reçue où $q = 1$ avant la fin de
-    la plage d'âges, et une forte surmortalité relative de l'autre sexe.
+    fermeture, le refus demande en pratique une table reçue où $q = 1$ avant la fin de
+    la plage d'âges, et une forte surmortalité relative de l'autre sexe. L'autre origine
+    possible, un taux positionné qui s'arrondit à~1, supposerait avec les tables
+    embarquées un SMR d'environ 27 au moins (\emph{rapporté}, spécification, §~1.3).
     Exemple~: hommes sur TH 00-02 complétée par $q = 1$ dès 110~ans, femmes
     sur TV 88-90 prolongée jusqu'à 115~ans par son dernier taux, plage de
     40 à 115~ans, $w = 0{,}6$, $x_0 = 40$, SMR des hommes de~1. La construction est
@@ -30360,9 +30366,12 @@ valeurs, au rang de l'étape~; \code{incertitude\_agregats} et
     identifiant de tête, les contrats sont tirés comme s'ils étaient
     indépendants, avec l'avertissement \code{incertitude\_unite\_contrat}
     (décision M1235)~: si une même personne a plusieurs contrats, les
-    intervalles sont en général trop étroits. Il en va de même si
-    l'identifiant déclaré a été recodé par couple (tête, segment)~:
-    l'outil ne connaît que l'identifiant reçu et n'avertit pas.
+    intervalles sont en général trop étroits.
+    Un identifiant recodé par couple (tête, segment) ne resserre pas les intervalles
+    des tables par segment~: la contribution d'une personne à un segment est la même
+    (raisonnement asymptotique, et \emph{constat} sur un exemple construit, R~4.3.3).
+    Il les rend trop étroits si le plan ne déclare pas cette segmentation, et l'outil,
+    qui ne connaît que l'identifiant reçu, n'en avertit pas.
   \item \textbf{Population tirée}~: les $n$~unités dont une observation au
     moins \emph{contribue} à la table d'exposition, par un morceau exposé, un
     événement de la transition ou une sortie concurrente. Une tête dont aucune
@@ -30483,8 +30492,9 @@ valeurs, au rang de l'étape~; \code{incertitude\_agregats} et
         démontrée (Derumigny, Girard et Guyonvarch, théorème~3.3, p.~14),
         sous des conditions sur la loi de $(d_h, a_h)$~: matrice de variance
         limite définie positive, moments d'ordre supérieur à~4 bornés,
-        dénominateur nul de probabilité négligeable et moyenne du dénominateur
-        grande devant son erreur d'échantillonnage.
+        dénominateur nul de probabilité négligeable, dans l'échantillon comme dans
+        l'échantillon tiré, et moyenne du dénominateur grande devant son erreur
+        d'échantillonnage. Elle passe à $q_x$, fonction croissante de $\hat\theta$.
       \item \emph{Formes closes}. \code{wh\_quadratique} à paramètre déclaré,
         Denuit-Goderniaux, Kannisto~K1 et la procédure de type Coale-Kisker
         sont des fonctions explicites et dérivables des cellules là où elles
@@ -30493,7 +30503,8 @@ valeurs, au rang de l'étape~; \code{incertitude\_agregats} et
         généralisé, Kannisto~K2 et \code{wh\_poisson} à paramètre déclaré, la
         dérivabilité suit du théorème des fonctions implicites si
         l'information est inversible~: \emph{hypothèse}, non vérifiée par
-        l'outil.
+        l'outil. Sous \code{wh\_poisson}, la fonction dépend en outre de~$n$~: le poids relatif
+        de la pénalité déclarée décroît quand l'exposition croît.
       \item \emph{Choix par la LAML}. Aucun résultat asymptotique n'a été
         trouvé pour une table dont le paramètre de lissage est rechoisi~: seul
         un constat de simulation l'appuie (ci-dessous, «~Constat de couverture~»,
@@ -30582,7 +30593,7 @@ valeurs, au rang de l'étape~; \code{incertitude\_agregats} et
 \code{part\_refusee} & constat de simulation~; son erreur Monte-Carlo est asymptotique quand $B$ croît \\
 \code{borne\_sup\_}\allowbreak\code{part\_refusee} & exacte sous la loi binomiale \\
 \code{masse} & encadrement où la part des réplications acceptées contenue dans l'intervalle est prise égale au niveau~: à l'erreur Monte-Carlo des bornes près, et hors des âges où des $q_x$ se répètent (elle vaut~1 à un âge sans dispersion)~; $f$ y est estimée \\
-\code{portee} & sans objet statistique~: «~aucun intervalle~» ou «~sans intervalle~», dans les statuts des autres étapes et de \code{x\$table}, ne vise que ce que ces étapes calculent~; les intervalles de l'étape portent sur les $q_x$ de la table avant marge \\
+\code{portee} & sans objet statistique~: «~aucun intervalle~» ou «~sans intervalle~», dans les statuts des autres étapes et de \code{x\$table}, ne vise que ce que ces étapes calculent~; les intervalles de l'étape portent sur les $q_x$ de la table avant marge, table unique construite par l'outil comprise, et non sur ceux qu'une marge a modifiés \\
 \code{etat\_incertitude} & sens des quatre états \\
 \end{longtable}
 }
@@ -30615,7 +30626,7 @@ de la couverture par simulation.}
 \textcolor{financeblue}{\textbf{Couverture mesurée par simulation}} \\
 \endhead
 \code{lissage} & \code{wh\_quadratique} (critère \code{declare})~; \code{wh\_poisson} sous \code{laml} & oui \\
-\code{lissage} & \code{wh\_poisson} sous \code{declare} & non par le moteur~; mesure exploratoire hors du moteur seulement (\emph{rapportée}, spécification, §~3.2) \\
+\code{lissage} & \code{wh\_poisson} sous \code{declare} & non. La mesure exploratoire «~$\lambda$ fixé~» de la spécification, §~3.2, garde dans les réplications un $\lambda$ choisi par la LAML sur la base observée~: ce n'est pas un paramètre déclaré \\
 \code{positionnement} & \code{smr} & oui, sous une référence égale à la loi vraie \\
 \code{positionnement} & \code{brass}, \code{glm\_reference} & non \\
 \code{fermeture} & \code{denuit\_goderniaux}, \code{kannisto\_k1} & non par le moteur~; mesure exploratoire hors du moteur seulement (\emph{rapportée}, spécification, §~3.2) \\
@@ -30705,7 +30716,8 @@ $0{,}95$ et avec 400~réplications, on a mesuré la part des intervalles qui con
 vraie. L'erreur Monte-Carlo, entre parenthèses, est due au nombre de portefeuilles simulés~: elle
 n'est ni celle des bornes, due aux 400~réplications, ni l'erreur d'estimation de chaque portefeuille
 (section~\ref{sec:statuts}). Script \code{tests/mesures/}\allowbreak\code{constat\_couverture\_bootstrap.R},
-hors CI~; les intervalles sont toujours ceux que rend \code{construire\_table()}
+hors CI~; les intervalles du tableau et de la règle d'arrêt sont ceux que rend \code{construire\_table()},
+ceux de la comparaison sans seuil sont calculés par la même fonction sur les réplications relevées
 (issue~\#644~; note de lecture d'\code{actuary},
 \code{docs/recherche/}\allowbreak\code{2026-12-27-b75-constat-couverture-actuary.md}, sortie en annexe).\par}
 
@@ -30748,7 +30760,7 @@ hors CI~; les intervalles sont toujours ceux que rend \code{construire\_table()}
 parenthèses~: erreur Monte-Carlo, en points. Jeux~: ceux dont des intervalles sont rendus. Dernière
 colonne~: part des âges où la loi vraie est sous la borne basse, puis au-dessus de la borne haute.
 \emph{Constats de simulation} (R~4.3.3, hors plateforme de référence, passage du 27/12/2026 sur le
-commit \code{148535c}~; C1 et C4 rejoués à l'identique par \code{docwriter} le 28/12/2026, C2, C3 et C5 \emph{rapportés}).}
+commit \code{148535c}~; C1 et C4 rejoués à l'identique par \code{docwriter} le 28/12/2026, C2, C3 et C5~: agrégation refaite par \code{actuary} le même jour sur les fichiers d'origine, identique).}
 \label{tab:couverture-incertitude}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario, âges}} &
@@ -30789,7 +30801,7 @@ C5, LAML, 85 à~90 & 100 & 93,8 (2,2) & 94,8 (2,1) & 4,8 / 1,3 \\
 {\sloppy\hbadness=10000\noindent
 \textbf{Résultat de la règle}~: aucun des sept écarts n'atteint son seuil, compris entre 2,7 et 5,5~points
 selon la comparaison. Le code du moteur est donc compatible avec les références, à cette précision
-près~: un écart plus petit que le seuil n'est pas détecté. La règle compare à des références,
+près~: un écart réel plus petit que le seuil a moins d'une chance sur deux environ d'être détecté. La règle compare à des références,
 \textbf{non au niveau de 95~\%}~: deux d'entre elles, 91,0 et 78,9~\%, sont nettement au-dessous.\par}
 
 \medskip
@@ -30801,8 +30813,10 @@ près~: un écart plus petit que le seuil n'est pas détecté. La règle compare
     110~décès en moyenne~: 94,3~\% (0,7). Lissage quadratique de 40 à 90~ans, 616~décès~: 94,5 à
     96,3~\% de 40 à 84~ans, 89,6~\% (1,3) de 85 à 90~ans. Lissage de Poisson à paramètre choisi par
     la LAML, 630~décès~: 93,5 à 97,1~\% à partir de 30~ans, 91,0~\% (2,8) de 20 à 24~ans et 92,4~\%
-    (2,6) de 25 à 29~ans, sur 100~portefeuilles seulement~: une couverture inférieure au niveau avant
-    30~ans n'est ni établie ni écartée.
+    (2,6) de 25 à 29~ans, sur 100~portefeuilles seulement~: ce constat n'établit ni n'écarte une couverture
+    inférieure au niveau avant 30~ans. La mesure
+    exploratoire faite hors du moteur, à environ 630~décès, la suggère~: 90,0~\% (1,5) de 20 à
+    24~ans et 92,0~\% (1,3) de 25 à 29~ans, sur 400~portefeuilles (\emph{rapporté}, spécification, §~3.2).
   \item \textbf{Biais de lissage}. L'intervalle ne corrige pas le biais de lissage. Sous le lissage
     quadratique, la table simulée est trop basse aux derniers âges, et l'intervalle y manque la loi vraie plus
     souvent que ne le dit son niveau~: dans C2, de 85 à 90~ans, elle est au-dessus de la borne haute dans 9,8~\% des cas,
@@ -30814,7 +30828,9 @@ près~: un écart plus petit que le seuil n'est pas détecté. La règle compare
     144~portefeuilles sur 500 ont été refusés à la construction, et 127 des 356~autres n'ont pas reçu
     d'intervalle. Le seuil d'un quart est une règle décidée, que ce constat ne contredit pas~; il ne montre pas
     qu'elle soit la meilleure. Sans ce seuil, la couverture de 20 à 24~ans serait de 96,5~\% (0,8) sur les
-    356~jeux, au lieu de 96,3~\% (1,0) sur~229. Aux jeunes âges, une couverture élevée y va avec des intervalles très larges et
+    356~jeux, au lieu de 96,3~\% (1,0) sur~229.
+    Mais dans les 51~jeux où plus de 40~\% des réplications sont refusées, elle n'est plus que de
+    75,7~\% (5,6) à ces âges contre la cible moyenne. Entre 25 et 40~\%, rien ne tranche. Aux jeunes âges, une couverture élevée y va avec des intervalles très larges et
     une table en moyenne trop haute~: elle ne signale pas une estimation précise.
   \item \textbf{Identifiant de tête}. Quand une même personne a plusieurs contrats, l'absence
     d'identifiant de tête rend les intervalles trop étroits~: dans le scénario mesuré (un, deux ou trois
