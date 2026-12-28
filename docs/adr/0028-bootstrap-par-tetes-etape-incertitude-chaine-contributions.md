@@ -286,7 +286,7 @@ Issues : #643, #644. Commits `f4f2c8e`, `8b7c2e9`, `c57b1ef`.
 
 ## Annotation du 28 décembre 2026 — points 1.3, 9.2 et 11 : la voie réservée à #531 est ouverte (marge par quantile ; ADR 0024 ; M1261 à M1265)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, **avant tout code**. **Statut : proposée le 28/12/2026** ; examinée le même jour par `actuary-approfondi`, sur `412e422` : fidèle, aucune correction ; accord du mainteneur attendu. Fond : `docs/recherche/2026-12-28-b76-specification-531-648-actuary.md`. Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, **avant tout code**. **Statut : acceptée le 28/12/2026 (M1268)** par le mainteneur (*rapporté*), proposée le même jour ; examinée par `actuary-approfondi`, sur `412e422` : fidèle, aucune correction. Fond : `docs/recherche/2026-12-28-b76-specification-531-648-actuary.md`. Rien de ce qui précède n'est réécrit.*
 
 **(a) Point 11.2 — transmission.**
 - **Sur demande.** `calculer_incertitude()` reçoit un argument logique, vrai si le plan déclare une marge par quantile (précédent : l'argument `contributions` de `calculer_exposition()`, point 4.1). Sinon, rien de plus n'est formé ni gardé.
