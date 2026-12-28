@@ -238,3 +238,11 @@ Statut : constat de simulation ; EMC due au nombre de jeux. Aucune couverture n'
 Bilan : R version 4.3.3 (2024-02-29) ; 2 tests ; 0 échec(s) ; 0 échec(s) attendu(s) ; 0 succès inattendu(s)
 OK
 ```
+
+## Complément du 28/12/2026 (`actuary`)
+
+Quatre chiffres de cette note ne figurent pas dans la sortie ci-dessus, que le script donne par tranche d'âge. Ils sont recalculés sur les 2 600 fichiers de jeux d'origine (empreinte du code `745f788c…`) ; scripts non versés.
+
+- C2, 90 ans : table moyenne des 495 jeux acceptés à −9,5 % de la loi vraie (EMC 0,5 point) ; couverture de 85,3 % (1,6) sur 484 jeux.
+- C3, 20 ans : taux moyen de 2,8 fois le vrai (0,1) et couverture de 96,5 % (1,2) sur les 229 jeux avec intervalles ; 2,1 fois (0,1) sur les 356 jeux acceptés.
+- C3, 20 à 29 ans, **correction du § 3** : 3,4 événements en moyenne sur les 229 jeux avec intervalles, 2,4 sur les 500 jeux, et non 2. La conclusion ne change pas.

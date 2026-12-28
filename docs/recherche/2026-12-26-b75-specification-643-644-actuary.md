@@ -138,6 +138,8 @@ EMC de 0,3 à 0,8.
 - *Biais de lissage quadratique.* À 85-90 ans, la couverture passe de 89,7 % à 12 000 têtes à **79,5 %** à 50 000. Le biais relatif à 90 ans reste d'environ −10 % ; en écarts types il double, de −0,9 à −1,8. Plus la base est grande, moins l'intervalle contient la loi vraie.
 - *Loi de fermeture.* Denuit-Goderniaux : couverture de la loi vraie de 1,4 % à 95 ans, 0 % à 100 et 110 ans. Kannisto K1 : 80, 61 et 0 %. La moyenne de la méthode, elle, est couverte à 94-95 %.
 
+> **Note du 28/12/2026** (décision d'`actuary-approfondi`, validation de la documentation de B75 ; consignée par la session). « λ fixé » (§ 3.2) désigne un λ choisi par la LAML sur la base observée, puis gardé dans les réplications : ce n'est pas un paramètre déclaré. La couverture sous `critere_lissage = "declare"` avec `wh_poisson` n'est pas mesurée ; la ligne « Lissage » du tableau du § 7 se lit ainsi.
+
 ### 3.3 Type d'intervalle : percentile
 **Ma règle préalable** écartait le percentile si, dans un scénario sans refus et pour la cible sans biais de lissage, sa couverture était inférieure à celle d'une variante de plus de 2 points et de 3 EMC.
 
@@ -238,6 +240,12 @@ Le seuil de 600 ne vaut que sous lissage. Il vient d'un seul scénario [H], que 
 > - *`incertitude_replications_insuffisantes`* : si le niveau déclaré demande plus de 100 000 réplications, un texte propre demande un niveau d'au plus 0,9998, au lieu de citer un minimum inadmissible.
 > - *Seuil de 600 événements* : convention d'avertissement ; contrairement à ce que dit ce § 5, le constat de #644 ne le confirme ni ne l'infirme.
 
+> **Note du 28/12/2026** (consignée par `architect` ; décision d'`actuary-approfondi`, `docs/recherche/2026-12-27-b75-constat-couverture-actuary.md`, § 3 ; code : `abe2f45`, #644). Le texte d'`incertitude_peu_evenements` du tableau ci-dessus n'est plus le seul. Code, condition et nombre inchangés ; la fin du message dépend de `critere_lissage` :
+> - `laml` : texte du tableau, inchangé ;
+> - tout autre réglage : « Table(s) lissée(s) sur moins de 600 événements : %s. Sous ce réglage du lissage, la couverture de l'intervalle n'a été mesurée sur aucun scénario de moins de 600 événements en moyenne. »
+>
+> Motif : le constat de simulation que cite le premier texte ne s'appuie que sur des mesures faites sous la LAML ; sous `wh_quadratique`, le constat de couverture ne le confirme pas et va contre lui aux jeunes âges ; sous `wh_poisson` à paramètre déclaré, rien n'est mesuré.
+
 ## 6. Contenu de l'étape
 
 **`parametres`** : `replications`, `niveau`, `unite_tiree` (`tete` ou `contrat`), `type_intervalle` (`percentile`), `type_quantile` (7L), `regle_refus` (texte), `statuts`.
@@ -287,6 +295,8 @@ Le seuil de 600 ne vaut que sous lissage. Il vient d'un seul scénario [H], que 
 6. L'étape ne lit ni ne modifie aucun autre résultat.
 
 > **Note du 26/12/2026** (examen de fond de l'ADR 0028, C2 ; `actuary-approfondi`, consignée par `architect`). Le point 6 est inexact pour la lecture : l'avertissement `incertitude_peu_evenements`, le complément du statut sous LAML et le diagnostic `unites_plusieurs_observations` demandent des valeurs d'autres étapes. L'étape ne **modifie** aucun autre résultat ; elle n'en lit que les valeurs énumérées par l'ADR 0028, points 2.2 et 9.3, qui font foi.
+
+> **Note du 28/12/2026** (décision d'`actuary-approfondi`, validation de la documentation de B75 ; consignée par la session). « λ fixé » (§ 3.2) désigne un λ choisi par la LAML sur la base observée, puis gardé dans les réplications : ce n'est pas un paramètre déclaré. La couverture sous `critere_lissage = "declare"` avec `wh_poisson` n'est pas mesurée ; la ligne « Lissage » ci-dessus se lit ainsi.
 
 ## 8. Tests et références
 
