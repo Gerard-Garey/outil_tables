@@ -617,3 +617,65 @@ Issue : #632. ADR 0020 et 0027.
 **Effet sur les résultats** : aucun.
 
 Issues : #531, #643. Décisions M912, M1233. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
+
+## Annotation du 28 décembre 2026 — points 1.5, 2.1 à 2.5, 3.5 à 3.7, 5.1, 5.2, 6.1, 6.3, 11 et 16 : marge par quantile du bootstrap (#531 ; ADR 0028, point 11 ; M1261 à M1265)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, **avant tout code**. **Statut : proposée le 28/12/2026** ; examen de fond d'`actuary-approfondi`, puis accord du mainteneur attendus. Le fond est décidé par le mainteneur (M1261 à M1265, *rapporté*) d'après la spécification d'`actuary-approfondi`, `docs/recherche/2026-12-28-b76-specification-531-648-actuary.md` (« la spécification »), qui **fait foi sur les formules, les domaines et les textes**. La présente annotation fixe la forme et les noms. Rien de ce qui précède n'est réécrit.*
+
+**(a) Points 2.1 et 2.5 — une valeur de plus d'`echelle`, qui devient gouvernant.** `ECHELLES_MARGE` gagne **`intensite_quantile`** : même transformation que `intensite`, le facteur étant calculé au lieu d'être déclaré. `echelle` dit donc l'échelle **et** l'origine du facteur. `appliquer_marge()` ne change pas : l'étape lui passe `intensite`, par une constante qui associe à chaque valeur l'échelle appliquée ; `REGLE_PLAFONNEMENT_MARGE` y vaut `NA`.
+
+| Paramètre | Type | Présent sous |
+|---|---|---|
+| `facteur` | `double`, un par table | `qx`, `intensite` |
+| `quantile_niveau` | `double`, un par table ; 0,5 < p < 1 | `intensite_quantile` |
+| `quantile_risque` | chaîne unique : `longevite` ou `deces` | `intensite_quantile` |
+| `quantile_age` | `double` à valeur entière, unique | `intensite_quantile` |
+| `quantile_duree` | `double` : `numeric(0)` explicite (rente viagère) ou un entier n ≥ 1 | `intensite_quantile` |
+| `quantile_taux` | `double` unique, fini, ≥ 0 | `intensite_quantile` |
+
+- Aucun défaut. Les autres paramètres, dont `provenance_facteur`, restent requis sous toutes les valeurs : la provenance justifie ici le niveau, la rente et le risque.
+- Noms de la spécification changés (`quantile`, `risque`, `age_quantile`…) : le préfixe commun suit `variante_*` et `structure_*`, et `quantile_niveau` évite de nommer « quantile » un niveau qui, sous `deces`, désigne le quantile 1 − p.
+- **Plans existants** : R25 à R27 restent valides sans retouche, `echelle` y étant déjà déclarée.
+- **Point 2.5 (d), non rouvert.** Le `sens` écarté répétait ce que disait k, déclaré. Ici k n'est pas déclaré : sans `quantile_risque`, rien ne dirait quel côté de la loi est prudent.
+
+**(b) Point 2.4 — contrôles au plan.** `echelle` est contrôlée avant `controler_parametres_condition()`, qui exige un gouvernant valide (précédent : `methode_fermeture_comparaison`). Le contrôle croisé avec `replications` de l'étape `incertitude` est fait par `valider_plan()`, qui passe la valeur au module `fermeture` : aucune étape ne lit les paramètres d'une autre (point 2.5 (c) inchangé). La règle « au moins dix réplications au-delà » garde sa constante unique, `REPLICATIONS_AU_DELA`.
+
+**(c) Point 1.5 — deux entrées de plus**, en valeur : la matrice des réplications utiles et le bilan `etapes$incertitude$resultat$replications` (ADR 0028, annotation du même jour). `NULL` sous les autres valeurs d'`echelle`. `calculer_marge()` reste déterministe (`aleatoire = FALSE`) : elle ne tire rien.
+
+**(d) Calcul.** Une fonction pure du module `fermeture` (nom indicatif `facteur_quantile()`) rend, pour une table, le facteur et les grandeurs de (f). La rente est celle de `facteur_rente()`, seule somme de survie (point 5.3). Un facteur par table (M1265). Écartés, avec leurs mesures (spécification, § 2) : la réplication entière, le quantile âge par âge, la moyenne conditionnelle (M1261).
+
+**(e) Points 3.5 à 3.7 — `x$table`.** Aucun élément ni colonne de plus. Dans `x$table$marge`, `facteur_marge` porte le facteur calculé et `echelle` dit qu'il l'est.
+- **Neutralité.** Une marge par quantile n'est jamais neutre (E2.16), même si tous les facteurs valent 1. Le point 3.7 ne vaut donc que pour un facteur déclaré. La **règle de copie**, elle, ne dépend que des facteurs : à facteurs tous égaux à 1, les six premiers éléments sont ceux de la table avant marge, et l'invariant (m-viii) tient sans retouche.
+- `sens` continue de se lire du facteur : `neutre` y dit « table inchangée », non « marge neutre ».
+
+**(f) Point 5.2 — cinquième élément du `resultat`, `quantile`**, présent sous `intensite_quantile` seulement : R25 à R27 ne changent pas de structure (précédent : point 7.3). `data.frame` nu, une ligne par table, dans l'ordre de `tables` ; clé naturelle : celles de `x$table`, ajoutée à `CLES_NATURELLES_MARGE`. Colonnes, après les clés : `quantile_niveau`, `quantile_risque`, `quantile_age`, `quantile_duree` (`NA` si viagère), `quantile_taux`, `convention_paiement`, `replications_utiles`, `grandeur_avant`, `ecart_type_grandeur`, `grandeur_quantile`, `emc_grandeur`, `grandeur_apres`, `facteur_marge`, `emc_facteur`, `masse_min`, `masse_max`. Dans `parametres`, les cinq paramètres de (a) remplacent `facteur` (précédent : l'étape `validation`).
+
+**(g) Point 11 — refus.** Les codes prennent le préfixe `marge_quantile_`.
+
+| Motif | Module | Levé |
+|---|---|---|
+| `marge_quantile_sans_incertitude` | `construire_table` | plan |
+| `marge_quantile_niveau_invalide` | `fermeture` | plan |
+| `marge_quantile_risque_invalide` | `fermeture` | plan |
+| `marge_quantile_grandeur_invalide` | `fermeture` | plan |
+| `marge_quantile_replications_insuffisantes` | `fermeture` | plan |
+| `marge_quantile_sans_intervalle` | `fermeture` | exécution |
+| `marge_quantile_grandeur_hors_table` | `fermeture` | exécution |
+| `marge_quantile_sans_dispersion` | `fermeture` | exécution |
+| `marge_quantile_facteur_introuvable` | `fermeture` | exécution |
+
+Un `quantile_niveau` de longueur différente du nombre de tables relève de `marge_tables_invalides`, comme `facteur` (point 2.1). Les quatre refus à l'exécution surviennent **après** le bootstrap, donc après sa durée ; la documentation le dit.
+
+**(h) Point 6.1 — avertissements.** `marge_usage_best_estimate` est émis dès que l'usage comprend le best estimate, sous **toute** marge par quantile, et dénombre alors toutes les tables. Deux codes nouveaux :
+- `marge_quantile_zone_fermee` (M1264), **systématique** quand la rente de calage lit un âge dont l'`etat` n'est pas `estimee`. Âges lus, pour une rente à l'âge x : tous ceux de la table à partir de x si elle est viagère ; x à x + n − 1 si elle est temporaire, échue ou continue ; x à x + n − 2 si elle est à échoir (*vérifié*, dérivée numérique de `facteur_rente()`).
+- `marge_quantile_sens_contraire`, quand le facteur va contre le risque déclaré.
+
+**(i) Points 5.1, 6.3 et 16 — textes.** Chaque texte qui dit le facteur « déclaré » ou « convention de l'utilisateur » reçoit une **variante** sous `intensite_quantile` ; le texte actuel est inchangé pour `qx` et `intensite`, donc pour R25 à R27. Aux textes que cite la spécification, § 7, s'ajoute la mention `zone_fermee_best_estimate`, qui écrit « le facteur de marge déclaré » (*vérifié*, `R/rapport.R`). `marge_usage` reste une mention fixe, aux mêmes octets pour une forme donnée. Rapport figé et export : annotations du même jour des ADR 0012 et 0025.
+
+**Pourquoi une annotation, non un ADR.** Ni étape, ni module, ni arête, ni élément de `x$table` de plus ; aucune décision de cet ADR n'est renversée. L'ADR 0028, point 11.4, prévoyait cette voie.
+
+**Options écartées.** Un paramètre gouvernant nouveau, requis partout : les plans actuels, dont R25 à R27, seraient refusés. Une étape `marge_quantile` : deux étapes pour une même transformation. Une colonne de plus à `x$table$marge` : trois références changeraient de structure pour répéter `echelle`.
+
+**Effet sur les résultats** : aucun sur R1 à R35 (*hypothèse*, à mesurer à chaque commit) ; R36 créée (ADR 0009, annotation du même jour). `VERSION_FICHE` reste 8 (*hypothèse*, à confirmer par les noms de la fiche).
+
+Issue : #531. Décisions M1261 à M1265. ADR 0009, 0012, 0017, 0025, 0028. Branche `claude/bootstrap-suites` (B76), PR #649.

@@ -723,3 +723,17 @@ Issues : #628, #632, #633. ADR 0027.
 Aucun résultat n'en dépend : le rapport figé n'a pas de référence d'octets.
 
 Issue : #644. ADR 0028.
+
+## Annotation du 28 décembre 2026 — point 2.6 : section `etape_marge` et mentions sous une marge par quantile (ADR 0024 ; #531)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, avant le code. **Statut : proposée le 28/12/2026.** Textes : à viser par `actuary-approfondi`, et par `regulatory` pour `marge_usage` et `zone_fermee_best_estimate`. Rien de ce qui précède n'est réécrit.*
+
+**(a) Variantes.** Sous `echelle = intensite_quantile`, quatre mentions ont un texte propre, le facteur étant calculé : `marge_usage`, la mention d'échelle, `table_apres_marge` et `zone_fermee_best_estimate`. Pour la dernière, une seule variante suffit : sous cette échelle, les intervalles sont toujours rendus, sinon la construction est refusée. Le choix se lit dans `table/marge/echelle`, sans calcul ; les textes des autres échelles ne changent pas. La règle de sélection s'écrit une fois, dans les fonctions communes au rapport et à l'export.
+
+**(b) Élément `quantile`** de l'étape : restitué avec l'étape entière, comme les quatre autres ; il n'ajoute aucune section.
+
+**(c) Titre de la section.** « Étape marge : abattement ou majoration déclarés… » serait faux sous un facteur calculé. `titre_section()` choisit déjà un titre propre pour quelques cas (validation, positionnement, homogénéité ; *vérifié*, `R/rapport.R`) : `marge` y entre, avec un titre propre sous `intensite_quantile`. Le titre actuel reste celui des autres échelles et de l'étape non demandée. Les rapports existants ne changent donc pas.
+
+**Effet sur les résultats** : aucun ; le rapport figé n'a pas de référence d'octets.
+
+Issue : #531. ADR 0024. Branche `claude/bootstrap-suites` (B76), PR #649.

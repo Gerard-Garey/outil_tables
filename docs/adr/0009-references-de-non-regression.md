@@ -2375,3 +2375,30 @@ Issues : #644, #643. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
 **Effet sur les résultats** : aucun ; R1 à R33 inchangées, R34 et R35 inscrites à `SANS_REFERENCE` jusqu'à leur création.
 
 Issue : #644. Décision M1249. ADR 0028.
+
+## Annotation du 28/12/2026 — points 3.4 et 4.3 : plan R36 prévu (marge par quantile) ; deux clés `facteur_marge` passent d'exacte à `optimisation` ; classes des grandeurs nouvelles (ADR 0024 et 0028 ; #531)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, **avant tout code**. **Statut : proposée le 28/12/2026** ; examen d'`actuary-approfondi`, puis accord du mainteneur attendus : **un critère de non-régression s'assouplit** (c). Annotation de prévision : rien n'est créé. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 4.3 : un plan à créer, R36** — plan de R35 (deux tables, Denuit-Goderniaux, 400 réplications, 17 refusées), avec l'étape `marge` sous `intensite_quantile` : niveau 0,95 pour chaque table, risque de longévité, rente viagère à 65 ans au taux de 2 %, usages tarification et best estimate (spécification, § 8). Elle est créée **après** la régénération (R1) de B76, dont elle reprend les textes de statut. Production double et comparée avant le visa du mainteneur : condition (c) de l'annotation du 26/12/2026.
+
+**(b) Point 3.4 : classes des grandeurs nouvelles**, proposées par `actuary-approfondi` (spécification, § 10).
+
+| Clés | Classe |
+|---|---|
+| `quantile_niveau`, `quantile_age`, `quantile_duree` et `quantile_taux`, au plan, dans `parametres` et dans `resultat/quantile` | exacte |
+| `resultat/quantile` : `grandeur_avant`, `ecart_type_grandeur`, `grandeur_quantile`, `emc_grandeur`, `grandeur_apres`, `facteur_marge`, `emc_facteur` | `optimisation` |
+| `resultat/quantile` : `masse_min`, `masse_max` | 1e-14 |
+
+Soit 21 clés (*calculé* ; à recompter au commit). `replications_utiles`, `integer`, n'a pas de clé.
+
+**(c) Point 3.4 : deux clés changent de classe.** `table/marge/facteur_marge` et `marge/resultat/tables/facteur_marge` sont en tolérance 0, le facteur étant déclaré (*vérifié*, `tests/reference/outils_reference.R`). Sous R36, il est calculé à partir de q_x tenus en `optimisation`. Une clé vaut pour toutes les références : elles passent à **`optimisation`** (1e-3), jamais plus stricte que les q_x dont le facteur dérive.
+- **Ce qui serait perdu** pour R25 à R27 : l'exactitude de deux recopies du facteur déclaré. Le facteur lui-même reste tenu à 0 par `marge/facteur` et `marge/parametres/facteur`.
+- **Compensation, exigée dans le même commit** : un test exige que, sous `qx` et `intensite`, ces deux recopies soient `identical()` au `facteur` du plan, table par table. Le contrôle ne perd donc rien ; il change de lieu.
+- **Écartés** : une classe propre à une référence (`TOLERANCES` n'en a pas la notion) ; une colonne distincte pour le facteur calculé (`x$table$marge` changerait de structure).
+
+**(d) `CONSTATS_HORS_PLATEFORME`** : lignes de R36 à établir sur mesure, avant la création (précédent : R35).
+
+**Effet sur les résultats** : aucun par la présente annotation ; R1 à R35 inchangées par elle.
+
+Issue : #531. ADR 0024 et 0028, annotations du même jour. Branche `claude/bootstrap-suites` (B76), PR #649.
