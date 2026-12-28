@@ -1275,7 +1275,7 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # bit près, posées avant la création de son fichier ; R25 et R26 (plans de R18 et de
 # R21 avec l'étape marge, #530, #485), les quatre recopies exactes de q,
 # celles de leur parent (mode b59 de tests/mesures/regle_absolue_permutation.R,
-# plans définitifs ; visa du mainteneur du 12/12/2026, M929, étape (R) de
+# plans définitifs ; visa du mainteneur du 12/12/2026, M941, étape (R) de
 # B59 ; lignes posées avant la création des fichiers, contrôlées à leur
 # création, defauts_constats() de tests/test_reproductibilite.R) ; R16 et
 # R17, les onze doubles de etapes/validation/ calculés à partir de la table
@@ -2077,7 +2077,7 @@ plans_reference <- function() {
     # identique à celle de R18 et de R21 : la marge suit table_unique, la
     # validation lit la table lissée) ; R27 : aucune étape aléatoire, aucune
     # graine. Création à l'étape (R) de B59, sur la CI, après visa du
-    # mainteneur (références nouvelles, M929).
+    # mainteneur (références nouvelles : plans, M941 ; valeurs, M944).
     R25 = p("R25", "plan de R18 avec une marge sur q_x (k = 1 pour H, table neutre ; k = 1,2 pour F, q_x plafonnés à 1 de 120 à 129 ans), effet restitué (q_x, espérances, facteurs de rente aux taux 0 et 2 %, à échoir), usage déclaré tarification et best estimate (avertissement marge_usage_best_estimate)",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,

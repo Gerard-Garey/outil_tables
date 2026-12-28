@@ -188,7 +188,7 @@
 #  six clés provisoires de R21 (effet_structure_attendus(_ages)), avant la
 #  création de R25 à R27. Plans : ceux de plans_reference() (plans définitifs
 #  d'actuary-approfondi de l'étape (R) de B59, visés par le mainteneur le
-#  12/12/2026, M929 ; R25 : R18 avec une marge sur q, k = 1 et 1,2 ; R26 :
+#  12/12/2026, M941 ; R25 : R18 avec une marge sur q, k = 1 et 1,2 ; R26 :
 #  R21 avec une structure déclarée et une marge sur l'intensité, k = 0,9 ;
 #  R27 : R23 avec la fermeture Kannisto K1 de TH 00-02 et de la table importée
 #  de R8 et une marge neutre) ; la mesure de P4 portait sur les plans
@@ -421,7 +421,7 @@ if (MODE_B59) {
   sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = globalenv())
   PR <- plans_reference()
   # Plans de R25 à R27 : plans définitifs de plans_reference() (plans d'actuary-approfondi de l'étape (R) de B59,
-  # visés par le mainteneur le 12/12/2026, M929), à la place des plans provisoires de l'audit structurel (A) de B59
+  # visés par le mainteneur le 12/12/2026, M941), à la place des plans provisoires de l'audit structurel (A) de B59
   # qu'embarquait la mesure de P4.
   p25 <- PR$R25; p26 <- PR$R26; p27 <- PR$R27
   PLANS_B59 <- list(R21 = PR$R21, R25 = p25, R26 = p26, R27 = p27)
@@ -741,7 +741,7 @@ if (MODE_B59) {
                 if (bal$hors[i]) "HORS CLASSE !" else sprintf("%.3g%s", bal$marge[i], if (bal$marge[i] < 10) " <10 !" else ""),
                 if (bal$cle[i] %in% c(CLES_NOUVELLES, CLES_R21)) "mesurée" else "HORS", bal$plan[i], unique(tb$run)[bal$graine[i]], bal$cle[i]))
   # Constats hors plateforme : ceux de CONSTATS_HORS_PLATEFORME, dont, pour R25 et R26, les lignes déclarées à l'étape
-  # (R) de B59 (visa du mainteneur du 12/12/2026, M929) : les recopies de q de R18 et de R21 (mêmes recopies de q de
+  # (R) de B59 (visa du mainteneur du 12/12/2026, M941) : les recopies de q de R18 et de R21 (mêmes recopies de q de
   # la table construite ; plans parents), contrôlées égales ici.
   herites <- CONSTATS_HORS_PLATEFORME[CONSTATS_HORS_PLATEFORME$plan %in% c("R25", "R26"), ]
   stopifnot(identical(herites$chemin[herites$plan == "R25"], CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R18"]),

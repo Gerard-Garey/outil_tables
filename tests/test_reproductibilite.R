@@ -36,7 +36,7 @@
 #  visa P6 du mainteneur du 18/12/2026 ; vide aussi de la
 #  création de R25 (#530), R26 (#485) et R27
 #  (#529) à l'étape (R) de B59, sur la CI, exécution 49026773398 sur
-#  602e87a, après visa du mainteneur (M929) ; R10, R13 et R15 à R24
+#  602e87a, après visa du mainteneur (M944) ; R10, R13 et R15 à R24
 #  régénérés le 12/12/2026, exécution 49018429238 sur 1362b6e, #530, #529,
 #  #485 ; vide aussi
 #  de la création de R23 et R24 (#524) à l'étape
@@ -446,7 +446,7 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # retire d'ici.
 # R25 à R27 (#530, #529, #485, B59, claude/marge ; plans définitifs
 # d'actuary-approfondi de l'étape (R) de B59, visés par le mainteneur le
-# 12/12/2026, M929) : R25, plan de R18 avec une marge sur q_x ; R26, plan de
+# 12/12/2026, M941) : R25, plan de R18 avec une marge sur q_x ; R26, plan de
 # R21 avec une structure par sexe déclarée et une marge sur l'intensité ;
 # R27, plan de R23 avec la fermeture de Kannisto K1 de deux tables de
 # comparaison et une marge neutre ; issue de création d'un seul numéro (renvoi
@@ -455,7 +455,7 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # pour R26, qui protège aussi #530, #529 (fermeture des tables de
 # comparaison) pour R27 ; création à l'étape (R) de B59, sur la CI, après la
 # régénération de R10, R13 et R15 à R24 (transitions #530, #529, #485,
-# closes par l'exécution 49018429238 sur 1362b6e, M929) ; le commit de
+# closes par l'exécution 49018429238 sur 1362b6e, M943) ; le commit de
 # référence de la création les a retirés d'ici : vide depuis la création de
 # R25 à R27 (exécution 49026773398 sur 602e87a, visa du mainteneur).
 # R28 (#588) et R29 (#589) (B65, claude/positionnement-brass-glm ; plans
@@ -633,7 +633,7 @@ CHEMINS_199 <- list(
 # R24) et #485 (effet de structure A^U / A^S sous « aucune » et écho de
 # effet_structure dans etapes/table_unique/parametres ; R21, R22) de B59,
 # closes par la régénération de l'exécution 49018429238, étape (R) de B59,
-# M929 ; transition_530(), transition_529(), transition_485(),
+# M943 ; transition_530(), transition_529(), transition_485(),
 # PLANS_TABLE_530, PLANS_COMPARAISON_529 et PLANS_TABLE_UNIQUE_485 retirées.
 # Les gardes #529 et #485, qui contrôlent les objets construits et non la
 # transition, restent (bloc de la boucle des plans), sur R23 et R24, R21 et
@@ -2286,7 +2286,7 @@ for (p in plans_reference()) {
   # fermetures NULL, statuts identical() à STATUTS_COMPARAISON suivi de
   # STATUT_LECTURE_FERMEE (D-A6), regle_lecture_imprimee égale à
   # REGLE_LECTURE_IMPRIMEE (D-A2). La transition #529 close (exécution
-  # 49018429238, étape (R) de B59, M929), la comparaison aux colonnes
+  # 49018429238, étape (R) de B59, M943), la comparaison aux colonnes
   # tables/lecture et facteurs/age_fin_table de l'ancienne référence
   # (renommage sans changement de valeur, D-A2, D-A3) est retirée : la
   # référence régénérée porte regle_lecture_imprimee et age_fin_cellules.
@@ -2310,7 +2310,7 @@ for (p in plans_reference()) {
       if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
     })
   # Garde #485 (R21), sur l'objet construit (transition #485 close par
-  # l'exécution 49018429238, étape (R) de B59, M929) : valeurs des éléments
+  # l'exécution 49018429238, étape (R) de B59, M943) : valeurs des éléments
   # de l'effet de structure sous « aucune » : recoupement par calcul direct (sommes sur les lignes de la table
   # d'exposition, m = -log(1 - q) lu dans x$table et dans les tables finales
   # par sexe ; 1e-12 en relatif), aucun âge exclu (âges 20 à 94 dans les trois
@@ -3181,7 +3181,7 @@ verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
 })
 # Invariants entre références de B59 (#530, #485, #529 ; plans définitifs
 # d'actuary-approfondi de l'étape (R) de B59, visa du mainteneur du
-# 12/12/2026, M929) : sur les objets construits (objets_b59), non sur les
+# 12/12/2026, M941) : sur les objets construits (objets_b59), non sur les
 # fichiers (écrits quand R25 à R27 étaient dans SANS_REFERENCE). L'étape marge suit
 # table_unique et n'est lue par aucune étape ultérieure (la validation lit
 # la table lissée) : hors l'étape marge et x$table, les étapes de R25 et de
@@ -4929,7 +4929,7 @@ local({
                  identical(cn(p), q) && identical(cn(q), q))
     } else if (id %in% c("R25", "R26", "R27")) {
       # R25 à R27 (#530, #529, #485 ; plans définitifs d'actuary-approfondi de
-      # l'étape (R) de B59, M929) : R25 et R26 reprennent le plan de R18 et de
+      # l'étape (R) de B59, M941) : R25 et R26 reprennent le plan de R18 et de
       # R21, ordres compris ; R25 et R27 déclarent usage_declare dans un ordre
       # non canonique (celui du plan visé), rangé par canoniser_plan() ; rien
       # d'autre ne change.
