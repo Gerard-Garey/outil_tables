@@ -4641,10 +4641,16 @@ calculer_incertitude <- function(table, replications, niveau, graine, unite_tire
     detail <- vapply(peu, function(i)
       formuler("%s (%d)", libelle_segment_fermeture(vapply(segments_lissage[i, roles, drop = FALSE], as.character, "")),
                segments_lissage$evenements[i]), "")
+    detail <- paste(detail, collapse = " ; ")
     avert <- avertir(avert, "incertitude", "incertitude_peu_evenements",
-                     formuler(paste("Table(s) lissée(s) sur moins de 600 événements : %s. Constat de simulation : aux âges",
-                                    "où les événements sont rares, l'intervalle contient la loi vraie moins souvent que",
-                                    "son niveau."), paste(detail, collapse = " ; ")),
+                     if (identical(critere_lissage, "laml"))
+                       formuler(paste("Table(s) lissée(s) sur moins de 600 événements : %s. Constat de simulation : aux âges",
+                                      "où les événements sont rares, l'intervalle contient la loi vraie moins souvent que",
+                                      "son niveau."), detail)
+                     else
+                       formuler(paste("Table(s) lissée(s) sur moins de 600 événements : %s. Sous ce réglage du lissage, la",
+                                      "couverture de l'intervalle n'a été mesurée sur aucun scénario de moins de 600",
+                                      "événements en moyenne."), detail),
                      length(peu))
   }
 

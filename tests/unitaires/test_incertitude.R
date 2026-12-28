@@ -420,9 +420,10 @@ verifier("avertissements de refus (textes d'actuary) : motifs par module et moti
               "intervalle n'est rendu. La table n'est pas modifiée, mais le même plan échouerait souvent sur un portefeuille semblable. Revoir la",
               "plage d'âges, la méthode ou le paramètre de lissage."))))
 })
-verifier("incertitude_unite_contrat et incertitude_peu_evenements (textes d'actuary) : le premier sous l'unité contrat seulement, dénombré par les contrats tirés ; le second pour les tables lissées à moins de 600 événements (599, non 600), nommées", {
+verifier("incertitude_unite_contrat et incertitude_peu_evenements (textes d'actuary) : le premier sous l'unité contrat seulement, dénombré par les contrats tirés ; le second pour les tables lissées à moins de 600 événements (599, non 600), nommées ; sa fin dépend du critère de lissage (laml, declare)", {
   seg <- data.frame(sexe = c("F", "H"), evenements = c(599L, 600L), stringsAsFactors = FALSE)
-  r <- etape(substitut(), unite = "contrat", segments = seg)
+  r <- etape(substitut(), unite = "contrat", critere = "laml", segments = seg)
+  d <- etape(substitut(), critere = "declare", segments = seg)$avertissements
   sans <- etape(substitut(), segments = seg[2L, ]); unique_ <- etape(substitut(), segments = data.frame(evenements = 12L))
   tous(list(codes = identical(r$avertissements$code, c("incertitude_unite_contrat", "incertitude_peu_evenements")) &&
               identical(r$avertissements$nombre, c(7L, 1L)) && identical(unique(r$avertissements$etape), "incertitude"),
@@ -432,6 +433,9 @@ verifier("incertitude_unite_contrat et incertitude_peu_evenements (textes d'actu
             peu = identical(r$avertissements$message[2L], paste(
               "Table(s) lissée(s) sur moins de 600 événements : sexe = « F » (599). Constat de simulation : aux âges où les événements sont",
               "rares, l'intervalle contient la loi vraie moins souvent que son niveau.")),
+            declare = identical(d$code, "incertitude_peu_evenements") && identical(d$nombre, 1L) && identical(d$message, paste(
+              "Table(s) lissée(s) sur moins de 600 événements : sexe = « F » (599). Sous ce réglage du lissage, la couverture de l'intervalle",
+              "n'a été mesurée sur aucun scénario de moins de 600 événements en moyenne.")),
             aucun = nrow(sans$avertissements) == 0L,
             unique = grepl("unique (sans segmentation) (12)", unique_$avertissements$message, fixed = TRUE)))
 })
@@ -712,12 +716,24 @@ verifier("table visée (identité exacte) : clés, âges, états et q_x de la ta
             encadre = all(v$borne_inf <= v$borne_sup & v$borne_inf >= 0 & v$borne_sup <= 1),
             avertissement = "incertitude_peu_evenements" %in% XI$avertissements$code))
 })
+XL <- construire(JEU_1, plan_i(lissage = LAML))
 verifier("statut des bornes d'une construction entière (texte écrit à la main) : complété sous un lissage choisi par la LAML, 200 réplications au niveau 0,90 ; sans complément sous un paramètre déclaré ; les autres statuts et la règle des refus sont les mêmes", {
-  l <- construire(JEU_1, plan_i(lissage = LAML))$etapes$incertitude; d <- XI$etapes$incertitude
+  l <- XL$etapes$incertitude; d <- XI$etapes$incertitude
   tous(list(laml = identical(l$parametres$statuts, statuts_attendus(paste0(STATUT_BORNES("0,9"), STATUT_LAML))),
             declare = identical(d$parametres$statuts, statuts_attendus(STATUT_BORNES("0,9"))),
             regle = identical(l$parametres$regle_refus, REGLE_REFUS) && identical(d$parametres$regle_refus, REGLE_REFUS),
             produites = "produite" %in% l$resultat$valeurs$etat_incertitude))
+})
+verifier("incertitude_peu_evenements d'une construction entière (textes écrits à la main) : constat de simulation sous un lissage choisi par la LAML ; sous un paramètre déclaré, wh_poisson et wh_quadratique, couverture non mesurée", {
+  fin <- function(x, texte) {
+    m <- x$avertissements$message[x$avertissements$code == "incertitude_peu_evenements"]
+    length(m) == 1L && endsWith(m, texte)
+  }
+  constat <- "). Constat de simulation : aux âges où les événements sont rares, l'intervalle contient la loi vraie moins souvent que son niveau."
+  non_mesuree <- paste("). Sous ce réglage du lissage, la couverture de l'intervalle n'a été mesurée sur aucun scénario de moins de 600",
+                       "événements en moyenne.")
+  tous(list(laml = fin(XL, constat), poisson_declare = fin(XI, non_mesuree),
+            quadratique = fin(construire(JEU, plan_i(lissage = modifyList(QUADRATIQUE, list(plage_ages = c(65, 85))))), non_mesuree)))
 })
 verifier("reproductibilité (identité exacte ; #643, critère 3) : seconde exécution et rejeu de la fiche relue de ses octets identical() hors execution ; plan identical() après écriture et lecture ; rapport figé et export écrits", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(XI$fiche)))
