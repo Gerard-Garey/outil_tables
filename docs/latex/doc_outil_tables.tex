@@ -28549,7 +28549,10 @@ $\nu_x$ aux âges de la table et son âge, et invite à déclarer un $L_0$
 plus grand~; sous \code{unite},
 l'annulation par l'arrondi relève de \code{arrondi\_lx\_nul\_avant\_fin}),
 \code{lx\_unique\_nul\_avant\_fin} ($l^U$ nul à un âge de la table, les deux
-sexes valant $q = 1$ avant son dernier âge~: $q^U$ n'y est pas défini) et
+sexes valant $q = 1$ avant son dernier âge~: $q^U$ n'y est pas défini),
+puis, sous \code{aucun}, \code{qx\_unique\_un\_avant\_fin} ($q^U$ égal à~1
+en double précision avant le dernier âge~; ci-dessous, «~$q^U$ égal à~1
+avant le dernier âge~»~; issue~\#646) ou, sous \code{unite},
 \code{arrondi\_lx\_nul\_avant\_fin} (ci-dessous, «~Arrondi~»)~; enfin,
 sous \code{structure\_declaree}, \code{structure\_declaree\_discordante}
 (âge déclaré absent de la table unique ou de l'une des tables finales par
@@ -28652,7 +28655,60 @@ aucune table n'est tronquée en silence.\par}
     $q^U_{\omega_H} = \pi_{\omega_H} + (1 - \pi_{\omega_H})\, q^F_{\omega_H}
     < 1$, valeur qui contient la part $\pi$ de la convention $q_\omega = 1$
     des hommes, si bien qu'une décroissance de $q^U$ est possible à l'âge
-    suivant~; $q^U$ ne vaut~1 qu'en $\omega^U$.
+    suivant~; $q^U$ ne vaut~1 qu'en $\omega^U$. Ces deux dernières
+    propriétés, $q^U_{\omega_H} < 1$ et $q^U = 1$ en $\omega^U$ seulement,
+    sont algébriques~: en double précision, $q^U_{\omega_H}$ peut
+    s'arrondir à~1, cas refusé (entrée suivante).
+  \item \textbf{$q^U$ égal à~1 avant le dernier âge} (en $l_x$, sous
+    \code{arrondi = "aucun"}~; issue~\#646, décisions M1245 et M1246~;
+    ADR 0022, annotation du 26/12/2026). \emph{Refus}~:
+    \code{qx\_unique\_un\_avant\_fin}, avec ou sans fermeture, dès que
+    $q^U_x$ vaut~1 en double précision à un âge $x$ antérieur au dernier
+    âge de la table unique. \emph{Condition exacte}~: le quotient calculé
+    $\nu_{x+1} / \nu_x$ est au plus $2^{-54}$~; $1 - 2^{-54}$, à mi-chemin
+    de deux nombres représentables, s'arrondit à~1, et un quotient plus
+    grand donne $q^U_x < 1$. C'est un critère de calcul, sans portée
+    actuarielle~: $q^U_x = 1 - 2^{-53}$ est admis. \emph{Origine}~: la table
+    d'un sexe vaut exactement~1 en $x$, et l'effectif survivant de l'autre
+    sexe est négligeable. En effet, si les deux taux étaient inférieurs
+    à~1, chacun vaudrait au plus $1 - 2^{-53}$, et le quotient au moins
+    $2^{-53}$, à quelques unités de dernier rang près (hors
+    sous-dépassement). Un seul âge et un seul sexe sont en cause~: si
+    l'autre sexe s'éteint lui aussi avant le dernier âge,
+    \code{lx\_unique\_nul\_avant\_fin} refuse d'abord. Sous une fermeture,
+    cet âge est le plus petit des deux âges de fin de table~; le refus
+    n'est donc jamais levé quand ils sont égaux. \emph{Raison}~: les taux
+    des âges suivants porteraient sur un effectif nul à la précision du
+    calcul, et l'intensité serait infinie avant la fin de la table. Avant
+    l'issue~\#646, la construction s'arrêtait, sous une fermeture, sur
+    l'erreur de programmation de l'invariant~(vi)
+    (section~\ref{sec:table-finale})~; sans fermeture, elle était admise,
+    alors que le statut restitué de l'intensité dit ce cas refusé.
+    \emph{Message}~: il cite la table unique, l'âge, le dernier âge et le
+    sexe éteint~; \code{details} porte \code{ages}, \code{age\_fin} et
+    \code{sexe}. Il invite, sous une fermeture, à déclarer le même âge de
+    fin de table pour les deux sexes ou à revoir la fermeture~; sans
+    fermeture, à arrêter la plage d'âges au plus tard à l'âge en cause, ou
+    à déclarer une fermeture dont l'âge de raccordement ne le dépasse pas,
+    avec le même âge de fin pour les deux sexes. \emph{Cas admis}~: $q = 1$
+    dans la table d'un sexe quand l'autre survit de façon appréciable
+    ($q^U < 1$)~; $q^U = 1$ au dernier âge de la table unique. Sans
+    fermeture, le statut restitué réserve ce second cas à des tables où
+    aucun des deux sexes ne survit au-delà~; en double précision, une
+    survie négligeable de l'un d'eux, au sens du seuil ci-dessus, y suffit.
+    \emph{Sous} \code{unite}, le refus n'a pas d'objet~: $L_0\, \nu_x <
+    2^{52}$ entraîne $L_0\, \nu_{x+1} \le 1/4$, arrondi à~0, que
+    \code{arrondi\_lx\_nul\_avant\_fin} refuse déjà~; son message propose
+    \code{aucun}, qui conduit alors au présent refus. \emph{Limite}~: sans
+    fermeture, le refus demande une table reçue où $q = 1$ avant la fin de
+    la plage d'âges, et une forte surmortalité relative de l'autre sexe.
+    Exemple~: hommes sur TH 00-02 complétée par $q = 1$ dès 110~ans, femmes
+    sur TV 88-90 prolongée jusqu'à 115~ans par son dernier taux, plage de
+    40 à 115~ans, $w = 0{,}6$, $x_0 = 40$, SMR des hommes de~1. La construction est
+    admise pour un SMR des femmes de~4, refusée pour~5 (\emph{constat de
+    mesure}, R~4.3.3, hors plateforme de référence, relevé pour la présente
+    documentation). Aucune table embarquée admise ne porte $q = 1$ avant
+    son dernier âge (même statut).
   \item \textbf{La combinaison n'est jamais fermée} (ADR 0022, point~4.4).
     Le mélange de deux lois de fermeture n'en est pas une~: la force de
     mortalité d'un mélange de deux populations est $\mu^U = \pi\, \mu^H +
@@ -29742,7 +29798,17 @@ dernier âge (lecture «~$\omega^U$ compris~») et
 \code{aucun}, l'annulation de $L_0\, \nu$ en double à un âge où $\nu > 0$
 (refus, détails \code{effectif\_depart}, \code{minimum\_normalise} et
 \code{age}~; un $L_0$ plus grand admis~; mutation~: contrôle
-retiré)~; sentinelle du domaine.
+retiré)~; \code{qx\_unique\_un\_avant\_fin} (issue~\#646~; valeurs
+calculées à la main)~: refus sous une fermeture, sexes échangés compris, et
+sans fermeture, champ \code{details} et message entier de chacun des deux
+textes~; seuil (quotient $2^{-54}$ refusé, $2^{-53}$ et $2^{-52}$ admis)~;
+cas admis (même âge de fin de table, survie appréciable de l'autre sexe,
+dernier âge)~; sous \code{unite}, \code{arrondi\_lx\_nul\_avant\_fin}
+inchangé~; mêmes refus par \code{construire\_table()} et, sous une
+fermeture, par \code{rejouer\_fiche()} sur une fiche dont un âge de fin de
+table est modifié (mutations~: contrôle retiré, dernier âge compris, portée
+réduite aux tables fermées, seuil plus large, sexe fixe, textes
+inversés)~; sentinelle du domaine.
 Contrat et orchestration (TU7)~: contrat de \code{x\$table} sous la
 voie~A, chaque invariant du second passage violé seul, fonction pure des
 étapes, normalisation (\code{x\$table} \code{identical()} pour deux
@@ -31555,7 +31621,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{controler\_parametres\_table\_unique()} & interne & paramètres de l'étape (\code{niveau} compris), segmentation, plage de la table construite, paramètres de la fermeture (\code{NULL} par défaut) & \code{TRUE} invisible, ou le premier refus dans l'ordre de la section~\ref{sec:table-unique}~; sous la voie~B, \code{niveau\_table\_unique\_}\allowbreak\code{invalide} seul (\code{niveau\_admis()}~; issue~\#484)~; sous la combinaison et \code{structure\_declaree}, en dernier, le contrôle de la structure déclarée (issue~\#485)~; appelée par \code{valider\_plan()} seule \\
 \catalogue{fonctions-fermeture}{controler\_structure\_declaree()} & interne & sept paramètres de la structure déclarée, présence d'un segment dans la segmentation & \code{TRUE} invisible, ou, au premier défaut, refus \code{structure\_declaree\_}\allowbreak\code{invalide}, puis \code{effet\_structure\_}\allowbreak\code{convention\_}\allowbreak\code{continu} (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{ages\_cites\_table\_unique()} & interne & âges & âges cités dans un message, cinq au plus, puis leur nombre \\
-\catalogue{fonctions-fermeture}{combiner\_tables\_sexe()} & interne & âges, $q$ et états de chaque sexe, grandeur, $w$, $x_0$, $L_0$, arrondi, segment & règle unique de la combinaison, fonction pure~: âge, \code{qx}, état, $\pi_x$ et, en $l_x$, $l^U$ avant et après arrondi et $q^U$ sans arrondi~; refus d'exécution de la combinaison (section~\ref{sec:table-unique}) \\
+\catalogue{fonctions-fermeture}{combiner\_tables\_sexe()} & interne & âges, $q$ et états de chaque sexe, grandeur, $w$, $x_0$, $L_0$, arrondi, segment & règle unique de la combinaison, fonction pure~: âge, \code{qx}, état, $\pi_x$ et, en $l_x$, $l^U$ avant et après arrondi et $q^U$ sans arrondi~; refus d'exécution de la combinaison, dont \code{qx\_unique\_}\allowbreak\code{un\_avant\_fin} sous \code{combinaison\_lx} sans arrondi (issue~\#646~; section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{structure\_par\_sexe()} & interne & observations, table d'exposition du plan, segmentation, valeurs validées, paramètres de l'étape \code{exposition}, niveau & structure par sexe de la voie~B~: seconde table d'exposition par \code{calculer\_exposition()} (seul appel au module \code{exposition}), trois groupes (hommes, femmes, sexe non renseigné) calculés directement, au grain de la table d'exposition du plan, par âge et globale~; diagnostic de l'informativité de l'absence du sexe par segment, intervalle par la fonction d'intervalle exact de Poisson de ce module (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{effet\_structure\_attendus\_table()} & interne & clés de la table unique, table d'exposition et ses lignes du segment, âges et $q$ de la table unique et des deux tables finales par sexe & effet sur le portefeuille observé d'une table unique~: par âge et global, $D$, $A^U$, $A^S$, rapport et état, âges exclus et leurs événements à part \\
 \catalogue{fonctions-fermeture}{effet\_structure\_valeur\_table()} & interne & clés, âges et effectifs déclarés, taux, convention, provenance, table unique et $\pi_x$, tables par sexe & rapport des valeurs actuelles sous la structure déclarée~: par (âge, taux) et global par taux, facteurs par \code{facteur\_rente()}, survies au dernier âge et indicateur de troncature (convention~R1) \\
