@@ -822,9 +822,14 @@ libelle_segment_fermeture <- function(valeurs) {
 }
 
 # Âge du plan écrit dans un message : %g d'un double unique, sinon une mention
-# (texte formé, inséré par %s).
+# (texte formé, inséré par %s) : « (valeur illisible) » pour ce qui n'est pas un
+# vecteur de longueur 1 (dont NULL, élément non lu), « (valeur non double) »
+# pour un élément unique d'un autre type. Longueur lue sur unclass(v), et
+# sprintf() n'appelle aucune méthode sur un double (#647) : aucune méthode de
+# la classe de la valeur n'est appelée.
 texte_age_fermeture <- function(v) {
-  if (is.double(v) && length(v) == 1L) formuler("%g", v) else formuler("(valeur non double)")
+  if (!(is.atomic(v) || is.list(v)) || length(unclass(v)) != 1L) return(formuler("(valeur illisible)"))
+  if (is.double(v)) formuler("%g", v) else formuler("(valeur non double)")
 }
 
 # Âges des tables d'une fermeture, segment par segment dans l'ordre déclaré,
@@ -832,8 +837,10 @@ texte_age_fermeture <- function(v) {
 # principale et la variante de méthode de #432) :
 # age_fin_table_inferieur_raccordement, raccordement_hors_plage,
 # age_fin_table_dans_plage (R2) ; sous une méthode de METHODES_AVEC_PLAGE :
-# plage_ajustement_invalide (préfixe « Fermeture (<libellé>) »),
-# raccordement_avant_ajustement ; sous la procédure de type Coale-Kisker
+# plage_ajustement_invalide (préfixe « Fermeture (<libellé>) » ; deux textes,
+# dans cet ordre : la forme des éléments du segment, qui cite les paramètres
+# en défaut, détail parametre, puis les bornes), raccordement_avant_ajustement
+# ; sous la procédure de type Coale-Kisker
 # (#433 ; spécification, § 3, refus 5), préfixe « Fermeture (procédure de
 # type Coale-Kisker) » : coale_kisker_age_terminal_non_superieur_raccordement
 # (x_T <= x_r), coale_kisker_age_fin_table_non_superieur_terminal (omega <=
@@ -852,6 +859,10 @@ texte_age_fermeture <- function(v) {
 # vecteurs de la plage (#641 ; plage_ajustement_invalide, paramètres en défaut
 # cités) : le contrôle par segment, par indexation, perd leurs attributs ;
 # placé après lui, il en garde les refus, leurs textes et leur ordre.
+# L'élément d'un segment se lit sous tryCatch() (#647) : une méthode `[` de
+# classe qui lève, ou une valeur non indexable, donne NULL, refusé pour sa
+# forme ; de même un élément qui n'est pas de longueur 1. Aucune méthode de
+# la classe d'un élément n'est ensuite appelée (texte_age_fermeture()).
 # Rend TRUE, invisible.
 controler_segments_fermeture <- function(methode, segs_decl, xr, om, age_min_ajustement, age_max_ajustement,
                                          plage_table_construite, variante = NULL, ck = NULL) {
@@ -860,6 +871,24 @@ controler_segments_fermeture <- function(methode, segs_decl, xr, om, age_min_aju
   pmin_ <- as.integer(plage_table_construite[1L])
   pmax_ <- as.integer(plage_table_construite[2L])
   avec_plage <- methode %in% METHODES_AVEC_PLAGE
+  nom_xs <- if (is.null(variante)) "age_min_ajustement" else "variante_age_min_ajustement"
+  nom_xm <- if (is.null(variante)) "age_max_ajustement" else "variante_age_max_ajustement"
+  element <- function(v, i) tryCatch(v[i], error = function(e) NULL)
+  forme_element <- function(v) valeurs_entieres_double(v) && length(v) == 1L
+  # Refus de forme ; i : segment, xs et xm ses éléments (NULL pour le
+  # contrôle de fin, qui porte sur les vecteurs entiers).
+  refuser_forme <- function(en_defaut, i = NULL, xs = NULL, xm = NULL) {
+    lieu <- if (is.null(i)) "" else formuler(", segment %s", libelle_segment_fermeture(segs_decl[[i]]))
+    plage <- if (is.null(i)) "" else
+      formuler(" [%s, %s]", texte_age_fermeture(xs), texte_age_fermeture(xm))
+    details <- if (!is.null(i)) list(segment = i, age_min_ajustement = xs, age_max_ajustement = xm,
+                                     plage_table_construite = plage_table_construite)
+    refuser("fermeture", "plage_ajustement_invalide",
+            formuler(paste("Fermeture (%s)%s%s : le(s) param\u00e8tre(s) %s de la plage d'ajustement%s doit(vent) \u00eatre un",
+                           "vecteur double de valeurs enti\u00e8res finies, sans attribut (un integer est refus\u00e9)."),
+                     texte_moteur(LIBELLES_METHODE_FERMETURE[[methode]]), mention, lieu, liste_guillemets(en_defaut), plage),
+            c(list(parametre = en_defaut), details, objet))
+  }
   for (i in seq_along(xr)) {
     if (om[i] <= xr[i])
       refuser("fermeture", "age_fin_table_inferieur_raccordement",
@@ -880,9 +909,10 @@ controler_segments_fermeture <- function(methode, segs_decl, xr, om, age_min_aju
                        mention, libelle_segment_fermeture(segs_decl[[i]]), om[i], pmax_),
               c(list(segment = i, age_fin_table = om[i], plage_table_construite = plage_table_construite), objet))
     if (avec_plage) {
-      xs <- age_min_ajustement[i]; xm <- age_max_ajustement[i]
-      if (!valeurs_entieres_double(xs) || !valeurs_entieres_double(xm) ||
-          !(pmin_ <= xs && xs < xm && xm <= pmax_))
+      xs <- element(age_min_ajustement, i); xm <- element(age_max_ajustement, i)
+      en_defaut <- c(nom_xs, nom_xm)[c(!forme_element(xs), !forme_element(xm))]
+      if (length(en_defaut)) refuser_forme(en_defaut, i, xs, xm)
+      if (!(pmin_ <= xs && xs < xm && xm <= pmax_))
         refuser("fermeture", "plage_ajustement_invalide",
                 formuler(paste("Fermeture (%s)%s, segment %s : la plage d'ajustement [%s, %s] doit v\u00e9rifier",
                                "%d <= x* < x_max <= %d (au moins deux \u00e2ges, dans la plage de la table construite)."),
@@ -931,16 +961,9 @@ controler_segments_fermeture <- function(methode, segs_decl, xr, om, age_min_aju
     }
   }
   if (avec_plage) {
-    nom_xs <- if (is.null(variante)) "age_min_ajustement" else "variante_age_min_ajustement"
-    nom_xm <- if (is.null(variante)) "age_max_ajustement" else "variante_age_max_ajustement"
     en_defaut <- c(nom_xs, nom_xm)[c(!valeurs_entieres_double(age_min_ajustement),
                                      !valeurs_entieres_double(age_max_ajustement))]
-    if (length(en_defaut))
-      refuser("fermeture", "plage_ajustement_invalide",
-              formuler(paste("Fermeture (%s)%s : le(s) param\u00e8tre(s) %s de la plage d'ajustement doit(vent) \u00eatre un",
-                             "vecteur double de valeurs enti\u00e8res finies, sans attribut (un integer est refus\u00e9)."),
-                       texte_moteur(LIBELLES_METHODE_FERMETURE[[methode]]), mention, liste_guillemets(en_defaut)),
-              c(list(parametre = en_defaut), objet))
+    if (length(en_defaut)) refuser_forme(en_defaut)
   }
   invisible(TRUE)
 }

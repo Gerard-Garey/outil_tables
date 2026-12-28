@@ -2090,7 +2090,7 @@ verifier("#641 (N) deux champs d'une même plage en défaut : cités ensemble (m
   tous(list(refus = controle(r, "plage_ajustement_invalide"),
             cites = identical(r$details$parametre, c("age_min_ajustement", "age_max_ajustement"))))
 })
-verifier("#641 (N) refus antérieurs des quatre champs inchangés en présence d'un attribut : plage hors bornes, raccordement avant la plage, noms et integer gardent le refus par segment, son texte et ses details (mutation : contrôle de forme placé avant la boucle des segments)", {
+verifier("#641 (N) refus antérieurs des quatre champs inchangés en présence d'un attribut : plage hors bornes et raccordement avant la plage gardent le refus par segment, son texte et ses details (mutation : contrôle de forme placé avant la boucle des segments)", {
   avec <- function(v) { attr(v, "etranger") <- "x"; v }
   par_segment <- function(f, motif, segment, fragment) {
     r <- refus_de(valider_plan(plan_f(fermeture = f)))
@@ -2105,8 +2105,146 @@ verifier("#641 (N) refus antérieurs des quatre champs inchangés en présence d
     bornes_max_2 = par_segment(fe(age_max_ajustement = avec(c(90, 91))), "plage_ajustement_invalide", 2L, "[82, 91] doit vérifier"),
     avant_plage = par_segment(fe(age_raccordement = c(79, 88), age_min_ajustement = avec(c(80, 82))),
                               "raccordement_avant_ajustement", 1L, "précède la plage d'ajustement"),
-    noms = par_segment(fe(age_min_ajustement = c(a = 80, b = 82)), "plage_ajustement_invalide", 1L, "doit vérifier"),
-    entier = par_segment(fe(age_min_ajustement = c(80L, 82L)), "plage_ajustement_invalide", 1L, "(valeur non double)"),
     variante = par_segment(vf(variante_age_min_ajustement = avec(c(90, 82))), "plage_ajustement_invalide", 1L,
                            c("variante de méthode", "[90, 90] doit vérifier"))))
+})
+
+# --- #647 : refus de forme des âges de la plage d'ajustement, distinct de celui des bornes
+
+# Classes de test (enregistrées dans la table S3, noms propres à #647) : `[`
+# qui lève, qui rend 0, 2 éléments ou un environnement classé, ou dont l'élément a une
+# méthode length qui lève.
+.S3method("[", "crochet_leve_647", function(x, ...) stop("méthode [ de test"))
+.S3method("[", "crochet_vide_647", function(x, ...) numeric(0))
+.S3method("[", "crochet_deux_647", function(x, ...) c(80, 82))
+.S3method("[", "crochet_env_647", function(x, ...) structure(new.env(), class = "objet_647"))
+.S3method("[", "element_647", function(x, i) structure(.subset(x, i), class = "element_647"))
+.S3method("length", "element_647", function(x) { n <- length(unclass(x)); if (n == 1L) stop("méthode length de test"); n })
+CHAMPS_647 <- c("age_min_ajustement", "age_max_ajustement", "variante_age_min_ajustement", "variante_age_max_ajustement")
+# Refus de forme d'un segment : texte et details ; le texte des bornes est exclu.
+forme_647 <- function(r, champs, segment = 1L, lieu = "segment sexe = « H »", valeurs = NULL) {
+  variante <- startsWith(champs[1L], "variante_")
+  k <- controle(r, "plage_ajustement_invalide",
+                fragment = c(paste0("Fermeture (", tablexp:::LIBELLES_METHODE_FERMETURE[["denuit_goderniaux"]], ")",
+                                    if (variante) ", variante de méthode", ", ", lieu, " :"),
+                             paste0("le(s) paramètre(s) ", paste0("« ", champs, " »", collapse = ", "), " de la plage"),
+                             "doit(vent) être un vecteur double de valeurs entières finies, sans attribut", valeurs))
+  if (!isTRUE(k)) return(k)
+  if (grepl("doit vérifier", conditionMessage(r), fixed = TRUE)) return(sprintf("texte des bornes : %s", conditionMessage(r)))
+  if (!identical(r$details$parametre, champs) || !identical(r$details$segment, segment) ||
+      !identical(r$details$objet, if (variante) "variante")) return(sprintf("details : %s", paste(deparse(r$details), collapse = " ")))
+  TRUE
+}
+# Les trois chemins, sur la valeur posée dans un champ de FV641.
+chemins_647 <- function(champ, v, ...) {
+  p <- plan_f(fermeture = FV641)
+  p$etapes$fermeture[[champ]] <- v
+  fiche <- XV641$fiche
+  fiche$plan$etapes$fermeture[[champ]] <- v
+  essai <- function(expr) tryCatch(forme_647(refus_de(expr), champ, ...),
+                                   error = function(e) paste("erreur brute :", conditionMessage(e)))
+  tous(list(valider = essai(valider_plan(p)), construire = essai(construire(p)),
+            rejouer = essai(rejouer_fiche(JEU, fiche, tables_reference = list(tv = T_HF)))))
+}
+for (champ in CHAMPS_647) {
+  verifier(sprintf("#647 (N) %s nommé, Date ou noquote : valider_plan(), construire_table() et rejouer_fiche() refusent la forme, paramètre et segment cités, valeurs écrites (mutations : forme et bornes sous un seul texte ; terme de ce champ retiré de en_defaut)", champ), {
+    v <- FV641[[champ]]
+    valeurs <- sprintf("de la plage d'ajustement [%g, %g]", FV641[[sub("max", "min", champ)]][1L],
+                       FV641[[sub("min", "max", champ)]][1L])
+    tous(list(nomme = chemins_647(champ, c(a = v[1L], b = v[2L]), valeurs = valeurs),
+              date = chemins_647(champ, structure(v, class = "Date"), valeurs = valeurs),
+              noquote = chemins_647(champ, noquote(v), valeurs = valeurs)))
+  })
+  verifier(sprintf("#647 (N) %s d'une classe dont la méthode `[` lève : refus de forme nommé par les trois chemins, non une erreur brute (mutation : indexation sans tryCatch())", champ),
+           chemins_647(champ, structure(FV641[[champ]], class = "crochet_leve_647")))
+}
+verifier("#647 (N) méthode `[` qui rend 0 ou 2 éléments : refus de forme (mutation : longueur de l'élément non contrôlée)", {
+  r <- function(cl) chemins_647("age_min_ajustement", structure(c(80, 82), class = cl))
+  tous(list(vide = r("crochet_vide_647"), deux = r("crochet_deux_647")))
+})
+verifier("#647 (N) élément non lu (méthode `[` qui lève) ou de longueur 0 ou 2 : « (valeur illisible) », non « (valeur non double) » (mutation : mention de longueur confondue avec celle du type)", {
+  r <- function(champ, cl) {
+    f <- fe()
+    class(f[[champ]]) <- cl
+    refus_de(valider_plan(plan_f(fermeture = f)))
+  }
+  e <- function(cl) forme_647(r("age_min_ajustement", cl), "age_min_ajustement",
+                              valeurs = "[(valeur illisible), 90]")
+  tous(list(leve = e("crochet_leve_647"), vide = e("crochet_vide_647"), deux = e("crochet_deux_647"),
+            max = forme_647(r("age_max_ajustement", "crochet_leve_647"), "age_max_ajustement",
+                            valeurs = "[80, (valeur illisible)]")))
+})
+verifier("#647 (N) méthode `[` qui rend un environnement classé, pour x* puis x_max : refus de forme « (valeur illisible) », l'élément qui n'est pas un vecteur n'est pas passé à unclass() (mutation : unclass() sans la condition is.atomic() || is.list())", {
+  tous(list(min = chemins_647("age_min_ajustement", structure(c(80, 82), class = "crochet_env_647"),
+                              valeurs = "[(valeur illisible), 90]"),
+            max = chemins_647("age_max_ajustement", structure(c(90, 90), class = "crochet_env_647"),
+                              valeurs = "[80, (valeur illisible)]")))
+})
+verifier("#647 (N) élément dont la méthode length lève : refus de forme, valeur écrite sans appeler les méthodes de sa classe (mutation : unclass() retiré)", {
+  tous(list(min = chemins_647("age_min_ajustement", structure(c(80, 82), class = "element_647"), valeurs = "[80, 90]"),
+            max = chemins_647("age_max_ajustement", structure(c(90, 90), class = "element_647"), valeurs = "[80, 90]")))
+})
+verifier("#647 (N) valeur non indexable sans segmentation (fonction, symbole, environnement) : refus de forme par valider_plan(), construire_table() et rejouer_fiche(), non une erreur brute (mutation : indexation sans tryCatch())", {
+  r <- function(v) {
+    f <- modifier(FERM, cle_sexe = character(0), age_raccordement = 86, age_fin_table = 110,
+                  provenance_age_fin_table = "choix", age_max_ajustement = 90)
+    f["age_min_ajustement"] <- list(v)
+    p <- plan_f(fermeture = f, segmentation = character(0))
+    fiche <- XV641$fiche
+    fiche$plan <- p
+    essai <- function(expr) tryCatch(forme_647(refus_de(expr), "age_min_ajustement", lieu = "segment unique (sans segmentation)",
+                                               valeurs = "[(valeur illisible), 90]"),
+                                     error = function(e) paste("erreur brute :", conditionMessage(e)))
+    tous(list(valider = essai(valider_plan(p)), construire = essai(construire(p)),
+              rejouer = essai(rejouer_fiche(JEU, fiche, tables_reference = list(tv = T_HF)))))
+  }
+  e <- new.env(); assign("a", 1, e)
+  tous(list(fonction = r(sum), symbole = r(quote(z)), environnement = r(e)))
+})
+verifier("#647 (N) deux champs en défaut au même segment : cités ensemble ; défaut au second segment seul : segment « F » cité (mutation : seul le premier paramètre cité)", {
+  r <- function(...) refus_de(valider_plan(plan_f(fermeture = fe(...))))
+  tous(list(deux = forme_647(r(age_min_ajustement = c(80L, 82L), age_max_ajustement = c(90L, 90L)),
+                             c("age_min_ajustement", "age_max_ajustement")),
+            second = forme_647(r(age_max_ajustement = c(90, 89.5)), "age_max_ajustement", 2L, "segment sexe = « F »",
+                               "[82, 89.5]")))
+})
+verifier("#647 (N) refus de forme d'un segment sur des integer : élément unique non double (integer, liste) écrit « (valeur non double) », details complets (mutations : age_min_ajustement, age_max_ajustement ou plage_table_construite retiré des details ; élément integer écrit « (valeur illisible) » ; condition is.list() retirée)", {
+  r <- refus_de(valider_plan(plan_f(fermeture = fe(age_min_ajustement = c(80L, 82L)))))
+  liste <- refus_de(valider_plan(plan_f(fermeture = fe(age_min_ajustement = list(80, 82)))))
+  tous(list(texte = forme_647(r, "age_min_ajustement", valeurs = "[(valeur non double), 90]"),
+            liste = forme_647(liste, "age_min_ajustement", valeurs = "[(valeur non double), 90]"),
+            details = identical(r$details, list(parametre = "age_min_ajustement", segment = 1L, age_min_ajustement = 80L,
+                                                age_max_ajustement = 90, plage_table_construite = c(40, 90)))))
+})
+verifier("#647 (N) rang des refus : x_r = omega, x_r hors plage et omega dans la plage au premier segment précèdent la forme du même segment ; bornes du premier segment avant la forme du second (mutations : forme contrôlée avant omega > x_r ou avant x_r dans la plage ; forme de tous les segments contrôlée avant la boucle)", {
+  r <- function(...) refus_de(valider_plan(plan_f(fermeture = fe(...))))
+  bornes <- r(age_min_ajustement = c(90, 82.5))
+  tous(list(omega = controle(r(age_min_ajustement = c(80.5, 82), age_fin_table = c(86, 115)),
+                             "age_fin_table_inferieur_raccordement"),
+            raccordement = controle(r(age_min_ajustement = c(80.5, 82), age_raccordement = c(39, 88)),
+                                    "raccordement_hors_plage"),
+            fin = controle(r(age_min_ajustement = c(80.5, 82), age_fin_table = c(90, 115)), "age_fin_table_dans_plage"),
+            bornes = controle(bornes, "plage_ajustement_invalide", fragment = "[90, 90] doit vérifier"),
+            segment = identical(bornes$details$segment, 1L) && is.null(bornes$details$parametre)))
+})
+verifier("#647 (N) forme contrôlée avant les bornes : valeur nommée et hors bornes -> refus de forme ; mêmes valeurs nues -> refus des bornes, texte et details inchangés (mutation : bornes contrôlées avant la forme)", {
+  r <- function(v) refus_de(valider_plan(plan_f(fermeture = fe(age_min_ajustement = v))))
+  nu <- r(c(90, 82))
+  tous(list(nomme = forme_647(r(c(a = 90, b = 82)), "age_min_ajustement", valeurs = "[90, 90]"),
+            bornes = identical(conditionMessage(nu), paste("Fermeture (Denuit-Goderniaux), segment sexe = « H » : la plage d'ajustement [90, 90] doit vérifier",
+                                                          "40 <= x* < x_max <= 90 (au moins deux âges, dans la plage de la table construite).")),
+            details = identical(names(nu$details), c("segment", "age_min_ajustement", "age_max_ajustement", "plage_table_construite"))))
+})
+verifier("#647 (N) x* sous le premier âge de la table construite -> refus des bornes (mutation : borne inférieure min(plage) <= x* retirée)",
+         controle(rv(fermeture = fe(age_min_ajustement = c(39, 82))), "plage_ajustement_invalide",
+                  fragment = "[39, 90] doit vérifier 40 <= x*"))
+verifier("#647 (N) contrôle de fin (attribut étranger) : texte de #641 et details inchangés, sans segment ni plage écrite ; refus d'un segment : texte entier (mutation : garde is.null(i) de la plage écrite retirée)", {
+  texte <- function(lieu, plage) paste0("Fermeture (Denuit-Goderniaux)", lieu, " : le(s) paramètre(s) « age_min_ajustement » de la plage d'ajustement",
+                                        plage, " doit(vent) être un vecteur double de valeurs entières finies, sans attribut (un integer est refusé).")
+  r <- function(v) refus_de(valider_plan(plan_f(fermeture = fe(age_min_ajustement = v))))
+  fin <- r(structure(c(80, 82), etranger = "x"))
+  seg <- r(c(a = 80, b = 82))
+  tous(list(fin = identical(conditionMessage(fin), texte("", "")),
+            details = identical(fin$details, list(parametre = "age_min_ajustement")),
+            segment = identical(conditionMessage(seg), texte(", segment sexe = « H »", " [80, 90]"))))
 })
