@@ -829,15 +829,28 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   mc <- paste("non produite : aucune réplication sous la relation positionnee après un positionnement ajusté (la",
               "table devrait être réajustée sur chaque réplique, hors du périmètre) ; état",
               "non_etabli_sous_positionnement ; aucun tirage")
+  # Cellules retenues d'attendu positionné nul en double (#605 ; M1257,
+  # M1258) : ni le ddl ni le classement des résidus ne testent « A_c vaut 0
+  # en double » ; la cellule compte dans n et son résidu est nul par la règle
+  # de signe_residu(), les statuts le disent. Fragments collés par
+  # completer() à un statut marqué UTF-8 : marqués aussi, comme cpl.
+  terme_nul <- texte_moteur(paste(" ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement),",
+                                  "approximation numérique de la valeur exacte du terme, égale à l'attendu exact,",
+                                  "strictement positif"))
+  residu_nul <- texte_moteur(paste(" ; y compris une cellule à D = 0 dont A_c est nul en double (sous-dépassement) :",
+                                   "son résidu exact, opposé de l'attendu exact, est négatif"))
   ddl <- paste("n - p S : n cellules retenues, p paramètres estimés sur ces données par segment positionné",
-               if (glm) "(etapes/positionnement/parametres/parametres_estimes ; 3 sous glm_reference), S segments ; si"
-               else "(etapes/positionnement/parametres/parametres_estimes ; 2 sous brass), S segments ; si",
+               if (glm) "(etapes/positionnement/parametres/parametres_estimes ; 3 sous glm_reference), S segments ;"
+               else "(etapes/positionnement/parametres/parametres_estimes ; 2 sous brass), S segments ;",
+               "une cellule retenue compte dans n même si son attendu positionné est nul en double ; si",
                "n - p S = 0 : aucun test défini, aucun tirage (état contraint_par_positionnement)")
   # p asymptotiques de X2 et G2 : statut asymptotique établi (khi-deux à
   # n - p S, comme sous smr ; avis d'actuary-approfondi, Q3).
   p_asym <- paste("asymptotique : loi du khi-deux à n - p S degrés de liberté (A_c -> infini dans chaque cellule",
                   "retenue), p paramètres par segment estimés par maximum de vraisemblance sur ces cellules ; queue",
-                  "supérieure ;", PHRASES_ATTENDUS_FAIBLES$petits, "; niveau réel à exposition finie non établi",
+                  "supérieure ;", PHRASES_ATTENDUS_FAIBLES$petits, "; une cellule retenue à D = 0, d'attendu",
+                  "voisin de 0, nul en double compris, compte pour un degré de liberté sans presque rien ajouter à la",
+                  "statistique, ce qui augmente la p ; niveau réel à exposition finie non établi",
                   "(aucune p de Monte-Carlo sous cette relation) ; si n - p S = 0 : non produite (état",
                   "contraint_par_positionnement) ;", mention_independance("tests", etat_de = etat_de))
   sature <- paste("sauf segments saturés, n_s = p : D_c = A_c dans chaque cellule, à la convergence près, état",
@@ -868,7 +881,8 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
       stop("statuts_validation_positionnee_ajustee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
-  completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], cpl))
+  completer <- function(stat, gr, suite = cpl)
+    remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], suite))
   for (k in 2:3) remplacer("residus", paste0("esperance_au_dela_", k), ne)
   remplacer("khi2_pearson", "variance_h0", ne)
   remplacer("signes", "esperance_positifs_h0", ne)
@@ -883,6 +897,8 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
     remplacer(st, "ddl", ddl)
     remplacer(st, "p_asymptotique", p_asym)
   }
+  completer("khi2_pearson", "statistique", terme_nul)
+  for (st in c("signes", "wilcoxon")) completer(st, "nuls", residu_nul)
   remplacer("smr", "attendus", paste("descriptif : A = somme de A_c sur C+,", pos))
   remplacer("smr", "smr", paste("descriptif : O / A ;", identite))
   remplacer("smr", "ecart", paste("descriptif : O - A ;", identite))

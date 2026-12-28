@@ -627,6 +627,35 @@ verifier("F cellule retenue à m^ = 0 (#597, A1) : âge 50 (q~ = 1e-97, D = 0) -
        residu = if (identical(cl$residu_pearson[1L], 0)) TRUE else paste("résidu", cl$residu_pearson[1L]),
        nan = if (!any(is.nan(st$valeur)) && !any(is.nan(cl$residu_pearson))) TRUE else "NaN")
 })
+# Règles gardées (#605 ; M1257, M1258), comme sous brass (n4 à l'étape,
+# test_positionnement_brass.R) : la cellule compte dans n et son résidu est
+# nul ; q~(50) = 1e-60 au lieu de 1e-97 donne un attendu infime mais
+# positif, le même ddl et un résidu négatif.
+verifier("F cellule retenue à m^ = 0 (#605) : glm_reference, q~(50) = 1e-97 -> ddl de X2 et de G2 = 7 = n - p S, p = pchisq(X2 ou G2, 7) au bit, un résidu nul (signes, Wilcoxon), effectifs 9 ; q~(50) = 1e-60, attendu infime mais positif : même ddl (aucun saut), aucun résidu nul, un signe négatif de plus", {
+  un <- function(q50, nul) {
+    q <- qs(40:70); q[11L] <- q50
+    t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = q), "S", "importee", "test")
+    e <- transform(EXPO_S, evenements = c(0L, 3L, 5L, 7L, 10L, 13L, 16L, 21L, 26L, 33L))
+    p <- pg(expo = e, table = t_)
+    v <- tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t_, "t", "positionnee",
+                                       c(50, 59), 50, 0.95, 99, 5L, p, NULL, NULL, "tete")
+    st <- v$resultat$statistiques
+    A <- v$resultat$cellules$attendus
+    val <- function(k) st$valeur[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
+    sg <- sum(e$evenements[-1L] < A[-1L])
+    tous(attendus = if (if (nul) A[1L] == 0 else A[1L] > 0 && A[1L] < 1e-100) TRUE else paste("attendu", A[1L]),
+         ddl = if (identical(val(c("khi2_pearson/ddl", "deviance/ddl")), c(7, 7))) TRUE else "ddl",
+         p = if (identical(val("khi2_pearson/p_asymptotique"),
+                           stats::pchisq(val("khi2_pearson/statistique"), 7, lower.tail = FALSE)) &&
+                 identical(val("deviance/p_asymptotique"),
+                           stats::pchisq(val("deviance/statistique"), 7, lower.tail = FALSE))) TRUE else "p",
+         nuls = if (identical(val(c("signes/nuls", "wilcoxon/nuls")), if (nul) c(1, 1) else c(0, 0))) TRUE else "nuls",
+         effectifs = if (identical(val(c("signes/effectif", "wilcoxon/effectif")), if (nul) c(9, 9) else c(10, 10))) TRUE
+                     else "effectifs",
+         negatifs = if (identical(val("signes/negatifs"), sg + if (nul) 0 else 1)) TRUE else "négatifs")
+  }
+  tous(nul = un(1e-97, TRUE), infime = un(1e-60, FALSE))
+})
 
 # --- E. Constructions : TD 88-90 (ensemble) et TH 00-02 (segment H), portefeuilles simulés ---
 # Loi vraie : ln mu = beta0 + beta1 ln mu~ + beta2 x, (beta0, beta1, beta2) =

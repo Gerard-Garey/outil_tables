@@ -603,6 +603,17 @@ statuts_positionnement_ponderes <- function(statuts, par_tete) {
   r
 }
 
+# Statuts communs aux méthodes brass et glm_reference, posés une fois : X2 de
+# resultat$ajustement et attendus positionnés de resultat$cellules ; cellule
+# retenue d'attendu nul en double (#605 ; M1257, M1258 ; terme 0/0 posé à 0
+# dans ajuster_poisson_lien(), #597, A1).
+STATUT_KHI2_POSITIONNEMENT_AJUSTE <- paste(
+  "descriptif : somme sur C+_s de (D - m^)^2 / m^ ; terme posé à 0 où D = 0 et m^ est nul en double",
+  "(sous-dépassement)")
+STATUT_ATTENDUS_POSITIONNES <- paste(
+  "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation ; peut être",
+  "nul en double à E^c > 0 et D = 0 (sous-dépassement), la cellule restant retenue")
+
 # Statuts (E2.20) sous la méthode brass (#588 ; avis de forme (0'') de B65,
 # G4), une ligne par (table, grandeur) restituée, dans l'ordre des colonnes
 # de resultat$coefficients, resultat$covariance, resultat$ajustement,
@@ -669,7 +680,7 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
             "comprise (dpois) ; comparable entre méthodes sur les mêmes cellules")),
     c("ajustement", "deviance",
       "descriptif : 2 somme sur C+_s de [D ln(D / m^) - (D - m^)], terme D ln(D / m^) nul si D = 0"),
-    c("ajustement", "khi2_pearson", "descriptif : somme sur C+_s de (D - m^)^2 / m^"),
+    c("ajustement", "khi2_pearson", STATUT_KHI2_POSITIONNEMENT_AJUSTE),
     c("ajustement", "ddl", "descriptif : n_s - 2, n_s cellules retenues du segment, 2 paramètres estimés"),
     c("ajustement", "dispersion",
       paste("descriptif : phi^ = X2 / (n_s - 2), restituée sans gonfler les erreurs types ni les bornes ; NA si",
@@ -699,7 +710,7 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
       paste("force de la table positionnée dans la cellule, mu^_c = ln(1 + exp(eta^_c)), image de l'estimation ;",
             "définie sur toute la grille de la plage ; log1p, exp, approximation numérique")),
     c("cellules", "attendus_positionnes",
-      "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation"))
+      STATUT_ATTENDUS_POSITIONNES))
   l <- c(l, STATUTS_ETENDUE_AGES_POSITIONNEMENT)
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
                           statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
@@ -774,7 +785,7 @@ STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(et
             "comprise (dpois) ; comparable entre méthodes sur les mêmes cellules")),
     c("ajustement", "deviance",
       "descriptif : 2 somme sur C+_s de [D ln(D / m^) - (D - m^)], terme D ln(D / m^) nul si D = 0"),
-    c("ajustement", "khi2_pearson", "descriptif : somme sur C+_s de (D - m^)^2 / m^"),
+    c("ajustement", "khi2_pearson", STATUT_KHI2_POSITIONNEMENT_AJUSTE),
     c("ajustement", "ddl", "descriptif : n_s - 3, n_s cellules retenues du segment, 3 paramètres estimés"),
     c("ajustement", "dispersion",
       paste("descriptif : phi^ = X2 / (n_s - 3), restituée sans gonfler les erreurs types ni les bornes ; NA si",
@@ -830,7 +841,7 @@ STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(et
       paste("force de la table positionnée dans la cellule, mu^_c = exp(eta^_c), image de l'estimation ; définie",
             "sur toute la grille de la plage ; exp, approximation numérique")),
     c("cellules", "attendus_positionnes",
-      "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation"))
+      STATUT_ATTENDUS_POSITIONNES))
   l <- c(l, STATUTS_ETENDUE_AGES_POSITIONNEMENT)
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
                           statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
