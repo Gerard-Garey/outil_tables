@@ -216,17 +216,27 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
 #    plan) ; MD5 avant #644 : a8c3efb864e4371d6f27a642ce15f191 ; MD5 des 95
 #    autres entrées (96 avant, 6aeb66862d090b0f23639a3295ddc2c5, avec l'ancienne
 #    largeur) : 3bf0b7ed175d8df65108d4004b6d00ec, mesuré identique avant et
-#    après #644.
-MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur")
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (95 ; lecture_5, positionnement_ecart_note et largeur, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+#    après #644 ;
+#  - validation_lissee (#241 : aucune p sous un ddl inférieur à 1) ; MD5 avant
+#    #241 : 5756226192699fc36fd3f261162f198e ; MD5 des 94 autres entrées (95
+#    avant, 3bf0b7ed175d8df65108d4004b6d00ec, avec l'ancienne
+#    validation_lissee) : cbd3e7b7d43858f297d76867821a2406 ;
+#  - validation_h0_lissee (#241, même règle) ; MD5 avant #241 :
+#    9bfeb1e10e4313b71e94d9da90b7f4e7 ; MD5 des 93 autres entrées (94 avant,
+#    cbd3e7b7d43858f297d76867821a2406, avec l'ancienne validation_h0_lissee) :
+#    ac47cb8f9d64eefc2682ca82a0b248ae, mesuré identique avant et après #241.
+MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur", "validation_lissee", "validation_h0_lissee")
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (93 ; lecture_5, positionnement_ecart_note, largeur, validation_lissee et validation_h0_lissee, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k2])), "3bf0b7ed175d8df65108d4004b6d00ec") &&
+    entrees = identical(empreinte(unname(MT[k2])), "ac47cb8f9d64eefc2682ca82a0b248ae") &&
       identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4") &&
       identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51") &&
-      identical(empreinte(unname(MT[["largeur"]])), "d95013d2fa12425c33306cb384a633b4"),
+      identical(empreinte(unname(MT[["largeur"]])), "d95013d2fa12425c33306cb384a633b4") &&
+      identical(empreinte(unname(MT[["validation_lissee"]])), "9910f21aa83e6120b28ec44d558433e0") &&
+      identical(empreinte(unname(MT[["validation_h0_lissee"]])), "ef0af61a6e281b7b4d7ed9a66b2becf0"),
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),

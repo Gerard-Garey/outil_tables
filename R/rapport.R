@@ -2693,7 +2693,7 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "pondérées (colonne ponderee de la table lissée), d_s dimension de l'espace non pénalisé du lissage (égale à",
     "l'ordre des différences z sous Whittaker-Henderson), d_s >= 1, le lissage interpole : la somme de ses leviers retenus est posée au nombre de ses cellules retenues",
     "pondérées, et sa contribution au ddl est le nombre exact de ses cellules retenues non pondérées (0 si toutes",
-    "sont pondérées) ; colonne interpolation_exacte. Si le ddl vaut 0, les p ne sont pas produites",
+    "sont pondérées) ; colonne interpolation_exacte. Si le ddl est inférieur à 1, aucune p n'est produite",
     "(contraint_par_lissage)."),
   validation_h0 = paste(
     "Hypothèse nulle : D_c ~ Poisson(A_c) indépendants, A_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c) ; exacte avec",
@@ -2761,8 +2761,9 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "cette construction, ajustée sur ces", vt("pluriel"), "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
     "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
     "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
-    "sous leurs hypothèses propres, au statut d'approximation non établie ; unités d'observation",
-    "indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."),
+    "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
+    "n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ;",
+    "unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."),
   validation_hypotheses_tests = paste(
     "Les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon reposent sur une hypothèse",
     "qui n'est pas H0 (i) (colonne statut) ; seules les p-valeurs de Monte-Carlo ont un niveau garanti sous",

@@ -98,10 +98,16 @@ empreinte <- function(x) {
 # après un pas raccourci soumis au décrément de Newton, texte de l'hypothèse
 # changé ; B67, étape (1)), mêmes quatre combinaisons, valeurs égales ; la
 # même mesure sur 7243574 redonne 3c6baad1e1a090a2a32b032eba53b556.
+# STATUTS_VALIDATION_LISSEE : empreinte remesurée après #241 (aucune p sous
+# un ddl total < 1, quatorze statuts changés), mêmes quatre combinaisons,
+# valeurs égales ; la même mesure sur 5e223d2 redonne
+# 20bf1a86a747799401fa24c1f1a4c1e4, la valeur de b48d566. De même pour
+# HYPOTHESE_VALIDATION_LISSEE (#241, réserve sur le ddl ajoutée) ; la mesure
+# sur 5e223d2 redonne 9bfeb1e10e4313b71e94d9da90b7f4e7.
 EMPREINTES_TETE <- c(STATUTS_HOMOGENEITE = "be64e0e502d5a4a9b5192628e6f82166",
                      STATUTS_VALIDATION_POSITIONNEE = "cc3502a368e085cd5918f9c012d67a71",
-                     STATUTS_VALIDATION_LISSEE = "20bf1a86a747799401fa24c1f1a4c1e4",
-                     HYPOTHESE_VALIDATION_LISSEE = "9bfeb1e10e4313b71e94d9da90b7f4e7",
+                     STATUTS_VALIDATION_LISSEE = "d391a93b8d73283f74205bee4c00a85a",
+                     HYPOTHESE_VALIDATION_LISSEE = "ef0af61a6e281b7b4d7ed9a66b2becf0",
                      STATUTS_LISSAGE = "1987e0768a4acdd19764864a027ac35b",
                      HYPOTHESE_LISSAGE_POISSON = "b8c66c352a4513853deef58b38da5f49")
 EMPREINTES_CONTRAT_AVANT <- c(EMPREINTES_TETE[c("STATUTS_VALIDATION_LISSEE", "HYPOTHESE_VALIDATION_LISSEE", "STATUTS_LISSAGE",
