@@ -112,7 +112,7 @@ jobs:
   tests:
     name: Batteries (R 4.3.3, C.UTF-8)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     container:
       # Empreinte de l'index multi-architecture de rocker/r-ver:4.3.3, relevée
       # le 16/10/2026 par `docker buildx imagetools inspect` sur l'exécuteur
@@ -201,7 +201,7 @@ jobs:
   tests_locale_c:
     name: Batteries (R 4.3.3, locale C)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     container:
       # Même image, mêmes résolveurs DNS que le job `tests` (ADR 0008, point 1 ;
       # tests/controles/identite_batteries.R).

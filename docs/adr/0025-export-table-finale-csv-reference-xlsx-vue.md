@@ -521,3 +521,37 @@ Issues : #628, #632. Décisions M1038, M1205. ADR 0020 et 0027.
 **Effet sur les résultats** : aucun par la présente annotation ; aucun octet d'export changé attendu.
 
 Issues : #569, #576. Décisions M1218, M1219, M1223. ADR 0016. Branche `claude/refus-donnees-suites` (B74), PR #639.
+
+## Annotation du 27 décembre 2026 — points 2.5 et 7.5 : mentions de l'export quand l'étape `incertitude` rend ses intervalles (ADR 0028 ; #644)
+
+*Rédigée par `architect` (Opus, sans Fable) le 27/12/2026, après l'étape (4) de `claude/bootstrap` (B75, PR brouillon #645), sur `148535c`. Constat de mise en œuvre (`8b7c2e9`) ; textes visés par `regulatory-approfondi` et `actuary-approfondi` (*rapporté*). Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 2.5.** Les deux mentions de l'ADR 0020, annotation du même jour, passent par `mentions_table_finale()`, donc au rapport et à l'export. La variante best estimate garde dans l'export la clé `zone_fermee_best_estimate` ; `table_incertitude` suit `table_apres_marge`. Les intervalles eux-mêmes, sous `etapes/`, ne sont pas exportés (point 1).
+
+**(b) Points 7.5.3 et 7.5.4.** La variante, qui cite l'article 22 du règlement délégué, est lue dans sa constante et entre dans la liste déclarée du test T11 ; `table_incertitude` ne cite aucune source.
+
+**Effet sur les résultats** : aucun ; exports de R1 à R33 identiques, hors empreinte du code et bloc d'exécution (*rapporté*, message de `8b7c2e9`).
+
+Issue : #644. ADR 0020 et 0028.
+
+## Annotation du 28 décembre 2026 — points 1.1 et 1.2 : l'export lit de nouveau la table et la fiche seules, étape `incertitude` comprise (ADR 0028 ; #644)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, consignation de fin de `claude/bootstrap` (B75, PR brouillon #645), sur `4f5d1c7`. Constat de mise en œuvre (`bb5a52d`). Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 1.1 : inchangé, sans exception.** De `8b7c2e9` à `bb5a52d`, l'export s'en écartait. Pour choisir ses mentions, `intervalles_incertitude()` lisait le décompte des réplications sous `etapes/incertitude/resultat/replications`. L'annotation du 27/12/2026 ne l'avait pas relevé. Depuis `bb5a52d`, la fonction lit la fiche seule (*vérifié*, `R/rapport.R`).
+
+**(b) Point 1.2 : un quatrième fait vient de la fiche.** Les intervalles sont rendus si, à la fois :
+- l'étape `incertitude` est dans `fiche/plan/etapes` ;
+- l'avertissement `incertitude_sans_bornes` est absent de `fiche/avertissements`.
+
+Les deux lectures sont équivalentes : `calculer_incertitude()` émet cet avertissement si et seulement si aucun intervalle n'est rendu (*vérifié*, lecture de `R/fermeture.R`). Conséquence : renommer ce code d'avertissement, ou changer sa condition, change les mentions de l'export et du rapport figé.
+
+**(c) Tests.** Deux tests de `tests/unitaires/test_incertitude.R` protègent la règle :
+- la valeur de la fonction, sur des fiches écrites à la main ;
+- sur les constructions du fichier, l'accord avec le décompte des réplications et avec les états par âge, et des lignes de texte de l'export identiques quand `etapes` est retiré de l'objet.
+
+Les cinq mutations essayées par `coder-approfondi` font échouer ce fichier de tests (*vérifié*, journaux de la session, non versés).
+
+**Effet sur les résultats** : aucun. Rapport figé et export identiques octet pour octet avant et après `bb5a52d`, hors empreinte du code, sur neuf constructions, soit dix-huit comparaisons (*vérifié* par `audit`, relu sur ses fichiers).
+
+Issue : #644. ADR 0012 et 0028.

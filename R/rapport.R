@@ -2125,8 +2125,8 @@ lire_fiche <- function(octets) {
 SECTIONS_RAPPORT <- data.frame(
   section = c("lecture", "identification", "alea", "donnees_recues", "plan", "validite_usage", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
-              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_marge", "etape_homogeneite",
-              "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale",
+              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_incertitude", "etape_marge",
+              "etape_homogeneite", "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale",
               "etape_comparaison", "rejeu"),
   titre = texte_moteur(c(
     "Lecture du rapport",
@@ -2147,6 +2147,7 @@ SECTIONS_RAPPORT <- data.frame(
           "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
     paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe ou",
           "estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe"),
+    "Étape incertitude : intervalles par âge de la table finale avant marge (bootstrap par têtes, E2.14)",
     # Section etape_marge (#530 ; ADR 0024, point 10.1) : texte en échappements.
     paste("\u00c9tape marge : abattement ou majoration d\u00e9clar\u00e9s des taux de la table finale, effet sur les q_x,",
           "les esp\u00e9rances de vie r\u00e9siduelles et les facteurs de rente (E2.16)"),
@@ -2162,10 +2163,10 @@ SECTIONS_RAPPORT <- data.frame(
           "résiduelles et facteurs de rente purs ; E2.17)"),
     "Rejeu")),
   nature = c("texte", "objet", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
-             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "etape",
-             "texte"),
+             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet",
+             "etape", "texte"),
   etape = c(NA, NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
-            "fermeture", "table_unique", "marge", "homogeneite", "coherence_regularite", "validation",
+            "fermeture", "table_unique", "incertitude", "marge", "homogeneite", "coherence_regularite", "validation",
             "importance_exclusions", NA, "comparaison", NA),
   racines = I(list(
     character(0),
@@ -2187,6 +2188,7 @@ SECTIONS_RAPPORT <- data.frame(
     "etapes/positionnement",
     "etapes/fermeture",
     "etapes/table_unique",
+    "etapes/incertitude",
     "etapes/marge",
     "etapes/homogeneite",
     "etapes/coherence_regularite",
@@ -2198,7 +2200,7 @@ SECTIONS_RAPPORT <- data.frame(
   renvois = I(list(
     character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
-    character(0), character(0), character(0), character(0), character(0), character(0), character(0),
+    character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), character(0), character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
 
@@ -2225,6 +2227,33 @@ CHEMINS_STRUCTURE_SEULE <- c("etapes/donnees/resultat/lignes_conservees", "etape
 # "tete" au titre de SECTIONS_RAPPORT (égalité gardée par test).
 MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   vt <- function(forme) vocabulaire_transition(forme, etat_de = etat_de)
+  # Mention de la zone fermée sous un usage best estimate (#541, #644) : seule la
+  # phrase sur les intervalles, `intervalles`, dépend de l'étape incertitude.
+  zone_best_estimate <- function(intervalles) paste(
+    "Zone ferm\u00e9e et usage d\u00e9clar\u00e9 comprenant le best estimate (fiche/validite_usage/usage_declare).",
+    "Les valeurs de la zone ferm\u00e9e reposent sur des hypoth\u00e8ses de construction et ne sont pas des",
+    "estimations directes de l'observation : m\u00e9thode de fermeture, plage d'ajustement, \u00e2ge de fin de",
+    "table \u03c9 et sa provenance (table/zone_fermee) ; sous la proc\u00e9dure de type Coale-Kisker, sans plage",
+    "d'ajustement, \u00e2ge terminal, force terminale et sa provenance, fen\u00eatre de la pente",
+    "(etapes/fermeture) ; sous une marge non neutre, elles portent en plus le facteur de marge d\u00e9clar\u00e9,",
+    "appliqu\u00e9 selon l'\u00e9chelle d\u00e9clar\u00e9e (table/marge). R\u00e8glement d\u00e9l\u00e9gu\u00e9",
+    "(UE) 2015/35, article 22, paragraphe 1 : \u00ab Des hypoth\u00e8ses ne sont consid\u00e9r\u00e9es comme",
+    "r\u00e9alistes, aux fins de l'article 77, paragraphe 2, de la directive 2009/138/CE, que lorsqu'elles",
+    "remplissent l'ensemble des conditions suivantes \u00bb, dont, au point a), \u00ab l'entreprise d'assurance ou",
+    "de r\u00e9assurance est en mesure d'expliquer et de justifier chacune des hypoth\u00e8ses utilis\u00e9es,",
+    "compte tenu de l'importance de l'hypoth\u00e8se consid\u00e9r\u00e9e, de l'incertitude qui lui est li\u00e9e",
+    "et des autres hypoth\u00e8ses pertinentes existantes \u00bb et, au point b), \u00ab les circonstances dans",
+    "lesquelles les hypoth\u00e8ses retenues seraient consid\u00e9r\u00e9es comme fausses peuvent \u00eatre",
+    "clairement identifi\u00e9es \u00bb ; les points c) \u00e0 e) du m\u00eame paragraphe compl\u00e8tent ces",
+    "conditions. L'article 21 du m\u00eame r\u00e8glement encadre l'utilisation d'approximations pour le calcul de",
+    "la meilleure estimation. L'outil restitue des \u00e9l\u00e9ments utiles \u00e0 cette justification, sans la",
+    "faire : outre ces hypoth\u00e8ses, l_\u03c9/l_{x_r} (table/zone_fermee), les param\u00e8tres de la",
+    "m\u00e9thode de fermeture et, quand elle en produit, leurs intervalles, les observations aux \u00e2ges de la",
+    "zone ferm\u00e9e et la discontinuit\u00e9 au raccordement, avec leur \u00e9tat (etapes/fermeture).",
+    intervalles,
+    "L'outil ne qualifie pas la fermeture au regard de ces articles et ne juge pas si les hypoth\u00e8ses de la",
+    "zone ferm\u00e9e sont r\u00e9alistes : cette appr\u00e9ciation incombe \u00e0 l'entreprise d'assurance ou de",
+    "r\u00e9assurance.")
   texte_moteur(c(
   titre_document = "Rapport figé de construction (tablexp)",
   lecture_1 = paste(
@@ -3317,42 +3346,75 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # 7679286036 de #541), mot pour mot ; trois citations (C1 à C3) de l'article
   # 22, paragraphe 1, du règlement délégué (UE) 2015/35, comparées par un test
   # au relevé figé de la couche texte de l'extrait versé (#544).
-  zone_fermee_best_estimate = paste(
-    "Zone ferm\u00e9e et usage d\u00e9clar\u00e9 comprenant le best estimate",
-    "(fiche/validite_usage/usage_declare). Les valeurs de la zone ferm\u00e9e reposent sur des",
-    "hypoth\u00e8ses de construction et ne sont pas des estimations directes de l'observation :",
-    "m\u00e9thode de fermeture, plage d'ajustement, \u00e2ge de fin de table \u03c9 et sa provenance",
-    "(table/zone_fermee) ; sous la proc\u00e9dure de type Coale-Kisker, sans plage d'ajustement, \u00e2ge",
-    "terminal, force terminale et sa provenance, fen\u00eatre de la pente (etapes/fermeture) ; sous une",
-    "marge non neutre, elles portent en plus le facteur de marge d\u00e9clar\u00e9, appliqu\u00e9 selon",
-    "l'\u00e9chelle d\u00e9clar\u00e9e (table/marge). R\u00e8glement d\u00e9l\u00e9gu\u00e9 (UE) 2015/35,",
-    "article 22, paragraphe 1 : \u00ab Des hypoth\u00e8ses ne sont consid\u00e9r\u00e9es comme",
-    "r\u00e9alistes, aux fins de l'article 77, paragraphe 2, de la directive 2009/138/CE, que",
-    "lorsqu'elles remplissent l'ensemble des conditions suivantes \u00bb, dont, au point a), \u00ab l'entreprise",
-    "d'assurance ou de r\u00e9assurance est en mesure d'expliquer et de justifier chacune des",
-    "hypoth\u00e8ses utilis\u00e9es, compte tenu de l'importance de l'hypoth\u00e8se",
-    "consid\u00e9r\u00e9e, de l'incertitude qui lui est li\u00e9e et des autres hypoth\u00e8ses",
-    "pertinentes existantes \u00bb et, au point b), \u00ab les circonstances dans lesquelles les",
-    "hypoth\u00e8ses retenues seraient consid\u00e9r\u00e9es comme fausses peuvent \u00eatre clairement",
-    "identifi\u00e9es \u00bb ; les points c) \u00e0 e) du m\u00eame paragraphe compl\u00e8tent ces",
-    "conditions. L'article 21 du m\u00eame r\u00e8glement encadre l'utilisation d'approximations pour le",
-    "calcul de la meilleure estimation. L'outil restitue des \u00e9l\u00e9ments utiles \u00e0 cette",
-    "justification, sans la faire : outre ces hypoth\u00e8ses, l_\u03c9/l_{x_r} (table/zone_fermee), les",
-    "param\u00e8tres de la m\u00e9thode de fermeture et, quand elle en produit, leurs intervalles, les",
-    "observations aux \u00e2ges de la zone ferm\u00e9e et la discontinuit\u00e9 au raccordement, avec",
-    "leur \u00e9tat (etapes/fermeture). Aucun intervalle n'est restitu\u00e9 sur les q_x de la zone",
-    "ferm\u00e9e, hormis, sous Kannisto K2, l'intervalle asymptotique de la force de cellule,",
-    "conditionnel \u00e0 la forme de la loi et limit\u00e9 aux \u00e2ges de la plage d'ajustement :",
-    "l'incertitude de l'extrapolation n'est pas quantifi\u00e9e. L'outil ne qualifie pas la fermeture au",
-    "regard de ces articles et ne juge pas si les hypoth\u00e8ses de la zone ferm\u00e9e sont",
-    "r\u00e9alistes : cette appr\u00e9ciation incombe \u00e0 l'entreprise d'assurance ou de",
-    "r\u00e9assurance."),
+  zone_fermee_best_estimate = zone_best_estimate(paste(
+    "Aucun intervalle n'est restitu\u00e9 sur les q_x de la zone ferm\u00e9e, hormis, sous Kannisto K2,",
+    "l'intervalle asymptotique de la force de cellule, conditionnel \u00e0 la forme de la loi et limit\u00e9 aux",
+    "\u00e2ges de la plage d'ajustement : l'incertitude de l'extrapolation n'est pas quantifi\u00e9e.")),
+  # La même, quand l'étape incertitude rend ses intervalles
+  # (intervalles_incertitude() ; #644 ; textes visés par regulatory-approfondi et
+  # actuary-approfondi) ; même clé dans l'export.
+  zone_fermee_best_estimate_incertitude = zone_best_estimate(paste(
+    "L'\u00e9tape incertitude restitue, aux \u00e2ges de la zone ferm\u00e9e, des intervalles de bootstrap sur les",
+    "q_x de la table finale avant marge (etapes/incertitude), non sur les q_x modifi\u00e9s par une marge.",
+    "Conditionnels aux hypoth\u00e8ses de construction d\u00e9clar\u00e9es, loi de fermeture comprise, ils",
+    "d\u00e9crivent la variabilit\u00e9 d'\u00e9chantillonnage, non l'\u00e9cart entre cette loi et les taux",
+    "r\u00e9els aux grands \u00e2ges. Un intervalle r\u00e9duit \u00e0 une seule valeur (\u00e9tat sans_dispersion",
+    ": \u00e2ge \u03c9, valeur fix\u00e9e par une hypoth\u00e8se d\u00e9clar\u00e9e) ne signifie pas que cette",
+    "valeur est certaine. Aucun autre intervalle n'est restitu\u00e9 sur les q_x de la zone ferm\u00e9e, hormis,",
+    "sous Kannisto K2, l'intervalle asymptotique de la force de cellule, conditionnel \u00e0 la forme de la loi et",
+    "limit\u00e9 aux \u00e2ges de la plage d'ajustement : l'incertitude li\u00e9e au choix des hypoth\u00e8ses de",
+    "la zone ferm\u00e9e (loi, \u00e2ges, plage d'ajustement, valeurs d\u00e9clar\u00e9es) n'est pas",
+    "quantifi\u00e9e.")),
   table_apres_marge = paste(
     "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge",
     "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur de marge, provenance et \u00e2ges",
     "port\u00e9s \u00e0 1, par table) ; la colonne etat dit d'o\u00f9 vient la valeur avant marge ; table/zone_fermee",
     "d\u00e9crit la fermeture de la table avant marge. La table avant marge et l'effet de la marge sont",
     "restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
+  # Table finale dont l'étape incertitude rend les intervalles (#644 ; texte visé par
+  # regulatory-approfondi et actuary-approfondi) : section table_finale et export,
+  # après table_apres_marge, quel que soit l'usage déclaré.
+  table_incertitude = paste(
+    "Incertitude d'estimation : l'\u00e9tape incertitude (etapes/incertitude, restitu\u00e9e par le rapport",
+    "fig\u00e9) rend, par \u00e2ge, un intervalle de bootstrap sur les q_x de la table finale avant marge. Il est",
+    "conditionnel aux hypoth\u00e8ses de construction d\u00e9clar\u00e9es, et sa couverture n'est pas garantie.",
+    "Aucun intervalle n'est restitu\u00e9 sur les valeurs de table/valeurs modifi\u00e9es par une marge. L\u00e0",
+    "o\u00f9 table/sorties \u00e9crit qu'aucun intervalle n'est produit, ou que l'incertitude d'estimation n'est",
+    "pas quantifi\u00e9e, ce statut porte sur l'\u00e9tape qu'il d\u00e9crit, sans tenir compte de l'\u00e9tape",
+    "incertitude."),
+  # Section etape_incertitude (#644, critère 1) : où lire chaque grandeur ; les
+  # statuts et les limites sont dans l'objet et n'y sont pas redits.
+  incertitude_portee = paste(
+    "Bootstrap de la table finale avant marge. La table vis\u00e9e est recopi\u00e9e dans",
+    "etapes/incertitude/resultat/valeurs (colonne qx), une ligne par table et par \u00e2ge ; sous une marge,",
+    "table/valeurs porte la table apr\u00e8s marge. Le statut et les limites de chaque grandeur sont dans",
+    "etapes/incertitude/parametres/statuts ; ils font foi."),
+  incertitude_replications = paste(
+    "R\u00e9plications demand\u00e9es, utiles et refus\u00e9es, part refus\u00e9e et son erreur Monte-Carlo :",
+    "etapes/incertitude/resultat/replications ; nombre de r\u00e9plications refus\u00e9es par motif :",
+    "etapes/incertitude/resultat/refus ; r\u00e8gle appliqu\u00e9e : etapes/incertitude/parametres/regle_refus."),
+  incertitude_erreurs = paste(
+    "Deux erreurs ne se confondent pas. L'erreur d'estimation, que d\u00e9crivent les bornes et les colonnes",
+    "erreur_type_, vient des donn\u00e9es : elle ne diminue pas quand le nombre de r\u00e9plications augmente.",
+    "L'erreur Monte-Carlo, que donnent les colonnes emc_, vient de ce nombre et diminue quand il augmente."),
+  incertitude_non_produite = paste(
+    "Aucun intervalle n'est rendu, \u00e0 aucun \u00e2ge (\u00e9tat non_produite) : le nombre de r\u00e9plications",
+    "refus\u00e9es d\u00e9passe le nombre admis (colonnes refusees et refusees_admises de",
+    "etapes/incertitude/resultat/replications). La table finale n'en est pas modifi\u00e9e."),
+  incertitude_sans_dispersion = paste(
+    "Un \u00e2ge au moins est \u00e0 l'\u00e9tat sans_dispersion (colonne etat_incertitude) : son intervalle est",
+    "r\u00e9duit \u00e0 une valeur, que les r\u00e9plications ne font pas varier. Cette valeur n'est pas certaine",
+    "pour autant."),
+  incertitude_unite_contrat = paste(
+    "Unit\u00e9 tir\u00e9e : le contrat (etapes/incertitude/parametres/unite_tiree), aucun identifiant de",
+    "t\u00eate n'\u00e9tant d\u00e9clar\u00e9. Les contrats sont tir\u00e9s comme s'ils \u00e9taient",
+    "ind\u00e9pendants ; si une m\u00eame personne a plusieurs contrats, la dispersion entre r\u00e9plications est",
+    "en g\u00e9n\u00e9ral trop faible."),
+  incertitude_table_fermee = paste(
+    "Table ferm\u00e9e (table/zone_fermee) : aux \u00e2ges de la zone ferm\u00e9e, l'intervalle est conditionnel",
+    "\u00e0 la loi de fermeture d\u00e9clar\u00e9e. Il ne mesure pas l'\u00e9cart entre cette loi et les taux",
+    "r\u00e9els \u00e0 ces \u00e2ges. Sur les m\u00eames donn\u00e9es, une autre loi peut donner un intervalle de",
+    "largeur tr\u00e8s diff\u00e9rente."),
   coherence_marge = paste(
     "Marge au plan (table/marge) : les natures finale et unique de cette \u00e9tape portent sur la table",
     "avant marge ; la nature apres_marge \u00e9value l'ordre entre segments (Lignes directrices, chap. 4,",
@@ -3361,7 +3423,15 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "sens large, des \u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous",
     "des facteurs diff\u00e9rents, une inversion est possible. La croissance, les diff\u00e9rences et la",
     "r\u00e9gularit\u00e9 ne sont pas r\u00e9\u00e9valu\u00e9es apr\u00e8s la marge."),
-  largeur = "Largeur des intervalles : non produite par cette version.",
+  # Section suffisance, largeur des intervalles de l'étape incertitude (#644) :
+  # étape absente du plan, intervalles rendus, aucun intervalle rendu.
+  largeur = "Largeur des intervalles de la table finale : non demand\u00e9e par le plan.",
+  largeur_intervalles = paste(
+    "Largeur des intervalles de la table finale avant marge : non calcul\u00e9e par le rapport ; bornes et erreurs",
+    "types par \u00e2ge : etapes/incertitude/resultat/valeurs (section \u00c9tape incertitude)."),
+  largeur_non_produite = paste(
+    "Largeur des intervalles de la table finale avant marge : aucun intervalle rendu (section \u00c9tape",
+    "incertitude)."),
   racine_absente = "absent de l'objet",
   structure_seule = "non reproduites (volume croissant avec la base)",
   structure_colonnes = " ; colonnes : ",
@@ -3762,6 +3832,17 @@ element_liste <- function(...) paste0("<li>", echapper_html(paste0(...)), "</li>
 # 2.2 et 5.1) ; lecture du champ, aucun calcul.
 rapport_pondere <- function(x) !is.null(lire_chemin(x, c("fiche", "plan", "definition_montant"))$valeur)
 
+# L'étape incertitude est au plan et rend ses intervalles, lu dans la fiche
+# seule (ADR 0025, point 1.1 : l'export ne lit rien sous etapes) : étape
+# présente dans fiche/plan/etapes, avertissement incertitude_sans_bornes absent
+# de fiche/avertissements. calculer_incertitude() (module fermeture) l'émet si
+# et seulement si aucun intervalle n'est rendu (règle : bilan_replications()).
+# FALSE sans l'étape.
+intervalles_incertitude <- function(x) {
+  !is.null(lire_chemin(x, c("fiche", "plan", "etapes", "incertitude"))$valeur) &&
+    !("incertitude_sans_bornes" %in% lire_chemin(x, c("fiche", "avertissements", "code"))$valeur)
+}
+
 # Corps HTML de la section k de SECTIONS_RAPPORT pour l'objet x (contrôlé).
 # Champs de l'objet et colonnes de SECTIONS_RAPPORT lus sans dispatch
 # (lire_champ(), lire_chemin(), attr(), .subset2() ; #313), comme dans
@@ -3975,6 +4056,21 @@ corps_section <- function(x, k, m) {
         stop("corps_section() : voie de la table unique sans mentions (erreur de programmation).", call. = FALSE))
       return(c(mentions, lignes_racines(x, racines, m)))
     }
+    if (identical(e, "incertitude")) {
+      # Étape incertitude (#644) : mentions choisies par lecture de l'objet
+      # (intervalles rendus ou non, état d'un âge, unité tirée, zone fermée),
+      # puis l'étape entière.
+      rendus <- intervalles_incertitude(x)
+      etats <- lire_chemin(x, c("etapes", "incertitude", "resultat", "valeurs", "etat_incertitude"))$valeur
+      contrat <- identical(lire_chemin(x, c("etapes", "incertitude", "parametres", "unite_tiree"))$valeur, "contrat")
+      fermee <- !is.null(lire_chemin(x, c("table", "zone_fermee"))$valeur)
+      cles <- c("incertitude_portee", "incertitude_replications",
+                if (rendus) "incertitude_erreurs" else "incertitude_non_produite",
+                if ("sans_dispersion" %in% etats) "incertitude_sans_dispersion",
+                if (rendus && fermee) "incertitude_table_fermee",
+                if (contrat) "incertitude_unite_contrat")
+      return(c(vapply(cles, function(k) paragraphe(m[[k]]), "", USE.NAMES = FALSE), lignes_racines(x, racines, m)))
+    }
     if (identical(e, "marge")) {
       # Étape marge (#530 ; ADR 0024, points 6.3 et 10.1) : mention fixe
       # marge_usage, toujours, aux mêmes octets quels que soient l'usage et
@@ -4056,7 +4152,8 @@ corps_section <- function(x, k, m) {
              element_liste(m[[if ("brut" %in% etapes) "suffisance_brut" else "suffisance_brut_absente"]]),
              element_liste(m[[if ("homogeneite" %in% etapes) "suffisance_homogeneite"
                               else "suffisance_homogeneite_absente"]]),
-             element_liste(m[["largeur"]]), "</ul>"))
+             element_liste(m[[if (intervalles_incertitude(x)) "largeur_intervalles"
+                              else if ("incertitude" %in% etapes) "largeur_non_produite" else "largeur"]]), "</ul>"))
   if (identical(id, "rejeu"))
     return(c(paragraphe(m[["rejeu_1"]], TEXTE_REJEU_FICHE), paragraphe(m[["rejeu_2"]]), paragraphe(m[["rejeu_3"]])))
   stop(paste0("corps_section() : section ", id, " sans rendu (erreur de programmation)."), call. = FALSE)
@@ -4183,7 +4280,10 @@ mentions_fermetures_comparaison <- function(r, m) {
 # fiche/validite_usage/mention_best_estimate_zone_fermee vaut TRUE (#541 ;
 # évalué par fiche_validite_usage(), lu ici sans rien évaluer),
 # zone_fermee_best_estimate, une fois ; sous l'étape marge (table/marge non
-# NULL ; #530), table_apres_marge ; si table/ponderation n'est pas NULL (#632),
+# NULL ; #530), table_apres_marge ; si l'étape incertitude rend ses intervalles
+# (intervalles_incertitude() ; #644), table_incertitude, et la mention
+# précédente de la zone fermée prend sa variante, sous la même clé ; si
+# table/ponderation n'est pas NULL (#632),
 # table_ponderee, qui nomme la définition du montant (la nature, texte libre,
 # par l'écrivain), puis table_ponderee_certification ; enfin, si l'état
 # d'arrivée de la transition est le décès (TRANSITIONS$arrivee ; #628),
@@ -4242,9 +4342,14 @@ mentions_table_finale <- function(x, m) {
                                                     .subset2(TRANSITIONS, "code"))]
   # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
   # par lecture de table/marge (non NULL), après les mentions de zone fermée.
+  # Intervalles de l'étape incertitude (#644) : variante de la mention best
+  # estimate, sous la même clé, et mention table_incertitude.
+  rendus <- intervalles_incertitude(x)
   c(mentions,
-    if (isTRUE(drapeau_be)) c(zone_fermee_best_estimate = m[["zone_fermee_best_estimate"]]),
+    if (isTRUE(drapeau_be))
+      c(zone_fermee_best_estimate = m[[if (rendus) "zone_fermee_best_estimate_incertitude" else "zone_fermee_best_estimate"]]),
     if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = m[["table_apres_marge"]]),
+    if (rendus) c(table_incertitude = m[["table_incertitude"]]),
     if (!is.null(po <- lire_champ(tb, "ponderation")))
       c(table_ponderee = paste0(m[["table_ponderee_1"]],
                                 texte_valeurs(lire_champ(po, "nature"), "table/ponderation/nature")$texte,
@@ -4549,8 +4654,9 @@ champs_csv <- function(v, chemin) {
 # la ligne chaînes sous le libellé chaines_entete ; export_doubles,
 # export_corps, chemins export/… ; N5 ; N6 ; mentions de la table finale
 # (mentions_table_finale() : table non fermée ou zone fermée par ligne,
-# zone_fermee_best_estimate sous son drapeau, table_apres_marge, table_ponderee
-# et table_ponderee_certification, puis table_du_moment) ;
+# zone_fermee_best_estimate sous son drapeau, table_apres_marge,
+# table_incertitude, table_ponderee et table_ponderee_certification, puis
+# table_du_moment) ;
 # marge_usage si table/marge n'est pas NULL ; validite_usage_l111_7 si le
 # drapeau fiche/validite_usage/mention_l111_7 vaut TRUE ; en fin d'en-tête,
 # table_unique_mention_b et table_unique_rappel_b sous la voie B, ou

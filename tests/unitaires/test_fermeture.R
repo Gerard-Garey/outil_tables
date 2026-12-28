@@ -311,7 +311,8 @@ verifier("valider_plan : fermeture avant l'étape productrice -> etapes_hors_ord
   !is.null(r) && identical(r$motif, "etapes_hors_ordre") &&
     grepl("ordre attendu « donnees », « exposition », « positionnement », « fermeture »", conditionMessage(r), fixed = TRUE) &&
     !is.null(r2) && identical(r2$motif, "etape_inconnue") &&
-    grepl("« positionnement », « fermeture », « table_unique », « marge », « homogeneite »", conditionMessage(r2), fixed = TRUE)
+    grepl("« positionnement », « fermeture », « table_unique », « incertitude », « marge », « homogeneite »",
+          conditionMessage(r2), fixed = TRUE)
 })
 
 # --- C. Refus à l'exécution ------------------------------------------------------------
@@ -706,13 +707,13 @@ verifier("T33 (N) forme attendue (I3) : table finale à la main, âges 60 à 120
 
 # --- G. Orchestration, fiche, rejeu, rapport ------------------------------------------------
 
-verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table_unique (#450 ; homogeneite avant #450), module fermeture, calculer_fermeture, préalables donnees et exposition, non aléatoire, table_construite NA ; 13 étapes (marge, #530) ; MATRICE_RECETTES : 3 lignes oui", {
+verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table_unique (#450 ; homogeneite avant #450), module fermeture, calculer_fermeture, préalables donnees et exposition, non aléatoire, table_construite NA ; 14 étapes (marge, #530 ; incertitude, #643) ; MATRICE_RECETTES : 3 lignes oui", {
   e <- tablexp:::ETAPES; k <- match("fermeture", e$etape)
   m <- tablexp:::MATRICE_RECETTES[tablexp:::MATRICE_RECETTES$etape == "fermeture", ]
   identical(k, 6L) && identical(e$etape[k + c(-1L, 1L)], c("positionnement", "table_unique")) &&
     identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_fermeture") &&
     identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
-    is.na(e$table_construite[k]) && nrow(e) == 13L &&
+    is.na(e$table_construite[k]) && nrow(e) == 14L &&
     identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) && all(m$admis == "oui") &&
     all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur))
 })
@@ -2023,4 +2024,89 @@ verifier("#461 T6 (N) sentinelle du catalogue : toute transition dont l'état de
   tr <- tablexp:::TRANSITIONS
   if (any(tr$etat_de == "tete") && all(tr$arrivee[tr$etat_de == "tete"] == "deces")) TRUE else
     "une transition de la tête autre que le décès rouvre le domaine de la fermeture (E2.27, (3))"
+})
+
+# --- #641 : attribut étranger sur les vecteurs de la plage d'ajustement -----------
+
+verifier("#641 (N) attribut étranger posé tour à tour sur chaque paramètre d'étape de chaque plan de plans_reference() : valider_plan() refuse tous les essais, sur des plans admis sans lui, les quatre champs de la plage d'ajustement essayés (mutation : contrôle de forme de la plage retiré de controler_segments_fermeture())", {
+  essais <- character(0); admis <- character(0); invalides <- character(0)
+  for (id in names(REF$plans_reference())) {
+    p <- REF$plans_reference()[[id]]$plan
+    if (!is.null(refus_de(valider_plan(p)))) invalides <- c(invalides, id)
+    for (e in names(p$etapes)) for (q in names(p$etapes[[e]])) {
+      p2 <- p
+      attr(p2$etapes[[e]][[q]], "etranger") <- "x"
+      essais <- c(essais, q)
+      if (is.null(refus_de(valider_plan(p2)))) admis <- c(admis, paste(id, e, q))
+    }
+  }
+  tous(list(plans_admis = if (length(invalides)) paste(invalides, collapse = ", ") else TRUE,
+            champs_essayes = all(c("age_min_ajustement", "age_max_ajustement", "variante_age_min_ajustement",
+                                   "variante_age_max_ajustement") %in% essais),
+            aucun_admis = if (length(admis)) paste(admis, collapse = ", ") else TRUE))
+})
+# Fermeture du jeu avec une variante de méthode, pour les quatre champs.
+FV641 <- fe(variante_methode = "denuit_goderniaux", variante_age_raccordement = c(86, 88),
+            variante_age_fin_table = c(110, 115), variante_age_min_ajustement = c(80, 82),
+            variante_age_max_ajustement = c(90, 90))
+XV641 <- construire(plan_f(fermeture = FV641))
+refus_641 <- function(r, champ) {
+  variante <- startsWith(champ, "variante_")
+  k <- controle(r, "plage_ajustement_invalide",
+                fragment = c(paste0("Fermeture (", tablexp:::LIBELLES_METHODE_FERMETURE[["denuit_goderniaux"]], ")",
+                                    if (variante) ", variante de méthode", " :"),
+                             paste0("« ", champ, " »"), "sans attribut"))
+  if (!isTRUE(k)) return(k)
+  attendu <- c(list(parametre = champ), if (variante) list(objet = "variante"))
+  if (identical(r$details, attendu)) TRUE else sprintf("details : %s", paste(deparse(r$details), collapse = " "))
+}
+for (champ in c("age_min_ajustement", "age_max_ajustement", "variante_age_min_ajustement",
+                "variante_age_max_ajustement")) {
+  verifier(sprintf("#641 (N) %s à attribut étranger : valider_plan(), construire_table() et rejouer_fiche() refusent, plage_ajustement_invalide, paramètre cité (mutation : contrôle de forme de ce champ retiré)", champ), {
+    p <- plan_f(fermeture = FV641)
+    attr(p$etapes$fermeture[[champ]], "etranger") <- "x"
+    fiche <- XV641$fiche
+    attr(fiche$plan$etapes$fermeture[[champ]], "etranger") <- "x"
+    tous(list(valider = refus_641(refus_de(valider_plan(p)), champ),
+              construire = refus_641(refus_de(construire(p)), champ),
+              rejouer = refus_641(refus_de(rejouer_fiche(JEU, fiche, tables_reference = list(tv = T_HF))), champ)))
+  })
+  verifier(sprintf("#641 (N) %s à attribut dim ou class, retiré par l'indexation -> même refus (mutation : attribut dim ou class toléré)", champ), {
+    v <- FV641[[champ]]
+    r <- function(w) { f <- FV641; f[[champ]] <- w; refus_641(refus_de(valider_plan(plan_f(fermeture = f))), champ) }
+    tous(list(dim = r(array(v, length(v))), matrice = r(matrix(v)), classe = r(structure(v, class = "etrangere"))))
+  })
+}
+verifier("#641 (N) sous Kannisto K1, le refus de forme porte le libellé de la méthode (mutation : libellé de Denuit-Goderniaux écrit en dur)", {
+  f <- FK1
+  attr(f$age_min_ajustement, "etranger") <- "x"
+  controle(refus_de(valider_plan(plan_f(fermeture = f))), "plage_ajustement_invalide",
+           fragment = "Fermeture (Kannisto K1) : le(s) paramètre(s) « age_min_ajustement »")
+})
+verifier("#641 (N) deux champs d'une même plage en défaut : cités ensemble (mutation : seul le premier cité)", {
+  f <- FERM
+  attr(f$age_min_ajustement, "etranger") <- "x"; attr(f$age_max_ajustement, "etranger") <- "x"
+  r <- refus_de(valider_plan(plan_f(fermeture = f)))
+  tous(list(refus = controle(r, "plage_ajustement_invalide"),
+            cites = identical(r$details$parametre, c("age_min_ajustement", "age_max_ajustement"))))
+})
+verifier("#641 (N) refus antérieurs des quatre champs inchangés en présence d'un attribut : plage hors bornes, raccordement avant la plage, noms et integer gardent le refus par segment, son texte et ses details (mutation : contrôle de forme placé avant la boucle des segments)", {
+  avec <- function(v) { attr(v, "etranger") <- "x"; v }
+  par_segment <- function(f, motif, segment, fragment) {
+    r <- refus_de(valider_plan(plan_f(fermeture = f)))
+    k <- controle(r, motif, fragment = fragment)
+    if (!isTRUE(k)) return(k)
+    if (identical(r$details$segment, segment) && is.null(r$details$parametre)) TRUE else
+      sprintf("details : %s", paste(deparse(r$details), collapse = " "))
+  }
+  vf <- function(...) modifier(FV641, ...)
+  tous(list(
+    bornes = par_segment(fe(age_min_ajustement = avec(c(90, 82))), "plage_ajustement_invalide", 1L, "[90, 90] doit vérifier"),
+    bornes_max_2 = par_segment(fe(age_max_ajustement = avec(c(90, 91))), "plage_ajustement_invalide", 2L, "[82, 91] doit vérifier"),
+    avant_plage = par_segment(fe(age_raccordement = c(79, 88), age_min_ajustement = avec(c(80, 82))),
+                              "raccordement_avant_ajustement", 1L, "précède la plage d'ajustement"),
+    noms = par_segment(fe(age_min_ajustement = c(a = 80, b = 82)), "plage_ajustement_invalide", 1L, "doit vérifier"),
+    entier = par_segment(fe(age_min_ajustement = c(80L, 82L)), "plage_ajustement_invalide", 1L, "(valeur non double)"),
+    variante = par_segment(vf(variante_age_min_ajustement = avec(c(90, 82))), "plage_ajustement_invalide", 1L,
+                           c("variante de méthode", "[90, 90] doit vérifier"))))
 })

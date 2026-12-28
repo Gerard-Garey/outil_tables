@@ -45,7 +45,9 @@
 #    entrée multi_reference() ; R32 : #627, taux bruts pondérés par les
 #    montants sur le jeu de R1, entrée montants_reference() ; R33 : #632 et
 #    #633, la même entrée, positionnement par SMR pondéré par les montants,
-#    fermeture, cohérence et validation pondérées ; plans de méthode,
+#    fermeture, cohérence et validation pondérées ; R34 et R35 : #644,
+#    étape incertitude (bootstrap par têtes), sur l'entrée de R30 et sur le
+#    plan de R18 ; plans de méthode,
 #    point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
@@ -1062,6 +1064,27 @@ TOLERANCES <- c(
   "marge/resultat/tables/survie_zone_avant" = 1e-3, "marge/resultat/tables/survie_zone_apres" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_avant" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_apres" = 1e-3,
+  # Étape incertitude (#644 ; R34, R35 ; ADR 0028, point 12.3 ; spécification
+  # d'actuary-approfondi du 26/12/2026, § 6) : toute clé commence par
+  # `incertitude/` (#175). 18 clés posées avant la création des fichiers ; les
+  # décomptes (demandées, utiles, refusées, admises, par motif, unités, âges)
+  # sont integer, sans clé, donc comparés exactement.
+  # exacte : paramètres déclarés et leurs échos dans la fiche.
+  "incertitude/parametres/replications" = 0, "incertitude/parametres/niveau" = 0,
+  "incertitude/replications" = 0, "incertitude/niveau" = 0,
+  # optimisation : q_x de la table avant marge (classe de table/valeurs/qx) et
+  # ce qui en dérive, réplication par réplication.
+  "incertitude/resultat/valeurs/qx" = 1e-3,
+  "incertitude/resultat/valeurs/borne_inf" = 1e-3, "incertitude/resultat/valeurs/borne_sup" = 1e-3,
+  "incertitude/resultat/valeurs/emc_borne_inf" = 1e-3, "incertitude/resultat/valeurs/emc_borne_sup" = 1e-3,
+  "incertitude/resultat/valeurs/erreur_type_qx" = 1e-3, "incertitude/resultat/valeurs/emc_erreur_type_qx" = 1e-3,
+  "incertitude/resultat/valeurs/erreur_type_ln_intensite" = 1e-3,
+  "incertitude/resultat/valeurs/emc_erreur_type_ln_intensite" = 1e-3,
+  # 1e-14 : fonctions élémentaires des décomptes et du niveau.
+  "incertitude/resultat/replications/part_refusee" = 1e-14, "incertitude/resultat/replications/emc_part_refusee" = 1e-14,
+  "incertitude/resultat/replications/masse_min" = 1e-14, "incertitude/resultat/replications/masse_max" = 1e-14,
+  # 1e-12 : quantile d'une loi bêta.
+  "incertitude/resultat/replications/borne_sup_part_refusee" = 1e-12,
   # 1e-12 : écarts après - avant (espérances, facteurs), jugés par la règle
   # absolue d'ECHELLES_ABSOLUES (abs_1e-12, facteur 2, échelle soeur ;
   # précédent comparaison/resultat/ecarts/ecart), qui admet l'échelle nulle
@@ -1247,7 +1270,9 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # R20 : caebf60, avis d'actuary du 02/12/2026, étape (R2) de B46, #431,
 # #433 ; R21 : plan de R19 avec une table unique, 1,5e-13 à 4,5e-13 sous
 # vingt-trois permutations, avis d'actuary du 08/12/2026, (c) 1 et constats
-# hors plateforme, étape (R) de B53, #450) ; R25 et R26 (plans de R18 et de
+# hors plateforme, étape (R) de B53, #450) ; R35 (plan de R18 avec l'étape
+# incertitude, #644), les quatre lignes de R18, dont il reprend les étapes au
+# bit près, posées avant la création de son fichier ; R25 et R26 (plans de R18 et de
 # R21 avec l'étape marge, #530, #485), les quatre recopies exactes de q,
 # celles de leur parent (mode b59 de tests/mesures/regle_absolue_permutation.R,
 # plans définitifs ; visa du mainteneur du 12/12/2026, M929, étape (R) de
@@ -1269,9 +1294,10 @@ CHEMINS_RECOPIES_Q <- c("etapes/coherence_regularite/resultat/ages/qx",
                         "etapes/validation/resultat/cellules/qx_table")
 CONSTATS_HORS_PLATEFORME <- data.frame(
   plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L), rep("R19", 4L), rep("R20", 4L),
-           rep("R21", 4L), rep("R25", 4L), rep("R26", 4L)),
+           rep("R21", 4L), rep("R25", 4L), rep("R26", 4L), rep("R35", 4L)),
   chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q,
-             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
+             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q,
+             CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
 # Invariant de complétude de (f) 2 : les onze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
@@ -1512,13 +1538,17 @@ montants_reference <- function() {
 # Graine de R33 (#632, #633) : déclarée dans le plan (étape validation), sans
 # effet : aucun tirage sous une validation pondérée (ADR 0027, point 13.3).
 GRAINE_MONTE_CARLO_R33 <- 22520001L
+# Graine de R34 (#644) : tirage des têtes de l'étape incertitude, seule étape
+# aléatoire du plan ; plage 22540000 à 22549999 de B75. R35 (plan de R18) garde
+# la graine de R18 : une graine par plan, un flux par étape aléatoire.
+GRAINE_INCERTITUDE_R34 <- 22540015L
 
 # Entrée d'un plan (champ `entree` de plans_reference() : le nom de l'entrée) :
 # `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21,
-# R23 à R29),
+# R23 à R29, R35),
 # `reference_defauts` (jeu_reference_defauts(), R9, R22), `agregats_reference`
 # (agregats_reference(), R13, R17), `stocks_reference` (stocks_reference(),
-# R14), `stocks_multi_reference` (stocks_multi_reference(), R30),
+# R14), `stocks_multi_reference` (stocks_multi_reference(), R30, R34),
 # `multi_reference` (multi_reference(), R31) ou `montants_reference`
 # (montants_reference(), R32, R33). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
 # (entrees_des_plans()).
@@ -1604,6 +1634,9 @@ tables_reference_r8 <- function() {
 # `marge` (R25 à R27, #530) : NULL (étape absente, plans R1 à R24 inchangés)
 # ou les paramètres de l'étape marge, écrite après table_unique et avant
 # homogeneite (ordre d'ETAPES).
+# `incertitude` (R34 et R35, #644) : NULL (étape absente, plans R1 à R33
+# inchangés) ou les paramètres de l'étape incertitude, écrite entre table_unique
+# et marge (ordre d'ETAPES).
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
 # paramètre absents, plans R1 à R13 inchangés) ou la grille et l'hypothèse
 # d'entrée de la recette des stocks successifs.
@@ -1621,7 +1654,7 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
                            validation = NULL, importance = NULL, graine = NULL,
                            inventaires = NULL, entree_entre_inventaires = NULL,
                            lissage = NULL, coherence = NULL, fermeture = NULL, table_unique = NULL,
-                           marge = NULL, comparaison = NULL, validite_usage = NULL) {
+                           marge = NULL, comparaison = NULL, validite_usage = NULL, incertitude = NULL) {
   exposition <- list(convention = convention, par_annee = par_annee)
   if (!is.null(entree_entre_inventaires)) exposition$entree_entre_inventaires <- entree_entre_inventaires
   etapes <- list(donnees = list(exclusions = exclusions), exposition = exposition,
@@ -1630,6 +1663,7 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
   if (!is.null(positionnement)) etapes$positionnement <- positionnement
   if (!is.null(fermeture)) etapes$fermeture <- fermeture
   if (!is.null(table_unique)) etapes$table_unique <- table_unique
+  if (!is.null(incertitude)) etapes$incertitude <- incertitude
   if (!is.null(marge)) etapes$marge <- marge
   if (!is.null(homogeneite)) etapes$homogeneite <- homogeneite
   if (!is.null(coherence)) etapes$coherence_regularite <- coherence
@@ -1684,8 +1718,8 @@ tables_du_rejeu <- function(p) {
 
 # Un identifiant n'est jamais réemployé (point 4.3). `entree` : nom de
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
-# R16, R18 à R21, R23 à R29. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
-# `agregats_reference` ; R14 (#180) : `stocks_reference` ; R30 (#190) :
+# R16, R18 à R21, R23 à R29, R35. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
+# `agregats_reference` ; R14 (#180) : `stocks_reference` ; R30 (#190) et R34 (#644) :
 # `stocks_multi_reference` ; R31 (#190) : `multi_reference` ; R32 (#627) et
 # R33 (#632, #633) : `montants_reference`.
 plans_reference <- function() {
@@ -2110,7 +2144,24 @@ plans_reference <- function() {
                                   graine = GRAINE_MONTE_CARLO_R33),
                    list(definition_montant = list(nature = "montant simulé", date_mesure = "constant", reassurance = "brut")),
                    after = 3L),
-            tables_reference = tables_reference_r8, entree = "montants_reference")
+            tables_reference = tables_reference_r8, entree = "montants_reference"),
+    # R34 et R35 (#644 ; ADR 0028, point 12.1 ; spécification
+    # d'actuary-approfondi du 26/12/2026, § 8) : étape incertitude, au nombre
+    # minimal de réplications de chaque niveau. R34 : stocks à plusieurs contrats
+    # par tête (entrée de R30), donc des têtes à plusieurs observations,
+    # positionnement par SMR de R10. R35 : plan de R18 (table fermée), une partie
+    # des réplications refusée, sous le seuil d'un quart. Aucun paramètre de
+    # lissage choisi par optimisation.
+    R34 = p("R34", "étape incertitude (bootstrap par têtes, 200 réplications, niveau 0,90) d'une table positionnée par SMR sur la table de R8, stocks successifs à plusieurs contrats par tête (entrée de R30)",
+            plan_reference(estimateurs = "poisson", inventaires = INVENTAIRES_R14, entree_entre_inventaires = "milieu",
+                           positionnement = positionnement, incertitude = list(replications = 200, niveau = 0.9),
+                           graine = GRAINE_INCERTITUDE_R34),
+            tables_reference = tables_reference_r8, entree = "stocks_multi_reference"),
+    R35 = p("R35", "plan de R18 avec l'étape incertitude (bootstrap par têtes, 400 réplications, niveau 0,95) : table lissée puis fermée, une partie des réplications refusée",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
+                           incertitude = list(replications = 400, niveau = 0.95)),
+            tables_reference = tables_reference_r8)
 )
 }
 

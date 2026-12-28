@@ -32,7 +32,8 @@
 #    controler_relation_table(), controler_parametres_validation(),
 #    controler_parametres_importance_exclusions(),
 #    controler_voie_table_unique(), controler_effet_structure() (#485),
-#    controler_parametres_table_unique()) ; en dernier,
+#    controler_parametres_table_unique(), controler_parametres_incertitude(),
+#    controler_admission_incertitude() (#643)) ; en dernier,
 #    controler_textes_plan() (#634 : texte du plan non convertible en UTF-8) ;
 #    exporté (contrôle de saisie à sens métier, E4.3) ;
 #  - PARAMETRES_CLE_TABLE, controler_forme_tables(), cles_citees(),
@@ -55,10 +56,16 @@
 #    rendent les valeurs validées transmises aux étapes ;
 #  - construire_table() : contrôle les entrées une fois (controler_entrees()),
 #    calcule l'empreinte des données, exécute les étapes dans l'ordre du plan
-#    en transmettant les champs du plan et les valeurs validées (p, recette,
-#    convention) en arguments nommés (une fonction d'étape ne reçoit jamais
-#    le plan entier et ne contrôle rien), assemble l'objet `construction` et
-#    la fiche (module `rapport`) ;
+#    (executer_etape()), assemble l'objet `construction` et la fiche (module
+#    `rapport`) ;
+#  - executer_etape() : exécution d'une étape, d'un état à l'état suivant
+#    (ADR 0028, point 2.1 ; #643), en transmettant les champs du plan et les
+#    valeurs validées (p, recette, convention) en arguments nommés (une
+#    fonction d'étape ne reçoit jamais le plan entier et ne contrôle rien) ;
+#  - etat_vide(), RESTITUTIONS_NEUTRES, plan_replication(),
+#    chaine_replication() : chaîne de la table avant marge rejouée sous des
+#    poids de tirage, par executer_etape() (étape `incertitude` ; ADR 0028,
+#    points 2.1 et 3 ; #643) ;
 #  - rejouer_fiche() : rejeu outillé d'une fiche (E3.7 ; ADR 0012, point 3 ;
 #    #86) : contrôles de la fiche et des données, puis un seul appel de
 #    construire_table() sur les rôles, le plan et la provenance de la fiche,
@@ -115,7 +122,7 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # `table_construite` (ADR 0017, point 1.5) : nom de l'élément du `resultat`
 # de l'étape productrice qui porte la table construite (`table_lissee` pour
 # `lissage`, `table_positionnee` pour `positionnement`), NA pour les autres
-# étapes ; lue par construire_table() (table_construite()) et par
+# étapes ; lue par executer_etape() (table_construite()) et par
 # valider_plan() (une seule étape productrice par plan, D9), aucun nom
 # d'étape productrice n'est testé. `coherence_regularite` (#144 ; ADR 0017,
 # point 13.1) : module `validation`, après `homogeneite` et avant
@@ -135,7 +142,12 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # table_construite NA ; l'étape productrice est exigée au plan par le refus
 # table_unique_sans_table_construite et son domaine par le refus
 # table_unique_transition_contrat (valider_plan()) ; la fermeture n'est pas
-# requise. `comparaison` (#524 ; ADR 0023, point 1.1) : module `validation`,
+# requise. `incertitude` (#643 ; ADR 0028, point 1.1) : module `fermeture`,
+# après `table_unique` et avant `marge` (elle porte sur la table avant marge et
+# ne la modifie pas), préalables `donnees` et `exposition`, aléatoire (tirage
+# des têtes sous la graine du plan, flux propre), table_construite NA ; l'étape
+# productrice est exigée au plan par le refus incertitude_sans_table_finale
+# (valider_plan()). `comparaison` (#524 ; ADR 0023, point 1.1) : module `validation`,
 # au dernier rang (elle lit x$table telle que la construction la rend, après
 # toute étape qui la détermine ; aucune étape ne lit son résultat),
 # préalables `donnees` et `exposition`, non aléatoire, table_construite NA ;
@@ -143,28 +155,29 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # comparaison_sans_table_finale et son domaine (état d'arrivée de la
 # transition `deces`, lu dans TRANSITIONS$arrivee) par le refus
 # comparaison_transition_hors_deces (valider_plan()). `marge` (#530 ; ADR
-# 0024, point 1.1) : module `fermeture`, après `table_unique` et avant
-# `homogeneite` (rang 8 de 13 : fermeture, table unique, marge se suivent,
-# dans l'ordre des transformations de x$table), préalables `donnees` et
+# 0024, point 1.1) : module `fermeture`, après `incertitude` et avant
+# `homogeneite` (rang 9 de 14 ; ADR 0028, point 1.1 : fermeture, table unique
+# et marge gardent l'ordre des transformations de x$table), préalables `donnees` et
 # `exposition`, non aléatoire, table_construite NA ; l'étape productrice est
 # exigée au plan par le refus marge_sans_table_finale et son domaine (état
 # d'arrivée `deces`, lu dans TRANSITIONS$arrivee, M920) par le refus
 # marge_transition_hors_deces (valider_plan()).
 ETAPES <- data.frame(
-  etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique", "marge",
-            "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
+  etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique", "incertitude",
+            "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
   module = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "fermeture", "fermeture",
-             "validation", "validation", "validation", "validation", "validation"),
+             "fermeture", "validation", "validation", "validation", "validation", "validation"),
   fonction = c("preparer_donnees", "calculer_exposition", "calculer_taux_bruts", "calculer_lissage",
-               "calculer_positionnement", "calculer_fermeture", "calculer_table_unique", "calculer_marge",
-               "calculer_homogeneite", "calculer_coherence_regularite", "calculer_validation",
+               "calculer_positionnement", "calculer_fermeture", "calculer_table_unique", "calculer_incertitude",
+               "calculer_marge", "calculer_homogeneite", "calculer_coherence_regularite", "calculer_validation",
                "calculer_importance_exclusions", "calculer_comparaison"),
   prealable = I(list(character(0), "donnees", c("donnees", "exposition"), c("donnees", "exposition", "brut"),
                      c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
                      c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
-                     c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"))),
-  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE),
-  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA, NA, NA),
+                     c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
+                     c("donnees", "exposition"))),
+  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE),
+  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA, NA, NA, NA),
   stringsAsFactors = FALSE
 )
 
@@ -396,6 +409,19 @@ PARAMETRES_ETAPES <- list(
     valeurs = I(c(list(character(0)), rep(list(c("combinaison_qx", "combinaison_lx")), 3L),
                   rep(list("combinaison_lx"), 3L), list("population_regroupee"), list(character(0)),
                   rep(list("structure_declaree"), 7L))),
+    stringsAsFactors = FALSE),
+  # Bootstrap par têtes (#643 ; ADR 0028, point 1.2 ; M1243) : deux
+  # paramètres sans condition et sans défaut ; replications, à valeur entière
+  # en double (M246), un integer est refusé (M257).
+  incertitude = data.frame(
+    parametre = c("replications", "niveau"),
+    type = c("double", "double"),
+    domaine = c(paste("nombre entier unique, de 200 à 100 000, avec au moins 10 réplications au-delà de chaque borne :",
+                      "200 au niveau 0,90, 400 à 0,95, 2 000 à 0,99"),
+                "nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2"),
+    recette = NA_character_,
+    selon = NA_character_,
+    valeurs = I(rep(list(character(0)), 2L)),
     stringsAsFactors = FALSE),
   # Marge (#530 ; ADR 0024, point 2.1 ; M913, M914) : sept paramètres, tous
   # sans condition et sans défaut ; tables désignées par cle_sexe et
@@ -1026,6 +1052,13 @@ valider_plan <- function(plan) {
                               "tables de comparaison : une \u00e9tape qui produit la table construite (lissage ou",
                               "positionnement) doit figurer au plan, avant elle.")),
                list(etape = "comparaison"))
+  # `incertitude` rejoue la construction de la table finale (ADR 0028, point
+  # 1.1) : même exigence, par la même propriété.
+  if ("incertitude" %in% noms && !length(productrices))
+    refus_plan("incertitude_sans_table_finale",
+               formuler(paste("L'étape incertitude rejoue la construction de la table finale : une étape qui produit la",
+                              "table construite (lissage ou positionnement) doit figurer au plan, avant elle.")),
+               list(etape = "incertitude"))
   # `marge` transforme la table finale de la construction (ADR 0024, point
   # 1.1) : même exigence, par la même propriété.
   if ("marge" %in% noms && !length(productrices))
@@ -1207,6 +1240,20 @@ valider_plan <- function(plan) {
                        plage_table_construite = etapes[[productrices]][["plage_ages"]],
                        fermeture = etapes[["fermeture"]])),
                 quote = TRUE)
+      },
+      # `incertitude` (#643 ; ADR 0028, points 1.2 et 7) : valeurs, admission des
+      # méthodes du plan, puis exposition sans année (le positionnement par SMR
+      # admet par_annee et rend une table : le refus est propre à l'étape ;
+      # préalable `exposition` contrôlé avant elle).
+      incertitude = {
+        controler_parametres_incertitude(etapes[["incertitude"]][["replications"]], etapes[["incertitude"]][["niveau"]])
+        controler_admission_incertitude(etapes)
+        if (etapes[["exposition"]][["par_annee"]])
+          refus_plan("incertitude_par_annee",
+                     formuler(paste("L'étape incertitude n'est pas mise en œuvre sous une exposition découpée par année.",
+                                    "Avec une table de référence sans axe d'année, le positionnement par SMR rend la même",
+                                    "table sous par_annee = FALSE.")),
+                     list(etape = "incertitude", parametre = "par_annee"))
       },
       # `marge` (#530 ; ADR 0024, point 2.4) : valeurs, puis désignateurs face
       # aux clés de x$table déduites du plan (cles_table_plan()).
@@ -1877,7 +1924,7 @@ fiche_decalages <- function(decalages) {
 }
 
 # Table construite de l'étape productrice `nom_etape` (ADR 0017, points 1.2
-# et 1.5), appelée par construire_table() juste après l'exécution d'une étape
+# et 1.5), appelée par executer_etape() juste après l'exécution d'une étape
 # dont ETAPES$table_construite n'est pas NA, avant tout lecteur : `etapes` :
 # étapes exécutées (dont `exposition`, préalable de toute étape
 # productrice) ; `segmentation` : champ du plan. Contrat 1.2 contrôlé, toute
@@ -2017,7 +2064,7 @@ table_construite <- function(etapes, segmentation, nom_etape) {
 }
 
 # Contrat de la table finale (ADR 0020, point 2.3), contrôlé par
-# construire_table() juste après chaque appel de table_finale() (module
+# executer_etape() juste après chaque appel de table_finale() (module
 # fermeture), avant tout lecteur : `finale` : valeur rendue ; `construite` :
 # valeur de table_construite() (table, plage_ages) ; `segmentation` : champ
 # du plan ; `fermee` : étape fermeture au plan ; `ponderee` :
@@ -2238,7 +2285,7 @@ controler_table_finale <- function(finale, construite, segmentation, fermee, pon
 }
 
 # Contrôle propre de la table après marge (ADR 0024, point 4.2 ; #530),
-# appelé par construire_table() juste après le troisième passage de
+# appelé par executer_etape() juste après le troisième passage de
 # table_finale(), avant tout lecteur : `apres` : valeur rendue ; `avant` :
 # table avant marge (x$table avant l'étape marge, déjà contrôlée par
 # controler_table_finale()) ; `marge` : resultat de l'étape marge ;
@@ -2318,6 +2365,355 @@ controler_table_apres_marge <- function(apres, avant, marge, ponderee) {
   invisible(TRUE)
 }
 
+# Exécution d'une étape du plan (ADR 0028, point 2.1 ; #643) : corps unique de
+# la boucle de construire_table(). `nom` : nom de l'étape ; `etat` : liste nue,
+# décrite ci-dessous ; rend l'état suivant, de mêmes noms. L'état porte tout ce
+# que l'étape lit : aucune valeur n'est prise ailleurs que dans `nom` et
+# `etat`. Aucun calcul : appel de la fonction d'étape, rangement de son triplet,
+# assemblage de la table finale par table_finale() et contrôles des contrats.
+# Les valeurs sont relues sous les noms des variables de construire_table()
+# d'avant #643 : l'appel porté par une erreur ou un avertissement de R levé
+# dans une fonction d'étape (conditionCall()) s'écrit comme avant.
+# Éléments que l'étape lit sans les changer :
+#   donnees, roles : arguments de construire_table() ;
+#   plan           : plan canonique (controler_entrees()) ;
+#   entrees        : valeur de controler_entrees() (p, recette, conv, tables,
+#                    identités de la fiche) ;
+#   ponderation_x  : élément `ponderation` de x$table (ADR 0027, annotation du
+#                    24/12/2026, (f) ; #632), passé aux trois appels de
+#                    table_finale() ; NULL sans pondération.
+# Éléments mis à jour (vides avant toute étape : etat_vide()) :
+#   etapes, avertissements : triplets des étapes exécutées, dans l'ordre ;
+#                    avertissements réunis ;
+#   construite     : table construite de l'étape productrice exécutée (ADR
+#                    0017, point 1.5 ; `lissage` ou `positionnement`), contrat
+#                    contrôlé ; lue par l'étape validation sous la relation
+#                    lissee (#224), en valeur ;
+#   finale, table_x, unique_x, combinaison_x, avant_x : table finale (ADR
+#                    0020, points 1.2 et 2.2), voir ci-dessous ;
+#   fenetres, contributions : transmissions entre étapes hors de l'objet (#38 ;
+#                    ADR 0028, point 4.5), voir en fin de fonction.
+# Table finale (ADR 0020, points 1.2 et 2.2) : assemblée par un premier
+# appel de table_finale() (module fermeture) dès qu'elle est déterminée, juste après
+# l'étape fermeture si elle est au plan, sinon juste après l'étape
+# productrice ; NULL sans étape productrice ; contrat contrôlé
+# (controler_table_finale()) ; passée en valeur à coherence_regularite sous
+# une fermeture (nature finale, point 9).
+# Sous la voie A de la table unique (ADR 0022, points 3.1 à 3.4, M802) :
+# `finale` reste la valeur de ce premier passage (tables finales par sexe),
+# passée en valeur à l'étape table_unique et à coherence_regularite ; un
+# second appel de table_finale(), juste après l'étape table_unique et si son
+# resultat porte des valeurs combinées (propriété du résultat, aucune valeur
+# de voie testée), assemble la table unique, rangée dans x$table
+# (`table_x`). Sans second passage, x$table est `finale`. La table unique
+# du second passage (`unique_x`, NULL sans second passage) est passée en
+# valeur à coherence_regularite (nature unique, ADR 0022, points 7.1 et
+# 7.2 ; #492). Sous la voie B (population regroupée, #491 ; point 3.7),
+# le resultat de l'étape ne porte pas de valeurs combinées : aucun second
+# passage, x$table est `finale`.
+# Sous l'étape marge (ADR 0024, point 3.3 ; #530) : l'étape reçoit en
+# valeur `table_x` (table avant marge, déterminée par les étapes qui la
+# précèdent) ; un troisième appel de table_finale(), juste après l'étape et
+# si son resultat porte des valeurs après marge (propriété du résultat,
+# aucun nom d'étape testé), assemble la table après marge, rangée dans
+# x$table et contrôlée par controler_table_apres_marge() ; `combinaison_x`
+# est le resultat de table_unique passé au second passage (NULL sinon),
+# repassé au troisième pour la table avant marge. `finale` et `unique_x`
+# restent les tables avant marge (coherence_regularite, ADR 0024, point 1.6).
+# La table avant marge (`avant_x`, NULL sans troisième passage) est
+# conservée et passée en valeur avec x$table à coherence_regularite (nature
+# apres_marge, #540 ; ADR 0024, annotation du 13/12/2026 (cinquième), (b)),
+# dès que x$table porte un élément marge non NULL (propriété de la table,
+# marge neutre comprise ; aucun nom d'étape testé).
+# L'état est une liste de références : le former, le relire ou le rendre ne
+# copie aucun des objets qu'il porte.
+executer_etape <- function(nom, etat) {
+  donnees <- etat[["donnees"]]
+  roles <- etat[["roles"]]
+  plan <- etat[["plan"]]
+  entrees <- etat[["entrees"]]
+  ponderation_x <- etat[["ponderation_x"]]
+  etapes <- etat[["etapes"]]
+  avertissements <- etat[["avertissements"]]
+  construite <- etat[["construite"]]
+  finale <- etat[["finale"]]
+  table_x <- etat[["table_x"]]
+  unique_x <- etat[["unique_x"]]
+  combinaison_x <- etat[["combinaison_x"]]
+  avant_x <- etat[["avant_x"]]
+  fenetres <- etat[["fenetres"]]
+  contributions <- etat[["contributions"]]
+  p <- entrees$p
+  recette <- entrees$recette
+  conv <- entrees$conv
+  table_validation <- entrees$tables[["validation"]]
+  etapes_plan <- plan[["etapes"]]
+  fermee <- "fermeture" %in% names(etapes_plan)
+  pe <- etapes_plan[[nom]]
+  r <- switch(nom,
+    donnees = preparer_donnees(donnees, roles, p = p, segmentation = plan[["segmentation"]],
+                               exclusions = pe[["exclusions"]], recette = recette,
+                               sexe_table_unique = voie_population_regroupee(etapes_plan[["table_unique"]])),
+    exposition = calculer_exposition(etapes[["donnees"]][["resultat"]][["observations"]], p = p,
+                                     segmentation = plan[["segmentation"]], recette = recette, conv = conv,
+                                     par_annee = pe[["par_annee"]],
+                                     entree_entre_inventaires = pe[["entree_entre_inventaires"]],
+                                     paliers = etapes[["donnees"]][["resultat"]][["paliers"]],
+                                     contributions = "incertitude" %in% names(etapes_plan)),
+    brut = calculer_taux_bruts(etapes[["exposition"]][["resultat"]][["exposition"]],
+                               segmentation = plan[["segmentation"]],
+                               par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
+                               convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
+                               unite_exposition = etapes[["exposition"]][["parametres"]][["unite_exposition"]],
+                               estimateurs = pe[["estimateurs"]], niveau = pe[["niveau"]], recette = recette,
+                               observations = fenetres, p = p,
+                               parametres_exposition = etapes[["exposition"]][["parametres"]]),
+    lissage = calculer_lissage(etapes[["exposition"]][["resultat"]][["exposition"]],
+                               brut = etapes[["brut"]][["resultat"]], segmentation = plan[["segmentation"]],
+                               convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
+                               methode = pe[["methode"]], plage_ages = pe[["plage_ages"]],
+                               ordre_difference = pe[["ordre_difference"]], critere_lissage = pe[["critere_lissage"]],
+                               ponderation = pe[["ponderation"]], niveau = pe[["niveau"]],
+                               parametre_lissage = pe[["parametre_lissage"]],
+                               intervalle_lissage = pe[["intervalle_lissage"]],
+                               etat_de = p$transition$etat_de),
+    positionnement = calculer_positionnement(etapes[["exposition"]][["resultat"]][["exposition"]],
+                                             segmentation = plan[["segmentation"]],
+                                             par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
+                                             convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
+                                             table = entrees$tables[["positionnement"]],
+                                             table_reference = pe[["table_reference"]], methode = pe[["methode"]],
+                                             plage_ages = pe[["plage_ages"]], niveau = pe[["niveau"]],
+                                             etat_de = p$transition$etat_de, recette = recette),
+    fermeture = calculer_fermeture(construite$table, construite$plage_ages,
+                                   etapes[["exposition"]][["resultat"]][["exposition"]],
+                                   segmentation = plan[["segmentation"]], methode = pe[["methode"]],
+                                   niveau = pe[["niveau"]], cle_sexe = pe[["cle_sexe"]],
+                                   cle_segment = pe[["cle_segment"]], age_raccordement = pe[["age_raccordement"]],
+                                   age_fin_table = pe[["age_fin_table"]],
+                                   provenance_age_fin_table = pe[["provenance_age_fin_table"]],
+                                   age_min_ajustement = pe[["age_min_ajustement"]],
+                                   age_max_ajustement = pe[["age_max_ajustement"]],
+                                   ages_sensibilite = pe[["ages_sensibilite"]],
+                                   taux_techniques = pe[["taux_techniques"]],
+                                   convention_paiement = pe[["convention_paiement"]],
+                                   variantes_age_fin_table = pe[["variantes_age_fin_table"]],
+                                   variante_methode = pe[["variante_methode"]],
+                                   variante_age_raccordement = pe[["variante_age_raccordement"]],
+                                   variante_age_fin_table = pe[["variante_age_fin_table"]],
+                                   variante_age_min_ajustement = pe[["variante_age_min_ajustement"]],
+                                   variante_age_max_ajustement = pe[["variante_age_max_ajustement"]],
+                                   age_terminal = pe[["age_terminal"]], force_terminale = pe[["force_terminale"]],
+                                   provenance_force_terminale = pe[["provenance_force_terminale"]],
+                                   decalage_debut_fenetre_pente = pe[["decalage_debut_fenetre_pente"]],
+                                   decalage_fin_fenetre_pente = pe[["decalage_fin_fenetre_pente"]],
+                                   variante_age_terminal = pe[["variante_age_terminal"]],
+                                   variante_force_terminale = pe[["variante_force_terminale"]],
+                                   variante_decalage_debut_fenetre_pente = pe[["variante_decalage_debut_fenetre_pente"]],
+                                   variante_decalage_fin_fenetre_pente = pe[["variante_decalage_fin_fenetre_pente"]],
+                                   recette = recette),
+    table_unique = calculer_table_unique(finale, etapes[["exposition"]][["resultat"]][["exposition"]],
+                                         segmentation = plan[["segmentation"]], voie = pe[["voie"]],
+                                         cle_segment = pe[["cle_segment"]], poids_hommes = pe[["poids_hommes"]],
+                                         provenance_poids_hommes = pe[["provenance_poids_hommes"]],
+                                         age_depart = pe[["age_depart"]], effectif_depart = pe[["effectif_depart"]],
+                                         arrondi = pe[["arrondi"]], niveau = pe[["niveau"]],
+                                         observations = etapes[["donnees"]][["resultat"]][["observations"]], p = p,
+                                         recette = recette, conv = conv,
+                                         par_annee = etapes_plan[["exposition"]][["par_annee"]],
+                                         entree_entre_inventaires = etapes_plan[["exposition"]][["entree_entre_inventaires"]],
+                                         role_sexe = "sexe" %in% names(roles),
+                                         effet_structure = pe[["effet_structure"]],
+                                         structure_cle_segment = pe[["structure_cle_segment"]],
+                                         structure_age = pe[["structure_age"]],
+                                         structure_effectif_hommes = pe[["structure_effectif_hommes"]],
+                                         structure_effectif_femmes = pe[["structure_effectif_femmes"]],
+                                         structure_provenance = pe[["structure_provenance"]],
+                                         structure_taux = pe[["structure_taux"]],
+                                         structure_convention_paiement = pe[["structure_convention_paiement"]]),
+    # `incertitude` (#643 ; ADR 0028, points 2.2 et 9.3) : table avant marge en
+    # valeur (table_x) ; de la construction, les seules valeurs que l'étape lit ;
+    # la chaîne, en argument de type fonction.
+    incertitude = calculer_incertitude(table_x, replications = pe[["replications"]], niveau = pe[["niveau"]],
+                                       graine = plan[["graine"]], unite_tiree = contributions$unite_tiree,
+                                       population = denombrer_unites(contributions),
+                                       critere_lissage = etapes_plan[["lissage"]][["critere_lissage"]],
+                                       segments_lissage = etapes[["lissage"]][["resultat"]][["segments"]],
+                                       rejouer = chaine_replication(etat)),
+    # `marge` (#530 ; ADR 0024, point 1.5) : x$table avant marge en valeur
+    # (table_x), paramètres du plan et usage déclaré (point 6.2).
+    marge = calculer_marge(table_x, echelle = pe[["echelle"]], cle_sexe = pe[["cle_sexe"]],
+                           cle_segment = pe[["cle_segment"]], facteur = pe[["facteur"]],
+                           provenance_facteur = pe[["provenance_facteur"]], taux_techniques = pe[["taux_techniques"]],
+                           convention_paiement = pe[["convention_paiement"]],
+                           usage_declare = plan[["validite_usage"]][["usage_declare"]]),
+    homogeneite = calculer_homogeneite(etapes[["exposition"]][["resultat"]][["exposition"]],
+                                       segmentation = plan[["segmentation"]],
+                                       par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
+                                       convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
+                                       plage_ages = pe[["plage_ages"]], tranches_age = pe[["tranches_age"]],
+                                       replications = pe[["replications"]], graine = plan[["graine"]],
+                                       etat_de = p$transition$etat_de),
+    coherence_regularite = calculer_coherence_regularite(construite = construite$table,
+                                                         tables = entrees$tables[["coherence_regularite"]],
+                                                         segmentation = plan[["segmentation"]],
+                                                         plage_ages = pe[["plage_ages"]], ordres = pe[["ordres"]],
+                                                         ordre_variable = pe[["ordre_variable"]],
+                                                         ordre_superieur = pe[["ordre_superieur"]],
+                                                         ordre_inferieur = pe[["ordre_inferieur"]],
+                                                         convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
+                                                         finale = if (fermee) finale, unique = unique_x,
+                                                         marge_tables = if (!is.null(table_x[["marge"]]))
+                                                           list(avant = avant_x, apres = table_x)),
+    validation = calculer_validation(etapes[["exposition"]][["resultat"]][["exposition"]],
+                                     segmentation = plan[["segmentation"]],
+                                     par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
+                                     convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
+                                     table = table_validation, table_reference = pe[["table_reference"]],
+                                     relation_table = pe[["relation_table"]], plage_ages = pe[["plage_ages"]],
+                                     tranches_age = pe[["tranches_age"]], niveau = pe[["niveau"]],
+                                     replications = pe[["replications"]], graine = plan[["graine"]],
+                                     positionnement = etapes[["positionnement"]],
+                                     construite = construite$table, ddl_effectifs = construite$ddl_effectifs,
+                                     etat_de = p$transition$etat_de, recette = recette),
+    importance_exclusions = calculer_importance_exclusions(donnees, roles, etapes[["donnees"]],
+                                                           etapes[["exposition"]], etapes[["validation"]],
+                                                           table = table_validation, p = p,
+                                                           recette = recette, conv = conv,
+                                                           segmentation = plan[["segmentation"]],
+                                                           niveau = pe[["niveau"]]),
+    # `comparaison` (#524 ; ADR 0023, point 1.3) : x$table en valeur
+    # (table_x, déterminée par les étapes qui la précèdent), tables et
+    # décalages contrôlés avant toute étape, identités de la fiche.
+    comparaison = calculer_comparaison(table_x, entrees$tables[["comparaison"]], entrees$tables[["decalages"]],
+                                       entrees$tables_fiche, entrees$decalages_fiche, pe,
+                                       etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]]),
+    stop(sprintf("construire_table() : étape « %s » sans fonction d'étape (erreur de programmation).", nom),
+         call. = FALSE))
+  etapes[[nom]] <- r[c("parametres", "resultat", "diagnostics")]
+  if (!is.na(ETAPES$table_construite[match(nom, ETAPES$etape)]))
+    construite <- table_construite(etapes, plan[["segmentation"]], nom)
+  if ((fermee && nom == "fermeture") || (!fermee && !is.na(ETAPES$table_construite[match(nom, ETAPES$etape)]))) {
+    finale <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
+                           etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
+                           ponderation = ponderation_x)
+    controler_table_finale(finale, construite, plan[["segmentation"]], fermee, recette$ponderation_montants,
+                           plan[["definition_montant"]])
+    table_x <- finale
+  }
+  if (!is.null(etapes[[nom]][["resultat"]][["valeurs_combinees"]])) {
+    table_x <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
+                            etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
+                            combinaison = etapes[[nom]][["resultat"]], ponderation = ponderation_x)
+    controler_table_finale(table_x, construite, plan[["segmentation"]], fermee, recette$ponderation_montants,
+                           plan[["definition_montant"]], combinaison = etapes[[nom]][["resultat"]], par_sexe = finale)
+    unique_x <- table_x
+    combinaison_x <- etapes[[nom]][["resultat"]]
+  }
+  if (!is.null(etapes[[nom]][["resultat"]][["valeurs_marge"]])) {
+    avant_x <- table_x
+    table_x <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
+                            etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
+                            combinaison = combinaison_x, marge = etapes[[nom]][["resultat"]],
+                            ponderation = ponderation_x)
+    controler_table_apres_marge(table_x, avant_x, etapes[[nom]][["resultat"]], recette$ponderation_montants)
+  }
+  # Transmission entre étapes hors de l'objet (#38) : fenêtres des
+  # observations rendues par `exposition` (préalable de `brut`, contrôlé
+  # par valider_plan()), passées à `brut` (argument observations, évalué
+  # pour Kaplan-Meier seulement) puis libérées ; ni dans etapes, ni dans
+  # la fiche. Conservées seulement si le plan retient Kaplan-Meier ; le
+  # résultat r de la fonction d'étape, qui les porte aussi, est libéré au
+  # retour.
+  if (nom == "exposition")
+    fenetres <- if ("kaplan_meier" %in% etapes_plan[["brut"]][["estimateurs"]]) r[["fenetres"]]
+  if (nom == "brut") fenetres <- NULL
+  # De même, contributions à la table d'exposition (ADR 0028, point 4.5) :
+  # rendues par `exposition` si l'étape incertitude est au plan (NULL sinon),
+  # gardées jusqu'à elle, puis libérées.
+  if (nom == "exposition") contributions <- r[["contributions"]]
+  if (nom == "incertitude") contributions <- NULL
+  avertissements <- rbind(avertissements, r$avertissements)
+  # list() garde un élément NULL (etat[["x"]] <- NULL le retirerait).
+  etat[c("etapes", "avertissements", "construite", "finale", "table_x", "unique_x", "combinaison_x", "avant_x",
+         "fenetres", "contributions")] <-
+    list(etapes, avertissements, construite, finale, table_x, unique_x, combinaison_x, avant_x, fenetres, contributions)
+  etat
+}
+
+# Éléments de l'état mis à jour par executer_etape(), vides : état d'avant toute
+# étape. Seule définition, pour la construction et pour chaque réplication.
+etat_vide <- function()
+  list(etapes = list(), avertissements = avertissements_vides(), construite = NULL, finale = NULL, table_x = NULL,
+       unique_x = NULL, combinaison_x = NULL, avant_x = NULL, fenetres = NULL, contributions = NULL)
+
+# --- réplications de la table avant marge (étape incertitude ; ADR 0028, point 3 ; #643)
+
+# Paramètres de restitution des étapes de la chaîne et leur valeur neutre, déjà
+# admise au plan (ADR 0028, point 3.2) : une réplication ne calcule pas ce qui ne
+# détermine pas la table, et le refus d'une variante n'y est pas compté.
+# L'estimateur brut (ESTIMATEUR_LISSAGE, module lissage) et l'étape table_unique
+# sous la population regroupée sont réglés par plan_replication(). Le classement
+# de tous les paramètres de ces étapes est contrôlé par
+# tests/unitaires/test_incertitude.R.
+RESTITUTIONS_NEUTRES <- list(
+  fermeture = list(variantes_age_fin_table = numeric(0), variante_methode = "aucune"),
+  table_unique = list(effet_structure = "aucune"))
+
+# Plan de réplication (ADR 0028, points 3.1 et 3.2), dérivé du plan canonique
+# `plan` : ses étapes jusqu'à la table avant marge, `brut` seulement si `lissage`
+# est au plan et sous le seul estimateur que lit sa méthode, `table_unique`
+# seulement si elle combine des tables (sous la population regroupée elle ne
+# détermine pas la table) ; paramètres de RESTITUTIONS_NEUTRES à leur valeur
+# neutre, et les paramètres sans objet sous cette valeur retirés (ADR 0017,
+# règle 3.3). Les autres champs et paramètres sont ceux du plan.
+plan_replication <- function(plan) {
+  etapes <- plan[["etapes"]]
+  lissee <- "lissage" %in% names(etapes)
+  etapes <- etapes[names(etapes) %in%
+                     c("donnees", "exposition", if (lissee) "brut", "lissage", "positionnement", "fermeture",
+                       if (!voie_population_regroupee(etapes[["table_unique"]])) "table_unique")]
+  if (lissee) etapes[["brut"]][["estimateurs"]] <- ESTIMATEUR_LISSAGE[[etapes[["lissage"]][["methode"]]]]
+  for (e in intersect(names(RESTITUTIONS_NEUTRES), names(etapes))) {
+    catalogue <- PARAMETRES_ETAPES[[e]]
+    for (q in names(RESTITUTIONS_NEUTRES[[e]])) {
+      neutre <- RESTITUTIONS_NEUTRES[[e]][[q]]
+      etapes[[e]][[q]] <- neutre
+      sans_objet <- catalogue$parametre[catalogue$selon %in% q &
+                                          !vapply(catalogue$valeurs, function(v) any(neutre %in% v), NA)]
+      etapes[[e]] <- etapes[[e]][!(names(etapes[[e]]) %in% sans_objet)]
+    }
+  }
+  plan[["etapes"]] <- etapes
+  plan
+}
+
+# Chaîne de la table avant marge, prête à être rejouée (ADR 0028, points 2.1,
+# 2.2 et 3.1). `etat` : état de la construction, contributions comprises. Rend
+# une fonction d'un vecteur de poids (nombre de tirages de chaque unité tirée,
+# integer), qui rend la table avant marge de la réplication, ou lève la
+# condition d'une étape. Départ de chaque réplication : les étapes `donnees` et
+# `exposition` de la construction, la table d'exposition étant resommée sous les
+# poids, et tout le reste vide ; puis executer_etape() pour chaque étape
+# suivante du plan de réplication. Diagnostics et avertissements sont jetés
+# (point 3.4).
+chaine_replication <- function(etat) {
+  contributions <- etat[["contributions"]]
+  deja <- c("donnees", "exposition")
+  depart <- etat
+  depart[["plan"]] <- plan_replication(etat[["plan"]])
+  depart[names(etat_vide())] <- etat_vide()
+  depart[["etapes"]] <- etat[["etapes"]][deja]
+  a_rejouer <- setdiff(names(depart[["plan"]][["etapes"]]), deja)
+  function(poids) {
+    e <- depart
+    colonnes <- sommer_contributions(contributions, poids)
+    for (k in names(colonnes)) e[["etapes"]][["exposition"]][["resultat"]][["exposition"]][[k]] <- colonnes[[k]]
+    for (nom in a_rejouer) e <- executer_etape(nom, e)
+    e[["table_x"]]
+  }
+}
+
 # Point d'entrée unique (ADR 0007, point 3.1).
 #   donnees    : data.frame (le moteur ne lit pas de fichier) ;
 #   roles      : vecteur de chaînes nommé rôle -> colonne ;
@@ -2341,234 +2737,17 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   # et n'en refont aucun (#22, #82).
   entrees <- controler_entrees(donnees, roles, plan, provenance, tables_reference)
   plan <- entrees$plan
-  p <- entrees$p
   recette <- entrees$recette
-  conv <- entrees$conv
-  etapes_plan <- plan[["etapes"]]
-  table_validation <- entrees$tables[["validation"]]
   empreintes <- empreintes_construction(donnees, roles, provenance)
 
-  etapes <- list()
-  avertissements <- avertissements_vides()
-  # Table construite de l'étape productrice exécutée (ADR 0017, point 1.5 ;
-  # `lissage` ou `positionnement`), contrat contrôlé ; lue par l'étape
-  # validation sous la relation lissee (#224), en valeur.
-  construite <- NULL
-  # Table finale (ADR 0020, points 1.2 et 2.2) : assemblée par un premier
-  # appel de table_finale() (module fermeture) dès qu'elle est déterminée, juste après
-  # l'étape fermeture si elle est au plan, sinon juste après l'étape
-  # productrice ; NULL sans étape productrice ; contrat contrôlé
-  # (controler_table_finale()) ; passée en valeur à coherence_regularite sous
-  # une fermeture (nature finale, point 9).
-  # Sous la voie A de la table unique (ADR 0022, points 3.1 à 3.4, M802) :
-  # `finale` reste la valeur de ce premier passage (tables finales par sexe),
-  # passée en valeur à l'étape table_unique et à coherence_regularite ; un
-  # second appel de table_finale(), juste après l'étape table_unique et si son
-  # resultat porte des valeurs combinées (propriété du résultat, aucune valeur
-  # de voie testée), assemble la table unique, rangée dans x$table
-  # (`table_x`). Sans second passage, x$table est `finale`. La table unique
-  # du second passage (`unique_x`, NULL sans second passage) est passée en
-  # valeur à coherence_regularite (nature unique, ADR 0022, points 7.1 et
-  # 7.2 ; #492). Sous la voie B (population regroupée, #491 ; point 3.7),
-  # le resultat de l'étape ne porte pas de valeurs combinées : aucun second
-  # passage, x$table est `finale`.
-  # Sous l'étape marge (ADR 0024, point 3.3 ; #530) : l'étape reçoit en
-  # valeur `table_x` (table avant marge, déterminée par les étapes qui la
-  # précèdent) ; un troisième appel de table_finale(), juste après l'étape et
-  # si son resultat porte des valeurs après marge (propriété du résultat,
-  # aucun nom d'étape testé), assemble la table après marge, rangée dans
-  # x$table et contrôlée par controler_table_apres_marge() ; `combinaison_x`
-  # est le resultat de table_unique passé au second passage (NULL sinon),
-  # repassé au troisième pour la table avant marge. `finale` et `unique_x`
-  # restent les tables avant marge (coherence_regularite, ADR 0024, point 1.6).
-  # La table avant marge (`avant_x`, NULL sans troisième passage) est
-  # conservée et passée en valeur avec x$table à coherence_regularite (nature
-  # apres_marge, #540 ; ADR 0024, annotation du 13/12/2026 (cinquième), (b)),
-  # dès que x$table porte un élément marge non NULL (propriété de la table,
-  # marge neutre comprise ; aucun nom d'étape testé).
-  fermee <- "fermeture" %in% names(etapes_plan)
-  finale <- NULL
-  table_x <- NULL
-  unique_x <- NULL
-  combinaison_x <- NULL
-  avant_x <- NULL
-  # Élément `ponderation` de x$table (ADR 0027, annotation du 24/12/2026,
-  # (f) ; #632), passé aux trois appels de table_finale() ; NULL sans
-  # pondération.
-  ponderation_x <- element_ponderation(roles, plan[["definition_montant"]])
-  for (nom in names(etapes_plan)) {
-    pe <- etapes_plan[[nom]]
-    r <- switch(nom,
-      donnees = preparer_donnees(donnees, roles, p = p, segmentation = plan[["segmentation"]],
-                                 exclusions = pe[["exclusions"]], recette = recette,
-                                 sexe_table_unique = voie_population_regroupee(etapes_plan[["table_unique"]])),
-      exposition = calculer_exposition(etapes[["donnees"]][["resultat"]][["observations"]], p = p,
-                                       segmentation = plan[["segmentation"]], recette = recette, conv = conv,
-                                       par_annee = pe[["par_annee"]],
-                                       entree_entre_inventaires = pe[["entree_entre_inventaires"]],
-                                       paliers = etapes[["donnees"]][["resultat"]][["paliers"]]),
-      brut = calculer_taux_bruts(etapes[["exposition"]][["resultat"]][["exposition"]],
-                                 segmentation = plan[["segmentation"]],
-                                 par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
-                                 convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
-                                 unite_exposition = etapes[["exposition"]][["parametres"]][["unite_exposition"]],
-                                 estimateurs = pe[["estimateurs"]], niveau = pe[["niveau"]], recette = recette,
-                                 observations = fenetres, p = p,
-                                 parametres_exposition = etapes[["exposition"]][["parametres"]]),
-      lissage = calculer_lissage(etapes[["exposition"]][["resultat"]][["exposition"]],
-                                 brut = etapes[["brut"]][["resultat"]], segmentation = plan[["segmentation"]],
-                                 convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
-                                 methode = pe[["methode"]], plage_ages = pe[["plage_ages"]],
-                                 ordre_difference = pe[["ordre_difference"]], critere_lissage = pe[["critere_lissage"]],
-                                 ponderation = pe[["ponderation"]], niveau = pe[["niveau"]],
-                                 parametre_lissage = pe[["parametre_lissage"]],
-                                 intervalle_lissage = pe[["intervalle_lissage"]],
-                                 etat_de = p$transition$etat_de),
-      positionnement = calculer_positionnement(etapes[["exposition"]][["resultat"]][["exposition"]],
-                                               segmentation = plan[["segmentation"]],
-                                               par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
-                                               convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
-                                               table = entrees$tables[["positionnement"]],
-                                               table_reference = pe[["table_reference"]], methode = pe[["methode"]],
-                                               plage_ages = pe[["plage_ages"]], niveau = pe[["niveau"]],
-                                               etat_de = p$transition$etat_de, recette = recette),
-      fermeture = calculer_fermeture(construite$table, construite$plage_ages,
-                                     etapes[["exposition"]][["resultat"]][["exposition"]],
-                                     segmentation = plan[["segmentation"]], methode = pe[["methode"]],
-                                     niveau = pe[["niveau"]], cle_sexe = pe[["cle_sexe"]],
-                                     cle_segment = pe[["cle_segment"]], age_raccordement = pe[["age_raccordement"]],
-                                     age_fin_table = pe[["age_fin_table"]],
-                                     provenance_age_fin_table = pe[["provenance_age_fin_table"]],
-                                     age_min_ajustement = pe[["age_min_ajustement"]],
-                                     age_max_ajustement = pe[["age_max_ajustement"]],
-                                     ages_sensibilite = pe[["ages_sensibilite"]],
-                                     taux_techniques = pe[["taux_techniques"]],
-                                     convention_paiement = pe[["convention_paiement"]],
-                                     variantes_age_fin_table = pe[["variantes_age_fin_table"]],
-                                     variante_methode = pe[["variante_methode"]],
-                                     variante_age_raccordement = pe[["variante_age_raccordement"]],
-                                     variante_age_fin_table = pe[["variante_age_fin_table"]],
-                                     variante_age_min_ajustement = pe[["variante_age_min_ajustement"]],
-                                     variante_age_max_ajustement = pe[["variante_age_max_ajustement"]],
-                                     age_terminal = pe[["age_terminal"]], force_terminale = pe[["force_terminale"]],
-                                     provenance_force_terminale = pe[["provenance_force_terminale"]],
-                                     decalage_debut_fenetre_pente = pe[["decalage_debut_fenetre_pente"]],
-                                     decalage_fin_fenetre_pente = pe[["decalage_fin_fenetre_pente"]],
-                                     variante_age_terminal = pe[["variante_age_terminal"]],
-                                     variante_force_terminale = pe[["variante_force_terminale"]],
-                                     variante_decalage_debut_fenetre_pente = pe[["variante_decalage_debut_fenetre_pente"]],
-                                     variante_decalage_fin_fenetre_pente = pe[["variante_decalage_fin_fenetre_pente"]],
-                                     recette = recette),
-      table_unique = calculer_table_unique(finale, etapes[["exposition"]][["resultat"]][["exposition"]],
-                                           segmentation = plan[["segmentation"]], voie = pe[["voie"]],
-                                           cle_segment = pe[["cle_segment"]], poids_hommes = pe[["poids_hommes"]],
-                                           provenance_poids_hommes = pe[["provenance_poids_hommes"]],
-                                           age_depart = pe[["age_depart"]], effectif_depart = pe[["effectif_depart"]],
-                                           arrondi = pe[["arrondi"]], niveau = pe[["niveau"]],
-                                           observations = etapes[["donnees"]][["resultat"]][["observations"]], p = p,
-                                           recette = recette, conv = conv,
-                                           par_annee = etapes_plan[["exposition"]][["par_annee"]],
-                                           entree_entre_inventaires = etapes_plan[["exposition"]][["entree_entre_inventaires"]],
-                                           role_sexe = "sexe" %in% names(roles),
-                                           effet_structure = pe[["effet_structure"]],
-                                           structure_cle_segment = pe[["structure_cle_segment"]],
-                                           structure_age = pe[["structure_age"]],
-                                           structure_effectif_hommes = pe[["structure_effectif_hommes"]],
-                                           structure_effectif_femmes = pe[["structure_effectif_femmes"]],
-                                           structure_provenance = pe[["structure_provenance"]],
-                                           structure_taux = pe[["structure_taux"]],
-                                           structure_convention_paiement = pe[["structure_convention_paiement"]]),
-      # `marge` (#530 ; ADR 0024, point 1.5) : x$table avant marge en valeur
-      # (table_x), paramètres du plan et usage déclaré (point 6.2).
-      marge = calculer_marge(table_x, echelle = pe[["echelle"]], cle_sexe = pe[["cle_sexe"]],
-                             cle_segment = pe[["cle_segment"]], facteur = pe[["facteur"]],
-                             provenance_facteur = pe[["provenance_facteur"]], taux_techniques = pe[["taux_techniques"]],
-                             convention_paiement = pe[["convention_paiement"]],
-                             usage_declare = plan[["validite_usage"]][["usage_declare"]]),
-      homogeneite = calculer_homogeneite(etapes[["exposition"]][["resultat"]][["exposition"]],
-                                         segmentation = plan[["segmentation"]],
-                                         par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
-                                         convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
-                                         plage_ages = pe[["plage_ages"]], tranches_age = pe[["tranches_age"]],
-                                         replications = pe[["replications"]], graine = plan[["graine"]],
-                                         etat_de = p$transition$etat_de),
-      coherence_regularite = calculer_coherence_regularite(construite = construite$table,
-                                                           tables = entrees$tables[["coherence_regularite"]],
-                                                           segmentation = plan[["segmentation"]],
-                                                           plage_ages = pe[["plage_ages"]], ordres = pe[["ordres"]],
-                                                           ordre_variable = pe[["ordre_variable"]],
-                                                           ordre_superieur = pe[["ordre_superieur"]],
-                                                           ordre_inferieur = pe[["ordre_inferieur"]],
-                                                           convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
-                                                           finale = if (fermee) finale, unique = unique_x,
-                                                           marge_tables = if (!is.null(table_x[["marge"]]))
-                                                             list(avant = avant_x, apres = table_x)),
-      validation = calculer_validation(etapes[["exposition"]][["resultat"]][["exposition"]],
-                                       segmentation = plan[["segmentation"]],
-                                       par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
-                                       convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
-                                       table = table_validation, table_reference = pe[["table_reference"]],
-                                       relation_table = pe[["relation_table"]], plage_ages = pe[["plage_ages"]],
-                                       tranches_age = pe[["tranches_age"]], niveau = pe[["niveau"]],
-                                       replications = pe[["replications"]], graine = plan[["graine"]],
-                                       positionnement = etapes[["positionnement"]],
-                                       construite = construite$table, ddl_effectifs = construite$ddl_effectifs,
-                                       etat_de = p$transition$etat_de, recette = recette),
-      importance_exclusions = calculer_importance_exclusions(donnees, roles, etapes[["donnees"]],
-                                                             etapes[["exposition"]], etapes[["validation"]],
-                                                             table = table_validation, p = p,
-                                                             recette = recette, conv = conv,
-                                                             segmentation = plan[["segmentation"]],
-                                                             niveau = pe[["niveau"]]),
-      # `comparaison` (#524 ; ADR 0023, point 1.3) : x$table en valeur
-      # (table_x, déterminée par les étapes qui la précèdent), tables et
-      # décalages contrôlés avant toute étape, identités de la fiche.
-      comparaison = calculer_comparaison(table_x, entrees$tables[["comparaison"]], entrees$tables[["decalages"]],
-                                         entrees$tables_fiche, entrees$decalages_fiche, pe,
-                                         etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]]),
-      stop(sprintf("construire_table() : étape « %s » sans fonction d'étape (erreur de programmation).", nom),
-           call. = FALSE))
-    etapes[[nom]] <- r[c("parametres", "resultat", "diagnostics")]
-    if (!is.na(ETAPES$table_construite[match(nom, ETAPES$etape)]))
-      construite <- table_construite(etapes, plan[["segmentation"]], nom)
-    if ((fermee && nom == "fermeture") || (!fermee && !is.na(ETAPES$table_construite[match(nom, ETAPES$etape)]))) {
-      finale <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
-                             etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
-                             ponderation = ponderation_x)
-      controler_table_finale(finale, construite, plan[["segmentation"]], fermee, recette$ponderation_montants,
-                             plan[["definition_montant"]])
-      table_x <- finale
-    }
-    if (!is.null(etapes[[nom]][["resultat"]][["valeurs_combinees"]])) {
-      table_x <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
-                              etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
-                              combinaison = etapes[[nom]][["resultat"]], ponderation = ponderation_x)
-      controler_table_finale(table_x, construite, plan[["segmentation"]], fermee, recette$ponderation_montants,
-                             plan[["definition_montant"]], combinaison = etapes[[nom]][["resultat"]], par_sexe = finale)
-      unique_x <- table_x
-      combinaison_x <- etapes[[nom]][["resultat"]]
-    }
-    if (!is.null(etapes[[nom]][["resultat"]][["valeurs_marge"]])) {
-      avant_x <- table_x
-      table_x <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
-                              etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
-                              combinaison = combinaison_x, marge = etapes[[nom]][["resultat"]],
-                              ponderation = ponderation_x)
-      controler_table_apres_marge(table_x, avant_x, etapes[[nom]][["resultat"]], recette$ponderation_montants)
-    }
-    # Transmission entre étapes hors de l'objet (#38) : fenêtres des
-    # observations rendues par `exposition` (préalable de `brut`, contrôlé
-    # par valider_plan()), passées à `brut` (argument observations, évalué
-    # pour Kaplan-Meier seulement) puis libérées ; ni dans etapes, ni dans
-    # la fiche. Conservées seulement si le plan retient Kaplan-Meier ; r est
-    # vidé en fin de tour, sinon il garde les fenêtres vivantes pendant l'étape
-    # suivante.
-    if (nom == "exposition")
-      fenetres <- if ("kaplan_meier" %in% etapes_plan[["brut"]][["estimateurs"]]) r[["fenetres"]]
-    if (nom == "brut") fenetres <- NULL
-    avertissements <- rbind(avertissements, r$avertissements)
-    r <- NULL
-  }
+  # État initial, avant toute étape (éléments : executer_etape()).
+  etat <- c(list(donnees = donnees, roles = roles, plan = plan, entrees = entrees,
+                 ponderation_x = element_ponderation(roles, plan[["definition_montant"]])),
+            etat_vide())
+  for (nom in names(plan[["etapes"]])) etat <- executer_etape(nom, etat)
+  etapes <- etat[["etapes"]]
+  table_x <- etat[["table_x"]]
+  avertissements <- etat[["avertissements"]]
   rownames(avertissements) <- NULL
 
   x <- structure(

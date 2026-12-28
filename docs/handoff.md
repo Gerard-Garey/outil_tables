@@ -1,45 +1,42 @@
-# Handoff — claude/refus-donnees-suites (26/12/2026, fin de branche)
+# Handoff — claude/bootstrap (28/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `ebc1513`. CI entièrement verte à `7ecc66b` (tout le code de la branche). Depuis : documentation et tests seulement (`82ab553`, `9ab129b`, `ebc1513`). À `9ab129b`, la CI était en cours quand la poussée du présent commit l'a annulée ; les trois fichiers de tests modifiés y passent en C.UTF-8 et en C (317 tests, 0 échec, *rapporté*). Concordance `--strict` à `ebc1513` : 909 tests, 0 échec, 0 échec attendu. La CI qui fait foi est celle du présent commit.
+> *Rédigé par la session principale (IA).* État mesuré : tête `ae7552b`. Batteries sur cette tête, machine de session, R 4.3.3, `LC_ALL=C.UTF-8` : unitaires 8 762 tests, reproductibilité 1 144, concordance `--strict` 939 ; 0 échec, aucun échec attendu, liste d'attente vide. CI de `ae7552b` : cinq contrôles en `success`, « Batteries (R 4.3.3, C.UTF-8) » encore en cours à la rédaction ; la CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B74 est terminée : #630, #569, #576, #634 et #631 sont codées, documentées et revues. La PR #639 attend la fusion par le mainteneur (commit de fusion). Première action après la fusion :
+B75 (PR #645) est terminée ; la fusion revient au mainteneur (commit de fusion). Après elle :
 
-1. vérifier que les cinq issues sont fermées ;
-2. point d'étape par `architect-approfondi`, premier commit de la branche suivante (M688). `claude/bootstrap` est prévue (feuille de route, § 2) ; sa création demande l'accord du mainteneur.
+1. Vérifier que #641, #642, #643, #644 et #646 sont fermées.
+2. Créer la branche locale suivante **avant** de lancer la consultation du point d'étape (M1064), puis point d'étape et plan par `architect-approfondi`, premier commit de cette branche (M688).
+3. Y soumettre au mainteneur les six propositions de la rubrique 3.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. À savoir pour la suite :
+Rien d'engagé ; arbre propre. À savoir :
 
-- **Avant le plan de `claude/bootstrap`** : lire l'issue B proposée ci-dessous et #640 ; l'unité tirée est la tête, et les deux la touchent.
-- **Mutations dès l'audit léger** : la revue finale a trouvé huit règles justes sans test que les audits légers n'avaient pas vues. La demande est à examiner au point d'étape.
-- **Conteneur** : un seul processeur ; TeX y a été installé par `apt-get` (paquets de `docs/latex/CONVENTIONS.md`, § 6), à refaire dans un conteneur neuf. `absence_java.R` n'y conclut pas (le proxy refuse `packagemanager.posit.co`) : la lire sur la CI.
+- **Locale** : sans `LC_ALL=C.UTF-8`, un test de reproductibilité est sauté dans ce conteneur (1 143 au lieu de 1 144). Citer la locale avec le décompte.
+- **Règle à ne pas casser** : l'export et le rapport figé lisent l'existence des intervalles dans la fiche, par l'absence de l'avertissement `incertitude_sans_bornes`. Renommer ce code change leurs mentions ; un test le détecte (ADR 0025, annotation du 28/12/2026).
+- **Limite du test ci-dessus**, relevée par `audit`, sans suite donnée : il retire `etapes` pour `textes_export()`, non pour `ecrire_table_finale()` entière. Une lecture d'`etapes` ajoutée dans le corps de cette dernière ne serait pas vue. Il n'y en a pas aujourd'hui (*rapporté*).
+- **Constat de couverture** : passé avec le script du commit `148535c`. Son en-tête a changé depuis (commentaire seul, `bb5a52d`), et `R/` aussi : le script actuel refuse les anciens fichiers de jeux. Pour refaire l'agrégation, partir d'un clone de `148535c`.
+- **Graines** : employées dans `tests/` jusqu'à 22540015 ; constat 22541001 à 22547500 ; essais 22548001 à 22548850 ; hors dépôt 22540006, 22540007 et 22549101 à 22549600 (*rapporté*, handoff précédent). Aucune graine nouvelle dans `tests/` le 28/12/2026 (*rapporté*).
+- **CI** : une poussée annule la CI du commit précédent, et « Tests (R 4.3.3) » apparaît alors en échec : vérifier `cancelled` d'abord.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #639.**
-- **Issue A**, à créer ou non (`bug`) : attribut étranger sur quatre âges d'ajustement de l'étape `fermeture`, admis par `valider_plan()`, erreur de programmation à l'empreinte.
-- **Issue B**, à créer ou non (`enhancement`) : identifiant à caractère de commande ou à espace de bord, tête comptée deux fois sans signal.
-- **Extension de #640** à l'unité tête (commentaire et titre). Piste d'`actuary` : déclarer indéterminée une tête touchée si une ligne exclue hors de l'ensemble réintégré atteste un décès antérieur à l'observation réintégrée ; le cas inverse reste à spécifier.
-- **ADR 0027, point 2.2** : précision proposée pour les grandeurs pondérées dérivées (mention du 26/12/2026).
-- **Pièces à fournir si possible** (report) : Fay et Feuer (1997), Fay (1999), Tiwari, Li et Zou ; notice ACPR du 01/12/2023.
-- Prochain numéro de décision libre : M1228.
-
-Corps des propositions A, B et #640 : feuille de route, § 3, « Fin de B74 ». `actuary` et `architect` recommandent les trois.
+- **Fusion de la PR #645**, une fois la CI verte.
+- **Six propositions**, (a) à (f), à trancher au point d'étape : `docs/feuille-de-route.md`, § 3, « Fin de B75 ». Aucune issue n'est créée. Les deux qui engagent la suite : (d), une issue sur la couverture non mesurée sous les fermetures et sous `wh_poisson` à paramètre déclaré ; (f), inscrire l'essai de mutations dans `audit.md` et `coder.md`.
+- Prochain numéro de décision libre : M1251.
 
 ## 4. Renvois
 
-- **PR #639** : effet sur les résultats, escalades, bilans du journal.
-- **Consignation de fin** : `docs/feuille-de-route.md`, § 1.77 (étapes, critères, écarts au plan, calibration).
-- **Spécification** : `docs/recherche/2026-12-25-b74-specification-actuary.md` ; son § 9 l'emporte.
-- **ADR** 0007, 0016 et 0027 : mentions du 26/12/2026.
-- **Code** : #630, `82f2ac5` et `b9538f3` ; #569, `33c5170` ; #576, `2d95127` ; #634, `3e37418` ; #631, `3b39526`.
-- **Handoff précédent** : `4434870`.
+- **PR #645** : résultats modifiés, escalades, bilan du journal. Fable : 2/3.
+- **Feuille de route** : § 1.78 (consignation de fin, écarts au plan, bilan des mutations), § 3 (« Fin de B75 »).
+- **Commits du 28/12/2026** : `abe2f45` et `bb5a52d` (moteur) ; `a2ef2e4`, `7c603c5`, `a915e81`, `3f9803a` (documentation par issue) ; `859f644`, `ec05d69`, `4f5d1c7` (corrections) ; `fc8c89e` (test) ; `2e29e1a`, `ae7552b` (notes, consignation).
+- **ADR** : 0028 ; annotations des ADR 0012 et 0025 du 28/12/2026.
+- **Constat de couverture** : `docs/recherche/2026-12-27-b75-constat-couverture-actuary.md`, complément du 28/12/2026 compris.
+- **Handoff précédent** : `b2d3a93`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Point d'étape et plan de la branche suivante : `architect-approfondi`.
-- Issue B et #640, si elles sont retenues : `actuary-approfondi` spécifie d'abord, puis circuit 1.
-- Issue A, si elle est retenue : circuit 3 (`coder`, puis `audit`).
+- Point d'étape et plan : `architect-approfondi`.
+- Si (d) est retenue : `actuary-approfondi` pour la spécification, avant tout code.

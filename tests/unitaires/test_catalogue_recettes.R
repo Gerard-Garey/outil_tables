@@ -200,19 +200,19 @@ verifier("matrice : admis dans oui, non, si_role ; role_requis (rôle du catalog
            identical(!is.na(MAT$motif), MAT$admis != "oui"))
 verifier("matrice, (3a) : sous lignes_dates_completes, toute étape et tout estimateur admis (ADR 0016, point 5.7 ; valeur écrite à la main)",
          all(MAT$admis[MAT$recette == "lignes_dates_completes"] == "oui"))
-verifier("matrice, (3b) : lignes agregats (#169, § 4 et § 7 ; ADR 0016, point 5.1 ; coherence_regularite admise, #144 ; fermeture admise, #430 ; table_unique admise, #450 ; marge admise, #530 ; comparaison admise, #524 ; valeur écrite à la main)", {
+verifier("matrice, (3b) : lignes agregats (#169, § 4 et § 7 ; ADR 0016, point 5.1 ; coherence_regularite admise, #144 ; fermeture admise, #430 ; table_unique admise, #450 ; incertitude refusée, #643 ; marge admise, #530 ; comparaison admise, #524 ; valeur écrite à la main)", {
   m <- MAT[MAT$recette == "agregats", -1L]; rownames(m) <- NULL
   identical(m, data.frame(
     etape = c("donnees", "exposition", "brut", "brut", "brut", "brut", "lissage", "positionnement", "fermeture",
-              "table_unique", "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
-              "comparaison"),
-    estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA, NA),
-    admis = c("oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "oui", "si_role", "oui",
-              "si_role", "non", "oui"),
-    role_requis = c(NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA, NA,
+              "table_unique", "incertitude", "marge", "homogeneite", "coherence_regularite", "validation",
+              "importance_exclusions", "comparaison"),
+    estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA),
+    admis = c("oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "non", "oui", "si_role",
+              "oui", "si_role", "non", "oui"),
+    role_requis = c(NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA, NA, NA,
                     "exposition_centrale", NA, "exposition_centrale", NA, NA),
     motif = c(NA, NA, NA, "poisson_sans_exposition_centrale", "binomial_sans_exposition_initiale", "kaplan_meier_agregats",
-              NA, "etape_exige_exposition_centrale", NA, NA, NA, "etape_exige_exposition_centrale", NA,
+              NA, "etape_exige_exposition_centrale", NA, NA, "incertitude_agregats", NA, "etape_exige_exposition_centrale", NA,
               "etape_exige_exposition_centrale", "importance_exclusions_agregats", NA),
     stringsAsFactors = FALSE))
 })
@@ -260,9 +260,9 @@ verifier("deduire_recette() : rôles des lignes -> recette, convention native, r
   r <- tablexp:::deduire_recette(R0)
   m <- MAT[MAT$recette == "lignes_dates_completes", -1L]; rownames(m) <- NULL
   identical(names(r), c("recette", "convention_native", "roles_requis", "roles_employes", "seam", "motifs", "matrice",
-                          "ponderation_montants", "montants_par_tete", "montants_par_ligne")) &&
-    identical(r[c("ponderation_montants", "montants_par_tete", "montants_par_ligne")],
-              list(ponderation_montants = FALSE, montants_par_tete = FALSE, montants_par_ligne = FALSE)) &&
+                          "ponderation_montants", "montants_par_tete", "montants_par_ligne", "unite_tiree")) &&
+    identical(r[c("ponderation_montants", "montants_par_tete", "montants_par_ligne", "unite_tiree")],
+              list(ponderation_montants = FALSE, montants_par_tete = FALSE, montants_par_ligne = FALSE, unite_tiree = "contrat")) &&
     identical(r$recette, "lignes_dates_completes") && identical(r$convention_native, "dernier_anniversaire") &&
     identical(r$roles_requis, c("date_naissance", "date_entree", "date_sortie", "cause_sortie")) &&
     identical(r$roles_employes, c("date_naissance", "date_entree", "date_sortie", "cause_sortie", "id_contrat", "id_tete",

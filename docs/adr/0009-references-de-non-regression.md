@@ -2345,3 +2345,33 @@ Par étape : `positionnement` 21, `fermeture` 18, `validation` 32. Les quatre bo
 **Effet sur les résultats** : aucun taux, aucune valeur de table finale, aucun verdict, aucune valeur de table homologuée. **Contrat partagé** : objet résultat (huitième élément de `x$table`) ; critère de non-régression inchangé.
 
 Issues : #632, #633. Commits `04829ca`, `2856b86`, `a8e0cdc`, `db5f818`. Décisions M1205, M1212, M1213. ADR 0027. Branche `claude/ponderation-positionnement` (B73), PR #636.
+
+## Annotation du 26/12/2026 — points 3.4 et 4.3 : plans R34 et R35 prévus (bootstrap par têtes) ; classes de tolérance ; double production avant le visa (ADR 0028 ; #644)
+
+*Rédigée par `architect-approfondi` le 26/12/2026, étape (0″) de `claude/bootstrap` (B75, PR brouillon #645), sur `61448f6`, sur Fable (consultation 2/3), **avant tout code**. **Statut : acceptée le 26/12/2026 (M1240)** par le mainteneur, avec l'ADR 0028 (étape P de B75, *rapporté*), proposée le même jour. Annotation de **prévision** : rien n'est créé ; le constat viendra à l'étape (R). Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 4.3 : deux plans à créer**, R1 à R33 inchangées, aucune régénération (ADR 0028, point 12.1). **R34** : entrée de R30, positionnement par SMR de R10, étape `incertitude` au niveau 0,90, 200 réplications. **R35** : plan de R18, étape `incertitude` au niveau 0,95, 400 réplications ; environ 18 réplications refusées (*rapporté*, spécification d'`actuary-approfondi`, § 8, hors plateforme de référence). Ces nombres sont le minimum de réplications fixé par le mainteneur pour chaque niveau (M1243).
+
+**(b) Point 3.4 : classes proposées par `actuary-approfondi`** (spécification, § 6), clés préfixées `incertitude/` : `optimisation` pour `qx`, les bornes, les erreurs types et leurs erreurs Monte-Carlo, qui dérivent de `table/valeurs/qx` ; 1e-14 pour la part refusée, son erreur Monte-Carlo et les deux masses ; 1e-12 pour la borne supérieure de la part refusée ; exacte pour les échos de `replications` et de `niveau`. Aucune clé pour les décomptes, de type `integer`.
+
+**(c) Condition nouvelle, propre aux références à tirages.** Avant le visa, chaque référence est **produite deux fois sur la CI et les deux productions sont comparées** : les décomptes de réplications utiles et refusées, entiers, se comparent exactement, et un refus qui basculerait d'une production à l'autre doit être vu avant la création. Aucune de ces références ne choisit un paramètre de lissage par optimisation. La durée ajoutée à la batterie est mesurée.
+
+**Effet sur les résultats** : aucun par la présente annotation.
+
+Issues : #644, #643. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
+
+## Annotation du 27/12/2026 — annotation du 26/12/2026, (a) et (b), et point 9.3 : 18 clés `incertitude/` de `TOLERANCES` (560 → 578) ; quatre lignes de `CONSTATS_HORS_PLATEFORME` pour R35 (ADR 0028 ; #644)
+
+*Rédigée par `architect` (Opus, sans Fable) le 27/12/2026, après l'étape (4) de `claude/bootstrap` (B75, PR brouillon #645), sur `148535c`. **Statut : acceptée le 27/12/2026 (M1249)** par le mainteneur, avec le visa de R34 et de R35 (*rapporté*), proposée le même jour. Précédent : R25 et R26, lignes posées avant la création des fichiers, visées avec elle (M941, (c)). Rien de ce qui précède n'est réécrit.*
+
+**(a) `TOLERANCES`, 560 → 578** (`c57b1ef`), selon les classes de l'annotation du 26/12/2026, (b) : 4 exactes, 4 à 1e-14, 1 à 1e-12, 9 en `optimisation`. Total : 165 exactes, 45 à 1e-14, 241 à 1e-12, 33 à 1e-10, 94 en `optimisation` (*lu*, test de `tests/test_reproductibilite.R`). Les décomptes, `integer`, n'ont pas de clé.
+
+**(b) `CONSTATS_HORS_PLATEFORME`, 50 → 54 lignes** : pour R35, les quatre chemins de R18 (`CHEMINS_RECOPIES_Q`). R35 est le plan de R18 plus l'étape `incertitude` ; un test exige que `x$table` et toutes les étapes de R18 y soient identiques. Avis favorable d'`actuary` (*rapporté*). Aucune ligne pour R34.
+
+**(c) R35 compte 17 réplications refusées**, non environ 18 (ADR 0028, annotation du même jour, (d)).
+
+**(d) Double production et création** (condition (c) de l'annotation du 26/12/2026, remplie). Exécutions 52159321102 (AMD EPYC 9V45) et 52159333086 (AMD EPYC 9V74), sur `148535c` : les 35 fichiers sont identiques hors en-tête d'une exécution à l'autre, et R1 à R33 identiques au dépôt, hors en-tête (*vérifié*, `cmp` sur les artefacts). R34 et R35 sont créées d'après la première, au commit de création des références qui suit la présente consignation.
+
+**Effet sur les résultats** : aucun ; R1 à R33 inchangées, R34 et R35 inscrites à `SANS_REFERENCE` jusqu'à leur création.
+
+Issue : #644. Décision M1249. ADR 0028.

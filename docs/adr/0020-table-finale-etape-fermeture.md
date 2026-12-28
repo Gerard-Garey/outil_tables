@@ -705,3 +705,15 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 **Effet sur les résultats** : aucun par la présente annotation. Par #632 : `table/@noms` et une ligne `table/ponderation` dans chacune des 17 références à table finale, soit 34 lignes (*mesuré* sur un prototype), à viser par le mainteneur ; aucune valeur de table.
 
 Issues : #623, #632. Décision M1205. ADR 0024 et 0027.
+
+## Annotation du 27 décembre 2026 — point 11.3 : variante de la mention best estimate de la zone fermée, et mention `table_incertitude`, quand l'étape `incertitude` rend ses intervalles (ADR 0028 ; #644)
+
+*Rédigée par `architect` (Opus, sans Fable) le 27/12/2026, après l'étape (4) de `claude/bootstrap` (B75, PR brouillon #645), sur `148535c`. Constat de mise en œuvre (`8b7c2e9`) ; textes visés par `regulatory-approfondi` et `actuary-approfondi` (*rapporté*). Rien de ce qui précède n'est réécrit.*
+
+**(a) `zone_fermee_best_estimate`** (annotation du 13/12/2026 ; M965) dit qu'aucun intervalle n'est restitué sur les q_x de la zone fermée. C'est faux quand l'étape `incertitude` rend ses intervalles : `zone_fermee_best_estimate_incertitude` prend alors sa place. La condition d'écriture, le drapeau de la fiche, ne change pas ; sans intervalle rendu, le texte de M965 reste mot pour mot.
+
+**(b) `table_incertitude`** : mention nouvelle, écrite dès que des intervalles sont rendus, quel que soit l'usage déclaré, après `table_apres_marge`.
+
+**Effet sur les résultats** : aucun ; aucune des constructions R1 à R33 ne porte l'étape.
+
+Issue : #644. ADR 0012, 0025 et 0028.
