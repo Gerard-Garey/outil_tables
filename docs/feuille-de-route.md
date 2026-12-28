@@ -119,6 +119,8 @@ Rédaction : point d'étape et plan de B76 par `architect-approfondi` (Opus, san
 
 Mise à jour du 28/12/2026, **étapes P et (0″) de B76**, par `architect-approfondi` (Opus, sans Fable), sur `89d0e29`, sans commit : décisions sur les spécifications d'`actuary`, **M1257** à **M1267** ; annotations **proposées** des ADR 0009, 0012, 0024, 0025 et 0028 (#531), et de l'ADR 0017 (#241, règle décidée) ; `CONTEXT.md` (« Marge par quantile » ; « Marge neutre » et « Degrés de liberté effectifs » précisés) ; § 1, § 1.79, § 2, § 3, § 4. Prochain numéro libre : **M1268**.
 
+Mise à jour du 28/12/2026, **étape (0″) de B76, suite**, par `architect-approfondi` (Opus, sans Fable), sur `412e422`, sans commit : annotations examinées par `actuary-approfondi`, **acceptables après corrections** ; corrections intégrées aux ADR 0009, 0012, 0017, 0024 et 0025, à `CONTEXT.md` et à la spécification de #531 (§ 4) ; l'ADR 0028 n'en demandait pas. Statut inchangé : **proposées**. § 1, § 1.79, § 4 (M1259). Aucune décision nouvelle.
+
 **Bilan hors branche** (M986, M1064) : aucune consultation avant la création de la branche, à 14:30:20 UTC (journal vide dans ce conteneur, *vérifié*, `bilan_journal.sh --depuis 2026-12-28T14:28:22Z`). Bilan de B76 : `--depuis 2026-12-28T14:30:20Z`.
 
 Objet :
@@ -135,7 +137,7 @@ Objet :
 
 Les soixante-quinze premières branches sont closes (§ 1.1 à § 1.20, § 1.23 à § 1.78), ainsi que les branches documentaires D1 (§ 1.13) et `[D2]` (§ 1.22) et la branche de code parallèle `[P4]` (§ 1.21). Les vagues 1, 2 et lissage sont closes (ADR 0013, point 7) ; leurs marqueurs et tableaux se lisent aux SHA de l'en-tête.
 
-Règle ordinaire (aucune vague autorisée) : B75 (`claude/bootstrap`, PR #645) fusionnée le 28/12/2026 par `af4faee` (14:28:22 UTC ; § 1.78) ; #641 à #644 et #646 fermées. Branche de travail : **B76**, **`claude/bootstrap-suites`** (rang 17 *bis* ; M1233, M1251) ; branche locale créée par la session depuis `af4faee` ; premier commit : le point d'étape (M688), `709c6f5` ; plan **décidé** au § 1.79 : **#647**, **#605**, **#241**, **#531**, **#648** ; PR brouillon **#649** ; (0) et (0′) faites, décisions de fond prises (M1257 à M1266), #647 en cours ; les annotations d'ADR de (0″) attendent l'examen d'`actuary-approfondi`, puis l'accord du mainteneur, **avant le code de #531**. Aucune autre branche ouverte. Texte antérieur du chapeau : à `af4faee`.
+Règle ordinaire (aucune vague autorisée) : B75 (`claude/bootstrap`, PR #645) fusionnée le 28/12/2026 par `af4faee` (14:28:22 UTC ; § 1.78) ; #641 à #644 et #646 fermées. Branche de travail : **B76**, **`claude/bootstrap-suites`** (rang 17 *bis* ; M1233, M1251) ; branche locale créée par la session depuis `af4faee` ; premier commit : le point d'étape (M688), `709c6f5` ; plan **décidé** au § 1.79 : **#647**, **#605**, **#241**, **#531**, **#648** ; PR brouillon **#649** ; (0) et (0′) faites, décisions de fond prises (M1257 à M1266), #647 en cours ; les annotations d'ADR de (0″), examinées par `actuary-approfondi` et corrigées, attendent l'accord du mainteneur, **avant le code de #531**. Aucune autre branche ouverte. Texte antérieur du chapeau : à `af4faee`.
 
 ### 1.1 Première branche : `claude/socle-donnees-exposition` (close)
 
@@ -581,14 +583,15 @@ Suites : #531, #231, #241 et #605 → `claude/bootstrap-suites` (M1233) ; #647 (
 |---|---|---|
 | (0) | présent point d'étape, premier commit (M688) ; décisions consignées, M1251 à M1256 ; #648 créée et #578 commentée ; PR **#649** ; `README.md` ; fiches, au périmètre de l'essai de B75. **Fait** : `709c6f5`, `fcdeb7f`, `4bd9e2c` | `architect-approfondi`, session |
 | (0′) | deux consultations, **faites** le 28/12/2026 (`89d0e29`). **A** : #605, #241 et avis sur #231 (M433), avec le constat de simulation de #605 (niveau réel de X² et G² sous les options (a) et (b)), hors CI. **B** : #531 et couverture (#648) | `actuary-approfondi` |
-| (0″) | annotations des ADR 0024, 0028 et 0009, et au besoin 0012 et 0025, d'après B ; ADR 0017 (#241) d'après A ; examen de fond. **Rédigées** le 28/12/2026, 0012 et 0025 comprises ; examen à faire | `architect-approfondi`, puis `actuary-approfondi` |
+| (0″) | annotations des ADR 0024, 0028 et 0009, et au besoin 0012 et 0025, d'après B ; ADR 0017 (#241) d'après A ; examen de fond. **Rédigées** le 28/12/2026, 0012 et 0025 comprises ; **examinées** le même jour, corrections intégrées | `architect-approfondi`, puis `actuary-approfondi` |
 | **P** | sens de la « table au quantile p » ; ddl de #605 ; garde-fou de #241 ; plan de #648 : **décidés** (M1257 à M1266). **Reste** : l'accord sur les annotations d'ADR, dont l'assouplissement de deux clés de tolérance (ADR 0009) | **mainteneur** |
 | (1) | `moteur:` #647 ; part sans attendre (0′) ; **en cours** | circuit 3 : `coder` → `audit` |
 | (2) | `moteur:` #605 ; commit `tests:` des commentaires M929 (M1256) | circuit 1 : `coder-approfondi` → `audit` ; commentaires : `coder` |
 | (3) | `moteur:` #241 ; puis, R21 et R26 changeant, `moteur:` des textes de M1250 | circuit 1 |
 | (R1) | une seule régénération : R15 à R22, R25, R26, R28, R29 et R35 (13), textes seulement ; après visa | session, CI |
 | (4) | `moteur:` #531 : (4a) transmission de la matrice, résultats identiques ; (4b) marge par quantile ; (4c) rapport figé et export | circuit 1 |
-| (R2) | création de **R36** (marge par quantile sur une table fermée), produite deux fois et comparée ; après visa | session, CI |
+| (4d) | `tests:` **remesure des clés `marge/`** sur le plan de R36, avant sa création (ADR 0009, annotation, (e)) : mode nouveau de `tests/mesures/regle_absolue_permutation.R`, qui perturbe expositions et contributions à tirages inchangés ; avis sur la classe d'`ecart_esperance_vie_abregee`, puis **accord du mainteneur** si elle passe de `abs_1e-12` à `abs_1e-10` | `coder-approfondi` ; `actuary-approfondi` ; mainteneur |
+| (R2) | création de **R36** (marge par quantile sur une table fermée), produite deux fois et comparée ; après (4d) et visa | session, CI |
 | (5) | constat de couverture (#648), règle d'arrêt fixée d'avance ; lecture | session, `actuary-approfondi` |
 | (6) | documentation, un commit par issue ; validation ; textes à portée réglementaire de #531 | `docwriter` ; `actuary-approfondi` ; `regulatory` |
 | (7) | revue finale complète et `/code-review` ; consignation de fin ; handoff | `audit` (effort `high`) ; `architect-approfondi` ; session |
@@ -596,8 +599,9 @@ Suites : #531, #231, #241 et #605 → `claude/bootstrap-suites` (M1233) ; #647 (
 (R1) précède (4) : R36 porterait sinon des textes de statut aussitôt périmés.
 
 **Reste à faire avant le code de #531**
-1. Examen des annotations par `actuary-approfondi`.
+1. Examen des annotations par `actuary-approfondi` : **fait** le 28/12/2026, corrections intégrées.
 2. Accord du mainteneur sur les annotations.
+3. Avant l'étape (4c) : visa de `regulatory` sur les variantes de `marge_usage`, `zone_fermee_best_estimate` et `table_du_moment` (ADR 0012, annotation).
 
 **À savoir** : aucune source publiée n'a pu être lue sur la marge par quantile. Le résumé, non ouvert, d'un article de Richards (*British Actuarial Journal*, 2016) semble critiquer les décalages uniformes ; le mainteneur en était informé (M1261). Article à déposer, ou hôte à autoriser, avant la livraison.
 
@@ -606,7 +610,7 @@ Suites : #531, #231, #241 et #605 → `claude/bootstrap-suites` (M1233) ; #647 (
 - **#647** : ceux de l'issue ; R1 à R35 identiques.
 - **#605** : ceux de la spécification A, § 1.5 ; R28 et R29 ne changent que par des textes.
 - **#241** : ceux de la spécification A, § 2.5 ; aucun nombre changé dans les références.
-- **#531** : les quatorze de la spécification B, § 8, sous les noms de l'ADR 0024 ; en plus, test d'égalité du facteur déclaré et de ses recopies sous `qx` et `intensite` (ADR 0009, annotation, (c)).
+- **#531** : les quatorze de la spécification B, § 8, sous les noms de l'ADR 0024 ; en plus, test d'égalité du facteur déclaré et de ses recopies, sur les constructions de R25, R26 et R27 (ADR 0009, annotation, (c)).
 - **#648** : ceux de l'issue ; scénarios, règle d'arrêt et lecture : spécification B, § 9 ; EMC donnée ; aucune conclusion au-delà des scénarios.
 
 **Contrats et ADR**
@@ -615,16 +619,16 @@ Suites : #531, #231, #241 et #605 → `claude/bootstrap-suites` (M1233) ; #647 (
 |---|---|
 | format du plan | une valeur d'`echelle`, cinq paramètres conditionnels ; `facteur` devient conditionnel ; les plans actuels restent admis |
 | objet résultat | `etapes$marge$resultat$quantile`, sous `intensite_quantile` seulement ; huit éléments de `x$table` inchangés |
-| critère de non-régression | R36 ; 21 clés nouvelles (*calculé*) ; deux clés `facteur_marge` passent de 0 à 1e-3, avec un test compensatoire |
+| critère de non-régression | R36 ; 21 clés nouvelles (*calculé*) ; deux clés `facteur_marge` passent de 0 à 1e-3, avec un test compensatoire ; `ecart_esperance_vie_abregee` peut passer de `abs_1e-12` à `abs_1e-10`, à décider sur la mesure de (4d) |
 | `VERSION_FICHE` | reste 8 (*hypothèse* ; précédent : ADR 0024, point 12.1) |
 
 Aucun ADR nouveau : l'ADR 0028, point 11.4, prévoit des annotations. Si la spécification demandait une étape nouvelle ou un neuvième élément de `x$table`, un ADR serait à proposer. ***28/12/2026*** : ce n'est pas le cas ; six annotations suffisent.
 
-**Visas** : garde-fou de #241, **donné** (M1259) ; (R1), par `actuary` si seuls des textes changent, par le mainteneur sinon ; R36, table finale nouvelle, par le mainteneur.
+**Visas** : garde-fou de #241, **donné** (M1259) ; (R1), par `actuary` si seuls des textes changent, par le mainteneur sinon ; classe d'`ecart_esperance_vie_abregee`, si la mesure de (4d) le demande, et R36, table finale nouvelle, par le mainteneur.
 
 **Dépendances**
 - **Levées** : B75 → B76 et B75 → `claude/lissage-suite` (fusion `af4faee`).
-- **Ajoutées** : avis A → #605 et #241 (**levée**) ; spécification B (**levée**) et annotations d'ADR acceptées → #531 ; (R1) → R36 ; #531 → #648 pour la marge par quantile ; #531 → `claude/lissage-suite` et #605 → `claude/suivi-experience` (douces).
+- **Ajoutées** : avis A → #605 et #241 (**levée**) ; spécification B (**levée**) et annotations d'ADR acceptées → #531 ; (R1) et remesure (4d) → R36 ; #531 → #648 pour la marge par quantile ; #531 → `claude/lissage-suite` et #605 → `claude/suivi-experience` (douces).
 - **Retirée** : le code de #231, hors de la branche (M1252).
 
 **Routage** : § 4.2 (contrats partagés). Seuil « macro » du § 4.3 **atteint**, par un seul de ses critères (contrat partagé touché : plan et objet résultat) : Fable proposé, **décliné** (M1254). Fable 0/3. Bilan de la branche : `--depuis 2026-12-28T14:30:20Z`.
@@ -2537,7 +2541,7 @@ Décisions de l'entretien de cadrage du 14/10/2026 (`docs/cadrage/2026-10-14-ent
 | M1256 | 28/12/2026 | **D6** : les **trois retouches** proposées en fin de B75 — ligne « État » de `README.md`, citations de M929 (un commit `tests:` de commentaires ; la ligne de la documentation à `docwriter`), commentaire sur #578 (*rapporté* : réponse du mainteneur à la session, second questionnaire du 28/12/2026). Prochain numéro libre : **M1257**. | § 3, « Fin de B75 » ; § 1.79 |
 | M1257 | 28/12/2026 | **#605, ddl (a)** : n − pS **gardé** ; une cellule retenue dont l'attendu positionné est nul en double compte, et les statuts disent qu'elle augmente la p. Écartés : n − pS − k₀ ; une règle générale des attendus faibles, hors périmètre (*rapporté* : réponse du mainteneur à la session, questionnaires du 28/12/2026, étape P). | `docs/recherche/2026-12-28-b76-specification-605-241-avis-231-actuary.md`, § 1 ; #605 |
 | M1258 | 28/12/2026 | **#605, signes, suites et Wilcoxon (a)** : ces cellules restent des **résidus nuls**, et les statuts le disent. Écarté : les classer négatives, d'où des faux rejets (*rapporté* : réponse du mainteneur à la session, questionnaires du 28/12/2026, étape P). | `docs/recherche/2026-12-28-b76-specification-605-241-avis-231-actuary.md`, § 1 ; #605 |
-| M1259 | 28/12/2026 | **#241 (a)** : sous `lissee`, **aucune p pour les cinq tests** (X², G², signes, suites, Wilcoxon) dès que le **ddl total est inférieur à 1**. **Vaut visa** du changement de verdict hors des références, extension aux signes, suites et Wilcoxon comprise. Écartés : X² et G² seuls ; une phrase d'avertissement ; le statu quo (*rapporté* : réponse du mainteneur à la session, questionnaires du 28/12/2026, étape P). | `docs/recherche/2026-12-28-b76-specification-605-241-avis-231-actuary.md`, § 2 ; ADR 0017, annotation du 28/12/2026 ; #241 |
+| M1259 | 28/12/2026 | **#241 (a)** : sous `lissee`, **aucune p pour les cinq tests** (X², G², signes, suites, Wilcoxon) dès que le **ddl total est inférieur à 1**. **Vaut visa** du changement de verdict hors des références, extension aux signes, suites et Wilcoxon comprise. Écartés : X² et G² seuls ; une phrase d'avertissement ; le statu quo (*rapporté* : réponse du mainteneur à la session, questionnaires du 28/12/2026, étape P). *Mention du 28/12/2026* : le mainteneur a été informé le même jour (*rapporté*) que la phrase « on ne perd rien d'utile », sur laquelle s'appuyait la question, était trop forte : près de 1, le test écarté reste utilisable (niveau réel de 4,2 % au seuil de 5 %, à un ddl de 0,95). Décision inchangée. | `docs/recherche/2026-12-28-b76-specification-605-241-avis-231-actuary.md`, § 2 ; ADR 0017, annotation du 28/12/2026 ; #241 |
 | M1260 | 28/12/2026 | **Issue créée : #650** (15:45:36 UTC, *vérifié*), test des signes sous `brass` et `glm_reference` à attendus infimes ; hors B76 (*rapporté* : réponse du mainteneur à la session, questionnaires du 28/12/2026, étape P). | § 3 (#650) |
 | M1261 | 28/12/2026 | **#531, Q1 (a)** : la table au quantile p est la table estimée dont l'intensité est multipliée par un **facteur unique** par table, calé pour qu'une rente déclarée atteigne son quantile. Le mainteneur était informé qu'aucune source publiée n'a pu être lue, et que le résumé, non ouvert, d'un article de Richards (2016) semble critiquer les décalages uniformes. Écartés : la réplication entière ; le quantile âge par âge ; la moyenne conditionnelle (*rapporté* : réponse du mainteneur à la session, questionnaires du 28/12/2026, étape P). | `docs/recherche/2026-12-28-b76-specification-531-648-actuary.md`, § 2 ; ADR 0024, annotation du 28/12/2026 ; #531 |
 | M1262 | 28/12/2026 | **#531, Q2 (a)** : la rente de calage est déclarée par son **âge**, son **taux** et sa **durée** (viagère admise) (*rapporté* : réponse du mainteneur à la session, questionnaires du 28/12/2026, étape P). | `docs/recherche/2026-12-28-b76-specification-531-648-actuary.md`, § 3 ; ADR 0024 ; #531 |

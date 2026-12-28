@@ -99,6 +99,7 @@ Sans risque déclaré, un utilisateur en décès qui écrit 0,95 obtiendrait un 
 - G décroît strictement en k dès qu'un âge utile a 0 < q̂ < 1 : la solution est unique si elle existe (exact).
 - Dichotomie sur ln k : intervalle [−1, 1] doublé jusqu'à [−32, 32], puis réduit à une largeur de 1e-14. Mesure [V] : 48 itérations, 3 ms, résidu relatif 9e-16.
 - Pas de `uniroot()` : une dichotomie fixe sa propre précision.
+- ***Note du 28/12/2026, étape (0″)*** (`actuary-approfondi`, examen des annotations d'ADR, constat C2 ; transcrite par `architect-approfondi`). La dichotomie sur ln k part d'un intervalle centré sur 0 et s'arrête dès que la rente égale la cible en double précision : si la cible est la rente de la table avant marge, k vaut exactement 1. Sans cette règle, elle rendait ln k = −3,6e-15 [V] : la table n'était pas copiée, et le critère n° 11 du § 8 échouait.
 - Table marginée : `appliquer_marge(q̂, k_p, "intensite")`, sans changement de cette fonction.
 
 **Erreurs Monte-Carlo**, δ = √(p(1 − p)/U) :

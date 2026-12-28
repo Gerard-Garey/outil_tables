@@ -558,13 +558,13 @@ Issue : #644. ADR 0012 et 0028.
 
 ## Annotation du 28 décembre 2026 — points 2.5, 7.3 et 7.5 : mentions de l'export sous une marge par quantile (ADR 0024 ; #531)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, avant le code. **Statut : proposée le 28/12/2026.** Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, avant le code. **Statut : proposée le 28/12/2026** ; examinée le même jour par `actuary-approfondi`, sur `412e422` : acceptable après corrections, intégrées ici (C6) ; accord du mainteneur attendu. Rien de ce qui précède n'est réécrit.*
 
 **(a) Point 1.1 inchangé.** L'export lit la table et la fiche seules. `table/marge/echelle` dit que le facteur est calculé ; le niveau, le risque et la rente sont dans `fiche/plan/etapes/marge`, déjà exportée. L'élément `etapes/marge/resultat/quantile` n'est pas exporté.
 
 **(b) Points 2.5 et 7.3.** L'export reprend les variantes de mentions de l'ADR 0012, annotation du même jour, par la même sélection et sous les mêmes clés.
 
-**(c) Point 7.5.4.** La variante de `zone_fermee_best_estimate`, qui cite l'article 22 du règlement délégué, entre dans la liste déclarée du test T11.
+**(c) Point 7.5.4.** Deux variantes citent une source et entrent dans la liste déclarée du test T11 : celle de `zone_fermee_best_estimate` (article 22 du règlement délégué) et celle de `table_du_moment` (Lignes directrices mortalité ; article 29 du même règlement).
 
 **Effet sur les résultats** : aucun ; exports de R1 à R35 identiques, hors empreinte du code (*hypothèse*, à mesurer).
 

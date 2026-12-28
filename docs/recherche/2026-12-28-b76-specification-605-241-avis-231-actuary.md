@@ -182,7 +182,7 @@ Sous `wh_quadratique`, une table qui colle aux données laisse un résidu minusc
 **Pourquoi le seuil 1.** C'est une convention de méthode, pas une tolérance de calcul.
 - Sous 1, la table laisse aux données moins d'un contraste libre.
 - Tous les faux rejets démontrés ou mesurés sont bien plus bas (ν ≤ 0,11).
-- Entre 0,11 et 1, on ne perd rien d'utile : au seuil de 5 %, le niveau réel y est au plus de 0,2 % à ν = 0,5. Le test ne rejette presque jamais.
+- Entre 0,11 et 1, le test est prudent : au seuil de 5 %, le niveau réel est de 0,2 % à ν = 0,5, 2,3 % à 0,8 et 4,2 % à 0,95 (une seule valeur propre). Près de 1, on renonce donc à un test encore utilisable : c'est le prix d'un seuil simple. (*Phrase corrigée par `actuary-approfondi` à l'étape (0″), 28/12/2026 ; la première version disait qu'on ne perdait rien d'utile.*)
 - À partir de 1, le test ne crée plus de faux rejet de cette nature. *Résultat exact, modèle gaussien* : comme ε_j ≤ 1, X² ≤ Σ ε_j Z_j², et cette somme est plus petite que χ²_ν au sens de l'ordre convexe (gammas de même moyenne, forme plus grande). *Constat de simulation* : sur 60 configurations de valeurs propres pour chacune des sept valeurs de ν testées de 1 à 5, le niveau maximal est de 10,0, 5,0 et 1,0 % aux seuils de 10, 5 et 1 %.
 - Un seuil calé à 0,11 serait défendable, mais plus difficile à expliquer à un certificateur.
 
@@ -199,7 +199,7 @@ Sous `wh_quadratique`, une table qui colle aux données laisse un résidu minusc
 
 - `p_asymptotique` de X² et G² :
   - « si ce ddl <= 0 » devient « si ce ddl < 1 » ;
-  - ajouter en fin : « ; sous ce seuil, la table reproduit presque les données et cette p tend vers 0 avec le ddl, même quand la table est juste ».
+  - ajouter en fin : « ; sous ce seuil, la table laisse aux données moins d'un degré de liberté, et cette p tend vers 0 avec le ddl, même quand la table est juste » (*texte corrigé par `actuary-approfondi` à l'étape (0″), 28/12/2026 : « reproduit presque les données » serait faux à fort lissage quand un seul segment compte d_s + 1 cellules pondérées*).
 - Complément commun aux signes, suites et Wilcoxon, ajouter : « ; si n - somme des leviers retenus < 1 : non produit (état contraint_par_lissage) ».
 - **« (aucun constat de simulation versé) » devient faux** dès que la présente note est versée. Écrire « n'est pas établi en général ». Sont touchés le statut de p et la fin du paragraphe « Sous la relation `lissee` » de la documentation (issue #245).
 - Rapport figé (`R/rapport.R:2696`) : « Si le ddl vaut 0, les p ne sont pas produites » devient « Si le ddl est inférieur à 1, aucune p n'est produite ».
