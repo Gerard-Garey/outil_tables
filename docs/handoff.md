@@ -1,47 +1,42 @@
-# Handoff — claude/bootstrap (27/12/2026, cours de branche)
+# Handoff — claude/bootstrap (28/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `d835953`. CI entièrement verte (sept contrôles) à `b4f41c4` ; `d835953` n'ajoute qu'un fichier sous `docs/recherche/`. Batteries, sur la machine de session : reproductibilité 1 144 tests, 0 échec, R34 et R35 comprises (contenu de `b4f41c4`) ; concordance `--strict` 1 015 tests, 0 échec, 25 échecs attendus de #643 et #644 (*rapporté*, contenu de `4c7034c`) ; unitaires 8 760 tests, 0 échec (*rapporté*, contenu de `8f18fcc`). La CI qui fait foi est celle du présent commit.
+> *Rédigé par la session principale (IA).* État mesuré : tête `ae7552b`. Batteries sur cette tête, machine de session, R 4.3.3, `LC_ALL=C.UTF-8` : unitaires 8 762 tests, reproductibilité 1 144, concordance `--strict` 939 ; 0 échec, aucun échec attendu, liste d'attente vide. CI de `ae7552b` : cinq contrôles en `success`, « Batteries (R 4.3.3, C.UTF-8) » encore en cours à la rédaction ; la CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B75, PR brouillon #645. Le code des cinq issues est fait et audité, R34 et R35 sont créées après visa, le constat de couverture est terminé sans dépassement, #642 est documentée. Dans l'ordre :
+B75 (PR #645) est terminée ; la fusion revient au mainteneur (commit de fusion). Après elle :
 
-1. **Message de `incertitude_peu_evenements`** (première action) : hors LAML, la phrase sur la couverture n'est pas fondée. Texte, condition et tests exacts : `docs/recherche/2026-12-27-b75-constat-couverture-actuary.md`, § 3. Circuit 1 : `coder-approfondi`, puis `audit`. Aucun effet sur R1 à R35 (*raisonnement* d'`actuary`, à mesurer).
-2. **Documentation**, une consultation neuve de `docwriter` par issue : #641, #646, #643, #644.
-3. **Validation** du diff de la documentation par `actuary-approfondi`.
-4. **Revue finale complète** : `audit` en effort `high` et `/code-review` ; corrections et leur revue.
-5. **Consignation de fin** par `architect-approfondi`, handoff de fin de branche, sortie du brouillon (`docs/agents/handoff.md`).
+1. Vérifier que #641, #642, #643, #644 et #646 sont fermées.
+2. Créer la branche locale suivante **avant** de lancer la consultation du point d'étape (M1064), puis point d'étape et plan par `architect-approfondi`, premier commit de cette branche (M688).
+3. Y soumettre au mainteneur les six propositions de la rubrique 3.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé ; arbre propre. La session s'est arrêtée après #642 et le constat, à la demande du mainteneur. À savoir :
+Rien d'engagé ; arbre propre. À savoir :
 
-- **Documentation, points de départ** : messages de `d9390c4` (#641), `95a6039` (#646), `93f7fc6`, `2c615d7` et `f4f2c8e` (#643), `8b7c2e9`, `c57b1ef` et `b4f41c4` (#644). Pour la couverture, employer les textes de la note du constat, § 4, y compris « À ne pas écrire ».
-- **À valider par `actuary` à l'étape 3** : les trois précisions mesurées par `docwriter` dans la limite « sélection sur l'issue » (`d35fc52`) ; la ligne de statut `portee`, dont « table unique construite par l'outil » vient du contrôle M982 (déjà visée).
-- **PDF** : à recompiler et commiter avec chaque `.tex` (`docs/latex/CONVENTIONS.md`). TeX Live n'est pas dans le conteneur ; les paquets de `CONVENTIONS.md` s'y installent par `apt-get` (quelques minutes). La liste d'attente de concordance fait l'objet d'un commit `tests:` séparé.
-- **Consignation due par `architect`** : constat terminé, à la feuille de route ; note datée à la spécification, § 5, sur le message de l'action 1 ; annotation du rapport du 11/11/2026 sur Gross et Lai, toujours due. Mineur : des commentaires de `tests/reference/outils_reference.R` citent M929 pour un visa donné par M941, (c) (*rapporté*).
-- **Essai de mutations** (§ 1.78), chiffres absents des messages de commit, *rapportés* : (3a-2), `coder` 12 tués sur 12, `audit` 4 survivants sur 11, dont 1 vrai manque ; (3b), `coder` 49 sur 50 et 1 équivalent, `audit` 7 survivants sur 14, dont 6 traités en reprise et le septième en (4) ; (4), `coder` 16 sur 16, `audit` 4 survivants sur 9, dont 2 vrais manques. Tous les vrais manques sont traités. Bilan à faire après la revue finale.
-- **Locale C** : un `tryCatch(warning = )` autour d'une fonction du package peut casser son premier chargement sous `LC_ALL=C` (`7e0e7d6`). Passer les tests nouveaux sous `env -u LANG LC_ALL=C`.
-- **Graines** : employées dans `tests/` jusqu'à 22540015 ; constat 22541001 à 22547500 ; essais 22548001 à 22548850 ; hors dépôt 22540006, 22540007 et 22549101 à 22549600.
+- **Locale** : sans `LC_ALL=C.UTF-8`, un test de reproductibilité est sauté dans ce conteneur (1 143 au lieu de 1 144). Citer la locale avec le décompte.
+- **Règle à ne pas casser** : l'export et le rapport figé lisent l'existence des intervalles dans la fiche, par l'absence de l'avertissement `incertitude_sans_bornes`. Renommer ce code change leurs mentions ; un test le détecte (ADR 0025, annotation du 28/12/2026).
+- **Limite du test ci-dessus**, relevée par `audit`, sans suite donnée : il retire `etapes` pour `textes_export()`, non pour `ecrire_table_finale()` entière. Une lecture d'`etapes` ajoutée dans le corps de cette dernière ne serait pas vue. Il n'y en a pas aujourd'hui (*rapporté*).
+- **Constat de couverture** : passé avec le script du commit `148535c`. Son en-tête a changé depuis (commentaire seul, `bb5a52d`), et `R/` aussi : le script actuel refuse les anciens fichiers de jeux. Pour refaire l'agrégation, partir d'un clone de `148535c`.
+- **Graines** : employées dans `tests/` jusqu'à 22540015 ; constat 22541001 à 22547500 ; essais 22548001 à 22548850 ; hors dépôt 22540006, 22540007 et 22549101 à 22549600 (*rapporté*, handoff précédent). Aucune graine nouvelle dans `tests/` le 28/12/2026 (*rapporté*).
 - **CI** : une poussée annule la CI du commit précédent, et « Tests (R 4.3.3) » apparaît alors en échec : vérifier `cancelled` d'abord.
-- **Perdu avec le conteneur, sans conséquence** : les 2 600 jeux du constat ; la sortie brute est versée.
 
 ## 3. En attente du mainteneur
 
-- Rien ne bloque la suite. À la fin : fusion de la PR.
+- **Fusion de la PR #645**, une fois la CI verte.
+- **Six propositions**, (a) à (f), à trancher au point d'étape : `docs/feuille-de-route.md`, § 3, « Fin de B75 ». Aucune issue n'est créée. Les deux qui engagent la suite : (d), une issue sur la couverture non mesurée sous les fermetures et sous `wh_poisson` à paramètre déclaré ; (f), inscrire l'essai de mutations dans `audit.md` et `coder.md`.
 - Prochain numéro de décision libre : M1251.
 
 ## 4. Renvois
 
-- **PR #645** : résultats, escalades, bilan du journal. Fable : 2/3.
-- **Décisions du 27/12/2026** : M1247 (#647 créée, hors B75), M1248 (CI, 60 min), M1249 (visa de R34 et R35), M1250 (textes « aucun intervalle » de la table unique, à la prochaine régénération de R21, R22 et R26).
-- **ADR** : 0028 ; annotations du 27/12/2026 des ADR 0009, 0012, 0020, 0025 et 0028.
-- **Constat** : `docs/recherche/2026-12-27-b75-constat-couverture-actuary.md` (`d835953`).
-- **Spécifications** : `docs/recherche/2026-12-26-b75-specification-*.md`, annotées.
-- **Plan** : `docs/feuille-de-route.md`, § 1.78. **Handoff précédent** : `766d6a1`.
+- **PR #645** : résultats modifiés, escalades, bilan du journal. Fable : 2/3.
+- **Feuille de route** : § 1.78 (consignation de fin, écarts au plan, bilan des mutations), § 3 (« Fin de B75 »).
+- **Commits du 28/12/2026** : `abe2f45` et `bb5a52d` (moteur) ; `a2ef2e4`, `7c603c5`, `a915e81`, `3f9803a` (documentation par issue) ; `859f644`, `ec05d69`, `4f5d1c7` (corrections) ; `fc8c89e` (test) ; `2e29e1a`, `ae7552b` (notes, consignation).
+- **ADR** : 0028 ; annotations des ADR 0012 et 0025 du 28/12/2026.
+- **Constat de couverture** : `docs/recherche/2026-12-27-b75-constat-couverture-actuary.md`, complément du 28/12/2026 compris.
+- **Handoff précédent** : `b2d3a93`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Action 1 : `coder-approfondi`, puis `audit`.
-- Documentation : `docwriter`, quatre consultations l'une après l'autre ; puis `actuary-approfondi`.
-- Fin : `audit` en effort `high`, `/code-review`, `architect-approfondi`.
+- Point d'étape et plan : `architect-approfondi`.
+- Si (d) est retenue : `actuary-approfondi` pour la spécification, avant tout code.
