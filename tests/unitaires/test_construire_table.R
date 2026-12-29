@@ -434,7 +434,13 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     marge.facteur = list(c(1, 1.1), "marge_facteur_invalide"),
                     marge.provenance_facteur = list(c("aucune marge", "choix de l'entreprise"), "marge_provenance_absente"),
                     marge.taux_techniques = list(c(0, 0.02), "marge_taux_invalides"),
-                    marge.convention_paiement = list("a_echoir", "marge_convention_invalide"))
+                    marge.convention_paiement = list("a_echoir", "marge_convention_invalide"),
+                    # Marge par quantile (#531) : témoins sur plan_marge_quantile().
+                    marge.quantile_niveau = list(c(0.9, 0.95), "marge_quantile_niveau_invalide"),
+                    marge.quantile_risque = list("longevite", "marge_quantile_risque_invalide"),
+                    marge.quantile_age = list(65, "marge_quantile_grandeur_invalide"),
+                    marge.quantile_duree = list(numeric(0), "marge_quantile_grandeur_invalide"),
+                    marge.quantile_taux = list(0.02, "marge_quantile_grandeur_invalide"))
 # Plan complet muni de l'étape validation (aléatoire : graine requise, #4),
 # pour les témoins de type de ses paramètres.
 plan_validation <- function() modifier(plan_complet(), graine = 1L, etapes = c(plan_complet()$etapes, list(
@@ -581,6 +587,12 @@ plan_marge <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etap
   marge = list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.1),
                provenance_facteur = c("aucune marge", "choix de l'entreprise"), taux_techniques = c(0, 0.02),
                convention_paiement = "a_echoir"))))
+# Plan muni des étapes incertitude et marge, celle-ci par quantile (#531).
+plan_marge_quantile <- function() modifier(plan_incertitude(), etapes = c(plan_incertitude()$etapes, list(
+  marge = c(plan_marge()$etapes$marge[c("cle_sexe", "cle_segment", "provenance_facteur", "taux_techniques",
+                                        "convention_paiement")],
+            list(echelle = "intensite_quantile", quantile_niveau = c(0.9, 0.95), quantile_risque = "longevite",
+                 quantile_age = 65, quantile_duree = numeric(0), quantile_taux = 0.02)))))
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -598,6 +610,7 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "table_unique.structure_")) plan_table_unique_structure()
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
   else if (startsWith(cle, "incertitude.")) plan_incertitude()
+  else if (startsWith(cle, "marge.quantile_")) plan_marge_quantile()
   else if (startsWith(cle, "marge.")) plan_marge()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()

@@ -1466,15 +1466,19 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # Étape (4) de B75 (#644 ; ADR 0028, point 12.3) : 18 clés de incertitude/
 # ajoutées avant la création de R34 et R35 (4 exactes, 4 à 1e-14, 1 à 1e-12, 9 en
 # optimisation) : 578 clés, exacte 165, 1e-14 45, 1e-12 241, optimisation 94.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 578 clés dont 165 exactes, 45 à 1e-14, 241 à 1e-12, 33 à 1e-10, 94 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10)", {
+# Étape (4b) de B76 (#531 ; ADR 0009, annotation du 28/12/2026, (b) et (c)) : 21
+# clés de la marge par quantile ajoutées avant la création de R36 (12 exactes, 2 à
+# 1e-14, 7 en optimisation) ; les deux recopies du facteur (facteur_marge) passent
+# d'exacte à optimisation : 599 clés, exacte 175, 1e-14 47, optimisation 103.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 599 clés dont 175 exactes, 47 à 1e-14, 241 à 1e-12, 33 à 1e-10, 103 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 165L, "1e-14" = 45L, "1e-12" = 241L, "1e-10" = 33L, optimisation = 94L)
+  attendu_ <- c(exacte = 175L, "1e-14" = 47L, "1e-12" = 241L, "1e-10" = 33L, optimisation = 103L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 578L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 578 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 599L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 599 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -3238,6 +3242,23 @@ verifier("R25 et R18 : x$etapes identical() hors l'étape marge et hors la natur
   if (!identical(names(etapes_sans(a, "marge")), names(etapes_sans(b, "marge")))) "étapes différentes"
   else if (!identical(etapes_sans(a, "marge"), etapes_sans(b, "marge"))) "étapes hors marge différentes"
   else TRUE
+})
+verifier("R25, R26 et R27 : facteur déclaré au plan recopié au bit près, table par table, dans x$table$marge et dans etapes/marge/resultat/tables (#531 ; ADR 0009, annotation du 28/12/2026, (c) : compense le passage des deux clés facteur_marge d'exacte à optimisation)", {
+  defauts <- unlist(lapply(c("R25", "R26", "R27"), function(id) {
+    x <- objets_b59[[id]]
+    if (is.null(x$etapes$marge)) return(paste(id, ": non construit ou sans étape marge"))
+    pm <- x$fiche$plan$etapes$marge
+    des <- list(sexe = pm$cle_sexe, segment = pm$cle_segment)
+    cle <- function(d) do.call(paste, c(list("table"), unname(lapply(d, as.character)), list(sep = "\r")))
+    recopies <- list("table/marge" = x$table$marge, "etapes/marge/resultat/tables" = x$etapes$marge$resultat$tables)
+    unlist(lapply(names(recopies), function(n) {
+      d <- recopies[[n]]
+      roles <- intersect(names(des), names(d))
+      if (nrow(d) != length(pm$facteur) || !identical(d$facteur_marge, pm$facteur[match(cle(d[roles]), cle(des[roles]))]))
+        paste(id, n)
+    }))
+  }))
+  if (length(defauts)) paste(defauts, collapse = " ; ") else TRUE
 })
 verifier("R26 et R21 : x$etapes identical() hors l'étape marge, hors la nature apres_marge de coherence_regularite (#540), hors table_unique/resultat/effet_structure_valeur et effet_structure_valeur_ages (non NULL dans R26 : structure par sexe déclarée) et hors l'écho table_unique/parametres/effet_structure et structure_* (structure_declaree dans R26, #485) (plan de R21 avec une structure déclarée et une marge sur l'intensité ; x$table non comparée ; #530, #485)", {
   a <- objets_b59[["R21"]]; b <- objets_b59[["R26"]]

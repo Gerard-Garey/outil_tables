@@ -546,7 +546,7 @@ verifier("contenu de l'étape (spécification, § 6 ; valeurs écrites à la mai
             hors = identical(c(hors(1 / 1000), hors(10)), c(1L, 1L))))
 })
 
-verifier("réplications utiles rendues (#531 ; ADR 0028, annotation du 28/12/2026, (a) ; identité exacte aux tables de la chaîne de substitution) : sur demande seulement ; 0, 1 et 100 refus sur 400, matrice double sans noms de dimensions, colonnes utiles dans l'ordre ; 101 refus, élément NULL ; rien d'autre ne change", {
+verifier("réplications utiles rendues (#531 ; ADR 0028, annotation du 28/12/2026, (a) ; identité exacte aux tables de la chaîne de substitution) : sur demande seulement ; 0, 1 et 100 refus sur 400, matrice double sans noms de dimensions, colonnes utiles dans l'ordre ; 101 refus, élément NULL ; table à une seule ligne, matrice à une ligne ; rien d'autre ne change", {
   cas <- function(k) {
     refusees <- if (k) as.integer(seq(2L, by = 3L, length.out = k)) else integer(0)
     s <- substitut(refusees); avec <- etape(s, repliques = TRUE); sans <- etape(substitut(refusees))
@@ -554,7 +554,14 @@ verifier("réplications utiles rendues (#531 ; ADR 0028, annotation du 28/12/202
     identical(names(avec), c(names(sans), "repliques")) && identical(avec[names(sans)], sans) && !("repliques" %in% names(sans)) &&
       if (k > 100L) is.null(avec$repliques) else identical(avec$repliques, q) && identical(dim(avec$repliques), c(6L, 400L - k))
   }
-  tous(list(aucun = cas(0L), un = cas(1L), seuil = cas(100L), au_dela = cas(101L)))
+  # Table à une seule ligne (SMR sur un âge, un segment) : la matrice reste une matrice.
+  une <- list(cles = T0$cles, valeurs = T0$valeurs[1L, ]); b <- 0L
+  l <- tablexp:::calculer_incertitude(une, 400, 0.95, G, "tete", list(unites = QUELQUES, plusieurs_observations = 0L), NULL, NULL, function(w) {
+    b <<- b + 1L; if (b <= 3L) tablexp:::refuser("lissage", "motif_a", "refus de substitution")
+    r <- une; r$valeurs$qx <- 0.01 * (1 + b / 1000); r
+  }, repliques = TRUE)$repliques
+  tous(list(aucun = cas(0L), un = cas(1L), seuil = cas(100L), au_dela = cas(101L),
+            une_ligne = identical(l, matrix(0.01 * (1 + 4:400 / 1000), 1L, 397L))))
 })
 
 # --- E. chaîne réelle ---------------------------------------------------------------------------
@@ -692,8 +699,9 @@ verifier("contributions (ADR 0028, points 4.1 et 4.5) : demandées à l'étape e
     identical(porte(plan_i(positionnement = SMR, suite = m, incertitude = NULL, graine = NULL)), list(rep(FALSE, 5L), TRUE))
 })
 # Suite d'étapes sous une marge par quantile : échelle posée après les contrôles du
-# plan, qui ne l'admettent pas encore ; calculer_marge() remplacée par un témoin,
-# qui note ce qu'il reçoit et rend la marge déclarée.
+# plan, et calculer_marge() remplacée par un témoin, qui note ce qu'il reçoit et
+# rend la marge déclarée : les deux suites ne diffèrent que par la transmission.
+# Constructions entières sous un plan à marge par quantile : test_marge_quantile.R.
 MARGE_QX <- list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(0.9, 1.1), provenance_facteur = c("a", "b"),
                  taux_techniques = 0, convention_paiement = "a_echoir")
 verifier("réplications utiles transmises (#531 ; ADR 0028, annotation du 28/12/2026, (a) ; identité exacte) : gardées de l'étape incertitude à l'étape marge si et seulement si la marge est par quantile, reçues par elle avec le bilan, puis libérées ; égales aux tables rejouées par la chaîne ; triplet et avertissements de l'étape incertitude identiques ; jamais dans les triplets", {

@@ -55,7 +55,10 @@
 #    l'effet (q_x, e_x, e̊_x, facteurs de rente avant et après, par
 #    facteur_rente()) et émet les avertissements marge_qx_arrondi_un et
 #    marge_usage_best_estimate ; rapport_facteurs() (déplacée de
-#    R/validation.R, ADR 0024, point 5.3) ;
+#    R/validation.R, ADR 0024, point 5.3) ; marge par quantile du bootstrap
+#    (#531 ; ADR 0024, annotation du 28/12/2026) : controler_echelle_marge() et
+#    controler_replications_marge() (contrôles du plan), facteur_quantile()
+#    (facteur calé sur une rente déclarée, fonction pure) ;
 #  - incertitude de la table finale avant marge (#643 ; ADR 0028 ; E2.14) :
 #    ADMISSION_INCERTITUDE, controler_parametres_incertitude() et
 #    controler_admission_incertitude() (contrôles du plan, appelés par
@@ -4532,6 +4535,14 @@ bilan_replications <- function(demandees, refusees, niveau) {
              masse_min = masse[1L], masse_max = masse[2L])
 }
 
+# Quantile de type 7 de `x`, double trié par ordre croissant, aux probabilités `p`.
+quantile_type_7 <- function(x, p) {
+  u <- length(x)
+  h <- (u - 1) * p + 1
+  b <- floor(h)
+  x[b] + (h - b) * (x[pmin(b + 1, u)] - x[b])
+}
+
 # Bornes et erreurs d'un âge (spécification, § 2) : `q`, q_x des réplications
 # utiles, double fini dans [0, 1]. Quantiles de type 7 ; l'interpolation reste
 # entre deux q_x calculés. Rend list(valeurs = les deux bornes puis les six
@@ -4539,13 +4550,8 @@ bilan_replications <- function(demandees, refusees, niveau) {
 intervalle_replications <- function(q, niveau) {
   u <- length(q)
   x <- sort(q)
-  quantile_7 <- function(p) {
-    h <- (u - 1) * p + 1
-    b <- floor(h)
-    x[b] + (h - b) * (x[pmin(b + 1, u)] - x[b])
-  }
   p <- c((1 - niveau) / 2, 1 - (1 - niveau) / 2)
-  bornes <- quantile_7(p)
+  bornes <- quantile_type_7(x, p)
   if (x[u] - x[1L] <= SEUIL_SANS_DISPERSION * x[u])
     return(list(valeurs = c(bornes, numeric(6L)), etat = ETATS_INCERTITUDE[["sans_dispersion"]]))
   d <- sqrt(p * (1 - p) / u)
@@ -4556,7 +4562,7 @@ intervalle_replications <- function(q, niveau) {
     c(s, s * sqrt(max(0, mean(e2^2) / mean(e2)^2 - 1) / (4 * u)))
   }
   finie <- x[1L] > 0 && x[u] < 1
-  list(valeurs = c(bornes, (quantile_7(p + d) - quantile_7(p - d)) / 2, erreurs(q),
+  list(valeurs = c(bornes, (quantile_type_7(x, p + d) - quantile_type_7(x, p - d)) / 2, erreurs(q),
                    if (finie) erreurs(log(-log1p(-q))) else c(NA_real_, NA_real_)),
        etat = ETATS_INCERTITUDE[[if (finie) "produite" else "ln_intensite_infinie"]])
 }
@@ -4720,16 +4726,21 @@ calculer_incertitude <- function(table, replications, niveau, graine, unite_tire
 # Échelles de la marge (M913), chaîne unique sans défaut : qx, q' = min(k q,
 # 1), règle nommée plafonnement_un (M915) ; intensite, q' = -expm1(k
 # log1p(-q)), soit mu' = k mu sous la règle unique du moteur (force constante
-# sur l'âge entier, ADR 0017, point 1.3).
-ECHELLES_MARGE <- c("qx", "intensite")
-# Marge par quantile du bootstrap (#531 ; ADR 0024, annotation du 28/12/2026,
-# (a)) : TRUE si `echelle` (NULL sans étape marge) la déclare. Seul lieu où cette
-# valeur est reconnue ; elle n'est pas encore dans ECHELLES_MARGE, donc refusée
-# au plan.
+# sur l'âge entier, ADR 0017, point 1.3) ; intensite_quantile (#531 ; ADR 0024,
+# annotation du 28/12/2026, (a)), même transformation que intensite, le facteur
+# étant calculé au lieu d'être déclaré.
+ECHELLES_MARGE <- c("qx", "intensite", "intensite_quantile")
+# Échelle appliquée par appliquer_marge() sous chaque valeur de ECHELLES_MARGE.
+ECHELLE_APPLIQUEE_MARGE <- c(qx = "qx", intensite = "intensite", intensite_quantile = "intensite")
+# Marge par quantile du bootstrap : TRUE si `echelle` (NULL sans étape marge) la
+# déclare. Seul lieu où cette valeur est reconnue.
 marge_par_quantile <- function(echelle) identical(echelle, "intensite_quantile")
+# Risques de la marge par quantile, chaîne unique sans défaut : longevite, la rente
+# après marge atteint son quantile de niveau p ; deces, son quantile 1 - p.
+RISQUES_MARGE_QUANTILE <- c("longevite", "deces")
 # Règle de plafonnement par échelle (ADR 0024, point 2.2 : nommée et
 # restituée, non déclarée ; NA sous intensite, où k mu ne dépasse jamais 1).
-REGLE_PLAFONNEMENT_MARGE <- c(qx = "plafonnement_un", intensite = NA_character_)
+REGLE_PLAFONNEMENT_MARGE <- c(qx = "plafonnement_un", intensite = NA_character_, intensite_quantile = NA_character_)
 # États de marge d'un âge (ADR 0024, point 3.2), dans l'ordre de priorité :
 # k = 1 -> inchangee à tous les âges (q = 1 compris) ; sinon q = 1 ->
 # un_conserve ; puis plafonnee (échelle qx, k q >= 1 en double précision) ;
@@ -4755,12 +4766,13 @@ COLONNES_ELEMENT_MARGE <- c("echelle", "facteur_marge", "provenance_facteur", "s
                             "ages_portes_a_un", "age_min_porte_a_un", "age_max_porte_a_un")
 # Clés naturelles (ADR 0024, point 9.1 ; leçon F1 de B58) : colonnes ajoutées
 # aux colonnes de x$table$cles pour chaque élément en format long (marge de
-# x$table ; tables, valeurs_marge et facteurs du resultat de l'étape) ;
+# x$table ; tables, valeurs_marge, facteurs et, sous la marge par quantile,
+# quantile du resultat de l'étape) ;
 # statuts a pour clé la seule colonne grandeur. Lues par
 # cle_naturelle_marge(), par le contrôle de la table après marge et par les
 # tests d'unicité.
 CLES_NATURELLES_MARGE <- list(marge = character(0), tables = character(0), valeurs_marge = "age",
-                              facteurs = c("age", "taux"))
+                              facteurs = c("age", "taux"), quantile = character(0))
 CLE_STATUTS_MARGE <- "grandeur"
 
 # Clé naturelle de l'élément `element` (nom de CLES_NATURELLES_MARGE, ou
@@ -4772,6 +4784,13 @@ cle_naturelle_marge <- function(element, cles) {
     stop("cle_naturelle_marge() : \u00e9l\u00e9ment hors de CLES_NATURELLES_MARGE (erreur de programmation).", call. = FALSE)
   c(cles, CLES_NATURELLES_MARGE[[element]])
 }
+
+# Statut de la table après la marge par quantile (#531 ; texte d'actuary-approfondi,
+# visé par regulatory-approfondi, 28/12/2026, 2.8) : ligne qx_apres des statuts de
+# l'étape, et sorties de la table (SORTIES_TABLE_APRES_MARGE).
+STATUT_TABLE_MARGE_QUANTILE <- paste(
+  "transformation d\u00e9terministe de la table avant marge par un facteur calcul\u00e9, lui-m\u00eame affect\u00e9 d'une erreur",
+  "Monte-Carlo ; ce n'est ni une estimation de la loi de la transition, ni, en g\u00e9n\u00e9ral, une borne des q_x \u00e2ge par \u00e2ge")
 
 # Sorties de la table après marge (ADR 0024, point 3.6) : mêmes sorties,
 # natures, pas et règles de passage que SORTIES_TABLE_FINALE ; domaine et
@@ -4790,6 +4809,11 @@ SORTIES_TABLE_APRES_MARGE <- local({
                   "d'o\u00f9 vient la valeur avant marge (estim\u00e9e, remplac\u00e9e, extrapol\u00e9e, fin de table) ;",
                   "l'incertitude d'estimation de la table avant marge se transmet \u00e0 q'_x, sans \u00eatre quantifi\u00e9e",
                   "(aucun intervalle)")
+  commun_quantile <- paste(STATUT_TABLE_MARGE_QUANTILE,
+                           "; \u00e0 facteur donn\u00e9, r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique en",
+                           "double pr\u00e9cision ; statut du facteur : etapes/marge/resultat/statuts ; aucun intervalle",
+                           "sur q'_x ; la colonne etat dit d'o\u00f9 vient la valeur avant marge (estim\u00e9e, remplac\u00e9e,",
+                           "extrapol\u00e9e, fin de table)")
   statut_qx <- c(
     qx = paste("table apr\u00e8s marge, \u00e9chelle qx : q'_x = min(k q_x, 1), k facteur d\u00e9clar\u00e9 de la table ; r\u00e8gle",
                "plafonnement_un (\u00e2ge o\u00f9 k q_x >= 1 en double pr\u00e9cision : q'_x = 1, \u00e9tat de marge plafonnee) ;",
@@ -4797,7 +4821,11 @@ SORTIES_TABLE_APRES_MARGE <- local({
     intensite = paste("table apr\u00e8s marge, \u00e9chelle intensite : q'_x = 1 \u2212 (1 \u2212 q_x)^k, calcul\u00e9",
                       "\u2212expm1(k log1p(\u2212q_x)), soit m'_x = k m_x sous la r\u00e8gle unique du moteur ; q_x = 1",
                       "conserv\u00e9 ; q'_x peut valoir 1 par arrondi en double pr\u00e9cision (\u00e9tat de marge",
-                      "arrondie_un) ; k = 1 : copie de q_x, sans calcul ;", commun))
+                      "arrondie_un) ; k = 1 : copie de q_x, sans calcul ;", commun),
+    intensite_quantile = paste("table apr\u00e8s marge, \u00e9chelle intensite, facteur calcul\u00e9 : q'_x = 1 \u2212 (1 \u2212 q_x)^k, calcul\u00e9",
+                               "\u2212expm1(k log1p(\u2212q_x)), soit m'_x = k m_x sous la r\u00e8gle unique du moteur ; q_x = 1",
+                               "conserv\u00e9 ; q'_x peut valoir 1 par arrondi en double pr\u00e9cision (\u00e9tat de marge",
+                               "arrondie_un) ; k = 1 : copie de q_x, sans calcul ;", commun_quantile))
   statut_intensite <- paste(
     "image de q'_x par la r\u00e8gle unique du moteur (m'_x = \u2212ln(1 \u2212 q'_x), calcul\u00e9e par log1p) ; sous",
     "l'\u00e9chelle intensite, \u00e9gale \u00e0 k m_x \u00e0 l'arrondi pr\u00e8s, non au bit pr\u00e8s ; +\u221e l\u00e0 o\u00f9 q'_x vaut 1 : \u00e0 \u03c9",
@@ -4815,13 +4843,19 @@ SORTIES_TABLE_APRES_MARGE <- local({
 # Règles nommées de l'étape (ADR 0024, point 5.1), restituées dans
 # etapes/marge/parametres/regles : règle de l'échelle déclarée,
 # plafonnement_un sous qx, q = 1 conservé, copie à k = 1, convention R1 si une
-# table n'est pas fermée. Textes à viser par actuary.
+# table n'est pas fermée. Textes à viser par actuary. Sous la marge par quantile :
+# règle echelle_intensite_quantile (ADR 0024, annotation du 28/12/2026, (i)) et
+# règle de copie propre, la marge y étant non neutre même à k = 1 ((e)).
 REGLES_MARGE <- c(
   echelle_qx = paste("\u00e9chelle qx : q'_x = min(k q_x, 1), un facteur k par table de x$table, uniforme sur tous ses",
                      "\u00e2ges, zone ferm\u00e9e comprise"),
   echelle_intensite = paste("\u00e9chelle intensite : q'_x = \u2212expm1(k log1p(\u2212q_x)), soit m'_x = k m_x (force",
                             "constante sur chaque \u00e2ge entier, r\u00e8gle unique du moteur), un facteur k par table de",
                             "x$table, uniforme sur tous ses \u00e2ges, zone ferm\u00e9e comprise"),
+  echelle_intensite_quantile = paste(
+    "\u00e9chelle intensite, facteur calcul\u00e9 : m'_x = k m_x, k solution de G(k) = Q, o\u00f9 G est la rente d\u00e9clar\u00e9e de la table",
+    "apr\u00e8s marge et Q son quantile de type 7 dans les r\u00e9plications utiles, au niveau p (risque de long\u00e9vit\u00e9) ou 1 \u2212 p",
+    "(risque de d\u00e9c\u00e8s) ; dichotomie sur ln k, arr\u00eat\u00e9e \u00e0 l'\u00e9galit\u00e9 en double pr\u00e9cision ou \u00e0 une largeur de 1e-14"),
   plafonnement_un = paste("plafonnement_un (\u00e9chelle qx) : un \u00e2ge o\u00f9 k q_x >= 1, \u00e9valu\u00e9 en double pr\u00e9cision, prend",
                           "q'_x = 1 (\u00e9tat de marge plafonnee) ; \u00e2ges restitu\u00e9s (table/marge,",
                           "etapes/marge/resultat/tables), ni refus ni avertissement"),
@@ -4829,6 +4863,8 @@ REGLES_MARGE <- c(
                       "estim\u00e9) : \u00e9tat de marge un_conserve"),
   copie_facteur_un = paste("k = 1 exactement : q'_x est une copie de q_x, sans calcul (\u00e9tat de marge inchangee \u00e0",
                            "tous les \u00e2ges) ; la marge est neutre si et seulement si tous les facteurs valent 1"),
+  copie_facteur_un_quantile = paste("k = 1 exactement : q'_x est une copie de q_x, sans calcul (\u00e9tat de marge",
+                                    "inchangee \u00e0 tous les \u00e2ges) ; la marge par quantile reste non neutre"),
   convention_r1 = paste("table non ferm\u00e9e (derni\u00e8re ligne qui n'est pas \u00e0 l'\u00e9tat fin_de_table) : esp\u00e9rances de vie",
                         "et facteurs de rente lus sous la convention R1 de facteur_rente(), avant comme apr\u00e8s la marge",
                         "(somme arr\u00eat\u00e9e au dernier \u00e2ge \u00e0 valeur, \u00e2ge qui suit le dernier q_x, terme compris, sans terme",
@@ -4867,6 +4903,91 @@ STATUTS_MARGE <- local({
                              "vaudrait 1 au dernier \u00e2ge \u00e0 valeur ; l_L/l_x mesure la troncature")))
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
 })
+
+# Statuts (E2.20) des colonnes de resultat$quantile propres à la marge par quantile
+# (#531 ; textes d'actuary-approfondi, 29/12/2026), ajoutés à ceux de l'étape.
+# grandeur_avant et grandeur_apres : ligne facteurs_esperances_ecarts.
+STATUTS_GRANDEURS_MARGE_QUANTILE <- data.frame(
+  grandeur = c("grandeur_quantile", "ecart_type_grandeur", "emc_grandeur", "emc_facteur", "masse_quantile"),
+  statut = c(
+    paste("quantile de type 7 de la rente d\u00e9clar\u00e9e entre les U r\u00e9plications utiles, au niveau p (risque de long\u00e9vit\u00e9) ou",
+          "1 \u2212 p (risque de d\u00e9c\u00e8s) : cible du calage, que grandeur_apres atteint aux arrondis pr\u00e8s ; m\u00eame statut que le",
+          "facteur (facteur_marge)"),
+    paste("\u00e9cart type (diviseur U \u2212 1) de la rente d\u00e9clar\u00e9e entre les U r\u00e9plications utiles : erreur type d'estimation de",
+          "la rente avant marge ; m\u00eame statut que le facteur (facteur_marge) ; son erreur Monte-Carlo n'est pas restitu\u00e9e ;",
+          "la marge ne s'en d\u00e9duit pas"),
+    paste("erreur Monte-Carlo, due au nombre de r\u00e9plications, du quantile Q(r) de la rente, r = p ou 1 \u2212 p :",
+          "[Q(r + d) \u2212 Q(r \u2212 d)] / 2, d = racine de p (1 \u2212 p) / U ; asymptotique quand U cro\u00eet ; distincte de l'erreur",
+          "d'estimation"),
+    paste("erreur Monte-Carlo du facteur : demi-\u00e9cart entre les facteurs cal\u00e9s sur Q(r + d) et sur Q(r \u2212 d) ;",
+          "asymptotique quand U cro\u00eet ; distincte de l'erreur d'estimation ; NA si l'un de ces deux facteurs n'existe",
+          "pas, faute de solution entre exp(\u221232) et exp(32) : l'erreur n'est alors pas calcul\u00e9e, elle n'est pas nulle"),
+    paste("masse_min et masse_max : part de la loi bootstrap, r\u00e9plications refus\u00e9es comprises, o\u00f9 la rente d\u00e9clar\u00e9e ne",
+          "d\u00e9passe pas son quantile (risque de long\u00e9vit\u00e9) ou ne lui est pas inf\u00e9rieure (risque de d\u00e9c\u00e8s) : de p (1 \u2212 f) \u00e0",
+          "p (1 \u2212 f) + f, f part des r\u00e9plications refus\u00e9es. Encadrement o\u00f9 la part des r\u00e9plications utiles est prise \u00e9gale",
+          "\u00e0 p : \u00e0 l'erreur Monte-Carlo du quantile pr\u00e8s, et hors du cas o\u00f9 des rentes se r\u00e9p\u00e8tent ; f y est estim\u00e9e")),
+  stringsAsFactors = FALSE)
+
+# Statuts de l'étape sous la marge par quantile (#531) : ceux de STATUTS_MARGE, où
+# facteur_marge et qx_apres (textes d'actuary-approfondi, visés par
+# regulatory-approfondi, 28/12/2026, 2.7 et 2.8), qx_avant et
+# facteurs_esperances_ecarts (textes d'actuary-approfondi, 29/12/2026) ont une
+# variante, puis STATUTS_GRANDEURS_MARGE_QUANTILE. `age`, `duree`, `taux`,
+# `convention`, `risque` : rente et risque déclarés ; `critere_lissage` : du plan,
+# NULL sans étape lissage ; sous la LAML, complément propre à la marge.
+statuts_marge_quantile <- function(age, duree, taux, convention, risque, critere_lissage) {
+  s <- STATUTS_MARGE
+  s$statut[s$grandeur == "facteur_marge"] <- paste(c(
+    formuler(paste(
+      "k, facteur calcul\u00e9 par l'outil : il multiplie l'intensit\u00e9 de la table de sorte que la rente d\u00e9clar\u00e9e (\u00e2ge %s, dur\u00e9e",
+      "%s, taux %s, convention de paiement %s) atteigne, apr\u00e8s marge, son quantile de niveau p sous le risque de",
+      "long\u00e9vit\u00e9, 1 \u2212 p sous le risque de d\u00e9c\u00e8s, dans les r\u00e9plications utiles du bootstrap par t\u00eates (contrats \u00e0 d\u00e9faut) ;",
+      "p est le niveau d\u00e9clar\u00e9 de la table, le risque d\u00e9clar\u00e9 est : %s. La rente ainsi atteinte est une borne percentile",
+      "unilat\u00e9rale. Statut asymptotique quand le nombre d'unit\u00e9s tir\u00e9es cro\u00eet, \u00e0 m\u00e9thode, plage et param\u00e8tre de lissage",
+      "fix\u00e9s ; calcul\u00e9 par simulation, erreur Monte-Carlo restitu\u00e9e \u00e0 part ; niveau non garanti. Le quantile n'est cal\u00e9",
+      "que pour cette rente et pour cette table : en g\u00e9n\u00e9ral, il ne se transpose ni \u00e0 une autre rente, ni \u00e2ge par \u00e2ge, ni",
+      "\u00e0 l'ensemble des tables. Il est conditionnel \u00e0 l'acceptation du plan, aux exclusions et aux contr\u00f4les des donn\u00e9es ;",
+      "il suppose les unit\u00e9s tir\u00e9es (t\u00eates, contrats \u00e0 d\u00e9faut) ind\u00e9pendantes et la censure non informative. Il ne couvre",
+      "pas : le biais de lissage ; l'\u00e9cart de forme du positionnement et l'erreur de la table de r\u00e9f\u00e9rence ; le choix de",
+      "la loi de fermeture, de ses \u00e2ges et de ses param\u00e8tres d\u00e9clar\u00e9s ; l'\u00e9cart entre le portefeuille observ\u00e9 et les",
+      "engagements auxquels la table s'applique ; l'\u00e9volution future des taux ; les fluctuations futures des d\u00e9c\u00e8s. Ce",
+      "facteur n'est ni la marge de risque, ni un choc du capital de solvabilit\u00e9 requis. Sens neutre : facteur \u00e9gal \u00e0 1,",
+      "table inchang\u00e9e ; la marge par quantile reste non neutre au sens d'E2.16."),
+      citer(nombre_a_virgule(age)), citer(libelle_duree_marge(duree)), citer(nombre_a_virgule(taux)), citer(convention),
+      citer(libelle_risque_marge(risque))),
+    if (identical(critere_lissage, "laml"))
+      texte_moteur(paste("Param\u00e8tre de lissage rechoisi \u00e0 chaque r\u00e9plication : aucun r\u00e9sultat asymptotique n'est invoqu\u00e9, et",
+                         "la couverture de la marge n'a pas \u00e9t\u00e9 mesur\u00e9e sous ce r\u00e9glage."))), collapse = " ")
+  s$statut[s$grandeur == "qx_apres"] <- STATUT_TABLE_MARGE_QUANTILE
+  s$statut[s$grandeur == "qx_avant"] <- paste(
+    "copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape marge) ; recopie exacte ;",
+    "son statut (\u00e9tape productrice, fermeture ; sous la voie A, table unique construite par l'outil par",
+    "combinaison des tables finales par sexe) est repris dans table/sorties, \u00e0 la suite du statut de la table",
+    "apr\u00e8s marge, ou seul si tous les facteurs calcul\u00e9s valent exactement 1 ; sur la population regroup\u00e9e (voie",
+    "B), ce statut est celui de l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par",
+    "le statut \u00ab table \u00bb de etapes/table_unique/parametres")
+  s$statut[s$grandeur == "facteurs_esperances_ecarts"] <- paste(
+    "calcul d\u00e9terministe \u00e0 partir des q_x avant et apr\u00e8s marge (somme finie, facteur_rente()) : \u00e0 ces q_x donn\u00e9s,",
+    "r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique en double pr\u00e9cision ; grandeurs avant marge :",
+    "statut de qx_avant ; grandeurs apr\u00e8s marge : statut de qx_apres (transformation par un facteur calcul\u00e9, non",
+    "estimation) ; seule la rente d\u00e9clar\u00e9e pour le calage est amen\u00e9e \u00e0 son quantile : en g\u00e9n\u00e9ral, les autres",
+    "facteurs de rente et les esp\u00e9rances de vie apr\u00e8s marge n'atteignent pas le leur ; \u00e9carts (apr\u00e8s \u2212 avant) et",
+    "rapports (apr\u00e8s / avant, NA si l'avant vaut 0) : effet de la marge par quantile sur la table avant marge,",
+    "non estimation d'un effet ; aucun intervalle ; l'erreur Monte-Carlo du facteur se transmet aux grandeurs",
+    "apr\u00e8s marge, aux \u00e9carts et aux rapports, et n'est restitu\u00e9e que pour la rente de calage",
+    "(etapes/marge/resultat/quantile) ; convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier,",
+    "hypoth\u00e8se et non estimation")
+  rbind(s, STATUTS_GRANDEURS_MARGE_QUANTILE)
+}
+
+# Durée (numeric(0) : viagère) et risque déclarés de la marge par quantile, en
+# toutes lettres dans un texte.
+libelle_duree_marge <- function(duree) {
+  if (!length(duree)) return(formuler("viag\u00e8re"))
+  if (duree == 1) formuler("1 an") else formuler("%s ans", citer(nombre_a_virgule(duree)))
+}
+libelle_risque_marge <- function(risque)
+  if (risque == "longevite") formuler("long\u00e9vit\u00e9") else formuler("d\u00e9c\u00e8s")
 
 # Transformation d'une suite de q_x par une marge (ADR 0024, point 3.2 ;
 # M913, M915) : fonction pure, une seule définition. qx : double fini dans
@@ -4910,19 +5031,64 @@ valeurs_table_marge <- function(roles, cle) {
   v
 }
 
+# Contrôle du gouvernant `echelle` de l'étape `marge`, appelé par valider_plan()
+# avant controler_parametres_condition() (ADR 0024, annotation du 28/12/2026, (b) ;
+# précédent : controler_methode_fermeture_comparaison()) : chaîne unique de
+# ECHELLES_MARGE, sinon refus marge_echelle_invalide (module fermeture). Rend TRUE,
+# invisible.
+controler_echelle_marge <- function(echelle) {
+  if (!forme_exacte(echelle, "character") || length(echelle) != 1L || is.na(echelle) || !(echelle %in% ECHELLES_MARGE))
+    refuser("fermeture", "marge_echelle_invalide",
+            formuler(paste("Marge : l'\u00e9chelle (echelle) doit \u00eatre une cha\u00eene unique, sans attribut, prise dans %s,",
+                           "sans d\u00e9faut : qx (q' = min(k q, 1), r\u00e8gle plafonnement_un), intensite (m' = k m) ou",
+                           "intensite_quantile (m' = k m, k calcul\u00e9 d'apr\u00e8s les r\u00e9plications de l'\u00e9tape incertitude)."),
+                     liste_guillemets(ECHELLES_MARGE)),
+            list(echelle = echelle))
+  invisible(TRUE)
+}
+
+# Contrôle croisé de la marge par quantile et du nombre de réplications de l'étape
+# `incertitude` (ADR 0024, annotation du 28/12/2026, (b) ; spécification de #531,
+# § 5), valeurs contrôlées avant : au moins 10 réplications attendues au-delà du
+# plus grand des niveaux déclarés (REPLICATIONS_AU_DELA) ; sinon refus
+# marge_quantile_replications_insuffisantes (module fermeture), qui cite le
+# minimum ou, s'il dépasse le maximum admis, le plus haut niveau à déclarer. Rend
+# TRUE, invisible.
+controler_replications_marge <- function(quantile_niveau, replications) {
+  p <- max(quantile_niveau)
+  if (replications * (1 - p) >= REPLICATIONS_AU_DELA) return(invisible(TRUE))
+  minimum <- ceiling(REPLICATIONS_AU_DELA / (1 - p))
+  refuser("fermeture", "marge_quantile_replications_insuffisantes",
+          if (minimum > REPLICATIONS_INCERTITUDE[["max"]])
+            formuler(paste("Marge par quantile : le niveau d\u00e9clar\u00e9 demande plus de 100 000 r\u00e9plications, maximum admis de",
+                           "l'\u00e9tape incertitude, pour en laisser 10 au-del\u00e0 du quantile : d\u00e9clarer un niveau d'au plus",
+                           "0,9999."))
+          else
+            formuler(paste("Marge par quantile : au niveau %s, %.0f r\u00e9plications de l'\u00e9tape incertitude en laissent moins",
+                           "de 10 au-del\u00e0 du quantile : en d\u00e9clarer au moins %.0f."),
+                     citer(nombre_a_virgule(p)), replications, minimum),
+          list(quantile_niveau = p, replications = replications, minimum = minimum))
+}
+
 # Contrôle des paramètres de l'étape `marge` sur le plan seul (ADR 0024,
-# points 2.1, 2.4 et 11 ; les noms et la présence sont contrôlés par
-# valider_plan()), dans l'ordre, premier défaut :
-#   marge_echelle_invalide (chaîne unique de ECHELLES_MARGE) ;
+# points 2.1, 2.4 et 11 ; les noms, la présence et `echelle` sont contrôlés
+# avant, par valider_plan()), dans l'ordre, premier défaut :
 #   marge_tables_invalides (désignateurs cle_sexe, cle_segment : vecteurs
 #     character sans attribut, sans NA, d'éléments non vides ; un élément par
 #     table si le rôle est une clé de x$table déduite du plan (`cles`,
 #     cles_table_plan(), module construire_table), character(0) sinon ;
-#     modalités de sexe de MODALITES_SEXE ; aucune table en double ; facteur
-#     et provenance_facteur de longueur T, nombre de tables déclarées, T = 1
-#     sans désignateur ; aucun recyclage) ;
+#     modalités de sexe de MODALITES_SEXE ; aucune table en double ; facteur (ou
+#     quantile_niveau sous la marge par quantile) et provenance_facteur de
+#     longueur T, nombre de tables déclarées, T = 1 sans désignateur ; aucun
+#     recyclage) ;
 #   marge_facteur_invalide (double sans attribut, fini, strictement positif ;
-#     1 admis) ;
+#     1 admis), ou, sous la marge par quantile (#531 ; ADR 0024, annotation du
+#     28/12/2026, (a) et (g)) :
+#   marge_quantile_niveau_invalide (double sans attribut, 0,5 < p < 1) ;
+#   marge_quantile_risque_invalide (chaîne unique de RISQUES_MARGE_QUANTILE) ;
+#   marge_quantile_grandeur_invalide (quantile_age, entier unique positif ou nul ;
+#     quantile_duree, numeric(0) ou entier unique >= 1 ; quantile_taux, unique,
+#     fini, >= 0) ;
 #   marge_provenance_absente (character sans attribut, ni NA, ni vide, ni
 #     fait de seuls blancs) ;
 #   marge_taux_invalides (double sans attribut, non vide, fini, >= 0,
@@ -4930,13 +5096,9 @@ valeurs_table_marge <- function(roles, cle) {
 #   marge_convention_invalide (chaîne unique de CONVENTIONS_PAIEMENT_MARGE).
 # Module fermeture. Rend TRUE, invisible.
 controler_parametres_marge <- function(echelle, cle_sexe, cle_segment, facteur, provenance_facteur, taux_techniques,
-                                       convention_paiement, cles) {
-  if (!forme_exacte(echelle, "character") || length(echelle) != 1L || is.na(echelle) || !(echelle %in% ECHELLES_MARGE))
-    refuser("fermeture", "marge_echelle_invalide",
-            formuler(paste("Marge : l'\u00e9chelle (echelle) doit \u00eatre une cha\u00eene unique, sans attribut, prise dans %s,",
-                           "sans d\u00e9faut : qx (q' = min(k q, 1), r\u00e8gle plafonnement_un) ou intensite (m' = k m)."),
-                     liste_guillemets(ECHELLES_MARGE)),
-            list(echelle = echelle))
+                                       convention_paiement, cles, quantile_niveau = NULL, quantile_risque = NULL,
+                                       quantile_age = NULL, quantile_duree = NULL, quantile_taux = NULL) {
+  quantile <- marge_par_quantile(echelle)
   roles <- names(DESIGNATEURS_FERMETURE)
   des <- list(cle_sexe, cle_segment)
   defauts <- character(0)
@@ -4979,33 +5141,64 @@ controler_parametres_marge <- function(echelle, cle_sexe, cle_segment, facteur, 
     k <- if (any(presents)) length(des[presents][[1L]]) else 1L
     # Longueur d'un paramètre de type faux non comparée ici : son type est
     # refusé sous son propre motif (règle commune, #23).
-    longueurs <- c(facteur = if (forme_exacte(facteur, "double")) length(facteur) else k,
+    par_table <- if (quantile) quantile_niveau else facteur
+    longueurs <- c(facteur = if (forme_exacte(par_table, "double")) length(par_table) else k,
                    provenance_facteur = if (forme_exacte(provenance_facteur, "character")) length(provenance_facteur)
                                         else k)
+    if (quantile) names(longueurs)[1L] <- "quantile_niveau"
     if (any(longueurs != k))
       defauts <- formuler("le(s) param\u00e8tre(s) %s doit(vent) porter une valeur par table d\u00e9clar\u00e9e (%d) ; aucune valeur n'est \u00e9tendue d'une table \u00e0 l'autre",
                           liste_guillemets(names(longueurs)[longueurs != k]), k)
   }
   if (length(defauts))
     refuser("fermeture", "marge_tables_invalides",
-            formuler(paste("Marge : tables d\u00e9clar\u00e9es (cle_sexe, cle_segment, facteur, provenance_facteur) invalides :",
+            formuler(paste("Marge : tables d\u00e9clar\u00e9es (cle_sexe, cle_segment, %s, provenance_facteur) invalides :",
                            "%s. Les cl\u00e9s de x$table d\u00e9duites du plan sont %s ; un d\u00e9signateur par r\u00f4le : un \u00e9l\u00e9ment par",
                            "table si le r\u00f4le est une cl\u00e9 de x$table, character(0) sinon (sous l'\u00e9tape table_unique,",
                            "sexe n'est pas une cl\u00e9) ; chaque table une seule fois."),
-                     paste(defauts, collapse = " ; "), liste_guillemets(cles)),
+                     if (quantile) "quantile_niveau" else "facteur", paste(defauts, collapse = " ; "),
+                     liste_guillemets(cles)),
             list(cle_sexe = cle_sexe, cle_segment = cle_segment, cles = cles))
-  if (!forme_exacte(facteur, "double") || anyNA(facteur) || !all(is.finite(facteur)) || any(facteur <= 0))
+  if (quantile) {
+    if (!forme_exacte(quantile_niveau, "double") || anyNA(quantile_niveau) ||
+        !all(quantile_niveau > 0.5 & quantile_niveau < 1))
+      refuser("fermeture", "marge_quantile_niveau_invalide",
+              formuler(paste("Marge par quantile : le niveau (quantile_niveau) doit \u00eatre un vecteur double, sans attribut, de",
+                             "valeurs strictement comprises entre 0,5 et 1, une par table. C'est un niveau de prudence : le",
+                             "c\u00f4t\u00e9 prudent est donn\u00e9 par quantile_risque (longevite : quantile p de la rente d\u00e9clar\u00e9e ;",
+                             "deces : quantile 1 \u2212 p).")),
+              list(quantile_niveau = quantile_niveau))
+    if (!forme_exacte(quantile_risque, "character") || length(quantile_risque) != 1L ||
+        !(quantile_risque %in% RISQUES_MARGE_QUANTILE))
+      refuser("fermeture", "marge_quantile_risque_invalide",
+              formuler(paste("Marge par quantile : le risque (quantile_risque) doit \u00eatre une cha\u00eene unique, sans attribut,",
+                             "prise dans %s, sans d\u00e9faut."),
+                       liste_guillemets(RISQUES_MARGE_QUANTILE)),
+              list(quantile_risque = quantile_risque))
+    if (!valeurs_entieres_double(quantile_age) || length(quantile_age) != 1L || quantile_age < 0 ||
+        !valeurs_entieres_double(quantile_duree) || length(quantile_duree) > 1L || any(quantile_duree < 1) ||
+        !forme_exacte(quantile_taux, "double") || length(quantile_taux) != 1L || !is.finite(quantile_taux) ||
+        quantile_taux < 0)
+      refuser("fermeture", "marge_quantile_grandeur_invalide",
+              formuler(paste("Marge par quantile : la rente de calage est d\u00e9clar\u00e9e par un \u00e2ge (quantile_age), nombre double",
+                             "unique, entier, positif ou nul, par une dur\u00e9e en ann\u00e9es (quantile_duree), numeric(0) pour une",
+                             "rente viag\u00e8re ou nombre double unique, entier, au moins \u00e9gal \u00e0 1, et par un taux",
+                             "(quantile_taux), nombre double unique, fini, positif ou nul ; tous sans attribut, sans",
+                             "d\u00e9faut.")),
+              list(quantile_age = quantile_age, quantile_duree = quantile_duree, quantile_taux = quantile_taux))
+  } else if (!forme_exacte(facteur, "double") || anyNA(facteur) || !all(is.finite(facteur)) || any(facteur <= 0))
     refuser("fermeture", "marge_facteur_invalide",
             formuler(paste("Marge : le facteur (facteur) doit \u00eatre un vecteur double, sans attribut, de valeurs finies",
                            "strictement positives, une par table (k = 1 : marge neutre pour cette table ; k < 1 :",
                            "abattement ; k > 1 : majoration).")),
             list(facteur = facteur))
-  en_defaut <- if (!forme_exacte(provenance_facteur, "character")) seq_along(facteur) else
+  en_defaut <- if (!forme_exacte(provenance_facteur, "character")) seq_len(k) else
     which(is.na(provenance_facteur) | grepl("^[ \t\r\n]*$", provenance_facteur, useBytes = TRUE))
   if (length(en_defaut))
     refuser("fermeture", "marge_provenance_absente",
-            formuler(paste("Marge : la provenance du facteur (provenance_facteur) est un texte libre obligatoire,",
+            formuler(paste("Marge : la provenance %s (provenance_facteur) est un texte libre obligatoire,",
                            "une par table, ni NA, ni vide, ni fait de seuls blancs ; en d\u00e9faut \u00e0 la position %s."),
+                     if (quantile) formuler("du niveau, du risque et de la rente d\u00e9clar\u00e9s") else "du facteur",
                      paste(formuler("%d", en_defaut), collapse = ", ")),
             list(positions = en_defaut))
   if (!forme_exacte(taux_techniques, "double") || !length(taux_techniques) || anyNA(taux_techniques) ||
@@ -5046,6 +5239,109 @@ survie_entre_marge <- function(q, a0, age_debut, age_fin) {
   facteur_rente(q[(age_debut - a0 + 1L):(age_fin - a0)], age_debut, age_debut, 0, "echu")$survie_derniere
 }
 
+# Marge par quantile d'une table (#531 ; ADR 0024, annotation du 28/12/2026, (d) ;
+# spécification, § 4) : fonction pure, déterministe.
+#   qx, age_min : table avant marge, q aux âges age_min, age_min + 1... ;
+#   repliques   : q_x des réplications utiles de la table (une colonne par
+#                 réplication) ;
+#   niveau      : p, 0,5 < p < 1 ; risque : longevite (quantile p de la rente) ou
+#                 deces (quantile 1 - p) ;
+#   age, duree, taux, convention : rente de calage (duree numeric(0) : viagère),
+#                 calculée par facteur_rente() seule ;
+#   valeurs     : clés de la table, citées dans un refus
+#                 (libelle_segment_fermeture()).
+# Facteur : k tel que la rente de appliquer_marge(qx, k, "intensite") égale le
+# quantile de type 7 des rentes des réplications. La rente décroît quand k croît :
+# dichotomie sur ln k, intervalle centré sur 0, [-1, 1] doublé jusqu'à [-32, 32],
+# arrêtée à l'égalité en double précision ou à une largeur de 1e-14. k vaut
+# exactement 1 si le quantile est la rente de la table avant marge. Aucun facteur si
+# le quantile est, à SEUIL_SANS_DISPERSION près en valeur relative, l'une des deux
+# limites de la rente : q = 0 partout où q < 1 (k tendant vers 0), q = 1 partout où
+# q > 0 (k tendant vers l'infini) ; une solution n'y tiendrait qu'à l'arrondi (avis
+# d'actuary-approfondi, 29/12/2026). Erreurs Monte-Carlo, d = racine de p (1 - p) / U : demi-écart des
+# quantiles, et des facteurs, aux probabilités du quantile + d et - d ; celle du
+# facteur est NA si l'un des deux facteurs n'existe pas.
+# Refus (module fermeture) : marge_quantile_grandeur_hors_table (âge absent de la
+# table, ou rente temporaire tronquée par la fin de la table) ;
+# marge_quantile_sans_dispersion (étendue relative des rentes au plus
+# SEUIL_SANS_DISPERSION) ; marge_quantile_facteur_introuvable (quantile hors des
+# limites de la rente ou à l'une d'elles, ou facteur hors de [exp(-32), exp(32)]).
+# Rend une liste de doubles, noms de colonnes de resultat$quantile.
+facteur_quantile <- function(qx, age_min, repliques, niveau, risque, age, duree, taux, convention, valeurs) {
+  age_max <- age_min + length(qx) - 1
+  if (age < age_min || age > age_max)
+    refuser("fermeture", "marge_quantile_grandeur_hors_table",
+            formuler(paste("Marge par quantile : l'\u00e2ge de la rente d\u00e9clar\u00e9e (quantile_age, %.0f) n'est pas dans la table",
+                           "%s, dont les \u00e2ges vont de %.0f \u00e0 %.0f."),
+                     age, libelle_segment_fermeture(valeurs), age_min, age_max),
+            list(quantile_age = age, table = valeurs, age_min = age_min, age_max = age_max))
+  calage <- function(q) facteur_rente(q, age_min, age, taux, convention, if (length(duree)) duree)
+  avant <- calage(qx)
+  par_replique <- lapply(seq_len(ncol(repliques)), function(b) calage(repliques[, b]))
+  if (isTRUE(avant$tronquee) || any(vapply(par_replique, function(r) isTRUE(r$tronquee), NA)))
+    refuser("fermeture", "marge_quantile_grandeur_hors_table",
+            formuler(paste("Marge par quantile : la rente temporaire d\u00e9clar\u00e9e (quantile_age %.0f, quantile_duree %.0f) d\u00e9passe",
+                           "la fin de la table %s, qui n'est pas ferm\u00e9e et s'arr\u00eate \u00e0 %.0f ans. Fermer la table ou r\u00e9duire",
+                           "la dur\u00e9e."),
+                     age, duree, libelle_segment_fermeture(valeurs), age_max),
+            list(quantile_age = age, quantile_duree = duree, table = valeurs, age_min = age_min, age_max = age_max))
+  g <- sort(vapply(par_replique, function(r) r$valeur[1L], 0))
+  u <- length(g)
+  if (g[u] - g[1L] <= SEUIL_SANS_DISPERSION * g[u])
+    refuser("fermeture", "marge_quantile_sans_dispersion",
+            formuler(paste(
+              "Marge par quantile : la rente d\u00e9clar\u00e9e de la table %s a la m\u00eame valeur dans toutes les r\u00e9plications",
+              "utiles, \u00e0 1e-12 pr\u00e8s en valeur relative : elles n'y mesurent aucune incertitude d'estimation, et son",
+              "quantile ne d\u00e9finit pas de marge. D\u00e9clarer une autre rente (quantile_age, quantile_duree)."),
+                     libelle_segment_fermeture(valeurs)),
+            list(table = valeurs, quantile_age = age, quantile_duree = duree))
+  # Limites de la rente, jamais atteintes par un facteur fini : k tendant vers 0
+  # (q = 0 partout où q < 1) et vers l'infini (q = 1 partout où q > 0). À une limite,
+  # à SEUIL_SANS_DISPERSION près, une solution ne tiendrait qu'à l'arrondi.
+  haut <- calage(ifelse(qx < 1, 0, 1))$valeur[1L]
+  bas <- calage(ifelse(qx > 0, 1, 0))$valeur[1L]
+  ecart_min <- SEUIL_SANS_DISPERSION * haut
+  facteur_de <- function(cible) {
+    if (cible == avant$valeur[1L]) return(1)
+    if (haut - cible <= ecart_min || cible - bas <= ecart_min) return(NA_real_)
+    apres <- function(t) calage(appliquer_marge(qx, exp(t), "intensite")$qx)$valeur[1L]
+    borne <- 1
+    while (apres(-borne) < cible || apres(borne) > cible) {
+      if (borne == 32) return(NA_real_)
+      borne <- 2 * borne
+    }
+    a <- -borne
+    b <- borne
+    while (b - a > 1e-14) {
+      t <- (a + b) / 2
+      v <- apres(t)
+      if (v == cible) return(exp(t))
+      if (v > cible) a <- t else b <- t
+    }
+    exp((a + b) / 2)
+  }
+  p <- if (risque == "longevite") niveau else 1 - niveau
+  d <- sqrt(p * (1 - p) / u)
+  cible <- quantile_type_7(g, p)
+  autour <- quantile_type_7(g, c(p - d, p + d))
+  k <- facteur_de(cible)
+  if (is.na(k))
+    refuser("fermeture", "marge_quantile_facteur_introuvable",
+            formuler(paste(
+              "Marge par quantile : aucun facteur compris entre exp(\u221232) et exp(32) n'am\u00e8ne, autrement que par",
+              "arrondi, la rente d\u00e9clar\u00e9e de la table %s \u00e0 son quantile dans les r\u00e9plications. Cela se produit",
+              "quand des q_x valent 0 ou 1, dans la table ou dans les r\u00e9plications, \u00e0 des \u00e2ges que lit cette rente",
+              ": le facteur multiplie l'intensit\u00e9, il ne change pas un q_x de la table \u00e9gal \u00e0 0 ou \u00e0 1. D\u00e9clarer",
+              "une autre rente (quantile_age, quantile_duree), ou revoir la plage d'\u00e2ges, la fermeture ou l'arrondi",
+              "de la table. D\u00e9clarer un facteur l\u00e8verait le refus, sans changer ces q_x."),
+                     libelle_segment_fermeture(valeurs)),
+            list(table = valeurs, grandeur_avant = avant$valeur[1L], grandeur_quantile = cible))
+  list(grandeur_avant = avant$valeur[1L], ecart_type_grandeur = stats::sd(g), grandeur_quantile = cible,
+       emc_grandeur = (autour[2L] - autour[1L]) / 2,
+       grandeur_apres = calage(appliquer_marge(qx, k, "intensite")$qx)$valeur[1L],
+       facteur_marge = k, emc_facteur = abs(facteur_de(autour[2L]) - facteur_de(autour[1L])) / 2)
+}
+
 # Fonction d'étape `marge` (#530 ; ADR 0024, points 1.5, 3.2, 5 et 6).
 #   table : x$table telle que la déterminent les étapes qui précèdent (table
 #     avant marge), en valeur, contrat contrôlé (controler_table_finale()) ;
@@ -5056,22 +5352,36 @@ survie_entre_marge <- function(q, a0, age_debut, age_fin) {
 #     seul prédicat usage_comprend_best_estimate() (module donnees), pour
 #     l'avertissement marge_usage_best_estimate ; il n'entre ni dans
 #     `parametres`, ni dans `resultat` (point 6.2, témoin T5d) ;
+#   quantile_niveau, quantile_risque, quantile_age, quantile_duree,
+#     quantile_taux : paramètres du plan sous la marge par quantile (facteur est
+#     alors NULL), NULL sous les autres échelles ; critere_lissage : du plan, NULL
+#     sans étape lissage, lu pour le statut du facteur calculé ;
 #   repliques, bilan : sous une marge par quantile (#531 ; ADR 0028, annotation
 #     du 28/12/2026, (a)), réplications utiles rendues par
 #     calculer_incertitude() (NULL si aucun intervalle n'est produit) et
 #     resultat$replications de la même étape ; NULL sous les autres échelles.
-#     Forme contrôlée ici ; aucun calcul ne les lit encore.
+#     Forme contrôlée ici.
 # Refus (exécution) : marge_tables_discordantes, tables déclarées
-# différentes des tables de x$table. Rend list(parametres, resultat
-# (tables, valeurs_marge, facteurs, statuts), diagnostics, avertissements) ;
+# différentes des tables de x$table ; sous la marge par quantile,
+# marge_quantile_sans_intervalle et ceux de facteur_quantile(). Rend
+# list(parametres, resultat (tables, valeurs_marge, facteurs, statuts et, sous la
+# marge par quantile seulement, quantile : une ligne par table, ADR 0024,
+# annotation du 28/12/2026, (f)), diagnostics, avertissements) ;
 # n'écrit pas x$table : le troisième passage de table_finale() l'assemble
 # (point 3.3). Avertissements : marge_qx_arrondi_un (âges à l'état
 # arrondie_un, dénombrés) ; marge_usage_best_estimate si et seulement si
 # l'usage déclaré comprend le best estimate et la marge n'est pas neutre
-# (dénombrement : tables de facteur différent de 1 ; M919). Aucun refus pour
-# un q porté à 1 ni pour l'usage déclaré.
+# (dénombrement : tables de facteur différent de 1 ; M919) ; la marge par
+# quantile n'est jamais neutre et y compte toutes ses tables. Sous elle
+# (annotation, (h)), dénombrement par tables : marge_quantile_zone_fermee, la
+# rente de calage lit un âge dont l'état n'est pas « estimee » ;
+# marge_quantile_sens_contraire, le facteur va contre le risque déclaré. Aucun
+# refus pour un q porté à 1 ni pour l'usage déclaré.
 calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, provenance_facteur, taux_techniques,
-                           convention_paiement, usage_declare, repliques = NULL, bilan = NULL) {
+                           convention_paiement, usage_declare, quantile_niveau = NULL, quantile_risque = NULL,
+                           quantile_age = NULL, quantile_duree = NULL, quantile_taux = NULL, critere_lissage = NULL,
+                           repliques = NULL, bilan = NULL) {
+  quantile <- marge_par_quantile(echelle)
   cles <- table$cles
   roles <- setdiff(cles, "transition")
   if (!all(roles %in% names(DESIGNATEURS_FERMETURE)))
@@ -5088,7 +5398,7 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
   segs <- unique(cle_v)
   des <- list(sexe = cle_sexe, segment = cle_segment)
   decl <- if (length(roles)) do.call(paste, c(unname(des[roles]), list(sep = "\r"))) else ""
-  if (length(decl) != length(facteur))
+  if (length(decl) != length(if (quantile) quantile_niveau else facteur))
     stop("calculer_marge() : tables d\u00e9clar\u00e9es et facteurs de longueurs diff\u00e9rentes (erreur de programmation).",
          call. = FALSE)
   sans_facteur <- segs[!(segs %in% decl)]
@@ -5098,7 +5408,8 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
     refuser("fermeture", "marge_tables_discordantes",
             formuler(paste("Marge : les tables d\u00e9clar\u00e9es (cle_sexe, cle_segment) doivent \u00eatre exactement les tables",
                            "de la table finale x$table ; aucune valeur n'est \u00e9tendue d'une table \u00e0 une autre ; table(s)",
-                           "de x$table sans facteur : %s ; table(s) d\u00e9clar\u00e9e(s) absente(s) de x$table : %s."),
+                           "de x$table %s : %s ; table(s) d\u00e9clar\u00e9e(s) absente(s) de x$table : %s."),
+                     if (quantile) formuler("sans niveau d\u00e9clar\u00e9") else "sans facteur",
                      if (length(sans_facteur))
                        paste(vapply(sans_facteur, function(s) libelle_segment_fermeture(valeurs_table_marge(roles, s)), ""), collapse = " ; ")
                      else aucune,
@@ -5107,17 +5418,34 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
                      else aucune),
             list(sans_facteur = sans_facteur, absentes = absentes))
   }
+  if (quantile && !attendues)
+    refuser("fermeture", "marge_quantile_sans_intervalle",
+            formuler(paste("Marge par quantile : %d r\u00e9plications sur %d refus\u00e9es, plus d'un quart ; l'\u00e9tape incertitude ne",
+                           "rend aucun intervalle et aucun quantile n'est d\u00e9fini. Retirer la marge par quantile, d\u00e9clarer un",
+                           "facteur, ou revoir la plage d'\u00e2ges, la m\u00e9thode ou le param\u00e8tre de lissage."),
+                     bilan$refusees, bilan$demandees),
+            list(refusees = bilan$refusees, demandees = bilan$demandees))
   E <- ETATS_MARGE
   FT <- ETATS_FIN_TABLE_MARGE
   j <- match(segs, decl)
   n_t <- length(taux_techniques)
-  tab_l <- vm_l <- fa_l <- vector("list", length(segs))
+  tab_l <- vm_l <- fa_l <- qu_l <- vector("list", length(segs))
+  zone_fermee <- logical(length(segs))
   for (s in seq_along(segs)) {
     l <- which(cle_v == segs[s])
     a <- v$age[l]; qa <- v$qx[l]; et <- v$etat[l]
     n <- length(l); a0 <- a[1L]
-    k <- facteur[j[s]]
-    am <- appliquer_marge(qa, k, echelle)
+    if (quantile) {
+      fq <- facteur_quantile(qa, a0, repliques[l, , drop = FALSE], quantile_niveau[j[s]], quantile_risque, quantile_age,
+                             quantile_duree, quantile_taux, convention_paiement, valeurs_table_marge(roles, segs[s]))
+      k <- fq$facteur_marge
+      # Âges lus par la rente de calage, dans la limite du dernier de la table.
+      lus <- a >= quantile_age
+      if (length(quantile_duree))
+        lus <- lus & a <= quantile_age + quantile_duree - if (convention_paiement == "a_echoir") 2 else 1
+      zone_fermee[s] <- any(et[lus] != "estimee")
+    } else k <- facteur[j[s]]
+    am <- appliquer_marge(qa, k, ECHELLE_APPLIQUEE_MARGE[[echelle]])
     qb <- am$qx
     ga <- grandeurs_marge(qa, a0, taux_techniques, convention_paiement)
     gb <- grandeurs_marge(qb, a0, taux_techniques, convention_paiement)
@@ -5170,6 +5498,22 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
     tb$survie_porte_a_un_avant <- if (length(portes)) survie_entre_marge(qa, a0, a0, min(portes)) else NA_real_
     tb$survie_porte_a_un_apres <- if (length(portes)) survie_entre_marge(qb, a0, a0, min(portes)) else NA_real_
     tab_l[[s]] <- tb
+    if (quantile) {
+      qu <- cles_l[1L, , drop = FALSE]
+      qu$quantile_niveau <- quantile_niveau[j[s]]
+      qu$quantile_risque <- quantile_risque
+      qu$quantile_age <- quantile_age
+      qu$quantile_duree <- if (length(quantile_duree)) quantile_duree else NA_real_
+      qu$quantile_taux <- quantile_taux
+      qu$convention_paiement <- convention_paiement
+      qu$replications_utiles <- bilan$utiles
+      for (nom in names(fq)) qu[[nom]] <- fq[[nom]]
+      # Part de la loi bootstrap couverte, réplications refusées comprises.
+      masse <- quantile_niveau[j[s]] * (1 - bilan$part_refusee) + c(0, bilan$part_refusee)
+      qu$masse_min <- masse[1L]
+      qu$masse_max <- masse[2L]
+      qu_l[[s]] <- qu
+    }
   }
   empiler <- function(l) { d <- do.call(rbind, l); rownames(d) <- NULL; d }
   tables <- empiler(tab_l)
@@ -5191,9 +5535,9 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
                               sum(arrondis), paste(detail, collapse = " ; ")),
                      sum(arrondis))
   }
-  non_neutres <- sum(tables$facteur_marge != 1)
+  non_neutres <- if (quantile) nrow(tables) else sum(tables$facteur_marge != 1)
+  cle_t <- cle_de(tables)
   if (non_neutres > 0L && usage_comprend_best_estimate(usage_declare)) {
-    cle_t <- cle_de(tables)
     # Facteur rendu sans perte : premier rendu parmi %.15g, %.16g et %.17g
     # que as.numeric() relit égal à k (le plus court ; %.17g sinon) ; un k
     # différent de 1 n'est jamais écrit « 1 » (1 + 2^-52 ->
@@ -5204,11 +5548,14 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
       k <- tables$facteur_marge[i]
       rendu_k <- if (as.numeric(sprintf("%.15g", k)) == k) formuler("%.15g", k)
                  else if (as.numeric(sprintf("%.16g", k)) == k) formuler("%.16g", k) else formuler("%.17g", k)
-      formuler("facteur %s (table %s)", rendu_k, libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i])))
+      if (quantile)
+        formuler("niveau %s, facteur calcul\u00e9 %s (table %s)", citer(nombre_a_virgule(quantile_niveau[j[i]])),
+                 citer(sub(".", ",", rendu_k, fixed = TRUE)), libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i])))
+      else formuler("facteur %s (table %s)", rendu_k, libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i])))
     }, ""), collapse = ", ")
     avert <- avertir(avert, "marge", "marge_usage_best_estimate",
                      formuler(paste(
-                       "Marge non neutre (forme : \u00e9chelle \u00ab %s \u00bb ; param\u00e8tre : %s) et usage d\u00e9clar\u00e9",
+                       "Marge non neutre (forme : %s ; param\u00e8tre : %s) et usage d\u00e9clar\u00e9",
                        "comprenant le best estimate. Directive 2009/138/CE, article 77, paragraphe 2, deuxi\u00e8me",
                        "alin\u00e9a : \u00ab Le calcul de la meilleure estimation est fond\u00e9 sur des informations",
                        "actualis\u00e9es et cr\u00e9dibles et des hypoth\u00e8ses r\u00e9alistes [\u2026] \u00bb. Les conditions auxquelles",
@@ -5216,20 +5563,56 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
                        "2015/35, article 22, paragraphe 1. Directive 2009/138/CE, article 77, paragraphe 1 : \u00ab La",
                        "valeur des provisions techniques est \u00e9gale \u00e0 la somme de la meilleure estimation et de",
                        "la marge de risque respectivement d\u00e9crites aux paragraphes 2 et 3. \u00bb L'outil ne calcule",
-                       "pas la marge de risque. L'outil ne juge pas si la table apr\u00e8s la marge repose sur des hypoth\u00e8ses r\u00e9alistes :",
+                       "pas la marge de risque%s. L'outil ne juge pas si la table apr\u00e8s la marge repose sur des hypoth\u00e8ses r\u00e9alistes :",
                        "cette appr\u00e9ciation rel\u00e8ve de l'entreprise."),
-                       citer(echelle), parametre),
+                       if (quantile)
+                         formuler("quantile de l'incertitude d'estimation, sur la rente d\u00e9clar\u00e9e, risque de %s",
+                                  citer(libelle_risque_marge(quantile_risque)))
+                       else formuler("\u00e9chelle \u00ab %s \u00bb", citer(echelle)),
+                       parametre,
+                       if (quantile) formuler(", et la marge par quantile n'en tient pas lieu") else ""),
                      non_neutres)
   }
-  regles <- c(paste0("echelle_", echelle), if (echelle == "qx") "plafonnement_un", "un_conserve", "copie_facteur_un",
+  if (any(zone_fermee))
+    avert <- avertir(avert, "marge", "marge_quantile_zone_fermee",
+                     formuler(paste(
+                       "Marge par quantile cal\u00e9e sur une rente qui lit la zone ferm\u00e9e : le quantile ne tient compte ni du choix",
+                       "de la loi de fermeture, ni de celui de ses \u00e2ges et de ses param\u00e8tres d\u00e9clar\u00e9s. Constat de simulation,",
+                       "sous une loi vraie connue : pour certaines des combinaisons essay\u00e9es de loi de fermeture, de risque et",
+                       "de rente, une marge au niveau de 95 %% n'a pas couvert la vraie valeur de la rente dans bien plus de",
+                       "5 %% des portefeuilles.")),
+                     sum(zone_fermee))
+  contraires <- if (!quantile) FALSE else if (quantile_risque == "longevite") tables$facteur_marge > 1 else
+    tables$facteur_marge < 1
+  if (any(contraires))
+    avert <- avertir(avert, "marge", "marge_quantile_sens_contraire",
+                     formuler(paste(
+                       "Table(s) %s : le facteur calcul\u00e9 va \u00e0 l'encontre du risque d\u00e9clar\u00e9 ; la marge diminue la rente d\u00e9clar\u00e9e",
+                       "sous le risque de long\u00e9vit\u00e9, ou l'augmente sous le risque de d\u00e9c\u00e8s. Au moins la moiti\u00e9 des r\u00e9plications",
+                       "donnent une rente plus petite (long\u00e9vit\u00e9) ou plus grande (d\u00e9c\u00e8s) que la table estim\u00e9e : les",
+                       "r\u00e9plications sont d\u00e9cal\u00e9es ou, pour un niveau proche de 50 %%, l'erreur Monte-Carlo suffit \u00e0",
+                       "l'expliquer. Aucun plancher n'est appliqu\u00e9."),
+                       paste(vapply(cle_t[contraires], function(s)
+                         libelle_segment_fermeture(valeurs_table_marge(roles, s)), ""), collapse = " ; ")),
+                     sum(contraires))
+  regles <- c(paste0("echelle_", echelle), if (echelle == "qx") "plafonnement_un", "un_conserve",
+              if (quantile) "copie_facteur_un_quantile" else "copie_facteur_un",
               if (any(tables$etat_table == FT[["non_fermee"]])) "convention_r1")
-  list(parametres = list(echelle = echelle, cle_sexe = cle_sexe, cle_segment = cle_segment, facteur = facteur,
-                         provenance_facteur = provenance_facteur, taux_techniques = taux_techniques,
-                         convention_paiement = convention_paiement,
-                         regles = texte_moteur(data.frame(regle = regles, texte = unname(REGLES_MARGE[regles]),
-                                                          stringsAsFactors = FALSE))),
-       resultat = list(tables = tables, valeurs_marge = valeurs_marge, facteurs = facteurs,
-                       statuts = texte_moteur(STATUTS_MARGE)),
+  statuts <- if (quantile)
+    statuts_marge_quantile(quantile_age, quantile_duree, quantile_taux, convention_paiement, quantile_risque,
+                           critere_lissage)
+  else STATUTS_MARGE
+  list(parametres = c(list(echelle = echelle, cle_sexe = cle_sexe, cle_segment = cle_segment),
+                      if (quantile) list(quantile_niveau = quantile_niveau, quantile_risque = quantile_risque,
+                                         quantile_age = quantile_age, quantile_duree = quantile_duree,
+                                         quantile_taux = quantile_taux)
+                      else list(facteur = facteur),
+                      list(provenance_facteur = provenance_facteur, taux_techniques = taux_techniques,
+                           convention_paiement = convention_paiement,
+                           regles = texte_moteur(data.frame(regle = regles, texte = unname(REGLES_MARGE[regles]),
+                                                            stringsAsFactors = FALSE)))),
+       resultat = c(list(tables = tables, valeurs_marge = valeurs_marge, facteurs = facteurs,
+                         statuts = texte_moteur(statuts)), if (quantile) list(quantile = empiler(qu_l))),
        diagnostics = list(tables = nrow(tables), ages = nrow(valeurs_marge),
                           ages_portes_a_un = sum(tables$ages_portes_a_un)),
        avertissements = avert)

@@ -3837,7 +3837,7 @@ rapport_pondere <- function(x) !is.null(lire_chemin(x, c("fiche", "plan", "defin
 # seule (ADR 0025, point 1.1 : l'export ne lit rien sous etapes) : étape
 # présente dans fiche/plan/etapes, avertissement incertitude_sans_bornes absent
 # de fiche/avertissements. calculer_incertitude() (module fermeture) l'émet si
-# et seulement si aucun intervalle n'est rendu (règle : bilan_replications()).
+# et seulement si aucun intervalle n'est rendu (règle : intervalle_produit()).
 # FALSE sans l'étape.
 intervalles_incertitude <- function(x) {
   !is.null(lire_chemin(x, c("fiche", "plan", "etapes", "incertitude"))$valeur) &&

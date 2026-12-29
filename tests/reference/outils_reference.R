@@ -656,9 +656,13 @@ TOLERANCES <- c(
   "table/zone_fermee/l_fin_sur_l_raccordement" = 1e-3,
   "table/sorties/pas" = 0,
   "table/intensite_analytique/valeur" = 1e-3,
-  # Marge (#530 ; R25, R26 ; ADR 0024) : facteur k déclaré, recopié par table
-  # (élément table/marge, colonne facteur_marge, D-A1), exacte.
-  "table/marge/facteur_marge" = 0,
+  # Marge (#530 ; R25, R26 ; ADR 0024) : facteur k, recopié par table (élément
+  # table/marge, colonne facteur_marge, D-A1). Exacte jusqu'à #531 ; en
+  # optimisation depuis la marge par quantile, dont le facteur est calculé d'après
+  # des q_x de cette classe (ADR 0009, annotation du 28/12/2026, (c)). Sous un
+  # facteur déclaré, la recopie exacte est gardée par le test de R25 à R27 de
+  # test_reproductibilite.R.
+  "table/marge/facteur_marge" = 1e-3,
   # Étape table_unique (#450, #491, #484 ; R21, R22 ; ADR 0022, point 10.4) :
   # toute clé commence par `table_unique/` (#175). Clés posées à l'étape (R) de
   # B53 avant la création de R21 et de R22 (précédent : les 33 clés provisoires
@@ -1021,10 +1025,11 @@ TOLERANCES <- c(
   # perturbations à 1 ulp de k (tests/mesures/regle_absolue_permutation.R
   # b59, hors plateforme de référence : constats de mesure, pas bornes
   # démontrées). exacte : paramètres déclarés et leurs échos dans la fiche,
-  # facteur et taux recopiés.
+  # taux recopiés ; le facteur recopié dans tables est en optimisation (#531 ;
+  # même motif et même garde que table/marge/facteur_marge, ci-dessus).
   "marge/parametres/facteur" = 0, "marge/parametres/taux_techniques" = 0,
   "marge/facteur" = 0, "marge/taux_techniques" = 0,
-  "marge/resultat/tables/facteur_marge" = 0, "marge/resultat/facteurs/taux" = 0,
+  "marge/resultat/tables/facteur_marge" = 1e-3, "marge/resultat/facteurs/taux" = 0,
   # optimisation : q avant la marge (recopie de table/valeurs/qx, classe de
   # sa source) et après (k q plafonné, ou 1 - (1 - q)^k) ; écart 4,69e-13.
   "marge/resultat/valeurs_marge/qx_avant" = 1e-3, "marge/resultat/valeurs_marge/qx_apres" = 1e-3,
@@ -1064,6 +1069,22 @@ TOLERANCES <- c(
   "marge/resultat/tables/survie_zone_avant" = 1e-3, "marge/resultat/tables/survie_zone_apres" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_avant" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_apres" = 1e-3,
+  # Marge par quantile (#531 ; ADR 0009, annotation du 28/12/2026, (b)) : 21 clés
+  # posées avant la création de R36. exacte : paramètres déclarés, leurs échos dans
+  # la fiche et leur recopie par table.
+  "marge/quantile_niveau" = 0, "marge/quantile_age" = 0, "marge/quantile_duree" = 0, "marge/quantile_taux" = 0,
+  "marge/parametres/quantile_niveau" = 0, "marge/parametres/quantile_age" = 0,
+  "marge/parametres/quantile_duree" = 0, "marge/parametres/quantile_taux" = 0,
+  "marge/resultat/quantile/quantile_niveau" = 0, "marge/resultat/quantile/quantile_age" = 0,
+  "marge/resultat/quantile/quantile_duree" = 0, "marge/resultat/quantile/quantile_taux" = 0,
+  # optimisation : rente de la table et des réplications, facteur et erreurs
+  # Monte-Carlo, fonctions de q_x de cette classe.
+  "marge/resultat/quantile/grandeur_avant" = 1e-3, "marge/resultat/quantile/ecart_type_grandeur" = 1e-3,
+  "marge/resultat/quantile/grandeur_quantile" = 1e-3, "marge/resultat/quantile/emc_grandeur" = 1e-3,
+  "marge/resultat/quantile/grandeur_apres" = 1e-3, "marge/resultat/quantile/facteur_marge" = 1e-3,
+  "marge/resultat/quantile/emc_facteur" = 1e-3,
+  # 1e-14 : fonctions élémentaires des décomptes et du niveau.
+  "marge/resultat/quantile/masse_min" = 1e-14, "marge/resultat/quantile/masse_max" = 1e-14,
   # Étape incertitude (#644 ; R34, R35 ; ADR 0028, point 12.3 ; spécification
   # d'actuary-approfondi du 26/12/2026, § 6) : toute clé commence par
   # `incertitude/` (#175). 18 clés posées avant la création des fichiers ; les

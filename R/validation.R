@@ -3985,6 +3985,18 @@ STATUTS_APRES_MARGE_COHERENCE <- texte_moteur(data.frame(
       "marge (etapes/marge/resultat/valeurs_marge, colonne etat_marge)"), c("superieure", "inferieure"))),
   stringsAsFactors = FALSE))
 
+# Variante d'un jeu de statuts sous la marge par quantile (#531 ; textes
+# d'actuary-approfondi, 29/12/2026) : le fragment `avant` de `statuts`, qui dit la
+# table après marge un écart déclaré, remplacé par `apres`. Il y figure dans un
+# statut et un seul : sinon, erreur de programmation. Appelée par
+# calculer_coherence_regularite() et calculer_comparaison().
+variante_marge_quantile <- function(statuts, avant, apres) {
+  avant <- texte_moteur(avant)
+  if (sum(grepl(avant, statuts, fixed = TRUE)) != 1L)
+    stop("variante_marge_quantile() : fragment absent ou r\u00e9p\u00e9t\u00e9 (erreur de programmation).", call. = FALSE)
+  sub(avant, texte_moteur(apres), statuts, fixed = TRUE)
+}
+
 # Clés naturelles de resultat$ordre_segments et de
 # resultat$ordre_segments_synthese (#540 ; ADR 0024, point 9.1, annotation
 # du 13/12/2026 (cinquième), (c)), testées par anyDuplicated() (un NA compte
@@ -4248,7 +4260,7 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # (STATUT_ORDRE_FINALE_AVANT_MARGE sans table unique,
 # STATUT_ORDRE_UNIQUE_AVANT_MARGE ; #557) ; statuts
 # STATUTS_APRES_MARGE_COHERENCE (inegalite_verifiee, etat_superieure,
-# etat_inferieure) ;
+# etat_inferieure ; sous la marge par quantile, variante_marge_quantile(), #531) ;
 # décomptes apres_marge_* ajoutés. Sans `marge_tables`, sortie identique à
 # celle de la version sans l'argument.
 # Tables évaluées dans l'ordre : la table construite (segments dans l'ordre
@@ -4587,7 +4599,14 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     }
     statuts <- rbind(statuts, su)
   }
-  if (avec_marge) statuts <- rbind(statuts, STATUTS_APRES_MARGE_COHERENCE)
+  if (avec_marge) {
+    sa <- STATUTS_APRES_MARGE_COHERENCE
+    if (marge_par_quantile(marge_tables$apres$marge$echelle[1L]))
+      sa$statut <- variante_marge_quantile(sa$statut, "un \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation (table/marge)",
+                                           paste("la transformation de la table avant marge par un facteur calcul\u00e9 par",
+                                                 "table (table/marge), et non une estimation"))
+    statuts <- rbind(statuts, sa)
+  }
   # Diagnostics existants sur les natures construite et reference seules
   # (valeurs inchangées par les natures finale et unique).
   hf_c <- coherence$nature %in% c("construite", "reference")
@@ -6830,13 +6849,19 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     data.frame(nom = nm, table = e$table, age_min = d$age_min, age_max = d$age_max, decalage = d$decalage,
                source = e$source, representation = e$representation, empreinte = e$empreinte, stringsAsFactors = FALSE)
   }))
+  statuts <- STATUTS_COMPARAISON
+  if (marge_par_quantile(finale$marge$echelle[1L]))
+    statuts$statut <- variante_marge_quantile(statuts$statut,
+                                              "sous une marge non neutre, \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation",
+                                              paste("sous la marge par quantile, transformation de la table avant marge par",
+                                                    "un facteur calcul\u00e9, non estimation"))
   resultat <- list(comparaisons = empiler(acc$comparaisons), tables = empiler(acc$tables), decalages = bandes,
                    fermetures = element_fermetures_comparaison(p, tables, identites_tables, suites),
                    qx = empiler(acc$qx), ordre_synthese = empiler(acc$ordre_synthese),
                    zone_fermee_experience = if (length(acc$zone_fermee_experience)) empiler(acc$zone_fermee_experience),
                    facteurs = empiler(acc$facteurs),
                    esperances = empiler(acc$esperances), ecarts = empiler(acc$ecarts),
-                   statuts = rbind(STATUTS_COMPARAISON, STATUT_LECTURE_FERMEE))
+                   statuts = rbind(statuts, STATUT_LECTURE_FERMEE))
   list(parametres = c(p, list(convention_age = convention)),
        resultat = resultat,
        diagnostics = list(nombre_comparaisons = length(ids), nombre_lignes = n_l,
