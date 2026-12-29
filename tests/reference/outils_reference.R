@@ -47,7 +47,8 @@
 #    #633, la même entrée, positionnement par SMR pondéré par les montants,
 #    fermeture, cohérence et validation pondérées ; R34 et R35 : #644,
 #    étape incertitude (bootstrap par têtes), sur l'entrée de R30 et sur le
-#    plan de R18 ; plans de méthode,
+#    plan de R18 ; R36 : #531, le plan de R35 avec une marge par quantile du
+#    bootstrap, sous un usage déclaré ; plans de méthode,
 #    point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
@@ -1293,7 +1294,9 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # vingt-trois permutations, avis d'actuary du 08/12/2026, (c) 1 et constats
 # hors plateforme, étape (R) de B53, #450) ; R35 (plan de R18 avec l'étape
 # incertitude, #644), les quatre lignes de R18, dont il reprend les étapes au
-# bit près, posées avant la création de son fichier ; R25 et R26 (plans de R18 et de
+# bit près, posées avant la création de son fichier ; R36 (plan de R35 avec une
+# marge par quantile, #531), les quatre lignes de R35 (mode b76 de
+# tests/mesures/regle_absolue_permutation.R), posées de même ; R25 et R26 (plans de R18 et de
 # R21 avec l'étape marge, #530, #485), les quatre recopies exactes de q,
 # celles de leur parent (mode b59 de tests/mesures/regle_absolue_permutation.R,
 # plans définitifs ; visa du mainteneur du 12/12/2026, M941, étape (R) de
@@ -1315,10 +1318,10 @@ CHEMINS_RECOPIES_Q <- c("etapes/coherence_regularite/resultat/ages/qx",
                         "etapes/validation/resultat/cellules/qx_table")
 CONSTATS_HORS_PLATEFORME <- data.frame(
   plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L), rep("R19", 4L), rep("R20", 4L),
-           rep("R21", 4L), rep("R25", 4L), rep("R26", 4L), rep("R35", 4L)),
+           rep("R21", 4L), rep("R25", 4L), rep("R26", 4L), rep("R35", 4L), rep("R36", 4L)),
   chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q,
              CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q,
-             CHEMINS_RECOPIES_Q),
+             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
 # Invariant de complétude de (f) 2 : les onze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
@@ -1566,7 +1569,7 @@ GRAINE_INCERTITUDE_R34 <- 22540015L
 
 # Entrée d'un plan (champ `entree` de plans_reference() : le nom de l'entrée) :
 # `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21,
-# R23 à R29, R35),
+# R23 à R29, R35, R36),
 # `reference_defauts` (jeu_reference_defauts(), R9, R22), `agregats_reference`
 # (agregats_reference(), R13, R17), `stocks_reference` (stocks_reference(),
 # R14), `stocks_multi_reference` (stocks_multi_reference(), R30, R34),
@@ -1652,10 +1655,10 @@ tables_reference_r8 <- function() {
 # `table_unique` (R21 et R22, #450, #491, #484) : NULL (étape absente, plans
 # R1 à R20 inchangés) ou les paramètres de l'étape table_unique, écrite après
 # fermeture et avant homogeneite (ordre d'ETAPES).
-# `marge` (R25 à R27, #530) : NULL (étape absente, plans R1 à R24 inchangés)
-# ou les paramètres de l'étape marge, écrite après table_unique et avant
+# `marge` (R25 à R27, #530 ; R36, #531) : NULL (étape absente, plans R1 à R24
+# inchangés) ou les paramètres de l'étape marge, écrite après table_unique et avant
 # homogeneite (ordre d'ETAPES).
-# `incertitude` (R34 et R35, #644) : NULL (étape absente, plans R1 à R33
+# `incertitude` (R34 et R35, #644 ; R36, #531) : NULL (étape absente, plans R1 à R33
 # inchangés) ou les paramètres de l'étape incertitude, écrite entre table_unique
 # et marge (ordre d'ETAPES).
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
@@ -1739,7 +1742,7 @@ tables_du_rejeu <- function(p) {
 
 # Un identifiant n'est jamais réemployé (point 4.3). `entree` : nom de
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
-# R16, R18 à R21, R23 à R29, R35. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
+# R16, R18 à R21, R23 à R29, R35, R36. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
 # `agregats_reference` ; R14 (#180) : `stocks_reference` ; R30 (#190) et R34 (#644) :
 # `stocks_multi_reference` ; R31 (#190) : `multi_reference` ; R32 (#627) et
 # R33 (#632, #633) : `montants_reference`.
@@ -1889,6 +1892,11 @@ plans_reference <- function() {
                     taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
   validite_usage_r25 <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
                              usage_declare = c("tarification", "best_estimate"))
+  marge_r36 <- list(echelle = "intensite_quantile", cle_sexe = c("H", "F"), cle_segment = character(0),
+                    quantile_niveau = c(0.95, 0.95), quantile_risque = "longevite", quantile_age = 65,
+                    quantile_duree = numeric(0), quantile_taux = 0.02,
+                    provenance_facteur = rep("niveau, risque et rente de calage illustratifs de la référence R36, jeu simulé, non calibrés", 2L),
+                    taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
   # R26 (#530, #485 ; ADR 0024, points 7 et 13.3 ; plan définitif
   # d'actuary-approfondi, étape (R) de B59) : plan de R21 avec une structure
   # par sexe déclarée (âges 60 à 95 au pas de 5, effectifs du point 13.3,
@@ -2182,6 +2190,17 @@ plans_reference <- function() {
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
                            incertitude = list(replications = 400, niveau = 0.95)),
+            tables_reference = tables_reference_r8),
+    # R36 (#531 ; ADR 0009, annotation du 28/12/2026, (a) ; ADR 0024, annotation
+    # du même jour) : plan et graine de R35 avec une marge par quantile (niveau
+    # 0,95 par table, risque de longévité, rente viagère à 65 ans à 2 %, à échoir),
+    # effet restitué aux taux de R25, et l'usage déclaré de R25 (tarification et
+    # best estimate). Provenance : texte d'actuary-approfondi, 29/12/2026.
+    R36 = p("R36", "plan de R35 avec une marge par quantile du bootstrap (niveau 0,95, risque de longévité, rente viagère à 65 ans au taux de 2 %), et un usage déclaré, tarification et best estimate, que R35 ne déclare pas",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
+                           incertitude = list(replications = 400, niveau = 0.95),
+                           marge = marge_r36, validite_usage = validite_usage_r25),
             tables_reference = tables_reference_r8)
 )
 }

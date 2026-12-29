@@ -16,14 +16,15 @@
 #  (#15) : plan R6 (R1 avec kaplan_meier) identical() hors `execution`,
 #  rejeu de la fiche, même objet dans un autre processus R, invariance du
 #  plan sans kaplan_meier ; non-régression (#17, ADR 0009, points 3.6 à
-#  3.8) : plans R1 à R35 sur l'entrée de chaque plan (jeu_reference(),
+#  3.8) : plans R1 à R36 sur l'entrée de chaque plan (jeu_reference(),
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14, stocks_multi_reference() pour R30 et R34,
 #  multi_reference() pour R31, montants_reference() pour R32 et R33), aplatis,
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : vide depuis la création de R34 et R35 (#644) à l'étape
+#  SANS_REFERENCE : R36 (#531) jusqu'à l'étape (R2) de B76 ; vide auparavant,
+#  depuis la création de R34 et R35 (#644) à l'étape
 #  (R) de B75, sur la CI, exécution 52159321102 sur 148535c ; vide aussi
 #  depuis la création de R33 (#632, #633) à l'étape
 #  (R2) de B73, sur la CI, exécution 51787662344 sur a8e0cdc ; vide aussi
@@ -59,7 +60,8 @@
 #  réunis par tête, le même jeu propre en stocks successifs et en lignes
 #  (#190) ; R32 : taux bruts pondérés par les montants (#627) ; R33 : table
 #  finale pondérée par les montants (#632, #633) ; R34 et R35 : étape
-#  incertitude, bootstrap par têtes (#644) ; R15 à R17 :
+#  incertitude, bootstrap par têtes (#644) ; R36 : marge par quantile du
+#  bootstrap (#531) ; R15 à R17 :
 #  lissage de Whittaker-Henderson
 #  (a) et (b), coherence_regularite et validation de la table lissée (#223,
 #  #225, #144, #224) ; témoins sur des copies temporaires (jamais sur
@@ -393,7 +395,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R35, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -485,7 +487,11 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # R34 et R35 (#644, B75, claude/bootstrap ; ADR 0028, point 12) : étape
 # incertitude ; créées à l'étape (R) de B75, sur la CI (exécution 52159321102, sur
 # 148535c), après deux productions comparées et le visa du mainteneur (M1249).
-SANS_REFERENCE <- character(0)
+# R36 (#531, B76, claude/bootstrap-suites ; ADR 0009, annotation du 28/12/2026, (a))
+# : marge par quantile du bootstrap ; création à l'étape (R2) de B76, sur la CI,
+# après deux productions comparées et le visa du mainteneur ; le commit de
+# référence de la création la retire d'ici.
+SANS_REFERENCE <- c(R36 = "#531")
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1225,17 +1231,17 @@ controler_rapport_fige <- function(x, l, id) {
 
 # Une entrée par plan (`entree`, ADR 0009, point 4.1 amendé), chaque entrée
 # distincte tirée une seule fois ; jeu_ref est l'entrée `reference` (R1 à R8,
-# R10 à R12, R15, R16, R18 à R21, R23 à R29, R35), que les contrôles propres à un plan de cette
+# R10 à R12, R15, R16, R18 à R21, R23 à R29, R35, R36), que les contrôles propres à un plan de cette
 # entrée (permutation, R6) lisent.
 entrees_ref <- entrees_des_plans(plans_reference())
 jeu_ref <- entrees_ref[["reference"]]
-verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21, R23 à R29, R35 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference`, R30 et R34 sur `stocks_multi_reference`, R31 sur `multi_reference`, R32 et R33 sur `montants_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
+verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21, R23 à R29, R35, R36 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference`, R30 et R34 sur `stocks_multi_reference`, R31 sur `multi_reference`, R32 et R33 sur `montants_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
   e <- unname(vapply(plans_reference(), function(p) p$entree, ""))
   attendu <- c(rep("reference", 8L), "reference_defauts", rep("reference", 3L), "agregats_reference", "stocks_reference",
                rep("reference", 2L), "agregats_reference", "reference", "reference", "reference", "reference",
                "reference_defauts", "reference", "reference", "reference", "reference", "reference",
                "reference", "reference", "stocks_multi_reference", "multi_reference", "montants_reference",
-               "montants_reference", "stocks_multi_reference", "reference")
+               "montants_reference", "stocks_multi_reference", "reference", "reference")
   if (!identical(e, attendu))
     paste0("entrées des plans obtenues (", paste(e, collapse = ", "), ") contre attendues (", paste(attendu, collapse = ", "), ")")
   else if (!identical(names(entrees_ref), c("reference", "reference_defauts", "agregats_reference", "stocks_reference",
@@ -1761,19 +1767,19 @@ verifier("CONSTATS_HORS_PLATEFORME : plans de plans_reference(), chemins double 
   d <- defauts_constats()
   if (length(d)) d else TRUE
 })
-verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26 et R35, cinquante-quatre lignes (4, 11, 11, 4, 4, 4, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20, R21, R25, R26 et R35 identiques (#430, #431, #433, #450, #530, #644) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
+verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26, R35 et R36, cinquante-huit lignes (4, 11, 11, 4, 4, 4, 4, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20, R21, R25, R26, R35 et R36 identiques (#430, #431, #433, #450, #530, #644, #531) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
   n <- table(CONSTATS_HORS_PLATEFORME$plan)
-  if (nrow(CONSTATS_HORS_PLATEFORME) != 54L ||
-      !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20", "R21", "R25", "R26", "R35")) ||
-      !identical(as.integer(n), c(4L, 11L, 11L, 4L, 4L, 4L, 4L, 4L, 4L, 4L)))
+  if (nrow(CONSTATS_HORS_PLATEFORME) != 58L ||
+      !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20", "R21", "R25", "R26", "R35", "R36")) ||
+      !identical(as.integer(n), c(4L, 11L, 11L, 4L, 4L, 4L, 4L, 4L, 4L, 4L, 4L)))
     sprintf("%d ligne(s), plans %s", nrow(CONSTATS_HORS_PLATEFORME), paste(names(n), n, collapse = ", "))
   else if (!identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R16"],
                       CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R17"]))
     "chemins de R16 et de R17 différents"
-  else if (!all(vapply(c("R18", "R19", "R20", "R21", "R25", "R26", "R35"), function(id)
+  else if (!all(vapply(c("R18", "R19", "R20", "R21", "R25", "R26", "R35", "R36"), function(id)
              identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
                        CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id]), NA)))
-    "chemins de R15 et de R18, R19, R20, R21, R25, R26 ou R35 différents"
+    "chemins de R15 et de R18, R19, R20, R21, R25, R26, R35 ou R36 différents"
   else if (length(VALIDATION_HORS_TABLE_LISSEE) != 11L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
            length(intersect(VALIDATION_HORS_TABLE_LISSEE, CONSTATS_HORS_PLATEFORME$chemin)))
     "VALIDATION_HORS_TABLE_LISSEE : onze chemins distincts, disjoints des chemins déclarés, attendus"
@@ -1937,6 +1943,8 @@ objets_b73 <- list()
 # Objets construits de R34 et de R35 (#644), comparés après la boucle à R30 et à
 # R18 (objets_b70, objets_b59).
 objets_b75 <- list()
+# Objet construit de R36 (#531), comparé après la boucle à R35 (objets_b75).
+objets_b76 <- list()
 # Relevé de la plateforme d'exécution, une fois (ADR 0009, annotation du
 # 26/11/2026, (f) 3) ; régime et comparaison de chaque plan.
 PLATEFORME <- identifiant_plateforme(RACINE)
@@ -1951,6 +1959,7 @@ for (p in plans_reference()) {
   if (id %in% c("R1", "R32")) objets_b72[[id]] <- x_ref
   if (id == "R33") objets_b73[[id]] <- x_ref
   if (id %in% c("R34", "R35")) objets_b75[[id]] <- x_ref
+  if (id == "R36") objets_b76[[id]] <- x_ref
   verifier(sprintf("%s : empreinte du résultat égale à celle de l'oracle d'avant #71 (écrivains des entiers et des dates par une chaîne par ligne)", id),
            grepl("^[0-9a-f]{32}$", x_ref$fiche$empreintes$resultat) &&
              identical(x_ref$fiche$empreintes$resultat, oracle_empreinte_resultat(x_ref)))
@@ -1989,17 +1998,17 @@ for (p in plans_reference()) {
   # la référence commitée (REFERENCES_LUES, lue une fois en tête de batterie),
   # absente sous FALSE (garde recâblée sur la référence à la clôture de la
   # transition, étape (R) de B60). Plan de SANS_REFERENCE sans fichier (R28,
-  # R29 ; #588, #589) : drapeau lu sur l'objet construit, jusqu'à la création
+  # R29 ; #588, #589 ; R36, #531) : drapeau lu sur l'objet construit, jusqu'à la création
   # de son fichier.
-  verifier(sprintf("%s : mention zone_fermee_best_estimate du rapport figé (#541) : une fois sous le drapeau TRUE de la référence (R25, R27 ; zone fermée présente), absente sous FALSE", id), {
+  verifier(sprintf("%s : mention zone_fermee_best_estimate du rapport figé (#541) : une fois sous le drapeau TRUE de la référence (R25, R27, R36 ; zone fermée présente ; R36 : texte de la marge par quantile, #531), absente sous FALSE", id), {
     attendu <- if (is.null(REFERENCES_LUES[[id]]) && id %in% names(SANS_REFERENCE))
       x_ref$fiche$validite_usage$mention_best_estimate_zone_fermee
     else REFERENCES_LUES[[id]]$valeurs[["fiche/validite_usage/mention_best_estimate_zone_fermee"]]
     l <- strsplit(rawToChar(o_rapport), "\n", fixed = TRUE)[[1L]]
     Encoding(l) <- "UTF-8"
-    m <- paste0("<p>", tablexp:::echapper_html(tablexp:::MENTIONS_RAPPORT[["zone_fermee_best_estimate"]]), "</p>")
+    m <- paste0("<p>", tablexp:::echapper_html(tablexp:::mention_marge(x_ref, tablexp:::MENTIONS_RAPPORT, "zone_fermee_best_estimate")), "</p>")
     ecarts <- c(
-      if (!identical(attendu, id %in% c("R25", "R27"))) "drapeau de la référence",
+      if (!identical(attendu, id %in% c("R25", "R27", "R36"))) "drapeau de la référence",
       if (isTRUE(attendu) && is.null(x_ref$table$zone_fermee)) "zone fermée absente",
       if (sum(l == m) != as.integer(isTRUE(attendu))) sprintf("mention écrite %d fois", sum(l == m)))
     if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
@@ -3242,6 +3251,15 @@ verifier("R25 et R18 : x$etapes identical() hors l'étape marge et hors la natur
   if (!identical(names(etapes_sans(a, "marge")), names(etapes_sans(b, "marge")))) "étapes différentes"
   else if (!identical(etapes_sans(a, "marge"), etapes_sans(b, "marge"))) "étapes hors marge différentes"
   else TRUE
+})
+# R36 (#531), sur l'objet construit, indépendamment du fichier.
+verifier("R36 contre R35 (identité exacte) : étapes identical() hors marge et hors la nature apres_marge de coherence_regularite (mêmes tirages, mêmes 17 réplications refusées) ; table avant marge égale à celle de R35 ; marge par quantile sous 1 pour les deux tables, rente après marge égale à son quantile à 1e-12 (#531)", {
+  a <- objets_b75$R35; b <- objets_b76$R36; m <- b$etapes$marge$resultat; q <- m$quantile
+  if (!identical(etapes_sans(b, "marge"), etapes_sans(a, "marge"))) "étapes hors marge différentes"
+  else if (!identical(setdiff(names(b$etapes), names(a$etapes)), "marge")) "étapes différentes"
+  else identical(m$valeurs_marge$qx_avant, a$table$valeurs$qx) && identical(b$table$marge$facteur_marge, q$facteur_marge) &&
+    all(q$facteur_marge < 1) && identical(q$replications_utiles, c(383L, 383L)) &&
+    all(abs(q$grandeur_apres - q$grandeur_quantile) <= 1e-12 * q$grandeur_quantile)
 })
 verifier("R25, R26 et R27 : facteur déclaré au plan recopié au bit près, table par table, dans x$table$marge et dans etapes/marge/resultat/tables (#531 ; ADR 0009, annotation du 28/12/2026, (c) : compense le passage des deux clés facteur_marge d'exacte à optimisation)", {
   defauts <- unlist(lapply(c("R25", "R26", "R27"), function(id) {
@@ -4948,16 +4966,17 @@ local({
       verifier(sprintf("%s : plan de référence canonique hors usage_declare déclaré (provisions_comptes_sociaux, tarification), que canoniser_plan() range en (tarification, provisions_comptes_sociaux) (#523, #524)", id),
                identical(p$validite_usage$usage_declare, c("provisions_comptes_sociaux", "tarification")) &&
                  identical(cn(p), q) && identical(cn(q), q))
-    } else if (id %in% c("R25", "R26", "R27")) {
+    } else if (id %in% c("R25", "R26", "R27", "R36")) {
       # R25 à R27 (#530, #529, #485 ; plans définitifs d'actuary-approfondi de
       # l'étape (R) de B59, M941) : R25 et R26 reprennent le plan de R18 et de
       # R21, ordres compris ; R25 et R27 déclarent usage_declare dans un ordre
       # non canonique (celui du plan visé), rangé par canoniser_plan() ; rien
-      # d'autre ne change.
-      ordres <- id %in% c("R25", "R26")
+      # d'autre ne change. R36 (#531) reprend les ordres de R35 et l'usage de R25.
+      ordres <- id %in% c("R25", "R26", "R36")
       usage <- list(R25 = list(c("tarification", "best_estimate"), c("best_estimate", "tarification")),
                     R27 = list(c("provisions_comptes_sociaux", "tarification", "best_estimate"),
-                               c("best_estimate", "tarification", "provisions_comptes_sociaux")))[[id]]
+                               c("best_estimate", "tarification", "provisions_comptes_sociaux")),
+                    R36 = list(c("tarification", "best_estimate"), c("best_estimate", "tarification")))[[id]]
       q <- p
       if (ordres) q$etapes$coherence_regularite$ordres <- c(1, 2, 3)
       if (!is.null(usage)) q$validite_usage$usage_declare <- usage[[2L]]
@@ -4982,13 +5001,13 @@ local({
 })
 
 
-# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R35 ---
+# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R36 ---
 
 # Aller-retour texte <-> objet identical() du plan et de la fiche ; rejeu
 # construire_table() sur le plan relu de la fiche écrite, identical() hors
 # execution à l'objet comparé aux références ci-dessus (même entrée, même
 # plan) ; le plan relu passe par valider_plan() (ADR 0011, point 9.2).
-fichier_courant("sérialisation (#50) : plans et fiches de R1 à R35, aller-retour identical(), rejeu depuis le texte")
+fichier_courant("sérialisation (#50) : plans et fiches de R1 à R36, aller-retour identical(), rejeu depuis le texte")
 # Plans de référence à table finale que l'étape incertitude admet (#643) : tous,
 # hors agrégats (R13, R17) et pondération par les montants (R33).
 PLANS_INCERTITUDE <- setdiff(names(Filter(function(p) any(c("lissage", "positionnement") %in% names(p$plan$etapes)), plans_reference())),

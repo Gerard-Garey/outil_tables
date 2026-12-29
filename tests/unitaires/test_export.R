@@ -118,7 +118,15 @@ construire <- function(p, donnees = NULL, roles = NULL, plan = p$plan, tables = 
 X <- lapply(PLANS_TABLE, construire)
 O <- lapply(X, ecrire_table_finale)
 RAPPORTS <- lapply(X, function(x) texte_de(ecrire_rapport(x)))
-MENTIONS <- lapply(X, function(x) tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, tablexp:::etat_de_rapport(x)))
+# Mentions attendues d'un objet : jeu de l'état de départ ; sous la marge par quantile (R36, #531), les quatre mentions
+# de la table finale au texte de leur entrée de suffixe _quantile, sous la même clé (ADR 0025, annotation du 28/12/2026).
+CLES_QUANTILE <- c("zone_fermee_best_estimate", "table_apres_marge", "table_du_moment", "marge_usage")
+mentions_de <- function(x) {
+  m <- tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, tablexp:::etat_de_rapport(x))
+  if (identical(x$table$marge$echelle[1L], "intensite_quantile")) m[CLES_QUANTILE] <- m[paste0(CLES_QUANTILE, "_quantile")]
+  m
+}
+MENTIONS <- lapply(X, mentions_de)
 DOSSIER <- tempfile("export_")
 dir.create(DOSSIER)
 FICHIERS <- vapply(names(O), function(id) { f <- file.path(DOSSIER, paste0(id, ".csv")); writeBin(O[[id]], f); f }, "")
@@ -261,7 +269,7 @@ XP <- local({
 })
 OP <- ecrire_table_finale(XP)
 MP <- tablexp:::MENTIONS_RAPPORT
-verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans pond\u00e9ration, x$table a huit \u00e9l\u00e9ments, le dernier, ponderation, NULL, dans les 19 plans \u00e0 table finale ; ligne table/ponderation NULL, une fois, dans l'export et dans le rapport fig\u00e9", {
+verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans pond\u00e9ration, x$table a huit \u00e9l\u00e9ments, le dernier, ponderation, NULL, dans les 20 plans \u00e0 table finale ; ligne table/ponderation NULL, une fois, dans l'export et dans le rapport fig\u00e9", {
   noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge", "ponderation")
   e <- character(0)
   for (id in names(X)) {
@@ -270,7 +278,7 @@ verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans
     if (sum(strsplit(texte_de(O[[id]]), "\n", fixed = TRUE)[[1L]] == "# table/ponderation\tNULL\t0") != 1L) e <- c(e, paste(id, ": export"))
     if (sum(gregexpr("table/ponderation", RAPPORTS[[id]], fixed = TRUE)[[1L]] > 0L) != 1L) e <- c(e, paste(id, ": rapport"))
   }
-  if (length(X) != 19L) e <- c(e, paste(length(X), "plans"))
+  if (length(X) != 20L) e <- c(e, paste(length(X), "plans"))
   ecarts_ou_vrai(e)
 })
 verifier("T2 (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 11 ; ADR 0025, annotation du 24/12/2026, (a) \u00e0 (c)) : table pond\u00e9r\u00e9e XP, nature \u00e0 tabulation, guillemet et fin de ligne : quatre lignes table/ponderation/, aller-retour identical() ; table_ponderee, qui nomme la d\u00e9finition \u00e9chapp\u00e9e, puis table_ponderee_certification, puis table_du_moment (#628), une ligne chacune, apr\u00e8s table_non_fermee, \u00e0 l'export et au rapport fig\u00e9 ; section etape_positionnement du rapport : positionnement_pondere, positionnement_forme_ponderee, positionnement_ecart_note, dans cet ordre, ni positionnement_methode ni positionnement_forme ; sans pond\u00e9ration, l'inverse ; aucune \u00e0 l'export", {
@@ -344,21 +352,8 @@ FI <- file.path(DOSSIER, "incertitude.csv")
 writeBin(ecrire_table_finale(XI), FI)
 LU_XI <- lire_export(FI)
 
-# Marge par quantile sous un usage best estimate (#531) : construction XM, plan de
-# R35 (table fermée, étape incertitude) avec la marge.
-XM <- local({
-  plan <- PLANS$R35$plan
-  plan$validite_usage$usage_declare <- "best_estimate"
-  plan$etapes <- append(plan$etapes, list(marge = list(
-    echelle = "intensite_quantile", cle_sexe = c("H", "F"), cle_segment = character(0), quantile_niveau = c(0.95, 0.95),
-    quantile_risque = "longevite", quantile_age = 65, quantile_duree = numeric(0), quantile_taux = 0.02,
-    provenance_facteur = c("test", "test"), taux_techniques = 0, convention_paiement = "a_echoir")),
-    match("incertitude", names(plan$etapes)))
-  construire(PLANS$R35, plan = plan)
-})
-FM <- file.path(DOSSIER, "marge_quantile.csv")
-writeBin(ecrire_table_finale(XM), FM)
-LU_XM <- lire_export(FM)
+# Marge par quantile sous un usage best estimate (#531) : plan de R36.
+XM <- X$R36; FM <- FICHIERS[["R36"]]; LU_XM <- LUS$R36
 verifier("T2 (identit\u00e9 exacte ; #644) : table finale ferm\u00e9e, avec marge, dont l'\u00e9tape incertitude rend les intervalles (XI, plan de R25) : aller-retour identical() ; mentions de R25, dont zone_fermee_best_estimate au texte de l'intervalle rendu, plus la seule ligne table_incertitude, apr\u00e8s table_apres_marge ; corps identical() \u00e0 celui de R25", {
   t <- LU_XI$textes; k <- sub(" : .*$", "", t); r <- LUS$R25$textes; kr <- sub(" : .*$", "", r); m <- MENTIONS$R25
   be <- k == "zone_fermee_best_estimate"
@@ -372,7 +367,7 @@ verifier("T2 (identit\u00e9 exacte ; #644) : table finale ferm\u00e9e, avec marg
 verifier("T2 (identit\u00e9 exacte ; #531 ; ADR 0025, annotation du 28/12/2026) : export sous la marge par quantile (XM) : aller-retour identical() ; m\u00eames cl\u00e9s, dans le m\u00eame ordre, que l'export de XI, zone ferm\u00e9e comprise ; quatre mentions au texte de la marge par quantile, les textes du facteur d\u00e9clar\u00e9 absents ; niveau, risque et rente dans fiche/plan/etapes/marge ; \u00e9l\u00e9ment quantile de l'\u00e9tape non export\u00e9", {
   cle <- function(r) sub(" : .*$", "", r$textes)
   hors <- "validite_usage_l111_7"
-  mentions <- c("zone_fermee_best_estimate", "table_apres_marge", "table_du_moment", "marge_usage")
+  mentions <- CLES_QUANTILE
   t <- LU_XM$textes; pm <- LU_XM$objet$fiche$plan$etapes$marge
   tous(list(aller = ecarts_ou_vrai(ecarts_aller_retour("XM", XM, FM)), cles = identical(setdiff(cle(LU_XM), hors), setdiff(cle(LU_XI), hors)),
             textes = identical(t[match(mentions, cle(LU_XM))], paste0(mentions, " : ", unname(MP[paste0(mentions, "_quantile")]))),
@@ -386,19 +381,19 @@ verifier("T2 (identit\u00e9 exacte ; #531 ; ADR 0025, annotation du 28/12/2026) 
 cles_textes <- function(r) sub(" : .*$", "", r$textes)
 ATTENDUES <- list(
   table_non_fermee = c("R10", "R13", "R15", "R16", "R17", "R22", "R24", "R28", "R29", "R34"),
-  zone_fermee = c("R18", "R19", "R20", "R21", "R23", "R25", "R26", "R27", "R35"),
-  zone_fermee_best_estimate = c("R25", "R27"),
-  table_apres_marge = c("R25", "R26", "R27"),
+  zone_fermee = c("R18", "R19", "R20", "R21", "R23", "R25", "R26", "R27", "R35", "R36"),
+  zone_fermee_best_estimate = c("R25", "R27", "R36"),
+  table_apres_marge = c("R25", "R26", "R27", "R36"),
   # #644 : plans dont l'étape incertitude rend ses intervalles.
-  table_incertitude = c("R34", "R35"),
-  marge_usage = c("R25", "R26", "R27"),
-  validite_usage_l111_7 = c("R23", "R24", "R25", "R27"),
+  table_incertitude = c("R34", "R35", "R36"),
+  marge_usage = c("R25", "R26", "R27", "R36"),
+  validite_usage_l111_7 = c("R23", "R24", "R25", "R27", "R36"),
   table_unique_mention_a = c("R21", "R26"),
   table_unique_mention_b = "R22",
   table_unique_rappel_b = "R22",
   # #628 : toute table finale d'une transition d'arrivée deces.
   table_du_moment = names(X))
-verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B, table du moment), dans les plans R10 \u00e0 R35 \u00e0 table finale, hors pond\u00e9ration", {
+verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B, table du moment), dans les plans R10 \u00e0 R36 \u00e0 table finale, hors pond\u00e9ration", {
   e <- character(0)
   for (k in names(ATTENDUES)) for (id in names(X)) {
     present <- k %in% cles_textes(LUS[[id]])
@@ -768,8 +763,8 @@ verifier("#628 (valeur calcul\u00e9e \u00e0 la main ; ADR 0025, annotation du 24
   for (id in names(X)) {
     n <- names(tablexp:::mentions_table_finale(X[[id]], MENTIONS[[id]]))
     if (!identical(n[length(n)], "table_du_moment") || sum(n == "table_du_moment") != 1L) e <- c(e, paste(id, ": ordre"))
-    if (sum(LUS[[id]]$textes == paste0("table_du_moment : ", MP[["table_du_moment"]])) != 1L) e <- c(e, paste(id, ": export"))
-    if (fois(RAPPORTS[[id]], p("tete")) != 1L) e <- c(e, paste(id, ": rapport"))
+    if (sum(LUS[[id]]$textes == paste0("table_du_moment : ", MENTIONS[[id]][["table_du_moment"]])) != 1L) e <- c(e, paste(id, ": export"))
+    if (fois(RAPPORTS[[id]], paste0("<p>", html(unname(MENTIONS[[id]][["table_du_moment"]])), "</p>")) != 1L) e <- c(e, paste(id, ": rapport"))
   }
   if (any(startsWith(lire_export(FR)$textes, "table_du_moment"))) e <- c(e, "contrat : export")
   if (fois(rx, p("tete")) + fois(rx, p("contrat")) + fois(sans, p("tete")) != 0L) e <- c(e, "contrat ou sans table finale : rapport")
@@ -1081,7 +1076,7 @@ verifier("T12 (identit\u00e9 exacte ; #581, #628 ; a) : chaque ligne de texte po
     t <- LUS_581[[id]]$textes
     k <- sub(" : .*$", "", t)
     v <- substring(t, nchar(k) + 4L)
-    m <- tablexp:::selon_etat_de(J581, tablexp:::etat_de_rapport(CONSTRUCTIONS_581[[id]]))
+    m <- mentions_de(CONSTRUCTIONS_581[[id]])
     for (i in seq_along(t)) {
       if (k[i] %in% names(m)) {
         if (!identical(v[i], m[[k[i]]])) e <- c(e, sprintf("%s : ligne %s diff\u00e9rente de l'\u00e9l\u00e9ment de m\u00eame cl\u00e9", id, k[i]))
