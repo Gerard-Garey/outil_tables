@@ -150,6 +150,10 @@ Les vecteurs sont ceux de la construction, sans copie et dans son ordre. Les col
 
 « oui » signifie que l'équivalence avec la base tirée est testée, non que la couverture est établie. Une couverture n'a été mesurée que pour `wh_quadratique`, `wh_poisson` sous LAML, `smr`, `denuit_goderniaux` et `kannisto_k1` (spécification, § 3.2). Pour `brass`, `glm_reference`, `kannisto_k2`, `coale_kisker` et la table unique, aucune ne l'est, et la documentation le dit. `combinaison_lx` suppose fermé le cas du point 3.6.
 
+***Mention du 29/12/2026, après le constat de #648 (B76)*** : la liste ci-dessus est dépassée. S'y ajoutent `wh_poisson` à paramètre de lissage déclaré (λ = 1e6 et 1e10), `kannisto_k2` et `coale_kisker` ; `denuit_goderniaux` et `kannisto_k1` sont désormais mesurées par le moteur lui-même. Les quatre fermetures le sont après le lissage quadratique, sous deux lois vraies. `brass`, `glm_reference` et les trois voies de la table unique ne sont toujours pas mesurées.
+
+« Mesurée » ne veut pas dire « atteinte » : ce sont des constats de simulation, propres aux scénarios essayés, et **aucune couverture n'est garantie**. Contre la loi vraie, l'intervalle est souvent sous son niveau aux âges fermés. Source : `docs/recherche/2026-12-29-b76-constat-couverture-actuary.md`, § 4 et 6 ; relevé `b4d1bbb`.
+
 7.5. Chaque refus **atteignable** est éprouvé par `construire_table()` et par `rejouer_fiche()` ; `incertitude_methode_non_admise` l'est par injection (point 7.4).
 
 ### 8. Règle des réplications refusées et minimum de réplications

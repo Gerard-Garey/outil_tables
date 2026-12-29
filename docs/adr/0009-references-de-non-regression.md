@@ -2459,6 +2459,18 @@ Les conditions de remesure (i) et (ii) étaient remplies ; (iii) ne l'est pas (r
 
 **À faire dans le commit qui met en œuvre (c)** : la ligne et les commentaires d'`ECHELLES_ABSOLUES`, les tests qui fixent les échelles et les témoins de la condition (iii), l'échelle écrite en dur dans le mode `b76`. Ce mode est ensuite relancé, avant la création de R36. `docwriter` met à jour le tableau `tab:echelles-absolues` en fin de branche.
 
+***Mention du 29/12/2026, après la mise en œuvre (`31342f3`)*** : M1271 est codée comme décidé en (c), avec les commentaires, les tests et les témoins de la condition (iii) ; il reste le tableau de `docwriter`. Marges remesurées à la nouvelle échelle, 23 passes, hors plateforme de référence (*rapporté*, message du commit) :
+
+| Plan | Mode | Marge d'`ecart_esperance_vie_abregee` | Valeur donnée plus haut |
+|---|---|---|---|
+| R36 | `b76`, bruit de 2e-14 | 20,9 | 20,8, en (c) |
+| R25 | `b59` | 713 | au moins 14,3, en (d), par raisonnement |
+| R26 | `b59` | 4,79e3 | au moins 4,31e3, en (d), par raisonnement |
+
+Les deux mesures sur R25 et R26 remplacent le raisonnement de (d) et vont dans le même sens. Toutes les clés `marge/` exercées par R36 gardent une marge de 14 au moins.
+
+**R36 est créée** (`369c0eb`), sur visa du mainteneur du même jour (**M1273**) : produite deux fois sur la CI (exécutions 52594071559 et 52594088446), fichiers identiques hors en-tête ; R1 à R35 inchangées. Ses quatre lignes de `CONSTATS_HORS_PLATEFORME` sont posées (`358d33b`). Les deux dernières phrases de (g) sont donc dépassées.
+
 **Effet sur les résultats** : aucun.
 
 Issue : #531. Décision M1271. Branche `claude/bootstrap-suites` (B76), PR #649.
