@@ -23,7 +23,8 @@
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R36 (#531) jusqu'à l'étape (R2) de B76 ; vide auparavant,
+#  SANS_REFERENCE : vide depuis la création de R36 (#531) à l'étape (R2) de
+#  B76, sur la CI, exécution 52594071559 sur 31342f3 ; vide aussi auparavant,
 #  depuis la création de R34 et R35 (#644) à l'étape
 #  (R) de B75, sur la CI, exécution 52159321102 sur 148535c ; vide aussi
 #  depuis la création de R33 (#632, #633) à l'étape
@@ -488,10 +489,10 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # incertitude ; créées à l'étape (R) de B75, sur la CI (exécution 52159321102, sur
 # 148535c), après deux productions comparées et le visa du mainteneur (M1249).
 # R36 (#531, B76, claude/bootstrap-suites ; ADR 0009, annotation du 28/12/2026, (a))
-# : marge par quantile du bootstrap ; création à l'étape (R2) de B76, sur la CI,
-# après deux productions comparées et le visa du mainteneur ; le commit de
-# référence de la création la retire d'ici.
-SANS_REFERENCE <- c(R36 = "#531")
+# : marge par quantile du bootstrap ; créée à l'étape (R2) de B76, sur la CI
+# (exécution 52594071559, sur 31342f3), après deux productions comparées et le
+# visa du mainteneur (M1273).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
