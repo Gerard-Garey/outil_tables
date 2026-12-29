@@ -153,6 +153,8 @@ Erreur Monte-Carlo de ln k_p rapportée à |ln k_p|, *calculée* sous une loi no
 | `marge_quantile_sans_dispersion` | étendue des G^b ≤ 1e-12 × leur maximum (exemple : durée 1 à échoir [V]) |
 | `marge_quantile_facteur_introuvable` | aucune solution dans [e⁻³², e³²] (exemple : q̂ = 1 estimé avant la fin [V]) |
 
+***Note du 29/12/2026*** (`actuary`, relance sur la saturation). `marge_quantile_facteur_introuvable` est aussi levé quand la cible est à 1e-12 près, en valeur relative, d'une limite de la rente : q = 0 partout où q̂ < 1 (k tend vers 0), ou q = 1 partout où q̂ > 0 (k tend vers l'infini). Aucun facteur fini n'atteint ces limites en arithmétique exacte ; en double précision, la dichotomie en rendait un par arrondi. Exception : cible égale à la rente avant marge, k = 1. La même règle vaut pour les deux facteurs de `emc_facteur`, alors NA.
+
 Message de `marge_quantile_sans_intervalle` :
 > « Marge par quantile : %d réplications sur %d refusées, plus d'un quart ; l'étape incertitude ne rend aucun intervalle et aucun quantile n'est défini. Retirer la marge par quantile, déclarer un facteur, ou revoir la plage d'âges, la méthode ou le paramètre de lissage. »
 
