@@ -5560,7 +5560,7 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
                        "alin\u00e9a : \u00ab Le calcul de la meilleure estimation est fond\u00e9 sur des informations",
                        "actualis\u00e9es et cr\u00e9dibles et des hypoth\u00e8ses r\u00e9alistes [\u2026] \u00bb. Les conditions auxquelles",
                        "des hypoth\u00e8ses sont consid\u00e9r\u00e9es comme r\u00e9alistes sont fix\u00e9es par le r\u00e8glement d\u00e9l\u00e9gu\u00e9 (UE)",
-                       "2015/35, article 22, paragraphe 1. Directive 2009/138/CE, article 77, paragraphe 1 : \u00ab La",
+                       "2015/35, article 22, paragraphe 1.%s Directive 2009/138/CE, article 77, paragraphe 1 : \u00ab La",
                        "valeur des provisions techniques est \u00e9gale \u00e0 la somme de la meilleure estimation et de",
                        "la marge de risque respectivement d\u00e9crites aux paragraphes 2 et 3. \u00bb L'outil ne calcule",
                        "pas la marge de risque%s. L'outil ne juge pas si la table apr\u00e8s la marge repose sur des hypoth\u00e8ses r\u00e9alistes :",
@@ -5570,6 +5570,13 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
                                   citer(libelle_risque_marge(quantile_risque)))
                        else formuler("\u00e9chelle \u00ab %s \u00bb", citer(echelle)),
                        parametre,
+                       # Texte de regulatory-approfondi (28/12/2026, D-a ; M1270).
+                       if (quantile)
+                         formuler(paste(
+                           " Directive 2009/138/CE, article 77, paragraphe 2, premier alin\u00e9a : \u00ab La meilleure",
+                           "estimation correspond \u00e0 la moyenne pond\u00e9r\u00e9e par leur probabilit\u00e9 des flux de tr\u00e9sorerie",
+                           "futurs [\u2026] \u00bb ; la marge par quantile est cal\u00e9e sur un quantile, non sur une moyenne."))
+                       else "",
                        if (quantile) formuler(", et la marge par quantile n'en tient pas lieu") else ""),
                      non_neutres)
   }

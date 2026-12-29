@@ -16,3 +16,5 @@ entree,fonctions-fermeture:quantile_type_7,#531,"quantile de type 7, commun aux 
 entree,fonctions-fermeture:statuts_marge_quantile,#531,"statuts de l'étape marge sous la marge par quantile ; documenté par docwriter en fin de branche"
 entree,fonctions-fermeture:STATUTS_GRANDEURS_MARGE_QUANTILE,#531,"statuts des colonnes propres à la marge par quantile ; documenté par docwriter en fin de branche"
 entree,fonctions-validation:variante_marge_quantile,#531,"variante d'un jeu de statuts sous la marge par quantile ; documentée par docwriter en fin de branche"
+entree,fonctions-rapport:marge_quantile_lue,#531,"marge par quantile lue dans table/marge/echelle ; documentée par docwriter en fin de branche"
+entree,fonctions-rapport:mention_marge,#531,"choix d'une mention selon la forme de la marge, commun au rapport et à l'export ; documenté par docwriter en fin de branche"

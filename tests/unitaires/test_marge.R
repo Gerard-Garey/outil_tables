@@ -650,7 +650,7 @@ sha256_joue <- if (nzchar(SHA256SUM_JOUE)) {
   function(f) e$sha256(readBin(f, "raw", file.size(f)))
 })
 cat(sprintf("  (M16 : SHA-256 des PDF par %s)\n", if (nzchar(SHA256SUM_JOUE)) "sha256sum" else "sha256_r_base.R, repli en R base"))
-verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés au relevé figé de la couche texte de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, deuxième alinéa) ; relevé lu à l'exécution, SHA-256 des deux PDF versés contrôlé (sha256sum, repli en R base), apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : mot altéré dans le relevé ou dans le texte du moteur)", {
+verifier("M16 (citation) avertissement marge_usage_best_estimate (sous la marge par quantile seulement, premier alinéa de l'article 77, paragraphe 2, #531, M1270) : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les trois passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés au relevé figé de la couche texte de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, premier et deuxième alinéas) ; relevé lu à l'exécution, SHA-256 des deux PDF versés contrôlé (sha256sum, repli en R base), apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : mot altéré dans le relevé ou dans le texte du moteur)", {
   msg <- XQ$avertissements$message[XQ$avertissements$code == "marge_usage_best_estimate"]
   # Normalisation déclarée (décision B5) : la couche texte de la directive rend
   # l'apostrophe typographique U+2019, le texte du moteur l'apostrophe U+0027 ;
@@ -675,9 +675,22 @@ verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de re
   p1 <- passage("77", "1", "unique")
   a2 <- passage("77", "2", "alinea_2")
   p2 <- if (is.na(a2)) NA_character_ else substr(a2, 1L, regexpr("réalistes", a2, fixed = TRUE) + nchar("réalistes") - 1L)
+  # Marge par quantile (#531, M1270) : premier alinéa du § 2, jusqu'à « futurs », sur
+  # la table de X0 et 200 réplications imposées.
+  a1 <- passage("77", "2", "alinea_1")
+  p3 <- if (is.na(a1)) NA_character_ else substr(a1, 1L, regexpr("futurs", a1, fixed = TRUE) + nchar("futurs") - 1L)
+  repliques <- vapply(1:200, function(b) -expm1((0.8 + b / 500) * log1p(-X0$table$valeurs$qx)), X0$table$valeurs$qx)
+  mq <- tablexp:::calculer_marge(X0$table, "intensite_quantile", c("H", "F"), character(0), NULL, c("a", "b"), 0, "a_echoir", "best_estimate",
+                                 quantile_niveau = c(0.95, 0.95), quantile_risque = "longevite", quantile_age = 65, quantile_duree = numeric(0),
+                                 quantile_taux = 0.02, repliques = repliques, bilan = tablexp:::bilan_replications(200L, 0L, 0.9))$avertissements
+  mq <- norm(mq$message[mq$code == "marge_usage_best_estimate"])
   tous(list(une = length(msg) == 1L,
+            quantile = length(mq) == 1L && !is.na(p3) && grepl("futurs$", p3) &&
+              grepl(paste0("article 22, paragraphe 1. Directive 2009/138/CE, article 77, paragraphe 2, premier alinéa : « ", p3, " […] » ; la marge par quantile est calée sur un ",
+                           "quantile, non sur une moyenne. Directive 2009/138/CE, article 77, paragraphe 1 : « ", p1, " »"), mq, fixed = TRUE),
+            facteur_declare = !grepl("premier alinéa", msg, fixed = TRUE),
             releve = identical(rj$titres, "piece,sha256,page_extrait,folio_jo,article,paragraphe,alinea_ou_point,texte") &&
-              nrow(r) == 11L && !anyNA(r) && !anyDuplicated(r[c("article", "paragraphe", "alinea", "piece")]) &&
+              nrow(r) == 12L && !anyNA(r) && !anyDuplicated(r[c("article", "paragraphe", "alinea", "piece")]) &&
               identical(unique(r$folio[grepl("art76-77", r$piece, fixed = TRUE)]), c("L 335/45", "L 335/46")),
             empreintes = empreintes,
             debut = startsWith(norm(msg), paste0("Marge non neutre (forme : échelle « qx » ; paramètre : ",

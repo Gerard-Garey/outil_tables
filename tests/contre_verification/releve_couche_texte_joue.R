@@ -21,7 +21,7 @@
 #    - joue_2015-01-17_L12_rd-2015-35_art22.pdf (2 p. : L 12/1, L 12/32).
 #
 #  Passages relevés (décision du mainteneur B7 (a)) : directive, art. 76, § 4 ;
-#  art. 77, § 1 ; art. 77, § 2, deuxième alinéa en entier ; règlement délégué,
+#  art. 77, § 1 ; art. 77, § 2, premier (#531, M1270) et deuxième alinéas en entier ; règlement délégué,
 #  art. 22, § 1 en entier (phrase introductive, points a) à e), alinéa final)
 #  et § 2. Une ligne par passage (une ligne par point pour l'art. 22, § 1).
 #  Les titres (p. 1) et l'art. 21 ne sont pas relevés.
@@ -55,7 +55,7 @@
 #    piece, sha256, page_extrait, folio_jo, article, paragraphe,
 #    alinea_ou_point, texte
 #  `texte` entre guillemets (un guillemet doublé), UTF-8, fins de ligne LF.
-#  `alinea_ou_point` : unique, alinea_2, introduction, point_a à point_e,
+#  `alinea_ou_point` : unique, alinea_1, alinea_2, introduction, point_a à point_e,
 #  alinea_final.
 #
 #  Usage : Rscript tests/contre_verification/releve_couche_texte_joue.R [sortie]
@@ -122,6 +122,8 @@ PASSAGES <- list(
     "^Les provisions techniques sont calcul", "^dente, fiable et objective\\.$"),
   P(DIRECTIVE, 2L, "L 335/45", "77", "1", "unique",
     "^1\\. La valeur des provisions techniques est", "aux paragraphes 2 et 3\\.$", retirer = "^1\\. "),
+  P(DIRECTIVE, 3L, "L 335/46", "77", "2", "alinea_1",
+    "^La meilleure estimation correspond", "^risque pertinents\\.$"),
   P(DIRECTIVE, 3L, "L 335/46", "77", "2", "alinea_2",
     "^Le calcul de la meilleure estimation est fond", "pertinentes\\.$"),
   RD("introduction", "^Des hypoth.ses ne sont consid", "suivantes:$"),

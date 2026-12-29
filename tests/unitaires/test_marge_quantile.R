@@ -198,9 +198,15 @@ sature <- function(ages, valeur, n, ..., table = T2) {
   Q <- R2; for (i in seq_along(ages)) Q[T2$valeurs$age == ages[i], seq_len(n)] <- rep_len(valeur, length(ages))[i]
   tryCatch(marger(table, Q, mq(quantile_niveau = c(0.95, 0.95), ...))$resultat$quantile, refus_tablexp = identity)
 }
-verifier("rente à une limite qu'aucun facteur n'atteint (avis d'actuary-approfondi, 29/12/2026) : q = 1 à l'âge de la rente dans 30 réplications sur 300, risque de décès, à échoir et échue, ou q = 0 aux cinq âges lus, risque de longévité, à échoir et en continu -> marge_quantile_facteur_introuvable ; q = 1 dans 13 réplications : facteur inchangé (résolu par uniroot() à 1e-10), son erreur Monte-Carlo NA, celle de la rente finie ; même refus à 1e-14 près d'une limite, et quand la table porte q = 1 (longévité) ou q = 0 (décès) à un âge lu ; table et quantile à la même limite : facteur 1 exactement", {
+verifier("rente à une limite qu'aucun facteur n'atteint (avis d'actuary-approfondi, 29/12/2026) : q = 1 à l'âge de la rente dans 30 réplications sur 300, risque de décès, à échoir et échue, ou q = 0 aux cinq âges lus, risque de longévité, à échoir et en continu -> marge_quantile_facteur_introuvable ; q = 1 dans 13 réplications : facteur inchangé (résolu par uniroot() à 1e-10), son erreur Monte-Carlo NA, celle de la rente finie ; même refus à 1e-14 près d'une limite, et quand la table porte q = 1 (longévité) ou q = 0 (décès) à un âge lu ; table et quantile à la même limite : facteur 1 exactement ; seuil de 1e-12 encadré : facteur 1e-10 rendu, 1e-11 refusé", {
   avec <- function(ages, q) { t <- T2; t$valeurs$qx[t$valeurs$age %in% ages] <- q; t }
   introuvable <- function(r) est(r, "marge_quantile_facteur_introuvable", "autrement que par arrondi")
+  # Réplications 1 à 30 à kappa fois l'intensité de la table : solution exacte k = kappa,
+  # à 3e-12 (kappa = 1e-10) ou 3e-13 (1e-11) de la limite, en valeur relative.
+  presque_limite <- function(kappa) {
+    Q <- R2; Q[, 1:30] <- -expm1(kappa * log1p(-T2$valeurs$qx))
+    tryCatch(marger(T2, Q, mq(quantile_niveau = c(0.95, 0.95), quantile_duree = 5))$resultat$quantile, refus_tablexp = identity)
+  }
   # q = 1 à 61 ans partout, q = 0 à 60 ans dans 30 réplications : rente à 60 ans, au plus 1 + v.
   Q61 <- R2; Q61[T2$valeurs$age == 61, ] <- 1; Q61[T2$valeurs$age == 60, 1:30] <- 0
   table_un <- refus_de(marger(avec(60:61, c(0.001, 1)), Q61, mq(quantile_niveau = c(0.95, 0.95), quantile_age = 60)))
@@ -214,6 +220,8 @@ verifier("rente à une limite qu'aucun facteur n'atteint (avis d'actuary-approfo
             longevite = introuvable(sature(65:69, 0, 30L, quantile_duree = 5)),
             longevite_continu = introuvable(sature(65:69, 0, 30L, quantile_duree = 5, convention_paiement = "continu")),
             presque = introuvable(sature(65, 1 - 1e-14, 30L, quantile_risque = "deces")),
+            seuil_admis = proche(presque_limite(1e-10)$facteur_marge, c(1e-10, 1e-10), 1e-3),
+            seuil_refus = introuvable(presque_limite(1e-11)),
             table_un = introuvable(table_un),
             table_zero = introuvable(sature(65:66, c(0, 1), 30L, quantile_risque = "deces", table = avec(65, 0))),
             exception = identical(sature(65:69, 0, 30L, quantile_duree = 5, table = avec(65:69, 0))$facteur_marge, c(1, 1)),
@@ -346,7 +354,9 @@ verifier("textes de l'objet (littéraux visés le 28/12/2026 : 2.4, 2.5, 2.7, 2.
                        "remplacée, extrapolée, fin de table)")
   dec <- function(n, critere) st(marger(T2, R2, mq(quantile_risque = "deces", quantile_duree = n, convention_paiement = "echu"),
                                         critere = critere)$resultat$statuts, "facteur_marge")
-  tous(list(codes = identical(a$code, c("marge_usage_best_estimate", "marge_quantile_zone_fermee")) && identical(a$nombre, c(2L, 2L)),
+  # Phrase de la directive (M1270) : citation contrôlée par M16 de test_marge.R.
+  tous(list(directive = grepl(" Directive 2009/138/CE, article 77, paragraphe 2, premier alinéa : « La meilleure estimation ", a$message[1L], fixed = TRUE),
+            codes = identical(a$code, c("marge_usage_best_estimate", "marge_quantile_zone_fermee")) && identical(a$nombre, c(2L, 2L)),
             usage = startsWith(a$message[1L], usage) &&
               grepl(" L'outil ne calcule pas la marge de risque, et la marge par quantile n'en tient pas lieu. L'outil ne juge pas si", a$message[1L], fixed = TRUE),
             zone = identical(a$message[2L], zone), facteur = identical(st(s, "facteur_marge"), facteur("viagère", "a_echoir", "longévité")),
@@ -536,4 +546,82 @@ verifier("réplications refusées, de part et d'autre du quart (chaîne de subst
             refusee = est(b, "marge_quantile_sans_intervalle") && identical(conditionMessage(b), paste(
               "Marge par quantile : 51 réplications sur 200 refusées, plus d'un quart ; l'étape incertitude ne rend aucun intervalle et aucun",
               "quantile n'est défini. Retirer la marge par quantile, déclarer un facteur, ou revoir la plage d'âges, la méthode ou le paramètre de lissage."))))
+})
+
+# --- E. rapport figé (ADR 0012, annotation du 28/12/2026) -------------------------------------------
+
+html <- function(x) { h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"; strsplit(h, "\n", fixed = TRUE)[[1L]] }
+section_de <- function(l, id) { d <- match(sprintf("<section id=\"%s\">", id), l); l[d:(d + match("</section>", l[d:length(l)]) - 1L)] }
+par <- function(t) paste0("<p>", tablexp:::echapper_html(unname(t)), "</p>")
+MR <- tablexp:::MENTIONS_RAPPORT
+RF <- html(XF)
+verifier("rapport figé sous la marge par quantile (textes visés le 28/12/2026, littéraux) : marge_usage, règle de l'échelle, table après marge, première phrase de table_du_moment, fragment de la zone fermée ; le reste de ces deux mentions est celui des mentions existantes", {
+  usage <- paste0("Marge et usage déclaré. La marge par quantile est un choix de l'utilisateur : il en déclare, dans le plan, le niveau, le ",
+                  "risque et la rente de calage ; l'outil en calcule le facteur d'après les réplications du bootstrap. Elle ne tient compte que ",
+                  "de l'incertitude d'estimation, conditionnellement au plan : elle n'est pas la marge de risque de Solvabilité II, que l'outil ",
+                  "ne calcule pas, et le niveau déclaré n'est pas celui des provisions. L'outil ne juge pas si elle convient à l'emploi de la ",
+                  "table : cette appréciation incombe à l'utilisateur de la table et, pour une table certifiée, au certificateur. L'outil ne ",
+                  "rapproche la marge que de l'usage déclaré (fiche/validite_usage/usage_declare) : un avertissement de code ",
+                  "marge_usage_best_estimate est inscrit si et seulement si l'usage déclaré comprend le best estimate, quel que soit le facteur ",
+                  "calculé. Quand l'usage déclaré est vide (« non déclaré »), ce rapprochement n'a pas d'objet : aucun avertissement n'est ",
+                  "inscrit, et son absence ne dit rien de l'emploi de la table.")
+  echelle <- paste0("Échelle intensite, facteur calculé : m'_x = k m_x, soit q'_x = 1 − (1 − q_x)^k, calculé −expm1(k log1p(−q_x)). L'outil ",
+                    "calcule un facteur k par table de la table finale, uniforme sur tous ses âges, zone fermée comprise, de sorte que la rente ",
+                    "déclarée atteigne, après marge, son quantile dans les réplications utiles du bootstrap : au niveau déclaré p sous le risque ",
+                    "de longévité, 1 − p sous le risque de décès. La rente (âge, durée, taux, convention de paiement), ses valeurs avant et après ",
+                    "marge, son quantile, le facteur, l'erreur Monte-Carlo du quantile et celle du facteur sont dans ",
+                    "etapes/marge/resultat/quantile ; la règle de calcul est dans etapes/marge/parametres/regles. Aucun plafonnement n'est ",
+                    "nécessaire. q_x = 1 est conservé (état un_conserve) ; un q'_x égal à 1 par arrondi en double précision prend l'état ",
+                    "arrondie_un et donne lieu à l'avertissement marge_qx_arrondi_un. Si le facteur calculé vaut exactement 1, la table est rendue ",
+                    "à l'identique, par copie (état inchangee), et la marge par quantile reste non neutre.")
+  apres <- paste0("Table après marge : les valeurs de table/valeurs sont celles de la table après la marge par quantile (table/marge : échelle, ",
+                  "facteur calculé par l'outil, provenance déclarée et âges portés à 1, par table) ; le niveau, le risque et la rente déclarés ",
+                  "sont dans fiche/plan/etapes/marge ; la colonne etat dit d'où vient la valeur avant marge ; table/zone_fermee décrit la ",
+                  "fermeture de la table avant marge. La table avant marge et l'effet de la marge sont restitués dans la section Étape marge ",
+                  "(etapes/marge).")
+  moment <- paste0("Table du moment : avant marge, elle décrit la mortalité de la période d'observation déclarée (fiche/plan/periode). Elle ne ",
+                   "comporte aucune évolution future de la mortalité, et la marge par quantile (table/marge) n'en représente aucune : elle ne ",
+                   "tient compte que de l'incertitude d'estimation.")
+  zone <- paste0("sous la marge par quantile, elles portent en plus un facteur calculé (table/marge) d'après le niveau, le risque et la rente ",
+                 "déclarés (fiche/plan/etapes/marge), appliqué à l'intensité, et qui ne tient compte ni du choix de la loi de fermeture, ni de ",
+                 "celui de ses âges et de ses paramètres déclarés")
+  suite <- function(t) substring(t, regexpr("L'outil suppose la mortalité stable", t, fixed = TRUE))
+  sm <- section_de(RF, "etape_marge"); st <- section_de(RF, "table_finale")
+  zone_attendue <- sub("sous une marge non neutre, elles portent en plus le facteur de marge déclaré, appliqué selon l'échelle déclarée (table/marge)", zone,
+                       MR[["zone_fermee_best_estimate_incertitude"]], fixed = TRUE)
+  tous(list(etape = identical(sm[3:4], par(c(usage, echelle))), apres = sum(st == par(apres)) == 1L,
+            moment = sum(st == par(paste(moment, suite(MR[["table_du_moment"]])))) == 1L,
+            zone = zone_attendue != MR[["zone_fermee_best_estimate_incertitude"]] && sum(st == par(zone_attendue)) == 1L,
+            absents = !any(par(MR[c("marge_usage", "marge_echelle_intensite", "table_apres_marge", "table_du_moment", "zone_fermee_best_estimate",
+                                    "zone_fermee_best_estimate_incertitude")]) %in% RF)))
+})
+verifier("rapport figé, section etape_marge : titre propre sous la marge par quantile, dans la section et la table des matières, titre existant sous une marge déclarée et sans l'étape ; élément quantile restitué en entier, sans section de plus ; table non fermée : mention marge_r1", {
+  titre <- function(l) section_de(l, "etape_marge")[2L]
+  declaree <- html(construire(plan_q(marge = modifier(MQ[setdiff(names(MQ), grep("^quantile_", names(MQ), value = TRUE))], echelle = "intensite", facteur = c(0.9, 1)),
+                                     positionnement = SMR, replications = NULL)))
+  sans <- html(construire(plan_q(marge = NULL, positionnement = SMR, replications = NULL)))
+  ouverte <- html(construire(plan_q(positionnement = SMR)))
+  ancien <- "<h2>Étape marge : abattement ou majoration déclarés des taux de la table finale, effet sur les q_x, les espérances de vie résiduelles et les facteurs de rente (E2.16)</h2>"
+  nouveau <- paste0("<h2>", tablexp:::echapper_html(paste0("Étape marge : marge par quantile des taux de la table finale, facteur calculé d'après les réplications du bootstrap, effet ",
+                        "sur les q_x, les espérances de vie résiduelles et les facteurs de rente (E2.16)")), "</h2>")
+  colonnes <- names(XF$etapes$marge$resultat$quantile); sm <- paste(section_de(RF, "etape_marge"), collapse = "\n")
+  sections <- function(l) l[startsWith(l, "<section id=")]
+  tous(list(titres = identical(c(titre(RF), titre(ouverte), titre(declaree), titre(sans)), c(nouveau, nouveau, ancien, ancien)),
+            matieres = sum(grepl(tablexp:::echapper_html(MR[["titre_marge_quantile"]]), RF, fixed = TRUE)) == 2L,
+            quantile = grepl("<code>etapes/marge/resultat/quantile</code> : data.frame ; lignes : 2", sm, fixed = TRUE) &&
+              all(vapply(colonnes, grepl, NA, sm, fixed = TRUE)),
+            sections = identical(sections(RF), sections(sans)),
+            r1 = par(MR[["marge_r1"]]) %in% section_de(ouverte, "etape_marge") && !(par(MR[["marge_r1"]]) %in% RF)))
+})
+verifier("rapport figé, erreur Monte-Carlo du facteur absente (avis d'actuary-approfondi, 29/12/2026) : jeton NA écrit dans la cellule emc_facteur, ni vide, ni 0 ; statut emc_facteur, qui en dit le sens, dans la même section", {
+  x <- XF; x$etapes$marge$resultat$quantile$emc_facteur <- c(NA_real_, NA_real_)
+  x$fiche$empreintes$resultat <- tablexp:::empreinte_resultat(x)
+  l <- section_de(html(x), "etape_marge")
+  d <- grep("<code>etapes/marge/resultat/quantile</code>", l, fixed = TRUE)
+  t <- l[d:length(l)]; t <- t[seq_len(match("</table>", t))]
+  cellules <- function(ligne) regmatches(ligne, gregexpr("(?<=<t[dh]>)[^<]*(?=<)", ligne, perl = TRUE))[[1L]]
+  entete <- cellules(t[grep("<th>emc_facteur<br>", t, fixed = TRUE)[1L]]); k <- match("emc_facteur", entete)
+  lignes <- lapply(t[grepl("<td>", t, fixed = TRUE)], cellules)
+  tous(list(colonne = !is.na(k), na = length(lignes) == 2L && identical(vapply(lignes, `[`, "", k), c("NA", "NA")),
+            statut = any(grepl("l'erreur n'est alors pas calculée, elle n'est pas nulle", l, fixed = TRUE))))
 })

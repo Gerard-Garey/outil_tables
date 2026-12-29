@@ -343,6 +343,22 @@ XI <- local({
 FI <- file.path(DOSSIER, "incertitude.csv")
 writeBin(ecrire_table_finale(XI), FI)
 LU_XI <- lire_export(FI)
+
+# Marge par quantile sous un usage best estimate (#531) : construction XM, plan de
+# R35 (table fermée, étape incertitude) avec la marge.
+XM <- local({
+  plan <- PLANS$R35$plan
+  plan$validite_usage$usage_declare <- "best_estimate"
+  plan$etapes <- append(plan$etapes, list(marge = list(
+    echelle = "intensite_quantile", cle_sexe = c("H", "F"), cle_segment = character(0), quantile_niveau = c(0.95, 0.95),
+    quantile_risque = "longevite", quantile_age = 65, quantile_duree = numeric(0), quantile_taux = 0.02,
+    provenance_facteur = c("test", "test"), taux_techniques = 0, convention_paiement = "a_echoir")),
+    match("incertitude", names(plan$etapes)))
+  construire(PLANS$R35, plan = plan)
+})
+FM <- file.path(DOSSIER, "marge_quantile.csv")
+writeBin(ecrire_table_finale(XM), FM)
+LU_XM <- lire_export(FM)
 verifier("T2 (identit\u00e9 exacte ; #644) : table finale ferm\u00e9e, avec marge, dont l'\u00e9tape incertitude rend les intervalles (XI, plan de R25) : aller-retour identical() ; mentions de R25, dont zone_fermee_best_estimate au texte de l'intervalle rendu, plus la seule ligne table_incertitude, apr\u00e8s table_apres_marge ; corps identical() \u00e0 celui de R25", {
   t <- LU_XI$textes; k <- sub(" : .*$", "", t); r <- LUS$R25$textes; kr <- sub(" : .*$", "", r); m <- MENTIONS$R25
   be <- k == "zone_fermee_best_estimate"
@@ -351,6 +367,18 @@ verifier("T2 (identit\u00e9 exacte ; #644) : table finale ferm\u00e9e, avec marg
             best_estimate = identical(t[be], paste0("zone_fermee_best_estimate : ", m[["zone_fermee_best_estimate_incertitude"]])),
             autres = identical(t[!be & k != "table_incertitude"], r[kr != "zone_fermee_best_estimate"]),
             corps = identical(LU_XI$valeurs, LUS$R25$valeurs)))
+})
+
+verifier("T2 (identit\u00e9 exacte ; #531 ; ADR 0025, annotation du 28/12/2026) : export sous la marge par quantile (XM) : aller-retour identical() ; m\u00eames cl\u00e9s, dans le m\u00eame ordre, que l'export de XI, zone ferm\u00e9e comprise ; quatre mentions au texte de la marge par quantile, les textes du facteur d\u00e9clar\u00e9 absents ; niveau, risque et rente dans fiche/plan/etapes/marge ; \u00e9l\u00e9ment quantile de l'\u00e9tape non export\u00e9", {
+  cle <- function(r) sub(" : .*$", "", r$textes)
+  hors <- "validite_usage_l111_7"
+  mentions <- c("zone_fermee_best_estimate", "table_apres_marge", "table_du_moment", "marge_usage")
+  t <- LU_XM$textes; pm <- LU_XM$objet$fiche$plan$etapes$marge
+  tous(list(aller = ecarts_ou_vrai(ecarts_aller_retour("XM", XM, FM)), cles = identical(setdiff(cle(LU_XM), hors), setdiff(cle(LU_XI), hors)),
+            textes = identical(t[match(mentions, cle(LU_XM))], paste0(mentions, " : ", unname(MP[paste0(mentions, "_quantile")]))),
+            absents = !any(vapply(c(mentions, "zone_fermee_best_estimate_incertitude"), function(k) any(endsWith(t, paste0(" : ", MP[[k]]))), NA)),
+            plan = identical(pm$quantile_niveau, c(0.95, 0.95)) && identical(pm$quantile_risque, "longevite") && identical(pm$quantile_age, 65),
+            quantile = !any(grepl("grandeur_quantile", readLines(FM, encoding = "UTF-8", warn = FALSE), fixed = TRUE))))
 })
 
 # --- T3 : mentions attendues par construction --------------------------------
@@ -802,14 +830,16 @@ verifier("T10 (valeur calcul\u00e9e \u00e0 la main) : R/rapport.R : marqueur de 
 # qui cite l'article A132-18-1 et l'arrêté du 18 novembre 2024 ;
 # table_ponderee_certification, #632, lue sur l'export pondéré XP ;
 # table_du_moment, #628 ; zone_fermee_best_estimate_incertitude, #644, même clé
-# dans l'export que zone_fermee_best_estimate, lue sur XI) ; aucun texte de
+# dans l'export que zone_fermee_best_estimate, lue sur XI ;
+# zone_fermee_best_estimate_quantile et table_du_moment_quantile, #531, sous les
+# clés sans suffixe, lues sur XM) ; aucun texte de
 # MENTIONS_EXPORT ni de CONVENTIONS_TEXTE n'en cite. Motifs d'inv.R de
 # regulatory-approfondi.
 SOURCES_DECLAREES <- c("zone_fin_2", "zone_fermee_best_estimate", "validite_usage_l111_7", "table_unique_mention_a",
                        "table_unique_mention_b", "table_ponderee_certification", "table_du_moment",
-                       "zone_fermee_best_estimate_incertitude")
+                       "zone_fermee_best_estimate_incertitude", "zone_fermee_best_estimate_quantile", "table_du_moment_quantile")
 MOTIF_SOURCE <- "article|A1[0-9][0-9]-|L111|r\u00e8glement|directive|Commission d'agr|Lignes directrices|ANC|arr\u00eat\u00e9 du|II1291"
-verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b, table_ponderee_certification, table_du_moment, zone_fermee_best_estimate_incertitude) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
+verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b, table_ponderee_certification, table_du_moment, zone_fermee_best_estimate_incertitude, zone_fermee_best_estimate_quantile, table_du_moment_quantile) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
   trouvees <- character(0)
   for (id in names(X)) {
     m <- MENTIONS[[id]]
@@ -820,6 +850,7 @@ verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui c
   cite <- names(MP)[grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(MP)), useBytes = TRUE)]
   trouvees <- c(trouvees, cite[vapply(cite, function(k) grepl(MP[[k]], texte_de(OP), fixed = TRUE), NA)])
   trouvees <- c(trouvees, cite[vapply(cite, function(k) any(endsWith(LU_XI$textes, paste0(" : ", MP[[k]]))), NA)])
+  trouvees <- c(trouvees, cite[vapply(cite, function(k) any(endsWith(LU_XM$textes, paste0(" : ", MP[[k]]))), NA)])
   autres <- c(tablexp:::MENTIONS_EXPORT, tablexp:::CONVENTIONS_TEXTE)
   tous(list(liste = if (setequal(unique(trouvees), SOURCES_DECLAREES)) TRUE else paste("trouv\u00e9es :", paste(sort(unique(trouvees)), collapse = ", ")),
             propres = !any(grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(autres)), useBytes = TRUE))))
