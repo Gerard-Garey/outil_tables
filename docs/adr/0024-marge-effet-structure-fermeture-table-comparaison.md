@@ -678,4 +678,15 @@ Un `quantile_niveau` de longueur différente du nombre de tables relève de `mar
 
 **Effet sur les résultats** : aucun sur R1 à R35 (*hypothèse*, à mesurer à chaque commit) ; R36 créée (ADR 0009, annotation du même jour). `VERSION_FICHE` reste 8 (*hypothèse*, à confirmer par les noms de la fiche).
 
+***Mention du 29/12/2026, après le code (`80b33f2`, `07eef50`, `71ecf06`)*** (`architect-approfondi` ; *lu* dans `R/` à `9a0c3a6`). La forme décidée est réalisée. Précisions, sans décision nouvelle sauf M1270 :
+- **(b)** : si `echelle` est invalide **et** `facteur` absent, le motif est désormais `marge_echelle_invalide`, et non `parametre_manquant` (*rapporté*, `audit`). C'est l'effet de l'ordre décidé.
+- **(c) — `critere_lissage`, troisième entrée, jugée conforme.** `calculer_marge()` reçoit aussi le critère de lissage du plan, passé en valeur par l'orchestration, pour le seul complément du statut du facteur sous la LAML. Le point 2.5 (c) tient : l'étape ne lit pas elle-même les paramètres d'une autre. Précédent : ADR 0028, annotation du 27/12/2026, (a).
+- **(f)** : `emc_facteur` vaut `NA` quand l'un des deux facteurs dont elle est le demi-écart n'existe pas ; le facteur, lui, reste rendu. Le statut dit que l'erreur n'est alors « pas calculée », non qu'elle est nulle.
+- **(g)** : `marge_quantile_facteur_introuvable` est aussi levé quand le quantile est, à 1e-12 près, à une limite de la rente qu'aucun facteur fini n'atteint ; exception : quantile égal à la rente avant marge, k = 1. Règle et raison : spécification, § 6, note du 29/12/2026 (`9df26fd`). Aucun motif nouveau.
+- **(h)** : sous la marge par quantile, `marge_usage_best_estimate` cite aussi la directive 2009/138/CE, article 77, paragraphe 2, premier alinéa (**M1270**).
+- **(h) — virgule décimale, jugée conforme.** Sous la marge par quantile, cet avertissement écrit niveau et facteur avec une virgule, comme les autres textes de cette forme. Sous un facteur déclaré, il garde le point : (i) laisse ces textes inchangés. La différence est de présentation ; le nombre reste écrit sans perte.
+- **(i) — statuts propres au-delà des textes listés** (avis d'`actuary` du 29/12/2026) : `qx_avant`, `facteurs_esperances_ecarts`, le statut de la table après marge (complété), cinq lignes pour les colonnes de `quantile`, et une variante dans `coherence_regularite` et dans `comparaison`. La règle de copie a aussi la sienne, `copie_facteur_un_quantile`.
+- **(i) — exception** : deux messages de refus changent aussi pour les échelles existantes, `marge_echelle_invalide` (trois valeurs) et `marge_sans_table_finale` (facteur « déclaré ou calculé »). Aucune référence ne les porte.
+- **Hypothèses vérifiées** : R1 à R35 `identical()` avant et après, hors exécution et empreinte du code (*rapporté*, message de `07eef50` ; mesure refaite par `audit`) ; `VERSION_FICHE` reste 8 (*lu*). R36 n'est pas créée.
+
 Issue : #531. Décisions M1261 à M1265. ADR 0009, 0012, 0017, 0025, 0028. Branche `claude/bootstrap-suites` (B76), PR #649.

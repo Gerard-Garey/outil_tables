@@ -305,6 +305,10 @@ Issues : #643, #644. Commits `f4f2c8e`, `8b7c2e9`, `c57b1ef`.
 
 **Coût** : la matrice existe déjà dans la fonction d'étape ; en garder les colonnes utiles en fait une copie, de 1,8 Mo pour 1 000 réplications et 222 âges (*calculé*, point 11.2). Rente par réplication : 0,05 ms (*rapporté*).
 
+***Mention du 29/12/2026, après le code (`80b33f2`, `07eef50`)*** : la transmission est réalisée comme décrit en (a) (*lu*, `calculer_incertitude()`, `executer_etape()`, `calculer_marge()`).
+- **(c)** : le prédicat unique est `intervalle_produit()`, qui lit les décomptes du bilan. L'état que le point 11.2 prévoyait de transmettre **ne l'est pas à part** : `calculer_marge()` le déduit du bilan.
+- **Hypothèse vérifiée** : R1 à R35 `identical()` avant et après, hors exécution et empreinte du code (*rapporté*, messages des deux commits ; mesure refaite par `audit`).
+
 **Effet sur les résultats** : aucun sur R1 à R35 (*hypothèse*, à mesurer).
 
 Issue : #531. Décisions M1261 à M1265. ADR 0024. Branche `claude/bootstrap-suites` (B76), PR #649.

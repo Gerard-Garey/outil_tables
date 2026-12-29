@@ -566,6 +566,11 @@ Issue : #644. ADR 0012 et 0028.
 
 **(c) Point 7.5.4.** Deux variantes citent une source et entrent dans la liste déclarée du test T11 : celle de `zone_fermee_best_estimate` (article 22 du règlement délégué) et celle de `table_du_moment` (Lignes directrices mortalité ; article 29 du même règlement).
 
+***Mention du 29/12/2026, après le code (`71ecf06`)*** : réalisé.
+- **(b)** : `textes_export()` et `mentions_table_finale()` choisissent les variantes par `mention_marge()` (ADR 0012, mention du même jour) ; les clés écrites dans l'export ne changent pas (*lu*).
+- **(c)** : la liste déclarée du test T11 passe de huit à **dix** clés, avec `zone_fermee_best_estimate_quantile` et `table_du_moment_quantile`. Ce sont des clés de `MENTIONS_RAPPORT_PAR_ETAT_DE`, non des clés nouvelles de l'export.
+- **Hypothèse vérifiée** : exports de référence identiques à l'octet, hors empreinte du code (*rapporté*, message de `71ecf06`).
+
 **Effet sur les résultats** : aucun ; exports de R1 à R35 identiques, hors empreinte du code (*hypothèse*, à mesurer).
 
 Issue : #531. ADR 0012 et 0024. Branche `claude/bootstrap-suites` (B76), PR #649.
