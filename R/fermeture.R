@@ -60,9 +60,11 @@
 #    ADMISSION_INCERTITUDE, controler_parametres_incertitude() et
 #    controler_admission_incertitude() (contrôles du plan, appelés par
 #    valider_plan() seule) ; bilan_replications(), règle des réplications
-#    refusées ; intervalle_replications(), bornes et erreurs d'un âge ;
+#    refusées ; intervalle_produit(), condition de production d'un intervalle ;
+#    intervalle_replications(), bornes et erreurs d'un âge ;
 #    calculer_incertitude() : fonction d'étape, bootstrap par têtes, qui reçoit
-#    la chaîne de la construction en argument de type fonction ;
+#    la chaîne de la construction en argument de type fonction et rend, sur
+#    demande, les réplications utiles (#531) ;
 #  - fermeture déclarée d'une table de comparaison (#529 ; ADR 0024, points
 #    8.1 à 8.4 ; M917) : fermer_suite_qx(), fermeture d'une suite de q_x
 #    imprimés par les fonctions d'ajustement et de valeurs de l'étape
@@ -4504,6 +4506,12 @@ controler_admission_incertitude <- function(etapes, admission = ADMISSION_INCERT
   invisible(TRUE)
 }
 
+# Condition de production d'un intervalle, seul lieu où elle s'écrit, lue par les
+# étapes incertitude et marge (ADR 0028, annotation du 28/12/2026, (c) ; #531).
+# `bilan` : ligne rendue par bilan_replications(), ou liste de ses décomptes
+# refusees et refusees_admises.
+intervalle_produit <- function(bilan) bilan$refusees <= bilan$refusees_admises
+
 # Règle des réplications refusées (ADR 0028, points 8.1 et 8.2 ; M1241, M1242),
 # seul lieu où elle s'écrit : fonction de B = `demandees`, de k = `refusees`
 # (integer) et du niveau. Rend la ligne resultat$replications : décomptes, plus
@@ -4511,11 +4519,12 @@ controler_admission_incertitude <- function(etapes, admission = ADMISSION_INCERT
 # encadrement de la part de la loi bootstrap contenue dans l'intervalle (NA
 # sans intervalle).
 # L'intervalle est produit si et seulement si refusees <= refusees_admises, soit
-# 4 k <= B.
+# 4 k <= B (intervalle_produit()).
 bilan_replications <- function(demandees, refusees, niveau) {
   f <- refusees / demandees
   admises <- demandees %/% 4L
-  masse <- if (refusees > admises) c(NA_real_, NA_real_) else niveau * (1 - f) + c(0, f)
+  masse <- if (intervalle_produit(list(refusees = refusees, refusees_admises = admises))) niveau * (1 - f) + c(0, f)
+           else c(NA_real_, NA_real_)
   data.frame(demandees = demandees, utiles = demandees - refusees, refusees = refusees,
              refusees_admises = admises, part_refusee = f, emc_part_refusee = sqrt(f * (1 - f) / demandees),
              borne_sup_part_refusee = if (refusees == demandees) 1 else
@@ -4565,7 +4574,9 @@ intervalle_replications <- function(q, niveau) {
 #   rejouer          : fonction d'un vecteur de poids (integer, un par unité
 #                      tirée), qui rend la table avant marge de la réplication
 #                      ou lève une condition (chaine_replication(), module
-#                      construire_table ; un substitut dans les tests).
+#                      construire_table ; un substitut dans les tests) ;
+#   repliques        : TRUE pour rendre aussi les réplications utiles (ADR 0028,
+#                      annotation du 28/12/2026, (a) ; #531).
 # Réplication refusée : condition refus_tablexp levée par `rejouer`, elle
 # seule ; toute autre erreur (manque de mémoire compris) arrête la
 # construction en citant le rang de la réplication et le message d'origine ;
@@ -4573,14 +4584,17 @@ intervalle_replications <- function(q, niveau) {
 # (point 3.5). Un
 # seul sous_graine() : les premières réplications ne changent pas si
 # `replications` augmente (point 6). Refus : incertitude_unites_insuffisantes.
-# La matrice des réplications n'est pas rendue (point 11.1).
+# Si repliques = TRUE, élément repliques de plus, ni dans l'objet résultat ni
+# dans la fiche (point 11.1) : q_x des réplications utiles, matrice double sans
+# noms de dimensions, une ligne par ligne de la table et dans son ordre, une
+# colonne par réplication utile ; NULL si aucun intervalle n'est produit.
 # resultat : valeurs (une ligne par ligne de la table), replications
 # (bilan_replications()), refus (module, motif, nombre ; triés). diagnostics
 # (integer) : unités tirées, dont celles à plusieurs observations, âges, âges
 # dont la valeur estimée est hors de l'intervalle (à SEUIL_SANS_DISPERSION près ;
 # NA sans intervalle).
 calculer_incertitude <- function(table, replications, niveau, graine, unite_tiree, population, critere_lissage,
-                                 segments_lissage, rejouer) {
+                                 segments_lissage, rejouer, repliques = FALSE) {
   n <- population$unites
   if (n < 2L)
     refuser("fermeture", "incertitude_unites_insuffisantes",
@@ -4608,7 +4622,7 @@ calculer_incertitude <- function(table, replications, niveau, graine, unite_tire
   utile <- is.na(motifs)
   k <- sum(!utile)
   bilan <- bilan_replications(B, k, niveau)
-  produit <- k <= bilan$refusees_admises
+  produit <- intervalle_produit(bilan)
   colonnes <- c("borne_inf", "borne_sup", "emc_borne_inf", "emc_borne_sup", "erreur_type_qx", "emc_erreur_type_qx",
                 "erreur_type_ln_intensite", "emc_erreur_type_ln_intensite")
   mesures <- matrix(NA_real_, nrow(v), length(colonnes), dimnames = list(NULL, colonnes))
@@ -4685,16 +4699,18 @@ calculer_incertitude <- function(table, replications, niveau, graine, unite_tire
                                 if (identical(critere_lissage, "laml")) texte_moteur(COMPLEMENT_STATUT_LAML)),
                               collapse = " ")
   tolerance <- SEUIL_SANS_DISPERSION * v$qx
-  list(parametres = list(replications = replications, niveau = niveau, unite_tiree = unite_tiree,
-                         type_intervalle = "percentile", type_quantile = 7L,
-                         regle_refus = texte_moteur(REGLE_REFUS_INCERTITUDE), statuts = texte_moteur(statuts)),
-       resultat = list(valeurs = valeurs, replications = bilan, refus = refus),
-       diagnostics = list(unites_tirees = n, unites_plusieurs_observations = population$plusieurs_observations,
-                          ages = nrow(v),
-                          ages_estimation_hors_bornes = if (produit)
-                            sum(v$qx < valeurs$borne_inf - tolerance | v$qx > valeurs$borne_sup + tolerance)
-                          else NA_integer_),
-       avertissements = avert)
+  c(list(
+    parametres = list(replications = replications, niveau = niveau, unite_tiree = unite_tiree,
+                      type_intervalle = "percentile", type_quantile = 7L,
+                      regle_refus = texte_moteur(REGLE_REFUS_INCERTITUDE), statuts = texte_moteur(statuts)),
+    resultat = list(valeurs = valeurs, replications = bilan, refus = refus),
+    diagnostics = list(unites_tirees = n, unites_plusieurs_observations = population$plusieurs_observations,
+                       ages = nrow(v),
+                       ages_estimation_hors_bornes = if (produit)
+                         sum(v$qx < valeurs$borne_inf - tolerance | v$qx > valeurs$borne_sup + tolerance)
+                       else NA_integer_),
+    avertissements = avert
+  ), if (repliques) list(repliques = if (produit) Q[, utile, drop = FALSE]))
 }
 
 # --- marge (#530 ; ADR 0024, points 1 à 6, 9 et 16 ; E2.16 ; spécification
@@ -4706,6 +4722,11 @@ calculer_incertitude <- function(table, replications, niveau, graine, unite_tire
 # log1p(-q)), soit mu' = k mu sous la règle unique du moteur (force constante
 # sur l'âge entier, ADR 0017, point 1.3).
 ECHELLES_MARGE <- c("qx", "intensite")
+# Marge par quantile du bootstrap (#531 ; ADR 0024, annotation du 28/12/2026,
+# (a)) : TRUE si `echelle` (NULL sans étape marge) la déclare. Seul lieu où cette
+# valeur est reconnue ; elle n'est pas encore dans ECHELLES_MARGE, donc refusée
+# au plan.
+marge_par_quantile <- function(echelle) identical(echelle, "intensite_quantile")
 # Règle de plafonnement par échelle (ADR 0024, point 2.2 : nommée et
 # restituée, non déclarée ; NA sous intensite, où k mu ne dépasse jamais 1).
 REGLE_PLAFONNEMENT_MARGE <- c(qx = "plafonnement_un", intensite = NA_character_)
@@ -5034,7 +5055,12 @@ survie_entre_marge <- function(q, a0, age_debut, age_fin) {
 #   usage_declare : plan$validite_usage$usage_declare (contrôlé), lu par le
 #     seul prédicat usage_comprend_best_estimate() (module donnees), pour
 #     l'avertissement marge_usage_best_estimate ; il n'entre ni dans
-#     `parametres`, ni dans `resultat` (point 6.2, témoin T5d).
+#     `parametres`, ni dans `resultat` (point 6.2, témoin T5d) ;
+#   repliques, bilan : sous une marge par quantile (#531 ; ADR 0028, annotation
+#     du 28/12/2026, (a)), réplications utiles rendues par
+#     calculer_incertitude() (NULL si aucun intervalle n'est produit) et
+#     resultat$replications de la même étape ; NULL sous les autres échelles.
+#     Forme contrôlée ici ; aucun calcul ne les lit encore.
 # Refus (exécution) : marge_tables_discordantes, tables déclarées
 # différentes des tables de x$table. Rend list(parametres, resultat
 # (tables, valeurs_marge, facteurs, statuts), diagnostics, avertissements) ;
@@ -5045,12 +5071,17 @@ survie_entre_marge <- function(q, a0, age_debut, age_fin) {
 # (dénombrement : tables de facteur différent de 1 ; M919). Aucun refus pour
 # un q porté à 1 ni pour l'usage déclaré.
 calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, provenance_facteur, taux_techniques,
-                           convention_paiement, usage_declare) {
+                           convention_paiement, usage_declare, repliques = NULL, bilan = NULL) {
   cles <- table$cles
   roles <- setdiff(cles, "transition")
   if (!all(roles %in% names(DESIGNATEURS_FERMETURE)))
     stop("calculer_marge() : cl\u00e9 de x$table hors des r\u00f4les de segmentation (erreur de programmation).", call. = FALSE)
   v <- table$valeurs
+  attendues <- !is.null(bilan) && intervalle_produit(bilan)
+  if (is.null(repliques) == attendues ||
+      (attendues && !(is.double(repliques) && identical(dim(repliques), c(nrow(v), bilan$utiles)))))
+    stop(paste("calculer_marge() : r\u00e9plications utiles autres qu'une matrice double d'une ligne par ligne de x$table et",
+               "d'une colonne par r\u00e9plication utile du bilan (erreur de programmation)."), call. = FALSE)
   cle_de <- function(d) if (length(roles))
     do.call(paste, c(unname(lapply(d[roles], as.character)), list(sep = "\r"))) else rep("", nrow(d))
   cle_v <- cle_de(v)

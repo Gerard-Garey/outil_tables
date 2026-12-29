@@ -386,8 +386,8 @@ substitut <- function(refusees = integer(0), motif = function(b) c("lissage", "m
   }
   list(f = f, poids = function() poids, q = function() q)
 }
-etape <- function(s, B = 400, niveau = 0.95, unite = "tete", n = QUELQUES, critere = NULL, segments = NULL, graine = G)
-  tablexp:::calculer_incertitude(T0, B, niveau, graine, unite, list(unites = n, plusieurs_observations = 3L), critere, segments, s$f)
+etape <- function(s, B = 400, niveau = 0.95, unite = "tete", n = QUELQUES, critere = NULL, segments = NULL, graine = G, ...)
+  tablexp:::calculer_incertitude(T0, B, niveau, graine, unite, list(unites = n, plusieurs_observations = 3L), critere, segments, s$f, ...)
 verifier("calculer_incertitude(), chaîne de substitution, 400 réplications au niveau 0,95, de part et d'autre du seuil (valeurs écrites à la main) : 0 refus, bornes sans avertissement ; 1 et 100, bornes et incertitude_replications_refusees ; 101 et 400, aucune borne, état non_produite, incertitude_sans_bornes ; valeurs calculées sur les seules réplications utiles", {
   cas <- function(k) {
     s <- substitut(refusees = if (k) seq(400L, by = -1L, length.out = k)); r <- etape(s)
@@ -546,6 +546,17 @@ verifier("contenu de l'étape (spécification, § 6 ; valeurs écrites à la mai
             hors = identical(c(hors(1 / 1000), hors(10)), c(1L, 1L))))
 })
 
+verifier("réplications utiles rendues (#531 ; ADR 0028, annotation du 28/12/2026, (a) ; identité exacte aux tables de la chaîne de substitution) : sur demande seulement ; 0, 1 et 100 refus sur 400, matrice double sans noms de dimensions, colonnes utiles dans l'ordre ; 101 refus, élément NULL ; rien d'autre ne change", {
+  cas <- function(k) {
+    refusees <- if (k) as.integer(seq(2L, by = 3L, length.out = k)) else integer(0)
+    s <- substitut(refusees); avec <- etape(s, repliques = TRUE); sans <- etape(substitut(refusees))
+    q <- s$q(); dimnames(q) <- NULL
+    identical(names(avec), c(names(sans), "repliques")) && identical(avec[names(sans)], sans) && !("repliques" %in% names(sans)) &&
+      if (k > 100L) is.null(avec$repliques) else identical(avec$repliques, q) && identical(dim(avec$repliques), c(6L, 400L - k))
+  }
+  tous(list(aucun = cas(0L), un = cas(1L), seuil = cas(100L), au_dela = cas(101L)))
+})
+
 # --- E. chaîne réelle ---------------------------------------------------------------------------
 
 K1 <- fermer("kannisto_k1")
@@ -679,6 +690,50 @@ verifier("contributions (ADR 0028, points 4.1 et 4.5) : demandées à l'étape e
                          taux_techniques = 0, convention_paiement = "a_echoir"))
   identical(porte(plan_i(positionnement = SMR, suite = m)), list(c(FALSE, FALSE, TRUE, TRUE, FALSE, FALSE), TRUE)) &&
     identical(porte(plan_i(positionnement = SMR, suite = m, incertitude = NULL, graine = NULL)), list(rep(FALSE, 5L), TRUE))
+})
+# Suite d'étapes sous une marge par quantile : échelle posée après les contrôles du
+# plan, qui ne l'admettent pas encore ; calculer_marge() remplacée par un témoin,
+# qui note ce qu'il reçoit et rend la marge déclarée.
+MARGE_QX <- list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(0.9, 1.1), provenance_facteur = c("a", "b"),
+                 taux_techniques = 0, convention_paiement = "a_echoir")
+verifier("réplications utiles transmises (#531 ; ADR 0028, annotation du 28/12/2026, (a) ; identité exacte) : gardées de l'étape incertitude à l'étape marge si et seulement si la marge est par quantile, reçues par elle avec le bilan, puis libérées ; égales aux tables rejouées par la chaîne ; triplet et avertissements de l'étape incertitude identiques ; jamais dans les triplets", {
+  suivre <- function(quantile) {
+    en <- tablexp:::controler_entrees(JEU, ROLES, plan_i(positionnement = SMR, suite = list(marge = MARGE_QX)), NULL, TR)
+    etat <- c(list(donnees = JEU, roles = ROLES, plan = en$plan, entrees = en, ponderation_x = NULL), tablexp:::etat_vide())
+    if (quantile) etat$plan$etapes$marge$echelle <- "intensite_quantile"
+    recu <- NULL
+    executer <- tablexp:::executer_etape
+    environment(executer) <- list2env(list(calculer_marge = function(table, echelle, ..., repliques, bilan) {
+      recu <<- list(repliques = repliques, bilan = bilan)
+      tablexp:::calculer_marge(table, echelle = "qx", ...)
+    }), parent = NS)
+    list(etats = Reduce(function(e, nom) executer(nom, e), names(en$plan$etapes), etat, accumulate = TRUE), recu = recu)
+  }
+  a <- suivre(TRUE); b <- suivre(FALSE); fin <- a$etats[[6L]]
+  gardees <- function(s) vapply(s$etats, function(e) !is.null(e$repliques), NA)
+  avant <- a$etats[[4L]]; m <- a$etats[[5L]]$repliques
+  chaine <- tablexp:::chaine_replication(avant); n <- length(avant$contributions$unites)
+  rejouees <- tablexp:::sous_graine(G, vapply(1:200, function(i) chaine(tabulate(sample.int(n, n, replace = TRUE), n))$valeurs$qx,
+                                              numeric(nrow(avant$table_x$valeurs))))
+  tous(list(gardees = identical(gardees(a), c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE)) && !any(gardees(b)),
+            noms = all(vapply(a$etats, function(e) "repliques" %in% names(e), NA)),
+            recues = identical(a$recu, list(repliques = m, bilan = fin$etapes$incertitude$resultat$replications)) &&
+              identical(b$recu, list(repliques = NULL, bilan = NULL)),
+            tables = identical(m, rejouees),
+            triplets = identical(fin$etapes, b$etats[[6L]]$etapes) && identical(fin$avertissements, b$etats[[6L]]$avertissements) &&
+              all(vapply(fin$etapes, function(t) identical(names(t), c("parametres", "resultat", "diagnostics")), NA)),
+            table = identical(fin$table_x, b$etats[[6L]]$table_x)))
+})
+verifier("calculer_marge(), contrôle de forme des réplications utiles (#531) : sans réplications ni bilan, avec une matrice conforme, ou sans matrice au-delà du quart de refus, même résultat ; ligne ou colonne de trop, integer, vecteur, matrice sans bilan, matrice absente ou de trop selon le bilan -> erreur de programmation", {
+  m <- function(...) tablexp:::calculer_marge(T0, "qx", c("F", "H"), character(0), c(0.9, 1.1), c("a", "b"), 0, "a_echoir", character(0), ...)
+  bilan <- tablexp:::bilan_replications(400L, 100L, 0.95); trop <- tablexp:::bilan_replications(400L, 101L, 0.95)
+  Q <- function(n = 6L, u = 300L) matrix(0.5, n, u)
+  erreur <- function(...) programmation(erreur_de(m(...)))
+  tous(list(conforme = identical(m(repliques = Q(), bilan = bilan), m()), sans_intervalle = identical(m(repliques = NULL, bilan = trop), m()),
+            ligne = erreur(repliques = Q(n = 7L), bilan = bilan), colonne = erreur(repliques = Q(u = 301L), bilan = bilan),
+            entiers = erreur(repliques = matrix(1L, 6L, 300L), bilan = bilan), vecteur = erreur(repliques = rep(0.5, 1800L), bilan = bilan),
+            sans_bilan = erreur(repliques = Q(), bilan = NULL), absente = erreur(repliques = NULL, bilan = bilan),
+            de_trop = erreur(repliques = Q(u = 299L), bilan = trop)))
 })
 verifier("denombrer_unites() (valeurs calculées à la main) : unités tirées, et celles à plusieurs observations contributrices ; une observation contribue par un morceau, un événement ou une sortie concurrente, une fois si elle porte plusieurs termes ; observations sans contribution non comptées", {
   # Tête 1 : observations 1 et 2, morceaux ; tête 2 : 3 (morceau et événement) et 4, sans contribution ; tête 3 : 5 (événement)

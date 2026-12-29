@@ -2349,7 +2349,7 @@ suite_etats <- function(plan) {
   etat <- list(donnees = BASE, roles = ROLES, plan = entrees$plan, entrees = entrees, ponderation_x = NULL,
                etapes = list(), avertissements = tablexp:::avertissements_vides(), construite = NULL, finale = NULL,
                table_x = NULL, unique_x = NULL, combinaison_x = NULL, avant_x = NULL, fenetres = NULL,
-               contributions = NULL)
+               contributions = NULL, repliques = NULL)
   Reduce(function(e, nom) tablexp:::executer_etape(nom, e), names(entrees$plan$etapes), etat, accumulate = TRUE)
 }
 plan_km <- function() {
