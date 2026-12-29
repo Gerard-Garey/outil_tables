@@ -1588,8 +1588,8 @@ verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de
 # facteur_experience) et comparaison/resultat/qx/ecart (échelle
 # qx_experience), facteur 2, abs_1e-12 ; plan d'actuary-approfondi de l'étape
 # (R) de B58, § 2, #524 ; puis à l'étape (5) de B60 : seize lignes, les trois
-# écarts de la marge (échelles soeurs esperance_vie_abregee_avant,
-# esperance_vie_complete_avant, facteur_avant), facteur 2, abs_1e-12, seules à
+# écarts de la marge (échelles soeurs esperance_vie_complete_avant pour les deux
+# espérances, M1271, et facteur_avant), facteur 2, abs_1e-12, seules à
 # admettre l'échelle nulle (`echelle_nulle`), annotation du 13/12/2026, B3 (a),
 # #542) : TRUE ou la raison.
 defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
@@ -1631,7 +1631,9 @@ verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référen
 # des trois lignes à `echelle_nulle` suppose |après| du même ordre que |avant|.
 # Pour chaque référence qui contient l'une de ces clés, rapport maximal |après| /
 # |avant| sur les éléments de `*_avant` finie > 0 (S > 0 ; aux éléments S = 0 la
-# comparaison est exacte), `*_apres` étant la colonne soeur de même nom ; au-delà
+# comparaison est exacte), `*_apres` étant la colonne soeur de même nom : pour
+# ecart_esperance_vie_abregee, rapport des espérances complètes, son échelle depuis
+# M1271 (ADR 0009, annotation du 29/12/2026, (d)) ; au-delà
 # de RAPPORT_REMESURE_MAXIMAL, la règle absolue est à remesurer (mode b59 de
 # tests/mesures/regle_absolue_permutation.R).
 RAPPORT_REMESURE_MAXIMAL <- 10
@@ -1689,7 +1691,7 @@ verifier("témoin (iii) : le contrôle porte sur chacune des trois clés à éch
   if (length(cles) != 3L || any(n < 2L) || anyNA(x$position) || any(!is.na(x$defaut))) sprintf("clés %d ; plans par clé : %s", length(cles), paste(n, collapse = ", "))
   else TRUE
 })
-verifier("témoin muté (iii) : après portée à 11 fois avant (ou à -11 fois avant) en un élément S > 0 de chacune des trois clés (R25, R26), au rang 5 puis au dernier élément S > 0 -> échec avec le message exact « condition de remesure (iii) de #542 : rapport 11 à la position <i> de <clé> dans <plan> » ; rapport 9 et rapport exactement 10 acceptés, rapport 10,04 relevé comme tel ; après non fini -> rapport Inf ; colonne soeur absente -> défaut", {
+verifier("témoin muté (iii) : après portée à 11 fois avant (ou à -11 fois avant) en un élément S > 0 de chacune des trois clés (R25, R26), au rang 5 puis au dernier élément S > 0 -> échec avec le message exact « condition de remesure (iii) de #542 : rapport 11 à la position <i> de <clé> dans <plan> » ; rapport 9 et rapport exactement 10 acceptés, rapport 10,04 relevé comme tel ; après non fini -> rapport Inf ; colonne soeur absente -> défaut ; un message par clé, deux quand les deux espérances lisent la même échelle (M1271)", {
   cles <- ECHELLES_ABSOLUES$cle[ECHELLES_ABSOLUES$echelle_nulle]
   # Copie de la référence `id` où, à l'élément S > 0 de rang `rang` (NA : le dernier), après vaut `rapport` x avant ;
   # `unitaire` : avant est d'abord porté à 1, de sorte que le rapport calculé soit exactement `rapport`.
@@ -1705,8 +1707,10 @@ verifier("témoin muté (iii) : après portée à 11 fois avant (ou à -11 fois 
     refs[[id]] <- r
     list(refs = refs, i = i, decale = rang_s_positive != i)
   }
+  # Un message par clé qui lit la même échelle que `cle` : les deux espérances depuis M1271 (#531).
+  partagent <- function(cle) { e <- ECHELLES_ABSOLUES$echelle[match(cles, ECHELLES_ABSOLUES$cle)]; cles[e == e[match(cle, cles)]] }
   message_attendu <- function(rapport, i, cle, id)
-    sprintf("condition de remesure (iii) de #542 : rapport %s à la position %d de %s dans %s", rapport, i, cle, id)
+    sprintf("condition de remesure (iii) de #542 : rapport %s à la position %d de %s dans %s", rapport, i, partagent(cle), id)
   ecarts <- character(0); decales <- 0L
   for (id in c("R25", "R26")) for (cle in cles) {
     cas <- list(list(r = 11, txt = "11", rang = 5L), list(r = 11, txt = "11", rang = NA_integer_),
@@ -1726,11 +1730,11 @@ verifier("témoin muté (iii) : après portée à 11 fois avant (ou à -11 fois 
   # rapportée ne distinguerait pas le vecteur du sous-ensemble S > 0).
   if (decales == 0L) ecarts <- c(ecarts, "aucun cas où le rang dans le vecteur diffère du rang parmi les éléments S > 0")
   inf <- defauts_remesure_iii(references = muter("R25", cles[1L], NULL, valeur = NA_real_)$refs)
-  if (length(inf) != 1L || !grepl("rapport Inf à la position", inf, fixed = TRUE)) ecarts <- c(ecarts, "après NA non relevé comme rapport Inf")
-  sans <- REFERENCES_LUES["R25"]; av <- joindre(dirname_chemin(rapports_remesure_iii(references = sans)$chemin[1L]), "esperance_vie_abregee_apres")
+  if (length(inf) != 2L || !all(grepl("rapport Inf à la position", inf, fixed = TRUE))) ecarts <- c(ecarts, "après NA non relevé comme rapport Inf")
+  sans <- REFERENCES_LUES["R25"]; av <- joindre(dirname_chemin(rapports_remesure_iii(references = sans)$chemin[1L]), "esperance_vie_complete_apres")
   sans[["R25"]]$valeurs[[av]] <- NULL; sans[["R25"]]$types <- sans[["R25"]]$types[names(sans[["R25"]]$types) != av]
   sa <- defauts_remesure_iii(references = sans)
-  if (length(sa) != 1L || !grepl("doubles de la longueur", sa, fixed = TRUE)) ecarts <- c(ecarts, "colonne soeur absente non relevée")
+  if (length(sa) != 2L || !all(grepl("doubles de la longueur", sa, fixed = TRUE))) ecarts <- c(ecarts, "colonne soeur absente non relevée")
   if (length(ecarts)) ecarts else TRUE
 })
 # Constat hors plateforme de référence (annotation du 26/11/2026, (f) 2) :
@@ -3649,7 +3653,7 @@ verifier("témoin (échelle nulle) : les trois écarts de la marge (échelle nul
   l <- ECHELLES_ABSOLUES[ECHELLES_ABSOLUES$echelle_nulle, ]
   ok_l <- identical(l$cle, c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee", "marge/resultat/valeurs_marge/ecart_esperance_vie_complete",
                              "marge/resultat/facteurs/ecart")) &&
-    identical(l$echelle, c("esperance_vie_abregee_avant", "esperance_vie_complete_avant", "facteur_avant")) &&
+    identical(l$echelle, c("esperance_vie_complete_avant", "esperance_vie_complete_avant", "facteur_avant")) &&
     all(l$classe == "abs_1e-12") && all(l$facteur == 2) && all(is.na(l$selection))
   par_chemin <- vapply(CH_MARGE, function(ch) {
     e <- echelle_de(ch, REF26); i <- indices_nuls(REF26, ch)
@@ -3730,7 +3734,9 @@ verifier("témoin (échelle nulle) : sur une ligne déclarée, S négative, NA, 
     isTRUE(invalide_attendu(r, ch)) && any(grepl("non finie ou non strictement positive", r$echelles_invalides, fixed = TRUE, useBytes = TRUE))
   })))
   i <- indices_nuls(REF26, CH_MARGE[1L])[1L]
-  ref_nf <- modifier_soeur(modifier(REF26, CH_MARGE[1L], i, NaN), CH_MARGE[1L], i, NaN)
+  # Les deux espérances lisent la même échelle (M1271) : l'écart de chacune est non fini à cet élément.
+  de_meme_echelle <- CH_MARGE[vapply(CH_MARGE, soeur_marge, "") == soeur_marge(CH_MARGE[1L])]
+  ref_nf <- modifier_soeur(Reduce(function(r, ch) modifier(r, ch, i, NaN), de_meme_echelle, REF26), CH_MARGE[1L], i, NaN)
   r_nf <- comparer_references(ref_nf, ref_nf)
   if (all(res) && !length(echelle_de(CH_MARGE[1L], ref_nf)$invalide) && isTRUE(r_nf$ok)) TRUE
   else sprintf("%d échec(s) sur %d ; non fini sous non fini : %s", sum(!res), length(res), !length(echelle_de(CH_MARGE[1L], ref_nf)$invalide))

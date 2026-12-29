@@ -1110,9 +1110,9 @@ TOLERANCES <- c(
   # 1e-12 : écarts après - avant (espérances, facteurs), jugés par la règle
   # absolue d'ECHELLES_ABSOLUES (abs_1e-12, facteur 2, échelle soeur ;
   # précédent comparaison/resultat/ecarts/ecart), qui admet l'échelle nulle
-  # sur ces trois lignes (#542 ; l'échelle soeur esperance_vie_abregee_avant,
-  # esperance_vie_complete_avant, facteur_avant vaut 0 au dernier âge d'une
-  # table fermée, et facteur_avant sous « echu ») ; la classe relative ci-dessous
+  # sur ces trois lignes (#542 ; l'échelle soeur, esperance_vie_complete_avant
+  # pour les deux espérances depuis #531, M1271, facteur_avant pour les
+  # facteurs, vaut 0 au dernier âge d'une table fermée, et facteur_avant sous « echu ») ; la classe relative ci-dessous
   # ne sert plus qu'à la complétude (point 3.4), jamais de repli pour un
   # élément couvert. Historique de la classe relative (704c888, règle
   # relative faute de ligne déclarable) : écart relatif maximal 3,98e-14 sous
@@ -1203,8 +1203,8 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # (exécution 48684220799, sur 408f725, le 11/12/2026, visa du mainteneur ;
 # précédent a65b850). Écarts « après - avant » de la marge (#542 ; R25, R26,
 # R27) : marge/resultat/valeurs_marge/ecart_esperance_vie_abregee et
-# ecart_esperance_vie_complete (échelles soeurs esperance_vie_abregee_avant et
-# esperance_vie_complete_avant) et marge/resultat/facteurs/ecart (échelle
+# ecart_esperance_vie_complete (échelle soeur esperance_vie_complete_avant pour
+# les deux depuis #531, M1271 ; voir plus bas) et marge/resultat/facteurs/ecart (échelle
 # facteur_avant), facteur 2, abs_1e-12, même forme que ecarts/ecart. Ces trois
 # lignes seules portent `echelle_nulle` = TRUE : l'échelle soeur est nulle au
 # dernier âge d'une table fermée (facteur_avant aussi sous la convention
@@ -1227,7 +1227,21 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # ces trois clés, un rapport |après| / |avant| supérieur à 10 en un élément où
 # « avant » est fini et strictement positif fait échouer la batterie. La règle
 # absolue est alors à remesurer (mode b59 de
-# tests/mesures/regle_absolue_permutation.R). Toute modification est
+# tests/mesures/regle_absolue_permutation.R). Échelle de
+# ecart_esperance_vie_abregee (#531 ; décision du mainteneur du 29/12/2026,
+# M1271 ; avis d'actuary-approfondi ; annotation de l'ADR 0009) :
+# esperance_vie_complete_avant au lieu de esperance_vie_abregee_avant, classe et
+# facteur inchangés. Sous la marge par quantile, le facteur est calculé et porte
+# un bruit relatif d'environ 1e-13 ; à 129 ans, l'espérance abrégée se réduit à la
+# probabilité de survivre un an (0,002 an), où ce bruit est multiplié par
+# |ln(1 - q)|, environ 6 : marge 2,29 sur le plan de R36 (mode b76), pour 10
+# exigés, et 20,9 avec la nouvelle échelle. L'espérance complète étant au moins
+# égale à l'abrégée, les marges de R25 et de R26 augmentent : 713 et 4,79e3 au lieu
+# de 14,3 et 4,31e3 (mode b59) ; les deux colonnes s'annulent aux mêmes âges dans
+# R25 à R27. La condition (iii) lit alors, pour la clé abrégée aussi, le rapport des
+# espérances complètes (rapports_remesure_iii() déduit ses colonnes de l'échelle),
+# ce qui suffit : l'abrégée après marge ne dépasse pas la complète après marge.
+# À réexaminer si l'intensité ne croît pas avec l'âge aux âges élevés. Toute modification est
 # annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
   cle = c("lissage/resultat/segments/residu_conservation_0",
@@ -1250,7 +1264,7 @@ ECHELLES_ABSOLUES <- data.frame(
   echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
               "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale",
               "facteur_experience", "qx_experience",
-              "esperance_vie_abregee_avant", "esperance_vie_complete_avant", "facteur_avant"),
+              "esperance_vie_complete_avant", "esperance_vie_complete_avant", "facteur_avant"),
   facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2),
   classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
              "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",

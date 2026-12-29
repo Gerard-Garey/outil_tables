@@ -254,8 +254,47 @@
 #  périmètre en écart. Hors plateforme de référence : constats de mesure, non
 #  bornes démontrées.
 #
+#  Extension B76 (étape (4d) ; #531 ; ADR 0009, annotation du 28/12/2026, (e)) :
+#  mode `b76`, remesure des clés `marge/` et `table/marge/` sur le plan de R36
+#  (plans_reference() : plan de R35 avec une marge par quantile), avant la
+#  création de son fichier. La
+#  permutation des lignes y changerait les tirages du bootstrap (ADR 0028, point
+#  5.3) : la mesure perturbe donc les expositions, à tirages inchangés. Chaque
+#  colonne double que rend sommer_contributions() (table d'exposition, puis table
+#  resommée de chaque réplication) est multipliée, élément par élément, par
+#  1 + A u, A amplitude relative (AMPLITUDE_B76 par défaut), u uniforme sur
+#  [-1, 1] et indépendant d'un appel à l'autre, sauf exposition_jours, somme de
+#  jours entiers, exacte en double précision ; décomptes et poids de tirage
+#  inchangés. L'instrument remplace la
+#  fonction dans l'espace de noms de la bibliothèque temporaire, le temps d'une
+#  construction ; le bruit est tiré sous sous_graine(), sans effet sur le
+#  générateur de la construction. Graine de la passe r : GRAINE_BASE_B76 + r
+#  (tests/controles/graines_admises.csv). Amplitude : 2e-14, celle de la mesure
+#  préalable d'actuary-approfondi (ADR 0009, annotation du 28/12/2026, (e)), soit
+#  cinq fois l'écart relatif maximal de l'exposition centrale sous cinq
+#  permutations de l'entrée (3,93e-15 ; GRAINES_PERMUTATION), imprimé pour calage.
+#  Les marges dépendent peu de l'amplitude : à 4e-15, elles sont du même ordre
+#  (2,75 au lieu de 2,29 pour ecart_esperance_vie_abregee à son ancienne échelle),
+#  l'arrondi du calcul en aval dominant le bruit injecté. Exception, sans défaut des
+#  classes : validation/diagnostics/exposition_hors_plage et
+#  lissage/diagnostics/exposition_initiale_hors_plage (classe 1e-14), sommes que le
+#  bruit atteint directement et dépasse déjà ; sous vingt-trois permutations, leur
+#  écart est d'au plus 2,3e-16 (avis d'actuary-approfondi, 29/12/2026). Restitution : par clé, classe en vigueur, écart maximal,
+#  marge = classe / écart, position du maximum ; pour les trois écarts, norme de la
+#  règle absolue |a - b| / (2 S) et marges à abs_1e-12 et abs_1e-10 ; conditions de
+#  remesure (i) à (iii) des commentaires de TOLERANCES ; balayage des autres clés ;
+#  chemins de classe exacte en écart, confrontés aux lignes de R36 de
+#  CONSTATS_HORS_PLATEFORME. Contrôles (code de sortie non nul sinon) : nominal
+#  reproductible, amplitude nulle identique au nominal, poids de tirage et refus
+#  identiques à chaque passe, aucun double sans classe, aucune différence de
+#  structure, chaque clé mesurée à marge >= 10. Ce dernier contrôle échouait sur
+#  ecart_esperance_vie_abregee, rapporté à esperance_vie_abregee_avant ; l'échelle
+#  est esperance_vie_complete_avant depuis la décision du mainteneur du 29/12/2026
+#  (M1271 ; ECHELLES_ABSOLUES). Hors plateforme de référence : constats de mesure,
+#  non bornes démontrées.
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
-#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m] | b59 | b65]
+#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m] | b59 | b65 | b76 [a b [A]]]
 #  n (facultatif) : nombre de graines lues dans GRAINES_PERMUTATION, dans
 #  l'ordre (défaut : les vingt-trois), plans R15 et R16 ; `385` : mode de la
 #  mesure (f) 3 de l'annotation du 29/11/2026 ; `430`, `431`, `433` : plan
@@ -264,7 +303,10 @@
 #  et clés de #509, vingt-trois graines (extensions #497 et #509) ; m (facultatif, mode `497` seulement) : nombre de
 #  graines lues dans l'ordre, de 1 à 23 (essai ; la mesure citée est celle des
 #  vingt-trois) ; `b59` : extension B59 ci-dessus, vingt-trois graines ;
-#  `b65` : extension B65 ci-dessus, vingt-trois graines (GRAINES_497).
+#  `b65` : extension B65 ci-dessus, vingt-trois graines (GRAINES_497) ;
+#  `b76` : extension B76 ci-dessus, vingt-trois passes ; a et b (facultatifs) :
+#  première et dernière passe, pour découper la mesure ; A (facultatif) :
+#  amplitude relative du bruit, pour éprouver la linéarité.
 # -----------------------------------------------------------------------------
 
 local({
@@ -322,11 +364,17 @@ CLES_509 <- c("positionnement/resultat/cellules/exposition_centrale",
               "fermeture/resultat/observations_ages/exposition_initiale",
               "homogeneite/resultat/tests/p_monte_carlo", "homogeneite/resultat/tests/erreur_monte_carlo",
               "validation/resultat/statistiques/valeur", "lissage/resultat/segments/fidelite")
+# Mode b76 (#531) : graine(r) = GRAINE_BASE_B76 + r, r de 1 à 23 ; plage [22554910 ; 22554939] de
+# tests/controles/graines_admises.csv. Amplitude relative du bruit des expositions.
+GRAINE_BASE_B76 <- 22554910L
+N_PASSES_B76 <- 23L
+AMPLITUDE_B76 <- 2e-14
 args <- commandArgs(trailingOnly = TRUE)
 MODE_385 <- length(args) && identical(args[1L], "385")
 MODE_497 <- length(args) && identical(args[1L], "497")
 MODE_B59 <- length(args) && identical(args[1L], "b59")
 MODE_B65 <- length(args) && identical(args[1L], "b65")
+MODE_B76 <- length(args) && identical(args[1L], "b76")
 # Modes des plans à fermeture : issue -> plan.
 MODES_FERMETURE <- c("430" = "R18", "431" = "R19", "433" = "R20")
 MODE_430 <- length(args) && args[1L] %in% names(MODES_FERMETURE)
@@ -345,6 +393,13 @@ if (MODE_385) {
 } else if (MODE_B65) {
   stopifnot(length(args) == 1L)
   graines <- GRAINES_497
+} else if (MODE_B76) {
+  stopifnot(length(args) %in% c(1L, 3L, 4L), all(grepl("^[0-9]+$", args[-c(1L, 4L)])))
+  if (length(args) == 4L) AMPLITUDE_B76 <- as.numeric(args[4L])
+  stopifnot(is.finite(AMPLITUDE_B76), AMPLITUDE_B76 > 0, AMPLITUDE_B76 < 1e-10)
+  passes <- if (length(args) > 1L) as.integer(args[2:3]) else c(1L, N_PASSES_B76)
+  stopifnot(!anyNA(passes), passes[1L] >= 1L, passes[1L] <= passes[2L], passes[2L] <= N_PASSES_B76)
+  graines <- GRAINE_BASE_B76 + seq.int(passes[1L], passes[2L])
 } else if (MODE_430) {
   graines <- GRAINES_PERMUTATION
 } else {
@@ -367,10 +422,16 @@ cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)"
     else if (MODE_430) sprintf("%s (plan %s, lignes finale de coherence_regularite)", args[1L], PLAN_F)
     else if (MODE_B59) "b59 (classes de tolérance des doubles nouveaux de R25 à R27 et des six clés provisoires de R21 ; étape P4 de B59)"
     else if (MODE_B65) "b65 (règle des dix fois sur les 23 clés nouvelles de brass et glm_reference et les deux bornes asymptotiques élargies, plans R28 et R29 ; étape (R) de B65)"
+    else if (MODE_B76) "b76 (clés marge/ sur le plan de R36, expositions perturbées à tirages inchangés ; étape (4d) de B76)"
     else "(g) 4 de l'annotation du 26/11/2026", "\n")
+if (MODE_B76) {
+  cat(sprintf("Graines du bruit des expositions : %s ; amplitude relative : %g ; générateur : sous_graine(), runif()\n",
+              paste(graines, collapse = ", "), AMPLITUDE_B76))
+} else {
 cat("Graines de permutation :", paste(graines, collapse = ", "), "\n")
 cat("Générateur des permutations : set.seed(graine, \"Mersenne-Twister\", \"Inversion\", \"Rejection\"), sample.int()\n")
-if (MODE_497 || MODE_B59 || MODE_B65) {
+}
+if (MODE_497 || MODE_B59 || MODE_B65 || MODE_B76) {
   # T0 (M760, M770) : état de l'arbre par etat_arbre() (tests/mesures/outils_etat_arbre.R, #481) ;
   # arbre non consigné : arrêt avant tout calcul (bilan(), code de sortie non nul).
   sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = globalenv())
@@ -433,8 +494,8 @@ if (MODE_B59) {
   # table/zone_fermee/l_fin_sur_l_raccordement et de qx_apres (avis d'actuary sur la mesure de P4, C1) ; "ecart" :
   # règle absolue a priori (abs_1e-12), éprouvée ci-dessous, classe relative 1e-12 à défaut.
   A_PRIORI <- list(
-    exacte = c("table/marge/facteur_marge", "marge/parametres/facteur", "marge/parametres/taux_techniques",
-               "marge/facteur", "marge/taux_techniques", "marge/resultat/tables/facteur_marge", "marge/resultat/facteurs/taux",
+    exacte = c("marge/parametres/facteur", "marge/parametres/taux_techniques",
+               "marge/facteur", "marge/taux_techniques", "marge/resultat/facteurs/taux",
                paste0("table_unique/resultat/effet_structure_valeur/", c("taux", "effectif_hommes", "effectif_femmes")),
                paste0("table_unique/resultat/effet_structure_valeur_ages/", c("taux", "effectif_hommes", "effectif_femmes")),
                paste0("table_unique/", c("structure_age", "structure_effectif_hommes", "structure_effectif_femmes", "structure_taux")),
@@ -453,7 +514,9 @@ if (MODE_B59) {
                        "survie_derniere_unique", "survie_derniere_hommes", "survie_derniere_femmes", "rapport")),
                 paste0("comparaison/resultat/fermetures/", c("ln_b_estime", "c_estime", "r2_centre", "survie_loi_fin_sur_raccordement",
                        "pente_pivot", "courbure", "q_raccordement", "discontinuite"))),
-    optimisation = c("marge/resultat/valeurs_marge/qx_avant", "marge/resultat/valeurs_marge/qx_apres",
+    # facteur_marge : exacte jusqu'à #531, où le facteur peut être calculé (ADR 0009, annotation du 28/12/2026, (c)).
+    optimisation = c("table/marge/facteur_marge", "marge/resultat/tables/facteur_marge",
+                     "marge/resultat/valeurs_marge/qx_avant", "marge/resultat/valeurs_marge/qx_apres",
                      "table_unique/resultat/effet_structure_valeur_ages/part_hommes_implicite"),
     survie = paste0("marge/resultat/tables/", c("survie_zone_avant", "survie_zone_apres", "survie_porte_a_un_avant", "survie_porte_a_un_apres")),
     ecart = c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee", "marge/resultat/valeurs_marge/ecart_esperance_vie_complete",
@@ -470,7 +533,7 @@ if (MODE_B59) {
   CLES_R21 <- paste0("table_unique/resultat/", rep(c("effet_structure_attendus", "effet_structure_attendus_ages"), each = 3L), "/",
                      c("attendus_unique", "attendus_par_sexe", "rapport_attendus"))
   # Échelles des écarts (règle absolue a priori, facteur 2 : différence de deux opérandes de l'ordre de S).
-  ECHELLES_ECARTS <- c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = "esperance_vie_abregee_avant",
+  ECHELLES_ECARTS <- c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = "esperance_vie_complete_avant",  # M1271 (#531)
                        "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = "esperance_vie_complete_avant",
                        "marge/resultat/facteurs/ecart" = "facteur_avant")
   stopifnot(!anyDuplicated(CLES_NOUVELLES), !any(CLES_R21 %in% CLES_NOUVELLES), all(CLES_R21 %in% names(TOLERANCES)),
@@ -699,7 +762,7 @@ if (MODE_B59) {
   # echelle_de(), comparaison exacte (colonne « éléments S = 0 différents » : 0 attendu). Réserve d'actuary : rapport
   # |après| / |avant| maximal (nominal), condition de remesure s'il dépasse 10 à un âge.
   cat("\nÉcarts : règle absolue d'ECHELLES_ABSOLUES (abs_1e-12, facteur 2, échelle soeur, échelle nulle admise) éprouvée par echelle_de() sur le nominal\n")
-  APRES_AVANT <- c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = "esperance_vie_abregee_apres",
+  APRES_AVANT <- c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = "esperance_vie_complete_apres",
                    "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = "esperance_vie_complete_apres",
                    "marge/resultat/facteurs/ecart" = "facteur_apres")
   for (cle in names(ECHELLES_ECARTS)) {
@@ -845,6 +908,175 @@ if (MODE_B65) {
            if (!length(insuffisantes)) TRUE else paste(insuffisantes, collapse = ", "))
   verifier("b65 : balayage, aucune clé hors périmètre mesuré à marge < 10 ou hors classe", if (!nrow(hors_p)) TRUE else paste(hors_p$cle, collapse = ", "))
   verifier("b65 : aucune clé de classe exacte hors périmètre mesuré en écart", if (!length(exactes)) TRUE else paste(exactes, collapse = ", "))
+  bilan()
+  quit(save = "no", status = 0L)
+}
+
+# --- mode b76 : clés marge/ sur le plan de R36, à tirages inchangés (étape (4d) de B76) --------
+
+if (MODE_B76) {
+  sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = globalenv())
+  P36 <- plans_reference()$R36
+  ENTREE <- entrees_des_plans(list(P36))[[P36$entree]]
+  CLES_MESUREES <- grep("^(table/)?marge/", names(TOLERANCES), value = TRUE)
+  # Trois écarts après - avant : échelle *_avant lue dans ECHELLES_ABSOLUES ; ancienne échelle de l'espérance abrégée
+  # (avant M1271), restituée pour comparaison.
+  CLES_ECARTS <- paste0("marge/resultat/", c("valeurs_marge/ecart_esperance_vie_abregee", "valeurs_marge/ecart_esperance_vie_complete",
+                                             "facteurs/ecart"))
+  ECARTS <- setNames(ECHELLES_ABSOLUES$echelle[match(CLES_ECARTS, ECHELLES_ABSOLUES$cle)], CLES_ECARTS)
+  stopifnot(!anyNA(ECARTS), all(endsWith(ECARTS, "_avant")))
+  CLE_ABREGEE <- CLES_ECARTS[1L]; ANCIENNE_ECHELLE <- "esperance_vie_abregee_avant"
+
+  # Construction aplatie sous le bruit d'amplitude `amplitude` et de graine `graine` ; poids de tirage reçus, dans
+  # l'ordre des appels.
+  ESPACE <- asNamespace("tablexp")
+  sommer_origine <- get("sommer_contributions", envir = ESPACE)
+  poser <- function(f) {
+    unlockBinding("sommer_contributions", ESPACE)
+    assign("sommer_contributions", f, envir = ESPACE)
+    lockBinding("sommer_contributions", ESPACE)
+  }
+  N_BRUIT <- 1000000L
+  construire_bruite <- function(graine, amplitude) {
+    u <- tablexp:::sous_graine(graine, stats::runif(N_BRUIT, -1, 1))
+    lu <- 0L; poids_recus <- list(); appels <- 0L
+    poser(function(contributions, poids = NULL) {
+      colonnes <- sommer_origine(contributions, poids)
+      appels <<- appels + 1L
+      poids_recus[appels] <<- list(poids)
+      for (k in setdiff(names(colonnes)[vapply(colonnes, is.double, NA)], "exposition_jours")) {
+        n <- length(colonnes[[k]])
+        stopifnot(lu + n <= N_BRUIT)
+        colonnes[[k]] <- colonnes[[k]] * (1 + amplitude * u[lu + seq_len(n)])
+        lu <<- lu + n
+      }
+      colonnes
+    })
+    on.exit(poser(sommer_origine))
+    x <- construire_table(ENTREE$donnees, ENTREE$roles, P36$plan, tables_reference = tables_du_plan(P36))
+    list(g = aplatir_construction(x), poids = poids_recus, refus = x$etapes$incertitude$resultat$refus,
+         replications = x$etapes$incertitude$resultat$replications, facteur = x$table$marge$facteur_marge)
+  }
+  aplatir_nominal <- function(donnees = ENTREE$donnees)
+    aplatir_construction(construire_table(donnees, ENTREE$roles, P36$plan, tables_reference = tables_du_plan(P36)))
+
+  t0 <- proc.time()[["elapsed"]]
+  NOM <- aplatir_nominal()
+  cat(sprintf("Construction nominale : %.1f s ; %d chemins, dont %d doubles\n", proc.time()[["elapsed"]] - t0, length(NOM$types), sum(NOM$types == "double")))
+  nul <- construire_bruite(graines[1L], 0)
+  verifier("b76 : objet nominal reproductible, instrument posé à amplitude nulle (chemins, types et valeurs identiques)", identical(NOM, nul$g))
+  cat(sprintf("Réplications : %d demandées, %d refusées ; facteurs %s ; appels de sommer_contributions() : %d\n", nul$replications$demandees,
+              nul$replications$refusees, paste(sprintf("%.17g", nul$facteur), collapse = ", "), length(nul$poids)))
+  sans <- doubles_sans_tolerance(NOM)
+  verifier("b76 : aucun double sans classe de tolérance (TOLERANCES de l'arbre)", if (!length(sans)) TRUE else paste(sans, collapse = ", "))
+
+  # Calage de l'amplitude : expositions du nominal contre celles de l'entrée permutée, étapes donnees et exposition seules.
+  CHEMIN_E <- "etapes/exposition/resultat/exposition/"
+  colonnes_e <- grep(paste0("^", CHEMIN_E), names(NOM$types)[NOM$types == "double"], value = TRUE)
+  relatif <- function(a, b) { k <- is.finite(a) & is.finite(b) & a != b; if (any(k)) max(abs(a[k] - b[k]) / pmax(abs(a[k]), abs(b[k]))) else 0 }
+  court <- P36$plan
+  court$etapes <- court$etapes[c("donnees", "exposition")]; court$graine <- NULL
+  permute <- vapply(GRAINES_PERMUTATION[1:5], function(gr) {
+    g <- aplatir_construction(construire_table(permuter(ENTREE, gr)$donnees, ENTREE$roles, court))
+    vapply(colonnes_e, function(c_) relatif(NOM$valeurs[[c_]], g$valeurs[[c_]]), 0)
+  }, numeric(length(colonnes_e)))
+
+  rangs <- list(); normes <- list(); structures <- character(0); tirages <- logical(0); bruit_e <- NULL
+  for (graine in graines) {
+    t0 <- proc.time()[["elapsed"]]
+    b <- construire_bruite(graine, AMPLITUDE_B76)
+    tirages <- c(tirages, identical(b$poids, nul$poids) && identical(b$refus, nul$refus) && identical(b$replications, nul$replications))
+    bruit_e <- cbind(bruit_e, vapply(colonnes_e, function(c_) relatif(NOM$valeurs[[c_]], b$g$valeurs[[c_]]), 0))
+    r <- comparer_references(NOM, b$g)
+    structures <- c(structures, r$structure)
+    gr <- r$grandeurs[r$grandeurs$type == "double", , drop = FALSE]
+    rangs[[length(rangs) + 1L]] <- data.frame(plan = "R36", graine = graine, chemin = gr$chemin,
+      cle = vapply(gr$chemin, function(c_) tolerance_de(c_)$cle, ""), tolerance = gr$tolerance, ecart = gr$ecart_relatif_max,
+      position = gr$position, avant = gr$avant, verdict = gr$verdict, stringsAsFactors = FALSE)
+    for (cle in names(ECARTS)) {
+      c_ <- paste0("etapes/", cle)
+      S <- NOM$valeurs[[joindre(dirname_chemin(c_), ECARTS[[cle]])]]
+      d <- abs(NOM$valeurs[[c_]] - b$g$valeurs[[c_]])
+      e <- ifelse(S > 0, d / (2 * S), 0); j <- which.max(e)
+      normes[[length(normes) + 1L]] <- data.frame(cle = cle, graine = graine, norme = e[j], position = j, nuls = sum(S == 0 & d != 0),
+        ancienne = if (cle == CLE_ABREGEE) {
+          A <- NOM$valeurs[[joindre(dirname_chemin(c_), ANCIENNE_ECHELLE)]]
+          max(ifelse(A > 0, d / (2 * A), 0))
+        } else NA_real_)
+    }
+    cat(sprintf("Passe %d (%.1f s) : %d chemin(s) double(s) différent(s) ; facteurs, écart relatif max %.3g\n", graine - GRAINE_BASE_B76,
+                proc.time()[["elapsed"]] - t0, sum(gr$ecart_relatif_max > 0, na.rm = TRUE), relatif(nul$facteur, b$facteur)))
+  }
+  tab <- do.call(rbind, rangs); rownames(tab) <- NULL
+  normes <- do.call(rbind, normes)
+  cat("\nCalage : écart relatif maximal des colonnes doubles de la table d'exposition (cinq permutations de l'entrée ; bruit)\n")
+  for (i in seq_along(colonnes_e))
+    cat(sprintf("  %-32s permutation %-10.3g bruit %.3g\n", basename(colonnes_e[i]), max(permute[i, ]), max(bruit_e[i, ])))
+
+  cat(sprintf("\nRègle des dix fois, clés marge/ et table/marge/ : écart relatif max |a - b| / max(|a|, |b|) sur %d passe(s) ; marge = classe en vigueur / écart\n", length(graines)))
+  cat(sprintf("%-3s %-72s %-8s %-12s %-10s %-22s %s\n", "n", "clé", "chemins", "classe", "écart", "marge", "maximum"))
+  insuffisantes <- character(0)
+  for (i in seq_along(CLES_MESUREES)) {
+    cle <- CLES_MESUREES[i]
+    x <- tab[tab$cle %in% cle, , drop = FALSE]
+    tol <- unname(TOLERANCES[[cle]])
+    if (!nrow(x)) {
+      cat(sprintf("%-3d %-72s %-8d %-12s sans objet (aucun chemin dans ce plan)\n", i, cle, 0L, nom_classe(tol)))
+      next
+    }
+    if (cle %in% names(ECARTS)) {
+      cat(sprintf("%-3d %-72s %-8d règle absolue (ci-dessous)\n", i, cle, length(unique(x$chemin))))
+      next
+    }
+    non_exercee <- valeurs_non_exercees(lapply(unique(x$chemin), function(c_) NOM$valeurs[[c_]]))
+    rs <- resumer_cle(x, tol, exercee = !non_exercee)
+    if (rs$hors || (!is.na(rs$marge) && rs$marge < 10)) insuffisantes <- c(insuffisantes, cle)
+    cat(sprintf("%-3d %-72s %-8d %-12s %-10s %-22s %s\n", i, cle, length(unique(x$chemin)), nom_classe(tol), rs$ecart_texte, rs$marge_texte,
+                if (!is.na(rs$ecart) && rs$ecart > 0) sprintf("passe %d, [%d] = %s", x$graine[rs$j] - GRAINE_BASE_B76, x$position[rs$j], x$avant[rs$j]) else "-"))
+  }
+
+  cat("\nÉcarts après - avant, règle absolue (facteur 2, échelle *_avant d'ECHELLES_ABSOLUES) : norme |a - b| / (2 S), S > 0 ; marge à la classe en vigueur et à sa voisine\n")
+  for (cle in names(ECARTS)) {
+    z <- normes[normes$cle == cle, ]; m <- z[which.max(z$norme), ]
+    l <- ECHELLES_ABSOLUES[ECHELLES_ABSOLUES$cle == cle, ]
+    c_ <- paste0("etapes/", cle); d_ <- dirname_chemin(c_)
+    v <- function(nom) NOM$valeurs[[joindre(d_, nom)]]
+    S <- v(ECARTS[[cle]]); ap <- v(sub("_avant$", "_apres", ECARTS[[cle]]))
+    ech <- echelle_de(c_, NOM)
+    tau <- CLASSES_ABSOLUES[[l$classe]]
+    if (length(ech$invalide) || sum(z$nuls) || m$norme * 10 > tau) insuffisantes <- c(insuffisantes, cle)
+    cat(sprintf("  %-56s échelle %s, classe %s, déclaration %s ; norme max %.3g (passe %d, %s, %d ans : avant %.4g, après %.4g) ; marges : abs_1e-12 %.3g, abs_1e-10 %.3g ; médiane des passes %.3g ; S = 0 différents : %d ; max |après| / |avant| : %.3g\n",
+                cle, ECARTS[[cle]], l$classe, if (length(ech$invalide)) "INVALIDE" else "valide", m$norme, m$graine - GRAINE_BASE_B76, v("sexe")[m$position], v("age")[m$position],
+                S[m$position], ap[m$position], 1e-12 / m$norme, 1e-10 / m$norme, stats::median(z$norme), sum(z$nuls), max(abs(ap[S > 0]) / S[S > 0])))
+    if (cle == CLE_ABREGEE)
+      cat(sprintf("    pour comparaison, échelle %s (avant M1271) : norme max %.3g, marge à abs_1e-12 %.3g\n", ANCIENNE_ECHELLE,
+                  max(z$ancienne), 1e-12 / max(z$ancienne)))
+  }
+  # Conditions de remesure (commentaires des clés marge/ de TOLERANCES) : (i) facteur hors des couples mesurés ;
+  # (ii) 1 - q' sous 2,9e-3 à un âge où q' != q ; (iii) rapport |après| / |avant|, ci-dessus.
+  vm <- function(nom) NOM$valeurs[[paste0("etapes/marge/resultat/valeurs_marge/", nom)]]
+  k <- vm("qx_apres") != vm("qx_avant") & vm("qx_apres") < 1
+  j <- which(k)[which.min(1 - vm("qx_apres")[k])]
+  cat(sprintf("Conditions de remesure : (i) facteurs calculés %s ; (ii) minimum de 1 - q' où q' != q : %.3g (%s, %d ans)\n",
+              paste(sprintf("%.6g", nul$facteur), collapse = ", "), 1 - vm("qx_apres")[j], vm("sexe")[j], vm("age")[j]))
+
+  bal <- balayage_marges(tab, 20)
+  bal <- bal[!(bal$cle %in% CLES_MESUREES), , drop = FALSE]
+  cat(sprintf("\nBalayage des autres clés de classe non exacte (marge < 20 ou hors classe) : %d\n", nrow(bal)))
+  for (i in seq_len(nrow(bal)))
+    cat(sprintf("  %-12s %-10.3g %-14s passe %-3d %s\n", nom_classe(bal$tol[i]), bal$ecart[i],
+                if (bal$hors[i]) "HORS CLASSE !" else sprintf("%.3g%s", bal$marge[i], if (bal$marge[i] < 10) " <10 !" else ""),
+                bal$graine[i] - GRAINE_BASE_B76, bal$cle[i]))
+  exacts <- unique(tab$chemin[tab$tolerance %in% 0 & !admis(tab$verdict)])
+  r36 <- CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R36"]
+  cat(sprintf("Chemins de classe exacte en écart : %d ; lignes de R36 dans CONSTATS_HORS_PLATEFORME : %d ; mêmes chemins : %s\n", length(exacts), length(r36),
+              if (setequal(exacts, r36)) "oui" else "non"))
+  if (length(exacts)) cat(paste0("  ", exacts, collapse = "\n"), "\n")
+
+  verifier("b76 : poids de tirage, réplications refusées et motifs identiques au nominal à chaque passe", all(tirages))
+  verifier("b76 : aucune différence de structure", if (!length(structures)) TRUE else paste(unique(structures), collapse = " ; "))
+  verifier("b76 : chaque clé marge/ et table/marge/ présente dans sa classe en vigueur, à marge >= 10 (classe exacte : aucun écart)",
+           if (!length(insuffisantes)) TRUE else paste(insuffisantes, collapse = ", "))
   bilan()
   quit(save = "no", status = 0L)
 }
