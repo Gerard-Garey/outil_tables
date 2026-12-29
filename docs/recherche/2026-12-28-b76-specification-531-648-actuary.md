@@ -299,6 +299,28 @@ Part des portefeuilles où la marge à 0,95 atteint la cible, loi vraie GM. EMC 
 
 Le tirage fait son travail, puisque la moyenne de la méthode est atteinte. Sur une table fermée, c'est la loi de fermeture qui décide du reste.
 
+### 9.7 Règles fixées avant le passage
+
+***Note du 29/12/2026*** (`actuary-approfondi`), **fixée avant le passage**, aucune graine du constat tirée. Elle complète les § 9.1 à 9.4 ; scénarios, nombres de portefeuilles et graines sont inchangés.
+
+1. **R-a** porte sur la rente viagère à 65 ans. Sous le SMR, le choix de la rente est sans effet, à l'interpolation du quantile près. Les références ne comptant aucun refus, R-a arrête aussi si une part porte sur moins de 1 000 portefeuilles.
+2. **Dénominateur** : portefeuilles qui rendent la mesure. Un refus n'est pas compté comme « non atteint » ; il est compté à part, par motif. Toute part se cite avec son effectif et vaut sous condition d'acceptation. Une grandeur non mesurable arrête la règle qui l'emploie.
+3. **Portefeuilles** : communs à F1-F4 et à F5-F8 ; distincts pour P1, P2, P3 et M1. Aucune comparaison appariée entre P1 et P2.
+4. **Moyenne de la méthode** : sur tous les portefeuilles acceptés, y compris sans intervalle, comme en B75. Pour la marge, moyenne des rentes avant marge.
+5. **Fin des tables** : en F, la loi vraie porte q = 1 à 120 ans. En P et M1, les rentes s'arrêtent à 90 ans des deux côtés ; elles se citent « arrêtée à 90 ans » et ne se comparent pas à celles de F.
+6. **Scénario incomplet** : seul son décompte est imprimé. Une seule agrégation, après tous les scénarios ; un repli du § 9.5 se décide avant elle.
+7. **EMC.** Affichée : écart type entre portefeuilles / √n. EMC au niveau N : √(N(100 − N)/n).
+   - « Sous le niveau » : c + 3 EMC affichée < N, inchangé.
+   - « Au-dessus du niveau » : c − 3 × (la plus grande des deux) > N ; l'EMC affichée s'annule quand la part vaut 100 %.
+   - R-b : arrêt si c + 3 × (la plus petite de l'EMC affichée et de l'EMC au niveau 95) < 90, ou si la grandeur est mesurée sur moins de 240 portefeuilles (convention). Pour une part 0/1 et 300 portefeuilles, l'arrêt tombe à 86,0 % ou moins, comme l'annonce le § 9.3 ; l'EMC affichée seule l'aurait abaissé à 83,3 %.
+   - R-a : EMC affichée, inchangé.
+8. **Âges sans dispersion** : ni intervalle, ni couverture, ni lecture. Sous Coale-Kisker, ce sont les âges 110 à 120 ; la dernière tranche y porte sur 106-109 ans, y compris dans R-b, et ne se compare pas à celle des autres fermetures.
+9. **Phrases admises**, en complément du § 9.4.
+   - Loi vraie manquée, moyenne de la méthode couverte. En F, si la grandeur lit un âge ≥ 86 : « l'écart vient de la méthode ou de la loi de fermeture, non du tirage ». En F au-dessous de 86 ans, et en P : « l'écart vient de la méthode de lissage, non du tirage ». En M1 : aucune phrase.
+   - Moyenne de la méthode « sous le niveau » sans arrêt de R-b : « l'intervalle, ou la marge, n'atteint pas son niveau, même contre la moyenne de la méthode, dans ce scénario ». À rapporter, jamais à taire.
+   - Marge « au-dessus du niveau » contre la loi vraie, mais non contre la moyenne de la méthode : « le biais de la méthode va ici dans le sens de la prudence ; ce n'est pas une marge acquise ».
+10. **Multiplicité** : 406 lectures, dépendantes entre elles. Une lecture isolée, proche de son seuil, ne fonde aucune conclusion.
+
 ## 10. Ce que les annotations d'ADR doivent fixer
 
 **ADR 0024 (marge)**
