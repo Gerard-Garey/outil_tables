@@ -80,6 +80,13 @@ verifier("témoin : espace de noms hors base chargé en fin de batterie -> code 
 verifier("espaces_hors_base() : base et tablexp exclus, le reste relevé",
          identical(espaces_hors_base(c("base", "stats", "tablexp", "survival", "Matrix")),
                    c("Matrix", "survival")))
+# #652 : aucun fichier écrit dans tempdir(), commun aux fils du mode parallèle
+# (sous-processus : son tempdir() est neuf).
+r <- temoin(c('avant <- list.files(tempdir(), all.files = TRUE)', 'invisible(espaces_hors_base())',
+              'verifier("tempdir() inchangé", identical(list.files(tempdir(), all.files = TRUE), avant))',
+              'bilan()'))
+verifier("espaces_hors_base() : aucun fichier écrit dans tempdir() (#652)",
+         if (r$statut == 0L) TRUE else paste(r$sortie, collapse = " | "))
 
 # Outils du harnais.
 verifier("proche() : égalité dans la tolérance", isTRUE(proche(1 + 1e-13, 1, rel = 1e-12, abs = 0)))

@@ -231,8 +231,15 @@ son implémentation~; un module qui n'existe pas encore a déjà sa partie, avec
 un tableau vide.
 
 \medskip\noindent
-Le document ne porte aucun chiffre issu d'une exécution (E3.4), sauf
-exceptions décidées par le mainteneur et signalées à côté des chiffres~: les
+Le document ne porte aucun chiffre issu d'une exécution (E3.4), hors les
+catégories admises par ses conventions de rédaction (valeur calculée par une
+formule du texte, contrôle d'une table embarquée, écart à une
+contre-vérification versée, mesure sur un cas construit, verdict sans taux,
+texte du moteur cité tel quel, historique des régénérations) et les exceptions décidées par le mainteneur,
+signalées à côté des chiffres. Les chiffres de mise au point numérique qui
+restent hors de ces cas (notamment marges constatées aux tolérances de
+comparaison, écarts entre versions du code, maximums et décomptes relevés sur un
+corpus de jeux) sont en cours de retrait (issue~\#657). Les
 résultats d'une construction sont dans son rapport figé et sa fiche de
 construction, et les bilans des vérifications dans la sortie des batteries.
 Ses conventions de rédaction sont fixées par \code{docs/latex/CONVENTIONS.md}~;
@@ -1235,8 +1242,8 @@ d'une somme de termes positifs~; si une somme calculée $\hat T$ de $k <
 2^{51}$ termes est au plus cette borne, toute somme partielle calculée
 $\hat P$, dans n'importe quel ordre, en double ou en \code{long double},
 vérifie $\hat P < 1{,}72\,\hat T$, au plus 0,86~fois
-\code{.Machine\$double.xmax}, et reste finie (résultat exact~; constat
-de simulation concordant)~; lue par les modules \code{exposition}
+\code{.Machine\$double.xmax}, et reste finie (résultat exact~; \emph{constat
+de mesure} concordant, section~\ref{sec:exposition-cellules})~; lue par les modules \code{exposition}
 (refus \code{exposition\_hors\_plage}) et \code{validation} (garde de
 l'étape \code{homogeneite}), sans contenu métier
 (section~\ref{sec:exposition-cellules}~; issue~\#353, décision M579~;
@@ -1787,7 +1794,7 @@ part (\emph{constat de mesure} rapporté par le commit \code{6d49505},
 R~4.3.3, sous \code{LC\_ALL=C} en séquentiel et à deux fils~; remesuré
 par \code{docwriter} le 07/12/2026 sur l'arbre de \code{ffdbf3e},
 R~4.3.3, x86\_64-pc-linux-gnu, sous \code{C.UTF-8}, avec
-\code{TABLEXP\_FILS=1} puis~2~: 51~fichiers, même bilan, sans échec,
+\code{TABLEXP\_FILS=1} puis~2~: même bilan, sans échec,
 sorties détaillées identiques ligne à ligne hors ces lignes, ces durées
 et les chemins temporaires)~; les témoins du lanceur sont dans
 \code{tests/unitaires/test\_harnais.R} (fichier en échec, fils qui meurt,
@@ -2535,7 +2542,7 @@ fichiers en ligne de commande).
 \noindent
 \textbf{Entrée de référence} (décision M50, Q6~; ADR 0009, point 4.1)~: un
 jeu tiré par \code{simuler\_portefeuille()} sous la loi vraie des tests
-(Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$,
+(Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$,
 $c = 1{,}1$, facteurs H 1 et F 0,6~; rachat constant 0,05), portefeuille
 uniforme de $10^{5}$ contrats, proportion d'hommes 0,5, âges 20 à 75,
 origine 2005-01-01, période 2015-01-01 au 2024-12-31, graine 20261016
@@ -2732,7 +2739,8 @@ l'entrée de référence portant un facteur 0,6 sur les femmes
 (section~\ref{sec:simulation}), l'hypothèse nulle y est fausse~: R11 fige
 l'étape sous une alternative~; ce n'est ni un verdict ni une mesure de
 puissance (un seul jeu). Ses p-valeurs de Monte-Carlo sont au plancher
-$1/(B + 1)$, sauf celle de la tranche 20-49~: un changement du flux des
+$1/(B + 1)$, $B$ étant le nombre de réplications, sauf celle de la
+tranche 20-49~: un changement du flux des
 réplications n'y changerait que cette p-valeur et son erreur. R12 est le plan de R5 (en cours $\to$
 racheté, unité contrat) augmenté de la même étape, sous la graine 20261115
 (\code{GRAINE\_MONTE\_CARLO\_R12}, \code{tests/reference/outils\_reference.R})~: les facteurs de rachat de
@@ -2746,9 +2754,8 @@ minimal détectable (ajouts seuls, les autres valeurs inchangées)~; aucun
 de leurs segments ne franchit le seuil, si bien qu'aucun avertissement
 \code{ecart\_minimal\_detectable} n'y est figé. La correction du calcul
 de $\theta_{80}$ du 19/11/2026 (section~\ref{sec:homogeneite}) change sur
-ces deux plans six des huit valeurs de $\theta_{80}$ dans leurs derniers
-chiffres (au plus $8{,}6 \cdot 10^{-16}$ en relatif~; les deux autres
-sont restées identiques au bit près), très en deçà de la tolérance de
+ces deux plans des valeurs de $\theta_{80}$ dans leurs derniers
+chiffres, très en deçà de la tolérance de
 leur classe ($10^{-10}$, tableau~\ref{tab:tolerances}), et les textes des
 deux statuts de \code{ecart\_minimal}~; états et avertissements sont
 inchangés. Avec l'empreinte du code, qui change pour les dix-sept plans,
@@ -2762,9 +2769,7 @@ identiques au bit près (seule l'empreinte du code change)~; elle n'a pas
 appelé de régénération (décision M554, (a)). Le calcul de $T$ sans
 soustraction (issue~\#334, section~\ref{sec:homogeneite}) change sur ces
 deux plans $T$, la p-valeur asymptotique et $z$ dans leurs derniers
-chiffres (au plus $4{,}0 \cdot 10^{-14}$ en relatif, sur $z$ de R12~;
-comparaison des fichiers de référence avant et après la régénération),
-dans la tolérance de leur classe ($10^{-10}$), et les textes des
+chiffres, dans la tolérance de leur classe ($10^{-10}$), et les textes des
 statuts de \code{statistique}, \code{p\_exacte} et \code{z}~; p-valeurs
 exactes et de Monte-Carlo, $\theta_{80}$, états, diagnostics et
 avertissements sont restés identiques au bit près. Ces plans ont été régénérés sur la
@@ -3105,7 +3110,8 @@ colonnes pondérées de l'exposition (section~\ref{sec:exposition-ponderee}), la
 table \code{poisson\_pondere}, ses statuts et ses états
 (section~\ref{sec:brut-pondere}). Ses 149~cellules couvrent les deux côtés du
 régime asymptotique, \code{concentration\_montant} allant de 0,18 à 40\,000, et
-12~cellules sans événement (décomptes relevés sur le fichier de référence).
+12~cellules sans événement (\emph{constat de mesure}, relevé sur le fichier de référence~;
+chiffres maintenus par exception à E3.4, décision M1286 du mainteneur, 30/12/2026).
 \emph{Contrôles sans fichier de référence}
 (\code{tests/test\_reproductibilite.R}, sur les objets construits)~: nombre de
 cellules, de cellules sans événement et d'événements, et totaux des jours
@@ -3165,8 +3171,9 @@ conseillé}~: 1\,000~réplications au moins le sont au niveau $0{,}95$.\par}
 des réplications refusées et les âges fermés~: 17~réplications refusées, toutes sous le motif
 \code{lissage\_taux\_hors\_domaine}, loin des 100 admises~; 217~âges, à l'état
 \code{sans\_dispersion} au seul âge de fin de chacune des deux tables, \code{produite} aux
-autres~; avertissement \code{incertitude\_replications\_refusees} (décomptes relevés sur les
-fichiers de référence). La validation y déclare la même graine, sans tirage.\par}
+autres~; avertissement \code{incertitude\_replications\_refusees} (\emph{constat de mesure}, décomptes relevés sur les
+fichiers de référence). Les chiffres de ce paragraphe et du suivant sont maintenus par
+exception à E3.4 (décision M1286 du mainteneur, 30/12/2026). La validation y déclare la même graine, sans tirage.\par}
 
 {\sloppy\hbadness=10000 \emph{Contrôles sans fichier de référence}
 (\code{tests/test\_reproductibilite.R}, sur les objets construits)~: ces décomptes, le nombre de
@@ -3182,7 +3189,9 @@ effet restitué aux taux 0 et 2~\%. L'usage déclaré est celui de R25, tarifica
 que R35 ne déclare pas. C'est la seule référence où le facteur de la marge est \emph{calculé}. Comme
 R35, elle est au nombre minimal de réplications de l'étape \code{incertitude}~: elle sert à détecter une régression, non à montrer
 un usage conseillé. Valeurs figées (lues sur le fichier de référence~; maintenues par exception à E3.4,
-décision M1276 du mainteneur, 30/12/2026)~: 383~réplications utiles
+décision M1276 du mainteneur, 30/12/2026~; si R36 est régénérée, elles sont à mettre à jour, avec
+leurs reprises de la section~\ref{sec:marge-quantile} et les autres valeurs de R36 citées dans la présente
+section)~: 383~réplications utiles
 sur~400~; facteur $0{,}9545$ pour~F et $0{,}9684$ pour~H, d'erreurs Monte-Carlo $0{,}0023$ et
 $0{,}0021$~; rente portée de $18{,}526$ à $18{,}760$ pour~F et de $15{,}852$ à $16{,}018$ pour~H.
 Deux avertissements de l'étape \code{marge} s'y ajoutent, \code{marge\_usage\_best\_estimate} et
@@ -3415,7 +3424,7 @@ avec R15 à R17, la portent à 191, et les cinq clés de l'écart minimal
 détectable (issue~\#218) à 196, et les 33 clés de la table finale et de
 l'étape \code{fermeture} (issue~\#430) à 229, les 21 clés de Kannisto~K2
 (issue~\#431) à 250, les 24 de la sensibilité (issue~\#432) à 274 et les
-17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. \textbf{Clés de la branche de la marge} (issues~\#530, \#529 et~\#485~; ADR 0009, annotation du 13/12/2026, (c) à~(f)). Six clés \code{table\_unique/resultat/effet\_structure\_attendus/} et \code{\_ages/} (\code{attendus\_unique}, \code{attendus\_par\_sexe}, \code{rapport\_attendus}), posées en classe \code{optimisation} à titre provisoire avec l'effet de structure, ont d'abord porté le décompte à 374 (76 \code{optimisation})~; soixante-neuf clés nouvelles, aucune retirée, et sept reclassements le portent à \textbf{443}~: 157 exactes, 41 à $10^{-14}$, 147 à $10^{-12}$, 21 à $10^{-10}$ et 77 \code{optimisation}~; vingt-trois clés nouvelles des méthodes~2 et~3 du positionnement (issues~\#588 et~\#589, références R28 et R29~; plan d'\code{actuary-approfondi}, points P3 et~P4 acceptés par le mainteneur le 17/12/2026), aucune retirée, et deux reclassements le portent ensuite à \textbf{466}~: 161 exactes, 41 à $10^{-14}$, 158 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation} (paragraphe «~Classes des méthodes~2 et~3 du positionnement~» ci-dessous)~; vingt-trois clés nouvelles des grandeurs pondérées par les montants (issue~\#627, référence R32), aucune retirée ni reclassée, le portent à \textbf{489}~: 161 exactes, 41 à $10^{-14}$, 181 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation}~; soixante et onze clés nouvelles du positionnement, de la fermeture et de la validation pondérés (issues~\#632 et~\#633, référence R33), aucune retirée ni reclassée, le portent à \textbf{560}~: 161 exactes, 41 à $10^{-14}$, 240 à $10^{-12}$, 33 à $10^{-10}$ et 85 \code{optimisation} (paragraphe «~Classes des grandeurs pondérées par les montants~» ci-dessous)~; dix-huit clés nouvelles de l'étape \code{incertitude} (issue~\#644, références R34 et R35), aucune retirée ni reclassée, le portent à \textbf{578}~: 165 exactes, 45 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 94 \code{optimisation} (paragraphe «~Classes des grandeurs de l'étape \code{incertitude}~» ci-dessous)~; vingt et une clés nouvelles de la marge par quantile (issue~\#531, référence R36), aucune retirée, et deux reclassements le portent enfin à \textbf{599}~: 175 exactes, 47 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 103 \code{optimisation} (paragraphe «~Classes des grandeurs de la marge par quantile~» ci-dessous). Les soixante-neuf, classées a priori par famille d'opérations sur l'avis d'\code{actuary}, puis confirmées par la règle des dix fois (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: vingt-trois permutations des lignes de l'entrée de R21 et des plans de R25 à R27, et perturbations à un ulp des effectifs déclarés, des facteurs~$k$ et des $q$ imprimés~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; mode rejoué par \code{docwriter} le 13/12/2026 sur \code{f72f53b}, R~4.3.3, LAPACK 3.12.0~: 10~tests, 0~échec, plus petite marge des clés mesurées 14,4, pour \code{marge/}\allowbreak\code{resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{esperance\_vie\_abregee\_avant}), sont~: 31 exactes (paramètres déclarés et leurs échos dans la fiche et dans les paramètres restitués, dont, sous \code{structure\_declaree}, les quatre échos \code{table\_unique/}\allowbreak\code{parametres/}\allowbreak\code{structure\_*} ajoutés par l'écho des paramètres effectifs~; effectifs et taux recopiés ou sommés~; facteur de marge recopié, dans \code{x\$table} et dans l'étape, deux clés passées depuis en \code{optimisation}, issue~\#531~; force terminale et $q$ imprimé recopiés de la fermeture d'une table de comparaison), 1 à $10^{-14}$ (part déclarée des hommes, quotient d'effectifs déclarés), 28 à $10^{-12}$ (facteurs de rente, valeurs pondérées, rapports et survies au dernier âge de l'effet de structure~; paramètres ajustés en forme close de Kannisto~K1, $q$ de raccordement, discontinuité et survie de la loi des fermetures de comparaison~; espérances et facteurs avant la marge, facteurs après, rapports, survies au dernier âge et écarts après~$-$~avant de la marge), 2 à $10^{-10}$ (espérances de vie après la marge) et 7 \code{optimisation} (part implicite des hommes de l'effet de structure, $q$ avant et après la marge, et survies de la zone fermée et jusqu'au premier âge porté à~1, qui gardent la classe de leur source). Les sept reclassements~: les six clés des attendus de l'effet de structure, de \code{optimisation} à $10^{-10}$ (fonctions des $q$ de la table unique et des tables par sexe~; marge d'au moins 203 à $10^{-10}$, de 2,03 seulement à $10^{-12}$, même mesure)~; et \code{comparaison/}\allowbreak\code{resultat/}\allowbreak\code{qx/}\allowbreak\code{qx\_comparaison}, d'exacte à $10^{-12}$ (question Q-A1 de l'audit structurel, avis d'\code{actuary}), parce que, sous la lecture fermée, elle porte des $q$ calculés par la loi de fermeture~; ses lignes recopiées (état \code{imprimee} sous les deux lectures, et lignes de conjonction, extremum recopié de sa ligne source) restent exactes par une \textbf{garde de structure}, \code{garde\_qx\_imprimes} (\code{tests/reference/outils\_reference.R}), exercée sur R23, R24 et R27 par \code{tests/test\_reproductibilite.R} et sur deux témoins unitaires~: quand un même chemin mêle recopies et calculs, la classe suit les calculs et l'exactitude des recopies est gardée par un test, jamais par la classe (forme posée en précédent par l'annotation, (c)). \textbf{Conditions de remesure de la marge} (même annotation, (e)). Les classes des deux espérances après la marge ($10^{-10}$) et des trois écarts après~$-$~avant ($10^{-12}$, jugés par la règle absolue depuis l'issue~\#542, ci-dessous) sont des constats de mesure sur les plans R21 et R25 à R27, non des bornes~; un plan est remesuré par le mode \code{b59} avant la création de sa référence si l'une de ses tables a un $k \ne 1$ hors des couples (échelle, $k$) mesurés, (\code{qx}, $1{,}2$) et (\code{intensite}, $0{,}9$), et de leurs voisins à un ulp (un $k$ égal à~1 à quelques ulp près n'est pas mesuré), ou si, à un âge où $q' \ne q$, $q' < 1$ et $1 - q' < 2{,}9 \cdot 10^{-3}$, seuil qui majore le plus petit écart à~1 de ces âges dans R25 ($2{,}87 \cdot 10^{-3}$, table~F~; dans R26, au moins 0,50~; \emph{constat de mesure}, \code{construire\_table()} sur les deux plans, R~4.3.3, hors plateforme de référence)~; les tables à $k = 1$ en sont exemptes, $q' = q$ au bit près par construction (\code{appliquer\_marge()}). R36 remplit les deux conditions (facteurs calculés~; plus petit écart à~1 de $1{,}95 \cdot 10^{-3}$, table~H, 124~ans)~: ses clés ont été remesurées avant sa création, par le mode \code{b76} (paragraphe «~Classes des grandeurs de la marge par quantile~»). \textbf{Piste close par l'issue~\#542} (décision B3~(a) du mainteneur, M960~; ADR 0009, troisième annotation du 13/12/2026)~: la règle absolue n'était pas déclarable pour les trois écarts de la marge, leur échelle sœur valant~0 au dernier âge d'une table fermée, ce que l'invariant~(viii) de la fonction \code{echelle\_de} de \code{tests/reference/outils\_reference.R} interdisait (annotation du 13/12/2026, (f))~; une échelle nulle y est désormais admise ligne par ligne, là seulement où la valeur de référence est nulle, et les trois clés sont jugées par la règle absolue en classe \code{abs\_1e-12}, leur classe relative $10^{-12}$ restant dans \code{TOLERANCES} pour la complétude (tableau~\ref{tab:echelles-absolues} et paragraphe «~Écarts de la marge~» qui le suit). Une troisième condition de remesure s'y ajoute~: tout plan où $|\text{après}| / |\text{avant}|$ dépasse~10 à un âge pour l'une des trois grandeurs, l'échelle \code{*\_avant} supposant les deux du même ordre (réserve d'\code{actuary}, même annotation, (c))~; depuis l'issue~\#553, elle est contrôlée par la batterie de reproductibilité sur chaque référence lue (paragraphe «~Écarts de la marge~» qui suit le tableau~\ref{tab:echelles-absolues}). Restent en \code{double}~: l'exposition, même en jours
+17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. \textbf{Clés de la branche de la marge} (issues~\#530, \#529 et~\#485~; ADR 0009, annotation du 13/12/2026, (c) à~(f)). Six clés \code{table\_unique/resultat/effet\_structure\_attendus/} et \code{\_ages/} (\code{attendus\_unique}, \code{attendus\_par\_sexe}, \code{rapport\_attendus}), posées en classe \code{optimisation} à titre provisoire avec l'effet de structure, ont d'abord porté le décompte à 374 (76 \code{optimisation})~; soixante-neuf clés nouvelles, aucune retirée, et sept reclassements le portent à \textbf{443}~: 157 exactes, 41 à $10^{-14}$, 147 à $10^{-12}$, 21 à $10^{-10}$ et 77 \code{optimisation}~; vingt-trois clés nouvelles des méthodes~2 et~3 du positionnement (issues~\#588 et~\#589, références R28 et R29~; plan d'\code{actuary-approfondi}, points P3 et~P4 acceptés par le mainteneur le 17/12/2026), aucune retirée, et deux reclassements le portent ensuite à \textbf{466}~: 161 exactes, 41 à $10^{-14}$, 158 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation} (paragraphe «~Classes des méthodes~2 et~3 du positionnement~» ci-dessous)~; vingt-trois clés nouvelles des grandeurs pondérées par les montants (issue~\#627, référence R32), aucune retirée ni reclassée, le portent à \textbf{489}~: 161 exactes, 41 à $10^{-14}$, 181 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation}~; soixante et onze clés nouvelles du positionnement, de la fermeture et de la validation pondérés (issues~\#632 et~\#633, référence R33), aucune retirée ni reclassée, le portent à \textbf{560}~: 161 exactes, 41 à $10^{-14}$, 240 à $10^{-12}$, 33 à $10^{-10}$ et 85 \code{optimisation} (paragraphe «~Classes des grandeurs pondérées par les montants~» ci-dessous)~; dix-huit clés nouvelles de l'étape \code{incertitude} (issue~\#644, références R34 et R35), aucune retirée ni reclassée, le portent à \textbf{578}~: 165 exactes, 45 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 94 \code{optimisation} (paragraphe «~Classes des grandeurs de l'étape \code{incertitude}~» ci-dessous)~; vingt et une clés nouvelles de la marge par quantile (issue~\#531, référence R36), aucune retirée, et deux reclassements le portent enfin à \textbf{599}~: 175 exactes, 47 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 103 \code{optimisation} (paragraphe «~Classes des grandeurs de la marge par quantile~» ci-dessous). Les soixante-neuf, classées a priori par famille d'opérations sur l'avis d'\code{actuary}, puis confirmées par la règle des dix fois (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: vingt-trois permutations des lignes de l'entrée de R21 et des plans de R25 à R27, et perturbations à un ulp des effectifs déclarés, des facteurs~$k$ et des $q$ imprimés~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; mode rejoué par \code{docwriter} le 13/12/2026 sur \code{f72f53b}, R~4.3.3, LAPACK 3.12.0~: 0~échec, plus petite marge des clés mesurées 14,4, pour \code{marge/}\allowbreak\code{resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{esperance\_vie\_abregee\_avant}), sont~: 31 exactes (paramètres déclarés et leurs échos dans la fiche et dans les paramètres restitués, dont, sous \code{structure\_declaree}, les quatre échos \code{table\_unique/}\allowbreak\code{parametres/}\allowbreak\code{structure\_*} ajoutés par l'écho des paramètres effectifs~; effectifs et taux recopiés ou sommés~; facteur de marge recopié, dans \code{x\$table} et dans l'étape, deux clés passées depuis en \code{optimisation}, issue~\#531~; force terminale et $q$ imprimé recopiés de la fermeture d'une table de comparaison), 1 à $10^{-14}$ (part déclarée des hommes, quotient d'effectifs déclarés), 28 à $10^{-12}$ (facteurs de rente, valeurs pondérées, rapports et survies au dernier âge de l'effet de structure~; paramètres ajustés en forme close de Kannisto~K1, $q$ de raccordement, discontinuité et survie de la loi des fermetures de comparaison~; espérances et facteurs avant la marge, facteurs après, rapports, survies au dernier âge et écarts après~$-$~avant de la marge), 2 à $10^{-10}$ (espérances de vie après la marge) et 7 \code{optimisation} (part implicite des hommes de l'effet de structure, $q$ avant et après la marge, et survies de la zone fermée et jusqu'au premier âge porté à~1, qui gardent la classe de leur source). Les sept reclassements~: les six clés des attendus de l'effet de structure, de \code{optimisation} à $10^{-10}$ (fonctions des $q$ de la table unique et des tables par sexe~; marge d'au moins 203 à $10^{-10}$, de 2,03 seulement à $10^{-12}$, même mesure)~; et \code{comparaison/}\allowbreak\code{resultat/}\allowbreak\code{qx/}\allowbreak\code{qx\_comparaison}, d'exacte à $10^{-12}$ (question Q-A1 de l'audit structurel, avis d'\code{actuary}), parce que, sous la lecture fermée, elle porte des $q$ calculés par la loi de fermeture~; ses lignes recopiées (état \code{imprimee} sous les deux lectures, et lignes de conjonction, extremum recopié de sa ligne source) restent exactes par une \textbf{garde de structure}, \code{garde\_qx\_imprimes} (\code{tests/reference/outils\_reference.R}), exercée sur R23, R24 et R27 par \code{tests/test\_reproductibilite.R} et sur deux témoins unitaires~: quand un même chemin mêle recopies et calculs, la classe suit les calculs et l'exactitude des recopies est gardée par un test, jamais par la classe (forme posée en précédent par l'annotation, (c)). \textbf{Conditions de remesure de la marge} (même annotation, (e)). Les classes des deux espérances après la marge ($10^{-10}$) et des trois écarts après~$-$~avant ($10^{-12}$, jugés par la règle absolue depuis l'issue~\#542, ci-dessous) sont des constats de mesure sur les plans R21 et R25 à R27, non des bornes~; un plan est remesuré par le mode \code{b59} avant la création de sa référence si l'une de ses tables a un $k \ne 1$ hors des couples (échelle, $k$) mesurés, (\code{qx}, $1{,}2$) et (\code{intensite}, $0{,}9$), et de leurs voisins à un ulp (un $k$ égal à~1 à quelques ulp près n'est pas mesuré), ou si, à un âge où $q' \ne q$, $q' < 1$ et $1 - q' < 2{,}9 \cdot 10^{-3}$, seuil qui majore le plus petit écart à~1 de ces âges dans R25 ($2{,}87 \cdot 10^{-3}$, table~F~; dans R26, au moins 0,50~; \emph{constat de mesure}, \code{construire\_table()} sur les deux plans, R~4.3.3, hors plateforme de référence)~; les tables à $k = 1$ en sont exemptes, $q' = q$ au bit près par construction (\code{appliquer\_marge()}). R36 remplit les deux conditions (facteurs calculés~; plus petit écart à~1 de $1{,}95 \cdot 10^{-3}$, table~H, 124~ans)~: ses clés ont été remesurées avant sa création, par le mode \code{b76} (paragraphe «~Classes des grandeurs de la marge par quantile~»). \textbf{Piste close par l'issue~\#542} (décision B3~(a) du mainteneur, M960~; ADR 0009, troisième annotation du 13/12/2026)~: la règle absolue n'était pas déclarable pour les trois écarts de la marge, leur échelle sœur valant~0 au dernier âge d'une table fermée, ce que l'invariant~(viii) de la fonction \code{echelle\_de} de \code{tests/reference/outils\_reference.R} interdisait (annotation du 13/12/2026, (f))~; une échelle nulle y est désormais admise ligne par ligne, là seulement où la valeur de référence est nulle, et les trois clés sont jugées par la règle absolue en classe \code{abs\_1e-12}, leur classe relative $10^{-12}$ restant dans \code{TOLERANCES} pour la complétude (tableau~\ref{tab:echelles-absolues} et paragraphe «~Écarts de la marge~» qui le suit). Une troisième condition de remesure s'y ajoute~: tout plan où $|\text{après}| / |\text{avant}|$ dépasse~10 à un âge pour l'une des trois grandeurs, l'échelle \code{*\_avant} supposant les deux du même ordre (réserve d'\code{actuary}, même annotation, (c))~; depuis l'issue~\#553, elle est contrôlée par la batterie de reproductibilité sur chaque référence lue (paragraphe «~Écarts de la marge~» qui suit le tableau~\ref{tab:echelles-absolues}). Restent en \code{double}~: l'exposition, même en jours
 entiers~; les attendus et leurs bornes~; les bornes de fluctuation
 exactes, quantiles à valeurs entières~; la colonne hétérogène
 \code{validation/resultat/statistiques/valeur}~; les échos de paramètres,
@@ -3605,7 +3614,8 @@ un écart relatif d'au plus $2(n-1)\,u$ au premier ordre, $u = 2^{-53}$
 $1{,}2 \cdot 10^{-12}$ pour R21 et $2{,}4 \cdot 10^{-12}$ pour R22, au
 plus 5\,561 et 10\,950~termes par somme, c'est-à-dire de lignes
 contribuant à la cellule (mesurés par \code{actuary-}\allowbreak\code{approfondi}
-le 09/12/2026, non remesurés ici~; annotation, (d))~; $10^{-12}$ n'est donc \textbf{pas une borne
+le 09/12/2026, non remesurés ici~; annotation, (d)~; chiffres maintenus par
+exception à E3.4, décision M1286 du mainteneur, 30/12/2026)~; $10^{-12}$ n'est donc \textbf{pas une borne
 démontrée}, et cette borne ne garantit $10^{-14}$ que jusqu'à $n = 46$.
 La classe se réexamine si un plan porte environ cent fois plus de lignes
 par cellule que R21 et R22, ou si une marge passe sous~10 à $10^{-12}$
@@ -3662,8 +3672,7 @@ aux trois méthodes, est relâchée aussi pour R10 et R13. Mesure~: mode
 \code{b65} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}
 (vingt-trois permutations, graines 22301201 à 22301223, plans R28 et R29),
 rejoué par \code{docwriter} le 18/12/2026 sur \code{505f56a}, R~4.3.3,
-LAPACK 3.12.0, hors plateforme de référence (\emph{constat de mesure})~: 9~tests,
-0~échec, chaque clé dans sa classe à une marge d'au moins 10, la plus
+LAPACK 3.12.0, hors plateforme de référence (\emph{constat de mesure})~: 0~échec, chaque clé dans sa classe à une marge d'au moins 10, la plus
 faible des clés nouvelles 49,8 (\code{coefficients/estimation}, R29),
 aucun double sans classe dans R28 et R29, et le balayage de toutes leurs
 clés de classe non exacte ne relève aucune marge inférieure à~20.
@@ -4251,8 +4260,7 @@ qui éprouve désormais les lignes réelles d'\code{ECHELLES\_ABSOLUES}~:
 vingt-trois permutations des lignes de l'entrée et perturbations à un
 ulp, plans R25 et R26~; \emph{constats de mesure} hors plateforme de
 référence, non bornes~; mode rejoué par \code{docwriter} le 14/12/2026
-sur \code{1f70c0d}, R~4.3.3, BLAS et LAPACK 3.12.0~: 10~tests,
-0~échec)~: marges à \code{abs\_1e-12} de 14,3 et $4{,}31 \cdot 10^3$
+sur \code{1f70c0d}, R~4.3.3, BLAS et LAPACK 3.12.0~: 0~échec)~: marges à \code{abs\_1e-12} de 14,3 et $4{,}31 \cdot 10^3$
 (\code{ecart\_esperance\_vie\_abregee}, R25 et R26), 72,7 et
 $4{,}6 \cdot 10^3$ (\code{ecart\_esperance\_vie\_complete}), $1{,}74 \cdot
 10^3$ et $4{,}18 \cdot 10^3$ (\code{facteurs/ecart})~; aucun élément
@@ -4881,15 +4889,54 @@ Les empreintes du résultat de ces trois plans et celle du code changent
 en conséquence~; aucune grandeur numérique, aucune structure ne change~;
 R1 à R14 restent identiques, en comparaison réussie, sur la plateforme de
 référence (processeur Intel Xeon Platinum 8370C, consigné sans
-contrôle). Les régénérations suivantes ne sont pas détaillées ici~: R1 à
-R17 le 19/11/2026 (exécution 44586537589, calcul sur \code{b29caa5},
-commit \code{58ba7a1}~; issues~\#159 et~\#218) et le 20/11/2026
-(exécution 44698750703, calcul sur \code{c35eb9d}, commit
-\code{e6bbcad}~; issue~\#218), R11 et R12 le 21/11/2026 (exécution
-44894726135, commit \code{3cc2b71}~; issues~\#340 et~\#331) et le
-22/11/2026 (exécution 45021813451, commit \code{e04002c}~; issues~\#334
-et~\#333)~; celles du 20/11 et du 22/11/2026 sont décrites ci-dessus,
-«~Plans R11 et R12~». Les références R8, R9, R10, R16 et R17 ont été
+contrôle). Les références R1 à R17 ont été régénérées le 19/11/2026, en
+mode \code{regeneration} sur tous les plans (exécution 44586537589 du
+workflow, calcul sur \code{b29caa5}, commit \code{58ba7a1}, visa
+d'\code{actuary} du 19/11/2026~; issues~\#159 et~\#218), première
+régénération de la branche \code{claude/statuts-suffisance}, pour les
+seuls changements annoncés en transition par ces issues~: la mention
+d'indépendance des unités dans les statuts des taux bruts et leur copie
+dans la fiche (tous les plans), dans ceux des statistiques et des
+sous-groupes de la validation (R8 et R9) et dans ceux de l'étape
+\code{importance\_exclusions} (R8 à R10) (\#159~;
+sections~\ref{sec:brut-statuts} et~\ref{sec:validation-statistiques})~;
+dans R11 et R12, la table \code{ecart\_minimal} de l'étape
+\code{homogeneite}, ses trois paramètres (niveau, puissance, seuil) et
+ses lignes de statut (\#218~; section~\ref{sec:homogeneite}). Ce ne sont
+que des textes et des ajouts~: aucun résultat numérique existant ne
+change (processeur AMD EPYC 7763). Elles l'ont été de nouveau le
+20/11/2026, dans le même mode et sur les mêmes plans (exécution
+44698750703, calcul sur \code{c35eb9d}, commit \code{e6bbcad}, visa
+d'\code{actuary} du 20/11/2026~; issue~\#218, décision M551), pour la
+correction du calcul de $\theta_{80}$~: seuls R11 et R12 changent, par
+les deux statuts de \code{ecart\_minimal} et par six des huit valeurs de
+$\theta_{80}$ (au plus $8{,}6 \cdot 10^{-16}$ en relatif, écart remesuré), sous la tolérance de leur classe~; le corps des autres
+références est identique (processeur Intel Xeon 6975P-C). R11 et R12
+seules ont ensuite été régénérées, en mode \code{regeneration}, le
+21/11/2026 (exécution 44894726135, calcul sur \code{0a29756}, commit
+\code{3cc2b71}, visa d'\code{actuary-approfondi} du 21/11/2026~;
+issues~\#340 et~\#331), sur la branche
+\code{claude/ecart-minimal-suites}, pour le seul texte des deux statuts
+de \code{ecart\_minimal} (motif de l'état
+\code{precision\_insuffisante}, \#340~; sens de l'erreur de la
+branche~$+$, \#331), puis le 22/11/2026 (exécution 45021813451, calcul
+sur \code{5aa23d7}, commit \code{e04002c}, visa d'\code{actuary} du
+22/11/2026~; issues~\#334 et~\#333), sur la branche
+\code{claude/homogeneite-score}, pour les statuts de
+\code{statistique}, de \code{p\_exacte} et de \code{z}, et les valeurs
+de $T$, de la p-valeur asymptotique et de $z$ (au plus $4{,}0 \cdot 10^{-14}$ en
+relatif, sur $z$ de R12, écart remesuré), sous la tolérance de leur
+classe (\#334), et pour les deux statuts de \code{ecart\_minimal}
+(\#333)~; les autres références, en comparaison réussie, n'ont pas été
+recopiées (processeur Intel Xeon 6975P-C aux deux exécutions). Les modifications du calcul à l'origine des
+régénérations du 20/11 et du 22/11/2026 sont décrites ci-dessus, «~Plans R11 et
+R12~». Ces quatre régénérations ont été faites sur la plateforme de
+référence (image \code{rocker/r-ver:4.3.3}, R~4.3.3, BLAS et LAPACK de
+référence 3.10.0 monothread, Ubuntu 22.04.5 LTS, glibc 2.35~;
+processeurs consignés sans contrôle), les fichiers étant repris sans
+modification de l'artefact (\code{MD5SUMS} vérifié, \emph{rapporté} par
+les commits)~; aucune ne change de table finale, de verdict ni de valeur
+de table homologuée. Les références R8, R9, R10, R16 et R17 ont été
 régénérées le 23/11/2026, en mode \code{regeneration} sur ces cinq plans
 seulement (exécution 45258747737 du workflow, calcul sur \code{cac4b84},
 commit \code{df5a5cd}, visa d'\code{actuary} du 23/11/2026~; issues~\#330
@@ -5005,8 +5052,8 @@ remesuré, section~\ref{sec:lissage-poisson}~; \#388). R1 à R14 restent
 identiques, en comparaison réussie (en-têtes de plateforme seuls
 différents, non recopiés), sur la plateforme de référence (processeur
 AMD EPYC 7763, consigné sans contrôle). Visa d'\code{actuary} accordé a
-priori par le mainteneur pour la session du 29/11/2026, à confirmer a
-posteriori~; aucune table finale, aucun verdict ne change.
+priori par le mainteneur pour la session du 29/11/2026, validé a
+posteriori le 30/11/2026 (décision M626)~; aucune table finale, aucun verdict ne change.
 Les références R16 et R17 ont enfin été régénérées le 01/12/2026, en
 mode \code{regeneration} sur ces deux plans seulement (exécution
 46665552893 du workflow, calcul sur \code{4dc4fde}, commit
@@ -5058,9 +5105,54 @@ R1 à R18 restant en comparaison réussie. Visa du mainteneur (M670),
 tables finales de R19 et R20 comprises~; aucune table finale existante ni
 aucun verdict ne change (ADR 0009, troisième annotation du 02/12/2026,
 dont ces données sont rapportées).
-Les quatre régénérations de R11, R12, R15 et R18 à R20 postérieures à
-cette création et antérieures à celle de R21 et R22 ne sont pas encore
-consignées dans ce paragraphe (issue~\#337). R21 et R22 ont été
+Quatre branches ont ensuite régénéré chacune une fois des références, en mode
+\code{regeneration} sur les seuls plans nommés, pour les seuls
+changements de texte annoncés en transition par leurs issues.
+\textbf{Branche \code{claude/fermeture-textes}} (issues~\#440
+et~\#443)~: R18, R19 et R20, le 03/12/2026 (exécution 47143128291 du
+workflow, calcul sur \code{1f81585}, commit \code{0e92d65}, visa
+d'\code{actuary} du 03/12/2026)~; changent, dans
+\code{etapes/fermeture/parametres}, les statuts de l'intervalle (R18 à
+R20) et des intervalles des paramètres (R19), dont les appellations
+d'auteur sont retirées (\#440) et dont ceux de l'intervalle prennent une
+réserve (\#443), la forme et la référence de méthode (R18 et R19) et les
+écarts à la source (R19) (\#443~;
+sections~\ref{sec:fermeture-denuit-goderniaux},
+\ref{sec:fermeture-kannisto} et~\ref{sec:fermeture-coale-kisker}).
+\textbf{Branche \code{claude/tete-segment-suites}} (issues~\#403
+et~\#452)~: R12 et R19, le 04/12/2026 (exécution 47351747147, calcul sur
+\code{5c6ad1c}, commit \code{6dc6bde}, visas d'\code{actuary} du
+04/12/2026)~; changent, dans R12, l'hypothèse nulle et des statuts de
+l'étape \code{homogeneite}, qui disent la cause propre au contrat (\#403~;
+section~\ref{sec:homogeneite}), et, dans R19, les statuts des lignes
+\code{intervalles\_parametres} et \code{intervalle\_force\_cellule} de la
+fermeture (\#452~; section~\ref{sec:fermeture-kannisto}).
+\textbf{Branche \code{claude/lissage-quadratique-statuts}}
+(issue~\#428)~: R15, R18, R19 et R20, le 04/12/2026 (exécution
+47447552132, calcul sur \code{e77bc22}, commit \code{0cf3a13})~; change,
+dans chacune, le seul statut du levier de la table lissée
+(section~\ref{sec:lissage-quadratique}). Le visa, accordé a priori par le
+mainteneur le 04/12/2026 à titre exceptionnel (décisions M716 et M717), a
+été validé a posteriori le 05/12/2026 (décision M720).
+\textbf{Branche \code{claude/textes-segments-contrat}} (issues~\#462
+et~\#460)~: R11 et R12, le 06/12/2026 (exécution 47657614345, calcul sur
+\code{b029724}, commit \code{f004d99}~; décision M750), avec le visa du
+mainteneur du 06/12/2026 sur les textes de l'issue~\#462 (décision M748)
+et celui d'\code{actuary} sur ceux de l'issue~\#460 (décision M749)~;
+changent l'hypothèse nulle et des statuts de l'étape \code{homogeneite},
+dont la mention d'indépendance admet désormais les deux sens d'erreur
+(R11 et R12~; \#462) et qui nomment les événements de la transition au lieu
+des décès (R12~; \#460) (section~\ref{sec:homogeneite}). Ces quatre
+régénérations ont été faites sur la plateforme de référence (image
+\code{rocker/r-ver:4.3.3}, R~4.3.3, BLAS et LAPACK de référence 3.10.0
+monothread, Ubuntu 22.04.5 LTS, glibc 2.35~; processeurs AMD EPYC 7763
+pour les deux premières, Intel Xeon 6975P-C pour les deux autres,
+consignés sans contrôle), fichiers repris sans modification de l'artefact
+(MD5 des fichiers versés remesurés, égaux à ceux que citent les
+commits)~; les autres références, en comparaison réussie, n'ont pas été
+recopiées (\emph{rapporté} par les commits). Chaque commit clôt les
+transitions de sa branche~; aucune valeur numérique, aucune table finale,
+aucun verdict, aucune valeur de table homologuée ne change. R21 et R22 ont été
 \textbf{créées} le 08/12/2026 en mode \code{creation} sur ces deux plans
 (exécution 48015338000 du workflow, calcul sur \code{7df2532}, commit
 \code{5f049f9}~; issues~\#450, \#491 et~\#484~; ADR 0022, points~10.2
@@ -5073,7 +5165,21 @@ finales nouvelles, visa du mainteneur du 08/12/2026~; R1 à R20 en
 comparaison réussie, identiques au bit près~; \code{SANS\_REFERENCE}
 redevient vide. Les classes des 50 clés \code{table\_unique/} ont été
 fixées avant la création (ADR 0009, annotation du 08/12/2026~;
-tableau~\ref{tab:tolerances}). Les références R1 à R22 ont été
+tableau~\ref{tab:tolerances}). R22 a été \textbf{régénérée} le même jour,
+sur la même branche \code{claude/table-unique} (exécution 48039901337 du
+workflow, mode \code{regeneration}, plan R22, calcul sur \code{b441df9},
+commit \code{6316290}, visa d'\code{actuary} du 08/12/2026~;
+issue~\#484), sur la plateforme de référence (processeur Intel Xeon
+Platinum 8573C, consigné sans contrôle), fichier repris sans modification
+de l'artefact (MD5 du fichier versé remesuré, égal à celui que cite le
+commit), pour les seuls textes annoncés en transition~: les statuts
+\code{informativite\_sexe} et \code{etat\_informativite} de l'étape
+\code{table\_unique}, complétés sous l'état
+\code{exposition\_centrale\_absente}
+(section~\ref{sec:table-unique})~; R1 à R21 en comparaison réussie, non
+recopiées (\emph{rapporté} par le commit)~; aucune valeur numérique,
+aucune table finale, aucun verdict ne change, et la transition est close
+dans le même commit. Les références R1 à R22 ont été
 \textbf{régénérées} le 11/12/2026 en fiche de version~7 (exécution
 48679237334 du workflow, mode \code{regeneration}, calcul sur
 \code{71c9c64}, commit \code{408f725}~; issues~\#523 et~\#524~; ADR 0009,
@@ -5364,6 +5470,46 @@ diffèrent des fichiers commités que par l'en-tête, non recopiés
 (\emph{rapporté} par le commit). La
 transition est close dans le même commit, ses contrôles propres retirés
 de la batterie, et \code{TRANSITIONS\_EN\_COURS} est vide.
+\textbf{Étape~(R) de la branche de l'arrêt des solveurs}
+(issues~\#603 et~\#604). Les transitions \code{\#603} (R16 et R17~; texte
+\code{etapes/lissage/parametres/hypothese}, règle d'arrêt après tout pas)
+et \code{\#604} (R16 et R17~; origine restituée du plafond de demi-pas,
+\code{etapes/lissage/}\allowbreak\code{parametres/constantes/origine})
+(section~\ref{sec:lissage-poisson}) ayant été déclarées, R16 et R17 ont
+été \textbf{régénérées} le 20/12/2026 (exécution 50605894810 du workflow,
+mode \code{regeneration}, plans R16 et R17, calcul sur \code{591270c},
+commit \code{e3e0bf0}), sur la plateforme de référence
+(\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de référence~3.10.0, un
+thread, Ubuntu~22.04.5), fichiers repris sans modification de l'artefact
+(\code{MD5SUMS} vérifié, \emph{rapporté} par le commit), avec les visas
+d'\code{actuary-approfondi} sur le texte de~\#603 et d'\code{actuary} sur
+celui de~\#604, dont la réserve a été levée par le choix de tournure du
+mainteneur du 19/12/2026. Ces deux chaînes changent seules~; aucune valeur
+numérique, aucune table finale, aucun verdict ne change, et aucun visa du
+mainteneur n'était requis. Les autres plans ne diffèrent des fichiers
+commités que par l'en-tête, non recopiés (\emph{rapporté} par le commit).
+Les deux transitions sont closes dans le même commit, et
+\code{TRANSITIONS\_EN\_COURS} est vide.
+\textbf{Étape~(R) de la branche des suites des solveurs} (issue~\#607).
+La transition \code{\#607} (R28 et R29~; origine restituée du seuil
+d'arrêt,
+\code{etapes/positionnement/}\allowbreak\code{parametres/constantes/origine},
+et statuts qui décrivent le solveur,
+\code{etapes/positionnement/}\allowbreak\code{parametres/statuts/statut}~:
+règle d'arrêt complète, section~\ref{sec:positionnement-etape}) ayant été
+déclarée, R28 et R29 ont été \textbf{régénérées} le 20/12/2026 (exécution
+50642298785 du workflow, mode \code{regeneration}, plans R28 et R29,
+calcul sur \code{97d3d9c}, commit \code{c02f633}), sur la plateforme de
+référence (\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de
+référence~3.10.0, un thread, Ubuntu~22.04.5), fichiers repris sans
+modification de l'artefact (\code{MD5SUMS} vérifié, \emph{rapporté} par le
+commit), avec le visa d'\code{actuary} sur des textes acceptés par le
+mainteneur le 20/12/2026 (décision M1132). Ces chaînes changent seules~;
+aucune valeur numérique, aucune table finale, aucun verdict ne change, et
+aucun visa du mainteneur n'était requis sur la régénération. Les autres
+plans ne diffèrent des fichiers commités que par l'en-tête, non recopiés
+(\emph{rapporté} par le commit). La transition est close dans le même
+commit, et \code{TRANSITIONS\_EN\_COURS} est vide.
 \textbf{Étape~(R) de la branche des suites des stocks successifs}
 (issue~\#190~; décisions M1153, M1160, M1163 et M1164). La transition
 \code{\#190} (R14, table \code{etapes/donnees/diagnostics/motifs}~:
@@ -5540,7 +5686,7 @@ aucune valeur de table homologuée embarquée ne change.
     déclaration nul et le niveau 0,95~: aucun plan ne le retient avec un
     délai (pas de variante de R7 à 90~jours, décision M297), sans
     segmentation ni sous l'unité d'observation contrat. Le délai
-    n'entre dans l'estimateur que par la borne $B$ des fenêtres
+    n'entre dans l'estimateur que par la borne $t_B$ des fenêtres
     d'observation, calculées par la même fonction que l'exposition
     (\code{fenetres\_observations()}), que R2 fige sous un délai de
     90~jours. Ces cas ne sont couverts que par les tests unitaires
@@ -5914,7 +6060,30 @@ ont été closes ensemble par la huitième, et pour les issues~\#199, \#200
 et~\#202, dont les transitions ont été closes ensemble par la neuvième,
 pour l'issue~\#215, dont la transition a été close par la dixième, et
 pour les issues~\#144, \#244, \#245 et~\#246, dont les transitions ont
-été closes ensemble par la onzième («~Références existantes~», ci-dessus)~: la liste est de nouveau vide. Chaque
+été closes ensemble par la onzième. Les transitions déclarées depuis ont
+été closes chacune par le commit de régénération suivant~:
+\#159 et~\#218 (\code{58ba7a1}), \#218 de nouveau (\code{e6bbcad}),
+\#340 et~\#331 (\code{3cc2b71}), \#334 et~\#333 (\code{e04002c}),
+\#330 et~\#329 (\code{df5a5cd}), \#359 et~\#361 (\code{1a1fb65}),
+\#360, et de nouveau \#359 et~\#361 (\code{c8caf94}), \#359 encore
+(\code{ad5105b}), \#242, \#247, \#248 et~\#249 (\code{c63e524}),
+\#374 (\code{c11f219}, puis \code{3f850bb}), \#389, \#386 et~\#388
+(\code{4a552d2}), \#432 (\code{0a653d7}), \#440 et~\#443
+(\code{0e92d65}), \#403 et~\#452 (\code{6dc6bde}), \#428
+(\code{0cf3a13}), \#462 et~\#460 (\code{f004d99}), \#484
+(\code{6316290}), \#523 et~\#524 (\code{408f725}), \#524 de nouveau
+(\code{68b56b2}), \#530, \#529 et~\#485 (\code{602e87a}), \#530 de
+nouveau (\code{cf9d6a9}), \#543, \#541 et~\#540 (\code{2ca56f6}),
+\#550 et~\#549 (\code{0368b87}), \#557 (\code{a498b8c}), \#597, qui
+portait aussi les textes de~\#593, et~\#592 (\code{f54686a}), \#591
+(\code{ddc0a2a}), \#603 et~\#604 (\code{e3e0bf0}), \#607
+(\code{c02f633}) et~\#190 (\code{bfddf7d}). Les autres régénérations
+n'ont clos aucune transition de cette liste, faute de déclaration~: la
+quatrième (\#77), la cinquième (\#107), et celles des commits
+\code{9625ac1} (\#414 et~\#408), \code{3ed6d6e} (\#430), \code{5357806}
+(\#622 et~\#626), \code{2856b86} (\#632) et \code{ad58721} (\#605
+et~\#241)~; leurs changements sont décrits en «~Références existantes~»,
+ci-dessus, comme ceux de toutes les régénérations. La liste est vide. Chaque
 nature, l'union et ses conflits, l'observation, la forme de la liste, le
 rattachement de l'échec attendu, les doubles restants et la garde sont
 exercés par des témoins de la batterie, sur des objets en mémoire et jamais
@@ -10502,7 +10671,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{controler\_tables\_rejeu()} & interne & champ de la fiche, tables reçues, empreinte du code de la fiche~; catalogue des tables embarquées & étape~7~bis du rejeu (section~\ref{sec:rejeu})~: liste assemblée (tables reçues et relues), empreintes recalculées par clé, écarts des métadonnées des tables embarquées au catalogue (\code{ecarts}, clés de statut \code{embarquee} comprises~; étape~(d), sans refus, issue~\#267), textes de la ligne \code{tables\_reference} du bilan, clés citées par \code{citer\_segment()} (issue~\#298)~; ne reçoit plus le plan, le contrôle des tables reçues étant fait par \code{construire\_table()} (issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_decalages\_rejeu()} & interne & champ \code{decalages\_age} de la fiche, décalages nommés par le plan de la fiche, empreinte du code de la fiche, catalogue (par défaut celui du package) & contrôle~7~ter du rejeu~: ensemble des noms de la fiche égal à celui du plan, puis chaque décalage relu dans le package, élément comparé à celui de la fiche~; refus \code{decalages\_embarques\_}\allowbreak\code{discordants}~; \code{NULL} si le plan ne nomme aucun décalage, sinon textes \code{lu} et \code{attendu} de la ligne~9 du bilan (section~\ref{sec:rejeu}~; issue~\#524) \\
 \catalogue{fonctions-construire-table}{table\_citee()} & interne & tables reçues, clé & objet \code{table\_reference} de la clé, comparée en UTF-8 comme au contrôle des tables reçues~; erreur de programmation si la clé est absente (le contrôle des tables reçues l'a exclu)~; table citée par chaque étape qui lit une table, lue par \code{controler\_entrees()} \\
-\catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires, de la définition du montant puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), puis sous une pondération par les montants (même module, section~\ref{sec:ponderation-montants}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $B$, période, délai et, si le plan les porte, grille d'inventaires et définition du montant, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
+\catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires, de la définition du montant puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), puis sous une pondération par les montants (même module, section~\ref{sec:ponderation-montants}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $t_B$, période, délai et, si le plan les porte, grille d'inventaires et définition du montant, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_entrees()} & interne & données, rôles, plan, provenance, tables de référence & seconde couche~: \code{controler\_plan\_roles()}, puis le contrôle des tables reçues (section~\ref{sec:tables-reference-recues}), la convention retenue de l'étape \code{lissage} si elle est au plan (fonction de contrôle du module \code{lissage}) et, pour chaque étape du plan qui lit une table (\code{validation} seulement si elle en cite une, non sous \code{lissee}), la lecture de sa table (\code{table\_citee()}) et ses contrôles d'entrée (section~\ref{sec:validation-etape})~; sous l'étape \code{comparaison}, ses tables par clé, les décalages nommés relus dans le package et ses contrôles d'entrée (section~\ref{sec:comparaison})~; rend les valeurs de la première couche, la valeur de \code{fiche\$tables\_reference}, la table citée par étape (liste par clé pour \code{coherence\_regularite} et \code{comparaison}, plus les décalages par nom) et la valeur de \code{fiche\$decalages\_age}~; appelée une fois par \code{construire\_table()}, seule (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{CHAMPS\_DECALAGES\_FICHE} & constante & --- & \code{table}, \code{source}, \code{representation}, \code{empreinte}~: champs d'un élément de \code{fiche\$decalages\_age}, dans l'ordre (issue~\#524) \\
 \catalogue{fonctions-construire-table}{fiche\_decalages()} & interne & objets \code{decalages\_age} par nom & valeur de \code{fiche\$decalages\_age}~: \code{NULL} sans décalage, sinon liste par nom de ces champs, empreinte par la fonction du module \code{rapport}~; seul constructeur du champ (section~\ref{sec:fiche}~; issue~\#524) \\
@@ -10609,8 +10778,10 @@ fenêtre d'observation.
     déduite des données (E2.5). Le délai de déclaration est un nombre entier
     de jours $\ge 0$, sans arithmétique de mois. La fin effective est
     $\text{fin} - \text{délai}$ et la borne d'instant
-    $B = \text{fin effective} + 1$~: l'observation s'arrête à l'instant $B$. Une
-    période dont le début est postérieur à la fin effective est refusée
+    $t_B = \text{fin effective} + 1$~: l'observation s'arrête à l'instant $t_B$. Le
+    champ \code{borne} du moteur porte cette valeur~; ses commentaires et un
+    énoncé d'hypothèse de la recette \code{stocks\_successifs} la notent
+    \code{B}. Une période dont le début est postérieur à la fin effective est refusée
     (\code{periode\_vide}).
 \end{itemize}
 
@@ -11216,7 +11387,7 @@ annotation du 17/10/2026, point~d). Il n'est appelé que là, une fois par
 construction (deux fois par rejeu, section~\ref{sec:rejeu}, étape~6)~:
 \code{preparer\_donnees()} ne contrôle ni ces paramètres ni les rôles, et
 reçoit de \code{construire\_table()} les valeurs validées \code{p}
-(transition retenue, bornes de la période, borne $B$, période et délai
+(transition retenue, bornes de la période, borne $t_B$, période et délai
 tels que le plan les porte), que
 \code{controler\_plan\_roles()} calcule par
 \code{valeurs\_parametres\_donnees()}~; appelée directement, elle ne
@@ -11354,7 +11525,7 @@ admis comme règles d'exclusion sous cette recette.}
 \code{tete\_naissance\_incoherente} & au moins deux dates de naissance renseignées et différentes entre lignes d'une même tête \\
 \code{tete\_sexe\_incoherent} & au moins deux sexes valides (\code{H}, \code{F}) différents au sein d'une tête (\code{sexe} déclaré~; valeur manquante ou hors modalités ignorée) \\
 \code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~»)~; une règle d'exclusion qui le déclare sans qu'il soit évalué reçoit l'avertissement \code{exclusion\_motif\_non\_evalue} (tableau~\ref{tab:conditions-motifs}) \\
-\code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, section~\ref{sec:unite-observation})~; l'un des deux faits peut être sur une ligne écartée pour un autre motif (ci-dessous, «~Décès ou observation sur une ligne relue~») \\
+\code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $t_B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, section~\ref{sec:unite-observation})~; l'un des deux faits peut être sur une ligne écartée pour un autre motif (ci-dessous, «~Décès ou observation sur une ligne relue~») \\
 \end{longtable}
 }
 
@@ -11436,11 +11607,11 @@ après son décès par ses autres contrats, sans décès compté.
 sens}, quand l'un des deux faits est sur une ligne relue et l'autre sur une
 ligne propre (\code{relire\_deces\_tetes()})~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \emph{décès masqué}~: une ligne relue atteste un décès antérieur à $B$,
+  \item \emph{décès masqué}~: une ligne relue atteste un décès antérieur à $t_B$,
     et une ligne propre de la tête a une fin d'observation postérieure à ce
     décès~;
   \item \emph{ligne postérieure au décès masquée}~: le premier décès des lignes
-    propres est antérieur à $B$, et une ligne relue atteste une observation qui
+    propres est antérieur à $t_B$, et une ligne relue atteste une observation qui
     lui est postérieure.
 \end{itemize}
 Une sortie le jour même du décès n'est pas une incohérence. Si les deux faits
@@ -11560,7 +11731,7 @@ règles d'exclusion sous cette recette.}
 \code{age\_aberrant} & âge reçu au moins égal à \code{AGE\_ABERRANT} (130) \\
 \code{annee\_manquante} & \code{annee} déclarée et manquante \\
 \code{annee\_non\_entiere} & \code{annee} déclarée, non entière ou non finie \\
-\code{annee\_hors\_periode} & \code{annee} déclarée, antérieure à l'année civile du début de la période ou postérieure à celle de la fin effective $B - 1$ (le délai de déclaration, reçu comme appliqué par le producteur, ne sert qu'à ce contrôle~; Q3) \\
+\code{annee\_hors\_periode} & \code{annee} déclarée, antérieure à l'année civile du début de la période ou postérieure à celle de la fin effective $t_B - 1$ (le délai de déclaration, reçu comme appliqué par le producteur, ne sert qu'à ce contrôle~; Q3) \\
 \code{sexe\_manquant} & \code{sexe} déclaré et manquant \\
 \code{sexe\_hors\_modalites} & \code{sexe} déclaré, hors de \code{H} et \code{F} \\
 \code{segment\_manquant} & \code{segment} déclaré et manquant ou vide, que la segmentation l'emploie ou non \\
@@ -11772,13 +11943,13 @@ contrats de la tête (issue~\#630, ci-dessous).
 \code{tete\_observee\_apres\_deces} a sous les stocks un critère propre, les
 dates d'inventaire tenant lieu d'observation~: soit $s_d$ la plus petite date
 de sortie de cause \code{deces} parmi les contrats retenus de la tête~; le
-motif est levé si $s_d < B$ et si un contrat retenu de la tête a une date
+motif est levé si $s_d < t_B$ et si un contrat retenu de la tête a une date
 d'inventaire au moins égale à $s_d$, ou un événement, quelle que soit sa
 cause, daté après $s_d$. Il couvre ainsi un contrat encore inventorié après
 le décès porté par un autre, deux dates de décès différentes, un rachat
 enregistré après le décès, et un décès antérieur à la période alors qu'un
 autre contrat reste présent. Une sortie d'une autre cause le jour même du
-décès n'est pas une incohérence. Si $s_d \ge B$, rien n'est refusé, et la
+décès n'est pas une incohérence. Si $s_d \ge t_B$, rien n'est refusé, et la
 tête est relevée (section~\ref{sec:unite-observation}, «~Observation après le
 décès~»).
 
@@ -11980,7 +12151,7 @@ Ce sont aussi les codes admis comme règles d'exclusion sous cette recette.}
 \code{tete\_naissance\_incoherente} & dates de naissance différentes entre contrats d'une même tête \\
 \code{tete\_sexe\_incoherent} & sexes valides différents entre contrats d'une même tête (\code{sexe} déclaré~; valeur manquante ignorée, comme pour l'unité) \\
 \code{tete\_segment\_incoherent} & segments différents entre contrats d'une même tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne \\
-\code{tete\_observee\_apres\_deces} & $s_d < B$, et une date d'inventaire de la tête au moins égale à $s_d$ ou un événement daté après $s_d$, l'un des deux faits pouvant être sur une ligne d'un contrat porteur d'un motif de ligne ou d'unité (ci-dessus, «~Trois niveaux de motifs~») \\
+\code{tete\_observee\_apres\_deces} & $s_d < t_B$, et une date d'inventaire de la tête au moins égale à $s_d$ ou un événement daté après $s_d$, l'un des deux faits pouvant être sur une ligne d'un contrat porteur d'un motif de ligne ou d'unité (ci-dessus, «~Trois niveaux de motifs~») \\
 \end{longtable}
 }
 
@@ -12234,9 +12405,9 @@ transition du décès, deux familles~:\par}
     D6~(a), sans affirmer que ce passage vise l'outil)~;
   \item \textbf{(F$\downarrow$) le motif exige l'événement étudié.} Si
     le motif frappe une fraction $\eta$ des têtes décédées avant la
-    borne $B$, avec $\eta$ constante (indépendante de $\mu$, de l'âge et
+    borne $t_B$, avec $\eta$ constante (indépendante de $\mu$, de l'âge et
     de la date du décès), et si $F(t) < 1$ est la probabilité, pour une
-    tête vivante en $t$, de décéder avant $B$, l'exclusion retire une
+    tête vivante en $t$, de décéder avant $t_B$, l'exclusion retire une
     fraction $\eta$ des décès en $t$ mais seulement une fraction
     $\eta\,F(t)$ de l'exposition en $t$~; l'intensité de la base
     conservée vaut
@@ -12264,7 +12435,7 @@ différente d'un jour~; refus \code{tete\_naissance\_incoherente} sur
 les deux lignes sans règle, et ces deux lignes exclues avec elle). La lecture
 des lignes relues (issue~\#630) étend les têtes que frappe
 \code{tete\_observee\_apres\_deces}, sans changer son classement~: le motif
-exige toujours un décès daté avant $B$ (F$\downarrow$).
+exige toujours un décès daté avant $t_B$ (F$\downarrow$).
 La fraction $\eta$ dépend toutefois aussi des autres motifs~: l'incohérence
 n'est pas relevée si ses deux faits sont sur des lignes relues, ni si le décès
 n'a pas de date utilisable. L'hypothèse $\eta$ constante suppose donc que la
@@ -12332,7 +12503,7 @@ tête y sont non mesurables, et l'étape est refusée sous la recette
 \code{tete\_naissance\_}\allowbreak\code{incoherente} & au moins deux contrats, le second souscrit par une tête vivante, y compris après la fin de la période (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs non informatives~; composition de sens indéterminé \\
 \code{tete\_sexe\_incoherent} & idem (F$\uparrow$) & idem \\
 \code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; dit par l'avertissement \code{exclusion\_segments\_}\allowbreak\code{multiples} (issue~\#628)~; sans objet sous une transition du contrat \\
-\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$), y compris sur une ligne relue (issue~\#630)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
+\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $t_B$ (F$\downarrow$), y compris sur une ligne relue (issue~\#630)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
 \multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs d'unité (recette \code{stocks\_successifs})}}} \\
 \code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue~; composition de sens indéterminé (la probabilité du motif croît aussi avec l'ancienneté, par exemple sous un effet de sélection à la souscription) \\
 \code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~»)~; dit par le même avertissement \\
@@ -12939,7 +13110,7 @@ Une tête dont un contrat est observé après son décès a une trajectoire
 indéterminée, et ses lignes sont refusées (E2.4). Le décès doit cependant être
 connu~: le mainteneur a retenu une \emph{lecture~B} (décision M48)~: le motif
 \code{tete\_observee\_apres\_deces} n'est levé que si le premier décès $s_d$ de
-la tête est \textbf{antérieur à la borne $B$} de la période effective et qu'une
+la tête est \textbf{antérieur à la borne $t_B$} de la période effective et qu'une
 fin d'observation d'une ligne de la tête le dépasse. Une ligne \code{en\_cours}
 compte pour $+\infty$, quelle que soit sa date de sortie, et une sortie
 manquante aussi (\code{deces\_par\_tete()}). Deux lignes closes par le décès le
@@ -12950,11 +13121,11 @@ sur une ligne relue~»~; issue~\#630)~: sa sortie manquante, hors
 \code{en\_cours}, ne vaut que sa date d'entrée.
 
 \medskip
-Si $s_d \ge B$, le décès est hors de la période effective~: aucune ligne n'est
+Si $s_d \ge t_B$, le décès est hors de la période effective~: aucune ligne n'est
 refusée, mais le relevé \code{observations\_apres\_deces\_hors\_periode}
 compte ces têtes et donne un avertissement du même code. Les deux textes
 disent ce même bord~: décès survenu «~au plus tard à la fin effective de la
-période~» ($s_d \le B - 1$) pour le motif, «~après la fin effective de la
+période~» ($s_d \le t_B - 1$) pour le motif, «~après la fin effective de la
 période~» pour l'avertissement (issue~\#620). Ce relevé est calculé
 \textbf{sur les seules lignes conservées}~: une tête écartée par une exclusion
 déclarée n'y est pas comptée, une tête dont une ligne seulement est exclue
@@ -12965,7 +13136,7 @@ rachat (contrôle par identifiant de tête, E2.4, M46, M48)~; sans
 \code{stocks\_successifs}, le motif a le critère de la
 section~\ref{sec:controles-donnees} («~Trois niveaux de motifs~»)~; le relevé est calculé dès que les deux identifiants sont déclarés, sous
 toute transition, et compte, avec un avertissement du même code, les têtes
-dont le premier décès $s_d \ge B$ précède un autre événement (un contrat
+dont le premier décès $s_d \ge t_B$ précède un autre événement (un contrat
 présent à $t_M$ sans événement n'est pas observé après $t_M$, donc pas
 relevé)~; il n'existe pas sous un seul identifiant.
 
@@ -13096,7 +13267,7 @@ Quatre points, chacun avec son statut~:\par}
     cette propension ne dépend pas de $\mu$. Sur un portefeuille où
     $\tau$ varie d'une tête à l'autre, les deux composantes se cumulent.
     Ampleur dans un plan de
-    mesure (\emph{constat de simulation}, tableau~\ref{tab:biais-segment})~:
+    mesure (\emph{constat de simulation}, tableau~\ref{tab:biais-segment}~; exception à E3.4, M622)~:
     SMR moyen de $1{,}1561$ sous l'exclusion contre $0{,}9995$ pour la
     référence, soit environ $+15{,}6$~\%, le segment y étant tiré
     indépendamment de tout le reste (composante de survie seule). Cette
@@ -13130,7 +13301,7 @@ Quatre points, chacun avec son statut~:\par}
     ou d'unité~: sélection sur l'issue~»~; issue~\#400)~;
   \item \textbf{deux voies sont sans biais dans le plan de mesure}
     (SMR moyen $0{,}9988$ pour chacune, \emph{constat de simulation},
-    tableau~\ref{tab:biais-segment})~: (i)~déclarer comme identifiant de
+    tableau~\ref{tab:biais-segment}~; exception à E3.4, M622)~: (i)~déclarer comme identifiant de
     tête le couple (tête, segment), si bien qu'une tête est fusionnée
     séparément dans chaque segment~; (ii)~ne pas déclarer
     \code{id\_tete} (unité contrat, point~4). La voie~(i) est celle que nomment
@@ -13169,7 +13340,7 @@ Quatre points, chacun avec son statut~:\par}
     En revanche, elle conduirait à sous-estimer les intervalles de
     confiance. Elle pourrait également biaiser les estimations si le
     risque était segmenté en fonction du montant assuré~». Le premier
-    point est constaté dans le plan de mesure ($0{,}9988$, constat de simulation). Le deuxième
+    point est constaté dans le plan de mesure ($0{,}9988$, constat de simulation, tableau~\ref{tab:biais-segment}~; exception à E3.4, M622). Le deuxième
     est déjà porté par l'outil~: avertissement \code{unite\_contrat},
     mention d'indépendance de nature \code{brut\_intervalle} des statuts
     de l'étape \code{brut} (section~\ref{sec:brut-statuts}) et mention
@@ -13231,8 +13402,9 @@ graine de la réplication augmentée de $10^6$)~; période du 01/01/2015 au 31/1
 convention \code{plus\_fine}~; 200 réplications (graines 38001 à 38200).
 Têtes multi-segments~: $26{,}32$~\% (erreur Monte-Carlo $0{,}03$~\%).
 Rapport apparié exclusion~/ référence~: $1{,}1567$ (écart-type $0{,}0202$,
-erreur Monte-Carlo $0{,}0014$). Tableau maintenu par exception à E3.4
-(décision du mainteneur du 29/11/2026), au titre de M616 (28/11/2026).}
+erreur Monte-Carlo $0{,}0014$). Tableau maintenu par exception à E3.4 (décision M622 du
+mainteneur, 29/11/2026, au titre de M616, 28/11/2026)~; les reprises de ses chiffres dans le texte
+sont couvertes par cette exception (décision M1295 du mainteneur, 30/12/2026).}
 \label{tab:biais-segment}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Configuration}} &
@@ -13392,14 +13564,21 @@ d'attestation, non une erreur établie, et a trois limites.\par}
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{Période prolongée au-delà des dates connues}
-(issue~\#620, décision M1174). Si la période déclarée finit après
-l'extraction de la base, les lignes \code{en\_cours} portent une exposition
-jusqu'à la fin effective, alors qu'aucune sortie n'a pu être enregistrée après
-l'extraction~: l'exposition est surestimée et les taux sont sous-estimés, ce
-qui n'est pas prudent pour un risque de décès. Sur un jeu simulé (20\,000~têtes,
-graine 700001, base connue jusqu'au 31/12/2024, transition décès, unité tête),
-déclarer la fin au 31/12/2025 laisse les 1\,175~décès inchangés et augmente
-l'exposition de $11{,}1$~\% (\emph{constat de simulation}, un seul jeu). Sous
+(issue~\#620, décision M1174). Si la fin effective (fin déclarée
+moins délai de déclaration) est postérieure à l'extraction de la base, les
+lignes \code{en\_cours} portent une exposition jusqu'à cette fin effective,
+alors qu'aucune sortie n'a pu être enregistrée après l'extraction~:
+l'exposition est surestimée et les taux sont sous-estimés, ce qui n'est pas
+prudent pour un risque de décès. Entre deux fins effectives au moins égales à la
+date d'extraction, reculer la fin ne change pas le nombre d'événements et
+augmente l'exposition dès qu'une ligne retenue est en cours (\emph{résultat
+exact}, la base ne portant aucune date d'entrée ni de sortie postérieure à
+l'extraction). Si la première fin effective précède l'extraction, comme sous un
+délai de déclaration positif et une fin déclarée à l'extraction, le nombre
+d'événements peut aussi augmenter~: ceux que le délai écartait entrent dans la
+période. Un jeu simulé illustre le premier cas, pour un délai nul et une fin
+déclarée un an après l'extraction (\emph{constat de mesure}~; protocole et
+valeurs~: \code{docs/recherche/}\allowbreak\code{2026-12-30-b77-valeurs-retirees.md}, §~4). Sous
 la recette \code{lignes\_dates\_completes},
 \code{avertir\_periode\_apres\_donnees()} émet l'avertissement
 \code{periode\_depasse\_derniere\_date} quand le critère suivant est atteint. Il est calculé sur
@@ -13407,7 +13586,7 @@ les lignes conservées, avant fusion, toutes causes de sortie confondues~; il ne
 dépend donc ni de l'unité d'observation, ni de la transition.\par}
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item $L$~: dernière date connue, la plus grande des dates connues au sens
-    de l'avertissement précédent~; $F = B - 1$~: fin effective~;
+    de l'avertissement précédent~; $F = t_B - 1$~: fin effective~;
     $g = F - L$, en jours~; $N$~: nombre de lignes \code{en\_cours}.
   \item $n$~: nombre de dates de sortie connues \textbf{distinctes}, et non
     de sorties~: les contrats d'une même tête, ou une vague de résiliations,
@@ -13456,13 +13635,18 @@ de la grille d'inventaires doit être la fin effective (refus
 
 \medskip
 \textbf{Silences~: un débordement peut ne pas être signalé.} Les fréquences
-ci-dessous sont des \emph{constats de simulation} (spécification
+ci-dessous sont des \emph{constats de simulation}, \emph{rapportés} (spécification
 d'\code{actuary-approfondi}, commentaire 7967853235 de la PR~\#624~; scripts
-non versés au dépôt)~: 50 à 20\,000~lignes, périodes de 3, 5 et 10~ans, taux de
+non versés au dépôt), maintenus, avec ceux des «~Fausses alertes~» ci-dessous, par exception à
+E3.4 (décision M1286 du mainteneur, 30/12/2026~; limite de l'avertissement documentée sur la décision
+M1177)~: 50 à 20\,000~lignes, périodes de 3, 5 et 10~ans, taux de
 sortie de 5~\% et de 1~\% par an, sept types de portefeuille (hors dates de
 sortie conventionnelles et déclaration tardive), 2\,000~réplications par cas (500 à
 5\,000~lignes, 200 à 20\,000). Ce sont des moyennes sur les cas simulés, non
-sur une population de portefeuilles réels.\par}
+sur une population de portefeuilles réels. Erreur Monte-Carlo d'une fréquence simulée
+sur $R$ réplications~: au plus $0{,}5/\sqrt{R}$ (calcul), soit 1,2~point à 2\,000~réplications,
+2,3~points à 500, 3,6~points à 200 et 11,2~points à~20~; celle d'une moyenne sur des
+cas ne dépasse pas la plus grande des leurs.\par}
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{Moins de 20 sorties connues environ}~: le plus souvent, aucun
     avertissement. Un débordement d'un an est manqué dans 96~\% des cas
@@ -13485,31 +13669,32 @@ sur une population de portefeuilles réels.\par}
 {\sloppy\hbadness=10000 \textbf{Fausses alertes~: une base à jour peut être
 signalée.} Dans les simulations de la spécification, la base étant extraite à la
 fin effective, la fréquence des fausses alertes est au plus de $1{,}6$~\% selon
-les cas. Ces bases ne comprenaient pas les cas suivants, mesurés ensuite par
+les cas (cas à 1\,000~réplications~; erreur Monte-Carlo d'environ 0,4~point). Ces bases ne comprenaient pas les cas suivants, mesurés ensuite par
 \code{actuary-approfondi} sur le critère du code (\emph{constats de
-simulation}~; scripts non versés au dépôt).\par}
+simulation}~; scripts non versés au dépôt~; exception à E3.4 et erreur Monte-Carlo~:
+«~Silences~», ci-dessus).\par}
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{Grande base sans aucun mouvement du 25 au 31 décembre}, entrées
     et sorties étant datées de jours ouvrés hors de cette semaine, pour une
     période de dix ans finissant un 31/12~: $g$ vaut 7 à 9~jours selon
     l'année (fins 2021 à~2024). La fausse alerte est presque certaine dès
     20\,000~lignes environ, sauf en portefeuille fermé et, à effectif stable,
-    selon l'année. À 20\,000~lignes (200~réplications par cas,
-    taux de sortie de 5~\% par an~; à effectif stable, lignes présentes au
+    selon l'année. À 20\,000~lignes (200~réplications par cas, erreur
+    Monte-Carlo d'au plus 3,6~points, taux de sortie de 5~\% par an~; à effectif stable, lignes présentes au
     début de la période), elle est
     survenue dans toutes les réplications pour un portefeuille en croissance,
     même à entrées régulières~;
     à effectif stable, dans toutes pour les fins 2022 et~2023 ($g = 8$ et~9),
     mais dans 0 et 1~\% pour les fins 2021 et~2024 ($g = 7$)~; en portefeuille
-    fermé, dans 0 à $20{,}5$~\%. À 100\,000~lignes (20~réplications par cas,
-    fins 2022 à~2024), elle est survenue dans toutes à effectif stable ou en
+    fermé, dans 0 à $20{,}5$~\%. À 100\,000~lignes (20~réplications par cas, erreur
+    Monte-Carlo d'au plus 11,2~points, fins 2022 à~2024), elle est survenue dans toutes à effectif stable ou en
     croissance, et dans aucune en portefeuille fermé. Les jours
     en cause ne pesaient que $0{,}2$ à $1{,}3$~\% de l'exposition.
   \item \textbf{Quelques jours suffisent sur une très grande base}~: plus $n$
     est grand, plus la part $e_2 / e_1$ qui déclenche l'avertissement est
     petite, et le critère n'a pas de durée minimale. À un
     million de lignes, un simple week-end final ($g = 2$~jours) l'a déclenché
-    dans les cinq réplications quand les entrées croissent de 50~\% par an sur
+    dans les cinq réplications (erreur Monte-Carlo d'au plus 22,4~points) quand les entrées croissent de 50~\% par an sur
     dix ans d'historique ($0{,}2$~\% de l'exposition), et de 22~\% par an sur
     vingt ans ($0{,}1$~\%)~; dans aucune à 11~\% par an sur vingt ans.
   \item \textbf{Dates ramenées au premier du mois, en forte croissance}
@@ -14795,7 +14980,7 @@ porte toujours un nom unique. La classe n'est jamais citée, seul
 portent la loi déclarée d'une table synthétique~: sa famille (une chaîne),
 des scalaires ou des vecteurs numériques, l'étendue des âges en entiers.
 C'est tout ce que rendent les trois lois du package (section~\ref{sec:loi-vraie}~:
-\code{loi}, chaîne, puis $A$, $B$, $c$ ou $a$, $b$, $c$, ou $q$, doubles, et
+\code{loi}, chaîne, puis $A$, $B_{GM}$ (élément \code{B}), $c$ ou $a$, $b$, $c$, ou $q$, doubles, et
 \code{ages}, deux entiers, sans aucun attribut~; \emph{constat} de mesure,
 R~4.3.3)~; un regroupement (par sexe, ou par morceau d'une loi composée)
 s'écrit en vecteur nommé, sans liste imbriquée. Refuser un élément
@@ -14861,7 +15046,7 @@ plate~; le refus est explicite, sans conversion (voie retenue par
 \code{actuary} le 30/11/2026 à la revue finale, question~Q1 de l'audit~;
 ADR~0015, annotation du 30/11/2026). Les trois lois du
 package, internes, ne contrôlent pas les attributs de leurs arguments~:
-un paramètre de la loi ($A$, $B$, $c$, $a$, $b$ ou $q$) porteur d'une
+un paramètre de la loi ($A$, $B_{GM}$ [élément \code{B}], $c$, $a$, $b$ ou $q$) porteur d'une
 classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel
 dans les paramètres, y est refusé par
 \code{table\_reference()}, sous le module \code{donnees} et le motif
@@ -16696,7 +16881,7 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
 \code{tests/unitaires/test\_donnees.R} vérifie le catalogue, chaque refus de
 rôle et de paramètre, chaque motif et les règles d'évaluation, les exclusions
 (lignes conservées identiques à l'entrée), la lecture~B de E2.4 au jour près
-de la borne $B$ (délais 0 et 30~jours) et le relevé après décès hors période
+de la borne $t_B$ (délais 0 et 30~jours) et le relevé après décès hors période
 (lignes conservées, deux unités), le motif \code{tete\_segment\_incoherent}
 selon la transition (refus sous le décès~; sous le rachat, aucun refus,
 règle d'exclusion déclarée sans objet, observations et, par
@@ -17024,9 +17209,9 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{regles\_conditionnelles\_recette()} & interne & recette, rôles, étapes du plan, convention, valeurs validées \code{p} & règles de la matrice qui ne tiennent pas dans une ligne~; sous \code{agregats}, dans cet ordre, refus \code{par\_annee\_sans\_annee} (\code{par\_annee} vrai sans le rôle \code{annee}) et \code{binomial\_annee\_}\allowbreak\code{dernier\_anniversaire} (binomial avec le rôle \code{annee} sous la convention retenue \code{dernier\_anniversaire})~; sous \code{stocks\_successifs}, refus \code{identifiant\_inadapte}~; aucune sous \code{lignes\_dates\_completes}~; rend \code{NULL} \\
 \catalogue{fonctions-donnees}{controler\_segmentation()} & interne & segmentation & seul endroit où s'écrivent la forme et le catalogue de la segmentation~: vecteur \code{character} sans attribut, sans \code{NA} ni doublon, dont chaque clé est prise dans \code{ROLES\_SEGMENTATION}, vide explicite admis~; sinon refus \code{segmentation\_invalide}, module \code{donnees}~; rend \code{NULL}~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22, \#59 et~\#82~; variantes des modules \code{brut}, \code{validation} et \code{importance\_exclusions} retirées par l'issue~\#82) \\
 \catalogue{fonctions-donnees}{ligne\_transition()} & interne & transition (\code{list(depart, arrivee)}, de forme déjà contrôlée) & ligne de \code{TRANSITIONS} de la transition, zéro ligne si elle n'est pas prise en charge~; seul endroit où s'écrit la recherche (issue~\#22) \\
-\catalogue{fonctions-donnees}{fin\_effective()} & interne & période, délai, déjà contrôlés & fin effective de la période, fin moins le délai de déclaration, en jours depuis 1970-01-01 (\code{double}, même pour des dates ou un délai de stockage entier)~; ne contrôle rien~; seul endroit où s'écrit la convention, lue par le refus de la période vide, par le contrôle de la dernière date de la grille d'inventaires (tableau~\ref{tab:fonctions-construire-table}) et par la borne $B$ des valeurs validées (entrées ci-dessous~; issue~\#308) \\
+\catalogue{fonctions-donnees}{fin\_effective()} & interne & période, délai, déjà contrôlés & fin effective de la période, fin moins le délai de déclaration, en jours depuis 1970-01-01 (\code{double}, même pour des dates ou un délai de stockage entier)~; ne contrôle rien~; seul endroit où s'écrit la convention, lue par le refus de la période vide, par le contrôle de la dernière date de la grille d'inventaires (tableau~\ref{tab:fonctions-construire-table}) et par la borne $t_B$ des valeurs validées (entrées ci-dessous~; issue~\#308) \\
 \catalogue{fonctions-donnees}{controler\_admission\_ponderation()} & interne & recette validée et pondérée, plan canonique, valeurs validées \code{p}, admission (par défaut la constante~; injection en test) & \code{NULL} invisible, ou refus au premier objet non admis, sous le motif de sa ligne~: porteur de la transition, puis étapes dans l'ordre du plan, chacune suivie des valeurs de ses paramètres~; objet sans exactement une ligne, motif sans texte ou recette non pondérée~: erreur de programmation~; appelée par \code{controler\_plan\_roles()} seule, après la matrice des recettes (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
-\catalogue{fonctions-donnees}{valeurs\_parametres\_donnees()} & interne & transition, période, délai, déjà contrôlés~; grille d'inventaires et définition du montant (\code{NULL} par défaut) & transition retenue (\code{ligne\_transition()}), début, fin, borne $B$ égale à \code{fin\_effective()}~$+\,1$ (jours depuis 1970-01-01~; issue~\#308), puis \code{periode} et \code{delai\_declaration} tels que le plan les porte, seule source de ces champs pour les fonctions d'étape (issue~\#182), et, si la grille est passée, \code{inventaires}, élément absent sinon (issue~\#180), de même pour \code{definition\_montant} (issue~\#626)~; ne contrôle rien~; appelée seulement par \code{controler\_plan\_roles()}, sur le plan canonique, qui en transmet la valeur \code{p} aux fonctions d'étape~: \code{p} est formé une seule fois par construction, deux fois par rejeu (issues~\#22, \#82 et~\#186) \\
+\catalogue{fonctions-donnees}{valeurs\_parametres\_donnees()} & interne & transition, période, délai, déjà contrôlés~; grille d'inventaires et définition du montant (\code{NULL} par défaut) & transition retenue (\code{ligne\_transition()}), début, fin, borne $t_B$ égale à \code{fin\_effective()}~$+\,1$ (jours depuis 1970-01-01~; issue~\#308), puis \code{periode} et \code{delai\_declaration} tels que le plan les porte, seule source de ces champs pour les fonctions d'étape (issue~\#182), et, si la grille est passée, \code{inventaires}, élément absent sinon (issue~\#180), de même pour \code{definition\_montant} (issue~\#626)~; ne contrôle rien~; appelée seulement par \code{controler\_plan\_roles()}, sur le plan canonique, qui en transmet la valeur \code{p} aux fonctions d'étape~: \code{p} est formé une seule fois par construction, deux fois par rejeu (issues~\#22, \#82 et~\#186) \\
 \catalogue{fonctions-donnees}{controler\_transition\_periode()} & interne & transition, période, délai & refus de la transition, de la période (dont \code{date\_hors\_domaine} pour ses bornes), du délai et de la période vide (début postérieur à la fin effective de \code{fin\_effective()}, issue~\#308), dans cet ordre~; rend \code{NULL}, invisible (issue~\#186)~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{controler\_parametres\_donnees()} & interne & transition, période, délai, segmentation, exclusions & refus de la transition, de la période et du délai par le contrôle de la ligne précédente, puis de la segmentation et des exclusions~; rend \code{NULL}, invisible (issue~\#186) \\
 \catalogue{fonctions-donnees}{USAGES\_DECLARES} & constante & --- & liste fermée des usages déclarés, dans l'ordre canonique de \code{validite\_usage/}\allowbreak\code{usage\_declare}~: \code{best\_estimate}, \code{tarification}, \code{provisions\_}\allowbreak\code{comptes\_sociaux}~; la certification n'est pas un usage (E3.8~; section~\ref{sec:plan}) \\
@@ -17045,7 +17230,7 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
 \catalogue{fonctions-donnees}{faits\_lignes\_tete()} & interne & dates d'entrée et de sortie, causes, fin déclarée de la période & ce qu'atteste chaque ligne de la recette \code{lignes\_dates\_completes}, lu sur ses valeurs~: date du décès ($+\infty$ si aucun) et dernière date certaine d'observation ($-\infty$ si aucune) (section~\ref{sec:controles-donnees}, «~Décès ou observation sur une ligne relue~»~; issue~\#630) \\
-\catalogue{fonctions-donnees}{relire\_deces\_tetes()} & interne & faits des lignes relues (tête, contrat, décès, présence, événement), faits des lignes retenues par tête, borne $B$ & têtes à marquer de \code{tete\_observee\_apres\_deces} parce que l'un des deux faits est sur une ligne relue et l'autre sur une ligne retenue, et lignes relues en cause~; un contrat relu qui déclare le décès n'atteste rien après lui~; seul endroit où s'écrit cette levée, appelée par \code{evaluer\_motifs()} et \code{evaluer\_motifs\_stocks()} (issue~\#630) \\
+\catalogue{fonctions-donnees}{relire\_deces\_tetes()} & interne & faits des lignes relues (tête, contrat, décès, présence, événement), faits des lignes retenues par tête, borne $t_B$ & têtes à marquer de \code{tete\_observee\_apres\_deces} parce que l'un des deux faits est sur une ligne relue et l'autre sur une ligne retenue, et lignes relues en cause~; un contrat relu qui déclare le décès n'atteste rien après lui~; seul endroit où s'écrit cette levée, appelée par \code{evaluer\_motifs()} et \code{evaluer\_motifs\_stocks()} (issue~\#630) \\
 \catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut), indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69), par défaut celles qui n'ont aucun motif de ligne autre que ceux du montant (issue~\#626)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; en second élément, \code{lignes\_relues}, numéros des lignes relues qui portent l'un des deux faits d'une observation après le décès, vide sinon et sous \code{lignes\_tete} (issue~\#630) \\
 \catalogue{fonctions-donnees}{lignes\_cle\_dupliquee()} & interne & liste de vecteurs de clé de même longueur, indicateur par ligne des lignes retenues pour la comparaison & vrai pour chaque ligne retenue dont la clé, comparée exactement (rang de chaque valeur parmi les valeurs distinctes de sa colonne), est portée par une autre ligne retenue~; toutes les lignes du groupe sont marquées~; règle commune des motifs \code{cellule\_dupliquee} et \code{inventaire\_duplique} (issue~\#196) \\
 \catalogue{fonctions-donnees}{sous\_indicer\_categorie()} & interne & colonne de catégorie (sexe, segment), indices & colonne sous-indicée, type d'origine conservé~; un facteur est reconstruit sous forme normalisée (section~\ref{sec:unite-observation})~; partagée par la construction des observations des trois recettes (issue~\#196) \\
@@ -17462,13 +17647,13 @@ partiellement pour les anniversaires et les âges.
 \subsubsection*{Fenêtre d'observation et décompte}
 
 Pour une observation d'entrée $e$ et de fin $s$ ($s = +\infty$ si elle est en
-cours), la période effective étant $[D, B)$, avec $D$ le début de la période
-et $B$ la borne de la section~\ref{sec:conventions-temps}~:
+cours), la période effective étant $[D, t_B)$, avec $D$ le début de la période
+et $t_B$ la borne de la section~\ref{sec:conventions-temps}~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item la \textbf{fenêtre} est $[a, b)$, avec $a = \max(e, D)$ et
-    $b = \min(s, B)$, vide si $a \ge b$~: une entrée antérieure à $D$ est
-    tronquée à gauche à $D$, et l'observation est censurée à droite à $B$
+    $b = \min(s, t_B)$, vide si $a \ge b$~: une entrée antérieure à $D$ est
+    tronquée à gauche à $D$, et l'observation est censurée à droite à $t_B$
     (fin de période et délai de déclaration)~;
   \item l'\textbf{exposition centrale} de la cellule $(g, x)$ est
     \[
@@ -17478,7 +17663,7 @@ et $B$ la borne de la section~\ref{sec:conventions-temps}~:
     en jours, et en unité d'exposition par division de chaque morceau par la
     longueur de sa cellule~;
   \item l'\textbf{événement} de la transition étudiée est compté si et
-    seulement si la cause est la cible et $D \le s < B$~; il est attribué à
+    seulement si la cause est la cible et $D \le s < t_B$~; il est attribué à
     la cellule du jour $s$. Un décès le jour d'un anniversaire est donc
     attribué à l'âge $x+1$, où l'exposition de la tête est nulle (cas H8 des
     tests), et un événement le jour de l'entrée est compté avec une exposition
@@ -17510,7 +17695,7 @@ restitués~:
     \code{dernier\_anniversaire}, 1\textsuperscript{er}~janvier suivant sous
     \code{age\_atteint\_annee}), convention actuarielle classique~;
   \item \code{complement\_initial\_fenetre}~: $c_2 = \min(\operatorname{fin}(x),
-    B) - s$, jusqu'à la fin de la fenêtre, la censure par la période étant
+    t_B) - s$, jusqu'à la fin de la fenêtre, la censure par la période étant
     connue d'avance.
 \end{itemize}
 
@@ -17710,7 +17895,7 @@ leurs événements (\code{composantes}, \code{calendrier}, \code{a}, \code{b},
 \code{evenement}, issus de \code{fenetres\_observations()}), le segment de
 chaque observation et la table des clés de segmentation (\code{g},
 \code{segments}, issus de \code{segments\_observations()}), les paramètres
-dont ils dépendent~: début $D$ (\code{debut}) et borne $B$ (\code{borne}) de
+dont ils dépendent~: début $D$ (\code{debut}) et borne $t_B$ (\code{borne}) de
 la période, code de la transition (\code{transition}) et segmentation
 (\code{segmentation}), et la convention retenue par l'étape
 (\code{convention}). La convention n'entre pas dans le calcul des fenêtres ni
@@ -17957,16 +18142,16 @@ au sens des conventions de temps (section~\ref{sec:conventions-temps})~:
 entrée $e \le d <$ sortie $s$, soit l'état arrêté en fin de journée~; une
 unité entrée le jour $d$ est présente à l'inventaire $d$, une unité sortie
 le jour $d$ en est absente. La grille $t_1 < \dots < t_M$ ($M \ge 2$) est
-alignée sur la période~: $t_1 = D - 1$ et $t_M = B - 1$, soit
-$[t_1 + 1, t_M + 1) = [D, B)$ (refus \code{inventaires\_periode},
+alignée sur la période~: $t_1 = D - 1$ et $t_M = t_B - 1$, soit
+$[t_1 + 1, t_M + 1) = [D, t_B)$ (refus \code{inventaires\_periode},
 section~\ref{sec:plan}). Une unité présente à $t_1$ commence donc à $D$, une
-unité présente à $t_M$ est censurée à $B$, et un événement est compté si et
-seulement si $D \le s < B$, comme sous la recette des lignes.\par}
+unité présente à $t_M$ est censurée à $t_B$, et un événement est compté si et
+seulement si $D \le s < t_B$, comme sous la recette des lignes.\par}
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{Fenêtre d'une unité}~: $[\max(\hat a, D),
-\min(\hat s, B))$, en jours entiers. La fin $\hat s$ est la sortie $s$
-(fin S) ou $+\infty$ (fin C, censure à $B$)~; l'instant d'un événement est
+\min(\hat s, t_B))$, en jours entiers. La fin $\hat s$ est la sortie $s$
+(fin S) ou $+\infty$ (fin C, censure à $t_B$)~; l'instant d'un événement est
 la date de sortie exacte. Le début $\hat a$ est $t_1$ pour une unité P0~;
 pour une unité E ou ES, il est fixé par le paramètre conditionnel
 \code{entree\_entre\_inventaires} de l'étape, requis sous cette recette,
@@ -18297,7 +18482,8 @@ données, vérifiées en partie par les motifs \code{sortie\_non\_renseignee},
 la troisième non vérifiable, une remise en vigueur entre deux inventaires
 ne laissant aucune trace)~; \code{entree\_entre\_inventaires} (hypothèse de
 modèle, statut ci-dessus)~; \code{entres\_sortis} (conséquence du mode)~;
-\code{fin\_au\_dernier\_inventaire} (censure à $B$, exacte sous les trois
+\code{fin\_au\_dernier\_inventaire} (censure à $t_B$, que l'énoncé rendu par
+le moteur écrit «~à B = fin effective + 1 jour~»~; exacte sous les trois
 hypothèses de données)~; \code{exclusion\_par\_unite} (convention~:
 propagation d'une exclusion, section~\ref{sec:controles-donnees}~; énoncé en
 contrats sous deux identifiants)~; en dernier, seulement si les contrats
@@ -18318,7 +18504,7 @@ tête, \code{unites\_sans\_fenetre} reste en contrats,
 \code{exposition\_imputee\_jours} est la durée de la réunion par tête des
 fenêtres moins celle de la réunion par tête de leurs parties attestées
 ($[t_1, \hat s)$ pour P0, $[t_f, \hat s)$ pour E, rien pour ES, $+\infty$
-remplacé par $B$)~: avec un contrat par tête, c'est la même valeur.
+remplacé par $t_B$)~: avec un contrat par tête, c'est la même valeur.
 S'ajoutent alors \code{fenetres}, \code{chevauchements},
 \code{contiguites} et \code{disjoints} (après réunion, donc dépendants de
 l'hypothèse d'entrée), \code{tetes\_sans\_fenetre} (têtes sans aucune
@@ -18414,9 +18600,9 @@ jour de sa mort~: sans lui, un événement serait compté avec un poids nul.
 \medskip
 {\sloppy\hbadness=10000 \textbf{Justification} (\emph{résultat exact}, unité
 tête). Soit $s$ le jour du décès compté d'une tête, dans la période effective,
-donc antérieur à sa borne $B$. Le premier décès parmi ses lignes propres
+donc antérieur à sa borne $t_B$. Le premier décès parmi ses lignes propres
 (section~\ref{sec:controles-donnees}) est
-antérieur ou égal à $s$, donc à $B$~; aucune ligne conservée ne finit après lui,
+antérieur ou égal à $s$, donc à $t_B$~; aucune ligne conservée ne finit après lui,
 puisque \code{tete\_observee\_apres\_deces} l'aurait refusée ou écartée. Donc $s$
 est ce premier décès, et la plus grande fin de ses lignes conservées. Toutes ses lignes de fin
 $s$ sont dans une même composante fusionnée, la dernière~: (i)~si elle a une
@@ -18871,7 +19057,7 @@ contrats par tête, sous les stocks, sous le rachat et avec \code{par\_annee}.\p
 \catalogue{fonctions-exposition}{rangs\_tetes()} & interne & observations de l'étape \code{donnees}, unité tirée, lignes retenues & rang de la tête de chaque observation, par première apparition~; rang de l'observation si les contrats sont tirés (issue~\#643) \\
 \catalogue{fonctions-exposition}{denombrer\_unites()} & interne & contributions à l'exposition & nombre d'unités de la population tirée, et de celles qui ont plusieurs observations contributrices (section~\ref{sec:incertitude}~; issue~\#643) \\
 \catalogue{fonctions-exposition}{nombre\_cellules()} & interne & nombres d'âges par segment, nombre d'années~; libellé et nom du décompte, facultatifs & nombre de cellules de la table, en \code{integer}~; refus \code{trop\_de\_cellules} au-delà de \code{.Machine\$integer.max} (issue~\#37)~; appelée aussi, avant le décompte de présence des âges, sur le produit du nombre de segments par l'étendue des âges, avec son propre libellé et le décompte \code{couples\_presence} (issue~\#45) \\
-\catalogue{fonctions-exposition}{fenetres\_observations()} & interne & observations, début de la période, borne $B$, cause cible & fenêtres $[a, b)$, événements et sorties concurrentes (section~\ref{sec:troncature-censure})~; composantes des naissances, table calendaire \\
+\catalogue{fonctions-exposition}{fenetres\_observations()} & interne & observations, début de la période, borne $t_B$, cause cible & fenêtres $[a, b)$, événements et sorties concurrentes (section~\ref{sec:troncature-censure})~; composantes des naissances, table calendaire \\
 \catalogue{fonctions-exposition}{segments\_observations()} & interne & observations, segmentation & segment de chaque observation et table des clés, triées sans dépendre des niveaux d'un facteur ni du marquage d'encodage (ordre des octets UTF-8 de l'empreinte des données) \\
 \catalogue{fonctions-exposition}{position\_dans\_cellule()} & interne & table calendaire, composantes, jours, convention & cellule $x$ du jour, rang $j$ dans la cellule, longueur $L$ de la cellule, début de la suivante \\
 \catalogue{fonctions-exposition}{calculer\_exposition()} & interne & observations, valeurs validées \code{p}, segmentation, recette et convention validées, \code{par\_annee}, hypothèse d'entrée (stocks successifs), \code{refuser\_vide} (\code{TRUE} par défaut), paliers de montant (\code{NULL} par défaut, requis sous une pondération), \code{contributions} (\code{FALSE} par défaut) & fonction d'étape \code{exposition}, aiguillage sur la forme rendue au noyau par la recette (\code{seam})~: \code{exposition\_fenetres()} (\code{fenetres}) ou \code{exposition\_cellules()} (\code{cellules}), dont elle rend la valeur, contributions à l'exposition comprises si elles sont demandées sous \code{fenetres} (issue~\#643)~; refus \code{periode\_sans\_exposition} d'une table sans exposition strictement positive ni événement de la transition, sauf \code{refuser\_vide = FALSE} (issue~\#210)~; ne contrôle ni les paramètres, ni la recette, ni la convention, et ne les recalcule pas (issues~\#22 et~\#82) \\
@@ -19233,8 +19419,9 @@ plus 8~unités du dernier rang, écart relatif au plus $1{,}22 \cdot
     (spécification de \#16, A.1, point~3~; section~\ref{sec:constats-brut})~:
     pour $n$ têtes entrées à l'âge exact $x$, sans sortie concurrente,
     censurées par la période à la fraction $c$ de la cellule, sous la force
-    constante $\mu$, $D \sim \mathcal{B}(n, \pi_c)$ avec $\pi_c = 1 -
-    e^{-\mu c}$, et $D/E^i$ tend vers $\pi_c/\bigl(c(1 - \pi_c) +
+    constante $\mu$, $D \sim \mathcal{B}(n, \pi_c)$, où $\mathcal{B}(n, p)$ est
+    la loi binomiale, avec $\pi_c = 1 - e^{-\mu c}$, et $D/E^i$ tend vers
+    $\pi_c/\bigl(c(1 - \pi_c) +
     \pi_c\bigr)$ pour la définition «~cellule~» et vers $\pi_c/c$ pour la
     définition «~fenêtre~»~; avec $q = 0{,}182091641$ et $c = 183/365$, ces
     limites s'écartent de $q$ de $-4{,}13~\%$ et de $+5{,}01~\%$.
@@ -19445,7 +19632,8 @@ dans l'espace des paramètres, sans troncature à 0 ou à 1.
     événement en $b_i \in [x, x+1)$ (ni entrée ni censure dans la cellule,
     y compris à l'instant $x$), alors, avec $n$ le nombre de ces
     observations, $r_{j+1} = r_j - d_j$, d'où $\hat q^{\text{KM}}_x = D/n =
-    \hat q^{B}_x$ ($E^i = n$)~; par télescopage, $\Sigma_x = 1/(n - D) -
+    \hat q^{B}_x$ (estimateur binomial, section~\ref{sec:brut-binomial}~;
+    $E^i = n$)~; par télescopage, $\Sigma_x = 1/(n - D) -
     1/n$, d'où $\Sigma_x/\hat q_x^2 = 1/D + 1/(n - D)$~: les bornes
     asymptotiques sont celles du binomial.
   \item \textbf{Petit ensemble à risque}~: sous troncature, une cellule peut
@@ -19588,7 +19776,7 @@ la loi gamma de forme $a$ et d'échelle $b$, de moyenne $ab$ et de variance $ab^
     même montant) et atteint $+5{,}0$~\% (erreur Monte-Carlo $0{,}48$~point~;
     $+4{,}75$~\% par le calcul au premier ordre) pour 500~têtes dont cinq portent
     un montant cent fois plus élevé et une intensité plus forte (\emph{constats de
-    simulation}, tableau~\ref{tab:couverture-ponderee}, partie~B~;
+    simulation}, tableau~\ref{tab:couverture-ponderee}, partie~B, exception à E3.4, M1276~;
     \emph{approximation} du premier ordre pour le calcul). Il reste faible devant
     la largeur des intervalles, qui est alors d'environ deux fois le taux.
   \item \textbf{Intervalle gamma de Fay-Feuer}, \emph{asymptotique}~:
@@ -19669,7 +19857,7 @@ la loi gamma de forme $a$ et d'échelle $b$, de moyenne $ab$ et de variance $ab^
     régime asymptotique~: plus elle est petite, plus il est proche. Elle ne peut dépasser 1
     que si le plus grand montant exposé n'est pas celui d'un événement. \textbf{Aucun
     seuil n'est proposé}~: dans deux scénarios du constat ci-dessous
-    (partie~A$'$), l'intervalle log-normal couvre 90,5~\% à $w_M^2/V = 0{,}38$ et
+    (partie~A$'$, tableau~\ref{tab:couverture-ponderee}, exception à E3.4, M1276), l'intervalle log-normal couvre 90,5~\% à $w_M^2/V = 0{,}38$ et
     94,9~\% à $w_M^2/V = 0{,}82$. La seconde est le nombre d'événements de même
     montant qui donnerait à $D^{w}$ le même coefficient de variation estimé. Elle
     est trompeuse tant qu'aucun des plus grands montants exposés n'est celui d'un
@@ -19726,7 +19914,7 @@ preuve analytique donne une couverture bilatérale inférieure à 95~\% au nivea
 ordinateur, une couverture inférieure à 99~\% au niveau 99~\% pour deux poids dans
 un rapport de 1 à~100. Le code du moteur rend sur ce second cas (poids 0,01 et~1,
 moyennes 300 et~4,35) une couverture de 98,60~\% (\emph{approximation numérique},
-par sommation).
+par sommation~; tableau~\ref{tab:couverture-ponderee}, partie~E, exception à E3.4, M1276).
 
 \subsubsection*{Couverture à effectif fini}
 
@@ -19794,7 +19982,8 @@ B, étendue des 26~scénarios & de 95,75 (0,20) à 99,94 (0,02) & de 49,07 (0,50
 }
 
 \noindent
-\textbf{Lecture.}
+\textbf{Lecture} (chiffres du tableau~\ref{tab:couverture-ponderee}, maintenus par exception à
+E3.4, M1276).
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item Aucune couverture simulée de Fay-Feuer n'est sous 95~\% dans les
     74~scénarios des parties A$'$ et~B. \textbf{Ce n'est pas un minimum de
@@ -19804,9 +19993,18 @@ B, étendue des 26~scénarios & de 95,75 (0,20) à 99,94 (0,02) & de 49,07 (0,50
     de l'erreur d'estimation d'un taux, qui tient au nombre d'événements et à la
     répartition des montants. Un minimum sur une grille n'a pas d'erreur
     Monte-Carlo simple~: celle du tableau est celle du scénario qui le donne.
-  \item Dans la partie~B, le rapport de la moyenne de $\hat V$ à la variance
-    empirique de $D^{w}$ moins sa valeur visée va de 0,971 à 1,032~: en
-    moyenne, $\hat V$ estime bien la variance. Sur un jeu donné, elle peut en être
+  \item Dans le modèle de la partie~B, l'espérance de $\hat V$ est égale à la
+    variance de $D^{w}$ moins sa valeur visée (\emph{résultat exact}, têtes
+    indépendantes, intensités constantes~: propriété de martingale du processus de
+    comptage compensé). La simulation est compatible avec ce résultat~: le rapport
+    de la moyenne de $\hat V$ à la variance empirique va de 0,971 à 1,032, avec une
+    erreur Monte-Carlo de 0,012 à 0,015 selon le scénario, soit au plus 2,3~erreurs
+    d'écart à~1 (\emph{constat de simulation} du même script~; erreur calculée par
+    \code{actuary} le 30/12/2026 sous les mêmes graines, approximation du premier
+    ordre, le script ne la donnant pas~: script et sortie du rejeu,
+    \code{docs/recherche/}\allowbreak\code{2026-12-30-b77-erreur-mc-}\allowbreak\code{rapport-variances-actuary.md}~;
+    absent du tableau, maintenu par exception à E3.4, décision M1286 du mainteneur,
+    30/12/2026). Sur un jeu donné, $\hat V$ peut en être
     loin~: quand quelques montants dominent et qu'aucun n'est encore celui d'un
     événement, $\hat V$ est très inférieure à $V$, et l'intervalle log-normal est
     beaucoup trop étroit.
@@ -20562,7 +20760,7 @@ avec $e^{-m/L}$, probabilités constantes dans la cellule. D'où, en
 Chaque test compare l'estimateur à sa cible exacte sous le modèle simulé,
 sauf en C2, où deux approximations de la cible sont faites et bornées
 (ci-dessous)~; l'écart de cette cible à la loi vraie est écrit à côté. Loi vraie des tests~:
-celle du simulateur (Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B = 2{,}5
+celle du simulateur (Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5
 \cdot 10^{-5}$, $c = 1{,}1$, facteurs H 1 et F 0,6, plafond 1~; rachat
 constant 0,05), convention \code{plus\_fine}, délai nul, niveau 0,95.
 
@@ -20579,7 +20777,7 @@ l'encadré qui suit.
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{C1, cohortes d'âge exact}~: $n = 10^{5}$ têtes par cohorte,
     entrées le 2016-03-15 à l'âge exact $x$, période du 2016-03-15 au
-    2017-03-14, si bien que $B$ est l'anniversaire $x + 1$, que $L = 365$ et
+    2017-03-14, si bien que $t_B$ est l'anniversaire $x + 1$, que $L = 365$ et
     que la cellule $x$ est observée entière (sauf C1.6, censurée au
     2016-09-13, $c = 183/365$). \emph{Statistiques}~: binomial,
     $D \in [\text{qbinom}(\alpha_k/2, n, \pi), \text{qbinom}(1 - \alpha_k/2,
@@ -20616,7 +20814,9 @@ l'encadré qui suit.
     de $-\mu_r/(2L)$, vaut environ $-7 \cdot 10^{-5}$ (rachat 0,05), négligeable
     devant l'erreur d'estimation par cellule. Cet écart de cible déplace les
     statistiques d'au plus des valeurs mesurées sous la graine déclarée, sur
-    les $K = 83$ cellules~: $z_x$ d'au plus $1{,}4 \cdot 10^{-3}$ en valeur
+    les $K = 83$ cellules (\emph{constat de mesure}, sortie de la batterie~; chiffres de cette puce, avec leur
+    reprise dans les statuts ci-dessous, maintenus par exception à E3.4, décision M1286 du mainteneur,
+    30/12/2026)~: $z_x$ d'au plus $1{,}4 \cdot 10^{-3}$ en valeur
     absolue par cellule, et la statistique globale $\sum_x z_x/\sqrt{K}$ de
     $-7{,}4 \cdot 10^{-3}$~; la fausse alarme des tests produit-limite, par
     cellule et global, reste nominale asymptotique à ce déplacement près. Ce
@@ -20632,7 +20832,7 @@ l'encadré qui suit.
     et la variance du test signé sont calculés à $L = 365$ pour toutes les
     cellules, y compris celles de 366~jours~; l'écart relatif de $\mu^{*}$
     est alors au plus $6{,}7 \cdot 10^{-7}$ sur les 83 cellules retenues
-    (mesuré), sans effet pratique sur les régions. Pas
+    (\emph{constat de mesure}, même exception), sans effet pratique sur les régions. Pas
     de test binomial~: sa cible n'est pas $q$, et l'écart entre les deux
     définitions de l'exposition initiale y est indétectable à cet effectif.
   \item \textbf{C3, couverture des intervalles}~: une simulation de
@@ -20791,7 +20991,8 @@ $q$, spécification, A.4)~: sa garantie est le cas K
     $L = 365$ pour toutes les cellules (au plus $6{,}7 \cdot 10^{-7}$ sur les
     83 cellules retenues, mesuré). La première déplace $z_x$ d'au plus
     $1{,}4 \cdot 10^{-3}$ par cellule et la statistique globale de
-    $-7{,}4 \cdot 10^{-3}$ (mesurés sous la graine déclarée)~; la fausse
+    $-7{,}4 \cdot 10^{-3}$ (\emph{constats de mesure} sous la graine déclarée~; chiffres maintenus par exception
+    à E3.4, décision M1286)~; la fausse
     alarme du produit-limite, test global compris, est nominale
     asymptotique à ce déplacement près, qui croît comme $\sqrt{D}$ et ne
     s'annule pas quand l'exposition croît.
@@ -21475,8 +21676,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     d'hommes 0,5, entrée de 20 à 75~ans, période 2015--2024, facteurs~1
     pour \code{H} et~0,6 pour \code{F}, rachat constant de 5~\%), sous trois
     lois vraies~: \code{GM}, la loi de R15~; \code{PERKS}, de force
-    $\mu(x) = A + B c^x / (1 + B c^x / \psi)$, $A = 2 \cdot 10^{-4}$,
-    $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$, $\psi = 0{,}1$, intégrée
+    $\mu(x) = A + B_{GM} c^x / (1 + B_{GM} c^x / \psi)$, $A = 2 \cdot 10^{-4}$,
+    $B_{GM} = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$, $\psi = 0{,}1$, intégrée
     exactement sur l'année d'âge, à décélération marquée, \textbf{loi
     stylisée, non calibrée}, choisie pour que le biais attendu soit
     positif au bord supérieur (sous les autres lois essayées pour la
@@ -21642,7 +21843,7 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     résolu aux huit lignes des témoins S7 et S8, dont le biais attendu est
     nul~; \textbf{aucun signe contraire au biais attendu}. En S2, la
     simulation ne résout pas un biais attendu d'environ $-2$~\% à 20~ans
-    et $-1$~\% à 90~ans, que le calcul déterministe sur les poids de R15 donne sans réplication ($z = 4$, $h = 10^4$, tableau ci-dessus).
+    et $-1$~\% à 90~ans, que le calcul déterministe sur les poids de R15 donne sans réplication ($z = 4$, $h = 10^4$, tableau ci-dessus, exception à E3.4, M723).
     L4~: effet de sélection constaté à 20~ans en S1, S2 et S5 à S8 (moyenne des tables acceptées supérieure à
     celle des refusées) et aux quatre lignes de S3 (inférieure)~; non
     constaté à 90~ans hors de S3~; non mesurable en S4 (aucune table
@@ -21988,19 +22189,20 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     décès, $z = 4$, $[10^{-6}, 10^8]$), 6 points de grille sur 31 sont
     dégénérés, tous à $\lambda \le 2{,}2 \cdot 10^{-4}$, $k^* = 26$ n'est
     dégénéré ni lui ni ses voisins, aucun des 21 ajustements de la phase de Brent (20 évaluations de \code{stats::optimize()} et l'ajustement au point retenu) n'est dégénéré, et $\hat\lambda \approx 371\,297$, intérieur, n'a
-    aucune cellule nulle. \emph{Configurations réalistes} (constat de
-    simulation de l'avis P-1 d'\code{actuary-approfondi}, commentaire
-    7304047460 de l'issue~\#410, rapporté, non remesuré)~: sur 6\,000
+    aucune cellule nulle. \emph{Configurations réalistes} (\emph{constat de
+    mesure} sur des jeux simulés, avis P-1 d'\code{actuary-approfondi}, commentaire
+    7304047460 de l'issue~\#410, \emph{rapporté}, non remesuré, plateforme non
+    consignée dans l'avis)~: sur 6\,000
     recherches sous \code{laml} (les cinq scénarios de l'avis sur
     l'issue~\#408 cités ci-dessous, $z = 2$ à~4, intervalles $[10^{-2},
-    10^8]$ et $[10^{-6}, 10^8]$), les points de grille dégénérés sont tous
-    à $\lambda \le 46$ (jusqu'à 11,4 par recherche en moyenne, selon
-    l'avis), et aucune
+    10^8]$ et $[10^{-6}, 10^8]$), il existe des points de grille dégénérés,
+    tous à petit $\lambda$, mais aucune
     recherche n'a de $k^*$ dégénéré, de voisin de $k^*$ dégénéré,
-    d'évaluation de Brent dégénérée ni d'ajustement retenu dégénéré. La
-    borne supérieure de Clopper-Pearson pour 0 cas sur 6\,000, 0,06~\%
-    (niveau 95~\% bilatéral), n'est qu'indicative, les recherches n'étant
-    pas indépendantes (avis cité). Une configuration où un ajustement
+    d'évaluation de Brent dégénérée ni d'ajustement retenu dégénéré. C'est un
+    décompte sur ces jeux, qui ne borne aucune fréquence~: les 6\,000
+    recherches portent sur 1\,000 jeux seulement, repris sous trois valeurs
+    de $z$ et deux intervalles (valeurs~:
+    \code{docs/recherche/}\allowbreak\code{2026-12-30-b77-valeurs-retirees.md}, §~2). Une configuration où un ajustement
     dégénéré jouxterait l'optimum n'est pas exclue (non vérifié).
     \emph{Statu quo} (choix de l'issue~\#389, maintenu par l'avis sur
     l'issue~\#410)~: les points dégénérés ne sont pas exclus du choix de
@@ -22369,12 +22571,13 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     ($z = 4$, profil d'exposition d'emprunteur), $\hat q = 2{,}1 \cdot
     10^{-8}$ à 20~ans pour $q$ vrai $= 4{,}0 \cdot 10^{-4}$, sans avertissement du lissage avant l'issue~\#408 ni signal de la validation sur ces cellules (l'âge~20, exposé et sans décès, ouvre une suite de bord inférieur~: l'avertissement \code{lissage\_bord\_sans\_deces} s'y déclenche désormais)
     (constat de mesure de l'avis P-1 d'\code{actuary-approfondi},
-    commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré)~; sur
+    commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré~; chiffres
+    maintenus par exception à E3.4, décision M1296 du mainteneur, 30/12/2026)~; sur
     3\,000 ajustements simulés sous \code{laml} ($z = 2$ à~4~; cinq scénarios
     de profil et de volume d'exposition, 200~répliques chacun, sous une loi de
     Gompertz-Makeham), toutes les
     cellules à $\hat q < q\text{ vrai}/100$ appartiennent à une suite de
-    bord sans décès (constat de simulation du même avis, rapporté~; aucune exception sur 3\,000 ajustements, borne supérieure de Clopper-Pearson 0,12~\% au niveau 95~\% bilatéral, indicative, les ajustements n'étant pas indépendants, les mêmes jeux étant lissés à $z = 2$, 3 et~4 selon l'avis). La
+    bord sans décès (\emph{constat de mesure} sur des jeux simulés, même avis, \emph{rapporté}, plateforme non consignée~; aucune exception sur 3\,000 ajustements, décompte qui ne borne aucune fréquence~: ils portent sur 1\,000 jeux, lissés chacun à $z = 2$, 3 et~4). La
     source ne traite pas ce cas~: Biessy (arXiv:2306.06932 v5, relu sur le
     PDF de même SHA-256 que \code{REFERENCE\_METHODE\_LISSAGE\_POISSON})
     énonce seulement que la limite $\lambda \to \infty$ est le polynôme de degré $q - 1$ (notre $z - 1$) qui maximise la vraisemblance (§~4.2, p.~14, résultat annoncé «~which we later show~», sans démonstration localisée dans le texte relu), que l'extrapolation hors des données suit ce polynôme (§~7.2,
@@ -22457,8 +22660,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \code{lissee} rejettent, sans désigner la cause. La limite vise des
     jeux dégénérés~; sur les 3\,000 ajustements simulés cités plus haut,
     aucune cellule à $\hat q < q\text{ vrai}/100$ hors d'une suite de bord
-    (constat de simulation, rapporté~; hypothèse au-delà de la loi et des
-    profils simulés). Une table lissée se lit donc, aux bords comme à
+    (constat de mesure sur des jeux simulés, rapporté~; hypothèse au-delà de
+    la loi et des profils simulés). Une table lissée se lit donc, aux bords comme à
     l'intérieur, avec ses colonnes \code{qx} et
     \code{borne\_sup\_credibilite}.
   \item \textbf{États et force}~: une ligne est \code{interpolee} si
@@ -22550,7 +22753,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     écart relatif $\lvert a - b\rvert / \max(\lvert a\rvert, \lvert b\rvert)$
     de $\hat\lambda$ par segment à l'objet nominal recalculé sur la même
     machine, dont l'identité au fichier commité \code{R16.tsv} est
-    contrôlée~; maximum $2{,}4636 \cdot 10^{-5}$ (graine 22028715,
+    contrôlée~; ce maximum et son protocole, provenance d'un chiffre que l'outil affiche, sont
+    maintenus par exception à E3.4 (décision M1286 du mainteneur, 30/12/2026)~; maximum $2{,}4636 \cdot 10^{-5}$ (graine 22028715,
     segment~1~; $1{,}2371 \cdot 10^{-5}$ au plus sur le segment~2), arrondi
     par excès à deux chiffres significatifs dans le texte du statut~; mesure
     sur le code de \code{ad80134}, R~4.3.3, hors plateforme de référence,
@@ -23685,7 +23889,8 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     le même commit~; plateforme de ces mesures, non consignée dans les
     commits, \emph{rapportée} par la réserve d'\code{actuary-approfondi}
     sur \code{118c906}~: R~4.3.3, hôte de la session, hors plateforme de
-    référence~; issue~\#597, point~10)~; les coupes dues à ce bruit près de l'optimum se
+    référence~; issue~\#597, point~10~; ordres de grandeur de cette limite maintenus par exception à E3.4,
+    décision M1286 du mainteneur, 30/12/2026)~; les coupes dues à ce bruit près de l'optimum se
     sont terminées en convergence sur les jeux examinés, ce qui est un
     \emph{constat de mesure} (section~\ref{sec:statuts}) et non une
     garantie générale~: témoin~T2 des vérifications (autre jeu de
@@ -24924,7 +25129,7 @@ fiche. \emph{Identités à $10^{-12}$ en relatif}~: montants~1 et un contrat par
 $\hat\theta^{w}$, les bornes de Fay-Feuer et la table finale sont ceux de la construction
 sans le rôle~; montants multipliés par~100~; \code{par\_annee}. \emph{Gardes}, en appel
 direct (sommes infinies, nulles ou \code{NaN}, bornes hors d'ordre) et par construction
-(deux cellules admises une à une, segment refusé)~; \emph{constat} sur 20\,000~groupes
+(deux cellules admises une à une, segment refusé)~; \emph{constat de mesure} (batterie) sur 20\,000~groupes
 tirés au hasard, de montants de $10^{-160}$ à $10^{160}$~: aucun groupe admis par la garde
 d'entrée n'a de borne non finie ou hors d'ordre. \emph{Textes}~: une ligne de statut par
 colonne, compléments sans \code{id\_tete}, aucune grandeur pondérée dite «~exacte~».
@@ -25584,7 +25789,7 @@ rendu~; décision M1133).
     (\code{fins\_externes} et \code{juger\_recoupement}) dans
     \code{tests/unitaires/test\_positionnement\_brass.R}. Rejoué par
     \code{docwriter} sur \code{039a89d}, R~4.3.3, LAPACK 3.12.0, hôte de
-    la session, hors plateforme de référence~: 5~tests, 0~échec.
+    la session, hors plateforme de référence~: 0~échec.
   \item \emph{Jeux et graines}~: les jeux 467, 649, 2084 et~2273 du
     corpus (graine~42), au point rendu et sous 40~tirages par jeu où
     chaque exposition est décalée de $k$~ulp, $k$ uniforme sur $\{-2,
@@ -25743,11 +25948,9 @@ segment~; les cinq lignes «~descriptif~» en fin de chaque jeu de
 statuts et la clause à la fin du statut de \code{qx}~; (B)~en
 construction complète, les plans de R28 (\code{brass}), de R29
 (\code{glm\_reference}) et de R28 sous \code{smr}, plage portée à 15
-à~95~ans~: étendue de 20 à~94~ans pour F et de 20 à~93~ans pour H, six
-et sept âges extrapolés (15 à~19 et~95~; 15 à~19, 94 et~95), aucun
-intérieur, avertissement de nombre~13 (valeurs mesurées, remesurées à
-la rédaction de ce paragraphe sur \code{8855331}, R~4.3.3, hôte de la
-session)~; l'avertissement dans l'en-tête de l'export~; enfin
+à~95~ans~: étendue lue par segment, âges extrapolés aux deux bords de la plage
+pour F et pour H, aucun intérieur, et l'avertissement, qui les dénombre
+(\emph{constat de mesure}~; valeurs attendues dans le test)~; l'avertissement dans l'en-tête de l'export~; enfin
 \code{table\_positionnee}, \code{x\$table} et le corps de l'export
 \code{identical()} avec et sans le signal (copie de
 \code{calculer\_positionnement()} qui le retire, substituée dans
@@ -27424,9 +27627,9 @@ point~3.6). Sous une variante de méthode de ce type, les quatre clés
     $q_\omega$ est le littéral~1, jamais calculé.
   \item \textbf{Propriétés exactes} (C8~; résultats exacts en
     arithmétique exacte, constatés en double précision par les tests CK1
-    et CK2). \emph{Gompertz}~: si la force de cellule est $m_x = B
-    c^x$ (celle d'une loi de Gompertz est de cette forme, $B$ incluant le
-    facteur $(c - 1)/\ln c$), alors $k_{x_p} = \ln c$ et $s = 0$ pour
+    et CK2). \emph{Gompertz}~: si la force de cellule est $m_x = m_0\,
+    c^x$ (celle d'une loi de Gompertz est de cette forme, avec
+    $m_0 = B_{GM}\,(c - 1)/\ln c$), alors $k_{x_p} = \ln c$ et $s = 0$ pour
     \textbf{toute} fenêtre, et la table est reproduite si $m_{x_T}$ est sa
     valeur. \emph{$\ln m$ quadratique}~: si $\ln m_x = \alpha + \beta x +
     \gamma x^2$, alors $\ln(m_x / m_{x-1}) = \beta + \gamma(2x - 1)$, dont
@@ -30348,8 +30551,8 @@ Pour la forme à trois groupes de l'identité exacte (TU14~; issue~\#500)~:
 sur le portefeuille simulé en lignes à dates complètes de ces tests
 (3\,000~têtes, graine 20260491), sexe retiré des têtes nées avant 1950
 dont le numéro est multiple de~3, rôle \code{sexe} déclaré sous la
-voie~B, le taux brut de Poisson regroupé égale, sur chacune des 44~cellules
-à taux non nul des 72~âges,
+voie~B, le taux brut de Poisson regroupé égale, sur chacune des cellules
+à taux non nul,
 $s^H_x \hat m^H_x + s^F_x \hat m^F_x + s^{NR}_x \hat m^{NR}_x$ à
 $10^{-14}$ près en relatif (approximation numérique de l'identité exacte
 ci-dessus)~; les parts $s^g_x$ sont lues sur \code{structure\_sexe}
@@ -30357,7 +30560,7 @@ restituée, chaque $\hat m^g_x$ vient d'une construction indépendante, sans
 rôle \code{sexe}, sur les seules lignes du groupe~$g$~; la somme est nulle
 sur les cellules à taux nul et les trois parts somment à~1 à $10^{-14}$
 près. Le groupe non renseigné, qui porte des décès, n'a aucune exposition
-à 46 des 72~âges~: il n'y contribue pas ($s^{NR}_x = 0$, âge absent de sa
+à une partie des âges~: il n'y contribue pas ($s^{NR}_x = 0$, âge absent de sa
 construction, taux compté nul). Tolérance~: écart relatif maximal mesuré
 $7{,}4 \cdot 10^{-16}$, et de $6{,}5 \cdot 10^{-16}$ à
 $8{,}9 \cdot 10^{-16}$ sur cinq variantes du retrait (numéro multiple
@@ -30986,7 +31189,7 @@ maintenus par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).\par
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
   \sloppy
-  \item \textbf{Portefeuilles}~: décès de Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot
+  \item \textbf{Portefeuilles}~: décès de Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot
     10^{-5}$, $c = 1{,}1$), rachat constant de 5~\%, âges à l'entrée de 20 à 75~ans, entrées depuis le
     01/01/2005, observation de 2015 à 2024, ni sexe ni segment. Un \emph{jeu} est un portefeuille simulé.
   \item \textbf{Scénarios}, nombres de jeux fixés d'avance~: \emph{C1}, positionnement par SMR sur la
@@ -31083,14 +31286,19 @@ près~: un écart réel plus petit que le seuil a moins d'une chance sur deux en
     24~ans et 92,0~\% (1,3) de 25 à 29~ans, sur 400~portefeuilles. Les deux couvertures sont
     \emph{rapportées} de la spécification, §~3.2~; leurs erreurs Monte-Carlo et le nombre de portefeuilles, qu'elle ne
     donne pas pour ce scénario, ont été recalculés par \code{actuary} le 28/12/2026 sur le fichier de résultats
-    de cette mesure, non versé au dépôt.
+    de cette mesure, non versé au dépôt (\emph{constat de simulation}~; chiffres maintenus par exception à E3.4,
+    décision M1286 du mainteneur, 30/12/2026, qui couvre aussi la mesure exploratoire citée au point suivant).
   \item \textbf{Biais de lissage}. L'intervalle ne corrige pas le biais de lissage. Sous le lissage
     quadratique, la table simulée est trop basse aux derniers âges, et l'intervalle y manque la loi vraie plus
     souvent que ne le dit son niveau~: dans C2, de 85 à 90~ans, elle est au-dessus de la borne haute dans 9,8~\% des cas,
     au-dessous de la borne basse dans 0,7~\%, alors que la cible moyenne est couverte à 93,8~\%
     (1,0). Un portefeuille plus grand n'y remédie pas~: l'intervalle se resserre autour d'une valeur
-    biaisée. Une mesure exploratoire, faite hors du moteur, donnait à ces âges 89,7~\% pour 12\,000~têtes et
-    79,5~\% pour 50\,000 (\emph{rapporté}, spécification, §~3.2).
+    biaisée. Une mesure exploratoire, faite hors du moteur, l'illustre~: à ces âges, 89,7~\% pour 12\,000~têtes et
+    79,5~\% pour 50\,000 (\emph{constat de simulation} \emph{rapporté}, spécification, §~3.2~; l'erreur Monte-Carlo n'y
+    est pas donnée, ni le nombre de portefeuilles à 12\,000~têtes (300 à 50\,000, §~3.1), et le fichier de
+    résultats n'est pas versé~: l'ampleur de la baisse n'est donc pas établie à une précision connue~; exception à
+    E3.4, M1286). La spécification relève que le biais relatif à 90~ans reste du même ordre entre ces deux
+    effectifs, alors qu'il augmente rapporté à l'écart type.
   \item \textbf{Réplications refusées}. Sous le lissage quadratique de 20 à 90~ans, avec 12\,000~têtes,
     144~portefeuilles sur 500 ont été refusés à la construction, et 127 des 356~autres n'ont pas reçu
     d'intervalle. Le seuil d'un quart est une règle décidée, que ce constat ne contredit pas~; il ne montre pas
@@ -31193,7 +31401,7 @@ M1 & GM & SMR sur la loi vraie, 2\,100~têtes & 1\,000 & 0 & 0 & 110 (81 à~142)
 }
 
 {\sloppy\hbadness=10000\noindent
-Hors M1, 12\,000~têtes. En~F, la part de réplications refusées est de 3,3 à 3,4~\% en moyenne, et de 47,2~\% au plus~; elle est au plus
+Hors M1, 12\,000~têtes (chiffres de ce paragraphe maintenus par exception à E3.4, M1274). En~F, la part de réplications refusées est de 3,3 à 3,4~\% en moyenne, et de 47,2~\% au plus~; elle est au plus
 de 4,5~\% en~P, nulle en M1. Tous les refus à la construction, et presque tous ceux des réplications en~F, ont pour motif
 \code{lissage\_taux\_hors\_domaine}.\par}
 
@@ -31283,7 +31491,7 @@ précision de ces règles.\par}
 
 \medskip
 \noindent
-\textbf{Lecture du second passage.}
+\textbf{Lecture du second passage} (chiffres maintenus par exception à E3.4, M1274).
 \begin{itemize}[leftmargin=*, itemsep=3pt]
   \sloppy
   \item \textbf{Contre la moyenne de la méthode}. L'intervalle décrit la variabilité du tirage, non l'écart entre la méthode et la
@@ -31671,7 +31879,8 @@ ni pour l'usage déclaré (E2.16~: «~sans refuser~»).\par}
     unique de cet âge à son âge de fin, et l'identité ne vaut pas,
     \code{zone\_fermee} décrivant les tables par sexe (R26~: début 86,
     raccordement de~H, survie $1{,}48 \cdot 10^{-7}$, contre
-    $1{,}98 \cdot 10^{-5}$ pour~H et $4{,}08 \cdot 10^{-7}$ pour~F)~; après, elle vaut~0 si un âge de la zone,
+    $1{,}98 \cdot 10^{-5}$ pour~H et $4{,}08 \cdot 10^{-7}$ pour~F~; \emph{constat de mesure}, lu sur le
+    fichier de référence, maintenu par exception à E3.4, décision M1286 du mainteneur, 30/12/2026)~; après, elle vaut~0 si un âge de la zone,
     $\omega$ exclu, est porté à~1)~; la survie du premier âge de la table
     au premier âge porté à~1, avant et après (\code{NA} sans âge porté
     à~1). Ces survies sont lues dans la survie que rend
@@ -32036,7 +32245,7 @@ après marge par la nature \code{apres\_marge} de
 \code{coherence\_regularite}, présente dès que l'étape est au plan,
 marge neutre comprise, qui dénombre les inversions créées et les
 défauts levés par la marge (issue~\#540~; sous R25, neuf inversions
-créées, aux âges 116 à~124~; section~\ref{sec:coherence-regularite}),
+créées, aux âges 116 à~124~; section~\ref{sec:coherence-regularite}, exception à E3.4, M1286),
 ce que dit la mention \code{coherence\_marge}.
 \textbf{Statuts de la comparaison sous la marge} (issue~\#543,
 décisions M948 et M966)~: les lignes \code{qx\_experience} et
@@ -32753,7 +32962,7 @@ M1* & 15,230 / 15,239 ($+0{,}1$~\%) & 5,013 / 5,015 (0,0~\%) & 16,125 / 16,124 (
 }
 
 \noindent
-\textbf{Lecture.}
+\textbf{Lecture} (chiffres maintenus par exception à E3.4, M1274).
 \begin{itemize}[leftmargin=*, itemsep=3pt]
   \sloppy
   \item \textbf{Contre la rente moyenne de la méthode}, la part est compatible avec le niveau pour toutes les marges de tous les
@@ -33096,7 +33305,7 @@ objet \code{table\_reference}, que le graphe des modules admettrait
     10^{-4}$, $b = 2{,}5 \cdot 10^{-5}$, $c = \ln 1{,}1$~: forme
     légèrement mal spécifiée pour Kannisto~;
   \item \emph{J3}~: la loi de Gompertz-Makeham du jeu de référence ($A = 2
-    \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$~;
+    \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$~;
     \code{table\_gompertz\_makeham()}), sans décélération~: forme fortement
     mal spécifiée. Sous J3, $\Delta H^v_x \ge 1$ aux âges 111 à~129
     (valeur calculée sur la loi, déterministe~; d'où la zone $Z_d$ de T77,
@@ -33185,7 +33394,7 @@ sous~K2, sur les décès attendus $D_x = E^c_x\, \Delta H^v_x$ (réels), avec
 l'exposition centrale $E^c_x$ de la réplication, lue dans
 \code{ajustement\_ages}, et le même départ et le même algorithme
 (\code{depart\_kannisto\_k2()}, \code{ajuster\_kannisto\_k2()}), si bien
-que $B$ est, sous~K2, conditionnel à l'exposition~; sous la procédure de
+que $B_x$ est, sous~K2, conditionnel à l'exposition~; sous la procédure de
 type Coale-Kisker (issue~\#433~; spécification, §~7), sur $q^v$ aux âges
 qu'elle lit, avec $x_r = x_p = 96$, la fenêtre $(-4, +3)$, soit $[92,
 99] \subset [70, 100]$, $x_T = 110$ et $m_{x_T} = \Delta H^v_{110}$, valeur
@@ -33196,7 +33405,7 @@ Le reste $r_x - B_x$
 est l'\emph{erreur d'estimation}, fonction de l'exposition~; sous~K1 et
 Denuit-Goderniaux, qui lisent la table construite, il comprend l'erreur
 du producteur (lissage). Sous J1, $\theta_v$ annule exactement le score
-de~K2 sur ces décès attendus (Fisher-cohérence)~: $B = 0$ en arithmétique
+de~K2 sur ces décès attendus (Fisher-cohérence)~: $B_x = 0$ en arithmétique
 exacte, et l'algorithme atteint $\theta_v$ (T73).\par}
 
 \begin{encadre}
@@ -33206,7 +33415,7 @@ l'aide~: exactes sur les valeurs calculées, évaluées par approximation
 numérique. Biais de forme de~K2 sous~J1~: résultat exact. Biais de forme
 de~K1 sous~J1, et de toute méthode sous une loi mal spécifiée~: calcul
 déterministe (approximation numérique), descriptif, sans tolérance~; sa
-valeur relevée est un constat de mesure. Distribution de $r - B$
+valeur relevée est un constat de mesure. Distribution de $r_x - B_x$
 (moyenne, écart type, quantiles)~: constat de simulation de l'erreur
 d'estimation, fonction de~$n$. Couvertures et somme des~$W$~: constats de
 simulation d'une propriété asymptotique~; régions exactes sous la loi
@@ -33404,11 +33613,11 @@ spécification, §~6).
     130\}$ (sous~K2, profil d'exposition de T73)~; réplications sous J1,
     J2, J3 à $n = 10^5$ têtes ($k = 1$, 2, 3) et J1m, J1 à $n = 10^4$
     (base modeste, $k = 5$), $\omega = 130$, les méthodes sur le même
-    jeu~; par loi, méthode et âge relevé, $B$, moyenne de $r$ et son
+    jeu~; par loi, méthode et âge relevé, $B_x$, moyenne de $r_x$ et son
     erreur Monte-Carlo, écart type, quantiles 0,05, 0,5 et 0,95, reste
-    moyen $r - B$ et son erreur Monte-Carlo, rapport
-    $\lvert B \rvert$/écart type («~sans\_objet~» si l'écart type est
-    nul~: sous la procédure de type Coale-Kisker, $r$ est déterministe aux
+    moyen $r_x - B_x$ et son erreur Monte-Carlo, rapport
+    $\lvert B_x \rvert$/écart type («~sans\_objet~» si l'écart type est
+    nul~: sous la procédure de type Coale-Kisker, $r_x$ est déterministe aux
     âges au moins égaux à $x_T$)~; résumés (I3), (I4), (I5),
     $C(\omega)$~; refus par motif~; sous~K2, en plus, $\hat\theta$ moyen,
     écart type empirique contre moyenne des erreurs types, couvertures
@@ -33463,8 +33672,8 @@ fermé, approximation numérique~; T80), de même sous J2~; sous J3, $r$ change 
 et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (calcul
 fermé, approximation numérique~; T82).
 (vi)~\emph{K1 sous J1}~: le biais de forme est négligeable
-($\lvert B \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
-$r - B$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
+($\lvert B_x \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
+$r_x - B_x$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
 l'attribution à l'erreur du producteur (lissage \code{wh\_poisson}) est
 une \emph{hypothèse}, non isolée.\par}
 
@@ -35200,7 +35409,8 @@ soit $\theta$, asymptotiques sous le modèle de survie. Par grandeur~:
     $1/(2\sigma_b) \approx 0{,}01$ sans effet à la précision donnée)~:
     écart absolu au plus $1{,}2 \times 10^{-3}$ et relatif au plus
     $2{,}3$~\% pour $|z| \le 2$, de $7{,}7$ à $8{,}9$~\% à $|z| = 3$,
-    jusqu'à 23~\% à $|z| = 4$.
+    jusqu'à 23~\% à $|z| = 4$ (écarts au-delà du plafond, \emph{rapportés}, maintenus par exception à
+    E3.4, décision M1286 du mainteneur, 30/12/2026).
   \item \textbf{S6, S7 et S8} (signes, suites, Wilcoxon), exactes et
     asymptotiques~: produites, avec le statut de la relation
     \code{independante} complété par «~table positionnée sur ces données~:
@@ -36073,7 +36283,8 @@ B+, carrés par contrat, étendue des 8~scénarios & 10\,000 & de 95,49 (0,21) �
 }
 
 \noindent
-\textbf{Lecture.}
+\textbf{Lecture} (chiffres du tableau~\ref{tab:couverture-rapport-pondere}, maintenus par
+exception à E3.4, M1276).
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item L'intervalle de Fay-Feuer est le plus souvent trop large. Sa couverture simulée atteint
     99,5~\% dans 77~des 126~scénarios du rapport, et il peut ne rien dire~: sous la loi de
@@ -36102,7 +36313,7 @@ cas, à exposition fixe, donne pour le rapport de 80,9 à 83,5~\% avec Fay-Feuer
 82,4~\% avec le log-normal (3~scénarios, $R = 20\,000$, erreur Monte-Carlo de 0,26 à
 0,28~point~; \emph{constat de simulation} \emph{rapporté} de
 \code{docs/recherche/}\allowbreak\code{2026-12-24-b73-relecture-fable.md}, §~1, non rejoué par
-le script ci-dessus).\par}
+le script ci-dessus~; maintenu par exception à E3.4, décision M1286 du mainteneur, 30/12/2026).\par}
 
 \medskip
 \noindent
@@ -36328,7 +36539,7 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     $10^9 + 10^9$~décès arrêtait le calcul sur une erreur d'allocation de
     R. Les termes non nuls et leur ordre de sommation étant inchangés,
     coûts, lois et p-valeurs des cas calculés auparavant sont restés
-    identiques au bit près (\emph{constat} sur 100~cas tirés et
+    identiques au bit près (\emph{constat de mesure} sur 100~cas tirés et
     240~supports, tests ci-dessous), et aucun état ni texte de statut ne
     change.
     \textbf{Statut de la contiguïté du support}~: en arithmétique réelle,
@@ -36435,13 +36646,10 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     pour mot~; correction renvoyée hors de B16 par la décision M364).
 % citation : aucune (texte repris d'un avis d'actuary-approfondi, sans constante de R/rapport.R)
     Illustration~: constat de simulation m8 de la spécification
-    (commentaire 6747045250 de l'issue~\#185), hors batterie, $10^4$
-    réplications par cas, erreur de Monte-Carlo $0{,}0022$ sur un taux de
-    5~\%~: niveau réel au seuil de 5~\% de $0{,}0490$ (71~strates,
-    2~groupes, $0{,}3$~décès attendu par strate), $0{,}0468$ ($0{,}1$~décès
-    attendu par strate), $0{,}0463$ (3~groupes), $0{,}0415$ (10~strates,
-    5~décès en tout)~: voisin du niveau nominal, ou un peu inférieur, avec
-    moins d'un décès attendu par strate. La loi limite $\chi^2_{\mathrm{ddl}}$ de la p-valeur
+    (commentaire 6747045250 de l'issue~\#185), hors batterie~: au seuil de
+    5~\%, le niveau réel est voisin du niveau nominal, ou un peu inférieur,
+    avec moins d'un décès attendu par strate (niveaux, erreur Monte-Carlo et
+    protocole~: \code{docs/recherche/}\allowbreak\code{2026-12-30-b77-valeurs-retirees.md}). La loi limite $\chi^2_{\mathrm{ddl}}$ de la p-valeur
     asymptotique vaut sous $H_0$ avec $E$ tenue pour fixe et aussi sous le
     modèle de survie~; $z_s$, même régime, $V_{ss} \to \infty$~; p-valeur exacte, exacte
     conditionnellement aux $D_{\cdot c}$ sous $H_0$, $E$ tenue pour fixe, et
@@ -37066,9 +37274,9 @@ p-valeur n'y est comparée à un niveau.
         des doubles, et ne produit ni avertissement ni valeur \code{NaN}
         (argument de lecture du code, non une preuve)~; ils ne sont exercés
         que par appel direct, avec une fonction $\lambda_s$ factice
-        (\textbf{Vérifications}, ci-dessous). Sur les plans de référence, la
-        résolution converge en 16 itérations au plus (huit résolutions, R11
-        et R12~; constat de mesure du 21/11/2026)~: la non-convergence n'est
+        (\textbf{Vérifications}, ci-dessous). Sur les plans de référence R11 et R12, toutes
+        les résolutions convergent (constat de mesure du 21/11/2026,
+        commit \code{e62d17c}, plateforme non consignée)~: la non-convergence n'est
         exercée que par un test qui réduit le nombre maximal d'itérations.
       \item La branche est \code{non\_atteint} (valeur \code{NA}) quand
         sa limite est au plus $\lambda_{80}\,(1 + 10^{-8})$, $10^{-8}$
@@ -37942,7 +38150,7 @@ d'homogénéité} (issue~\#184~; spécification d'\code{actuary-approfondi},
 commentaire 6775962003 de l'issue~\#184, décision M398~; script
 \code{tests/mesures/constat\_puissance\_homogeneite.R}, commit
 \code{81c83da}~; graines $[20\,841\,200~;\ 21\,991\,199]$). Loi commune de
-Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$,
+Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$,
 $c = 1{,}1$), rachat de 5~\%~; un portefeuille simulé par segment, une
 tête par contrat~; plan du constat de taille (âges 20 à 90, tranches de
 bornes 20, 50 et 70, $B = 199$~réplications). Alternative~: force de mortalité d'un seul
@@ -38054,7 +38262,7 @@ d'aléa). \emph{Question}~: le sens de l'erreur de niveau du test global
 annoncé par la nature \code{tests\_segments} (statuts, cas (E1) à (E3),
 ci-dessus) se constate-t-il sur le simulateur du package, sous l'unité
 contrat sans \code{id\_tete}~? \emph{Modèle}~: décès de Gompertz-Makeham
-($A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$), sexe sans
+($A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$), sexe sans
 effet, rachat nul~; portefeuille \code{uniforme\_multi} de 3\,000~têtes,
 entrée de 50 à 85~ans, origine le 01/01/2005, période 2015--2024~;
 colonne \code{segment} ajoutée après la simulation, fonction déterministe
@@ -38500,7 +38708,8 @@ restitués~:
     différences premières à seize (décomptes
     \code{unique\_croissance\_en\_defaut} et
     \code{unique\_differences\_en\_defaut}~; \emph{constat de mesure},
-    même valeur dans la référence R21)~;
+    même valeur dans la référence R21~; maintenu par exception à E3.4, décision M1286 du
+    mainteneur, 30/12/2026)~;
   \item \textbf{C3} (II.3) \textbf{par choix de l'outil} (décision M807),
     pour les triplets dont la variable est une clé de la table unique,
     soit \code{segment}~: aux âges communs aux deux segments, avec les
@@ -38550,7 +38759,8 @@ mainteneur, M958 et M959). Sous l'étape \code{marge}, les natures
 \code{x\$table} est la table après marge (section~\ref{sec:marge}).
 \emph{Motif}~: sous le plan R25, qui majore de 20~\% la seule table~F, la
 table après marge viole l'ordre déclaré $q^H_x \ge q^F_x$ à neuf âges
-sans qu'aucune nature ne le signale (ci-dessous). \textbf{Si et seulement
+sans qu'aucune nature ne le signale (\emph{constat de mesure} détaillé ci-dessous~; exception à E3.4,
+M1286). \textbf{Si et seulement
 si \code{x\$table} porte un élément \code{marge} non \code{NULL}},
 \textbf{marge neutre comprise} (décision B2~(a)~: la présence de la nature
 ne dépend pas des facteurs déclarés), l'orchestration passe en valeur à
@@ -38624,7 +38834,8 @@ aux âges 116 à~124, toutes en zone fermée (âges à l'état
 $q^F$ est porté à~1~; aucun défaut levé, et aucun défaut de la nature
 \code{finale}, avant marge (\emph{constat de mesure}, sur la plateforme
 du conteneur de la session, R~4.3.3, même valeur dans la référence R25
-régénérée sur la plateforme de référence). Sous R26 (table unique,
+régénérée sur la plateforme de référence~; chiffres maintenus par exception à E3.4, reprises
+comprises, décision M1286 du mainteneur, 30/12/2026). Sous R26 (table unique,
 clés sans sexe, un triplet sur \code{sexe}), la nature n'a aucune ligne
 dans \code{ordre\_segments} et une ligne de synthèse \code{sans\_objet}.
 Aucun verdict, aucun avertissement~: comme sur les autres natures, un
@@ -38824,7 +39035,7 @@ l'inégalité de C3 n'est pas vérifiée sur la table après marge),
 \code{apres\_marge\_defauts\_leves} (défauts levés) et
 \code{apres\_marge\_ordre\_segments\_sans\_objet} (triplets sans objet)~;
 sur R25, 9, 9, 0 et~0, sur R26, 0, 0, 0 et~1 (\emph{constat de mesure},
-ci-dessus). Les lignes de nature \code{apres\_marge} de
+ci-dessus~; exception à E3.4, M1286). Les lignes de nature \code{apres\_marge} de
 \code{ordre\_segments} et de sa synthèse suivent celles des natures
 \code{finale} et \code{unique} et précèdent celles des tables de
 référence. \textbf{Clés naturelles} (\code{CLES\_NATURELLES\_COHERENCE}~;
@@ -41330,7 +41541,7 @@ de la fiche. \emph{Identités à $10^{-12}$ en relatif}~: montants~1 et un contr
 le rapport et les bornes de Fay-Feuer sont ceux des décomptes (exactes de Poisson, binomiales
 conditionnelles)~; montants multipliés par~100~; segments entiers et ensemble égaux à~1 sous
 \code{positionnee}. \emph{Gardes et cas limites}, en appel direct et par construction, et
-\emph{constat} sur 5\,000~couples tirés au hasard, de montants de $10^{-160}$ à $10^{160}$~:
+\emph{constat de mesure} (batterie) sur 5\,000~couples tirés au hasard, de montants de $10^{-160}$ à $10^{160}$~:
 aucun couple admis par la garde d'entrée n'a de borne de Fay-Feuer non finie ou hors d'ordre.
 \emph{Loi vraie retrouvée} (\emph{constat de simulation}, une réplication, 20\,000~têtes,
 montants indépendants de la mortalité)~: $|D^{w} - A^{w}| \le 4 \sqrt{\hat V}$ sous la loi
@@ -42190,7 +42401,8 @@ annotation du 17/10/2026, point~f)~:
     le nombre de termes sommés par cellule~: sur l'exposition centrale (plan
     R1, une permutation tirée sous la graine 20261019),
     $3{,}97 \cdot 10^{-15}$ à $10^5$~lignes, $1{,}37 \cdot 10^{-14}$ à
-    $10^6$ et $1{,}73 \cdot 10^{-14}$ à $3 \cdot 10^6$. C'est un \textbf{constat de
+    $10^6$ et $1{,}73 \cdot 10^{-14}$ à $3 \cdot 10^6$ (ADR 0009~; chiffres de ce point maintenus par
+    exception à E3.4, décision M1286 du mainteneur, 30/12/2026). C'est un \textbf{constat de
     mesure, non une borne démontrée}~; le test de permutation de la batterie
     de reproductibilité (plans R6, R4, R5, R3 et R2, R1 étant couvert par
     R6~; deux permutations, un tirage sous la graine 20261019 et l'ordre
@@ -42324,9 +42536,8 @@ T3 y sont égales à celles de la CI, et 999\,493 doubles finis, tirés
 uniformément sur les motifs de 64~bits, écrits puis relus, ne donnent
 aucune relecture fausse. Cet échantillon n'est pas celui que prévoyait le
 protocole (celui de l'étape~(3a)), et il est dominé par des exposants hors
-des grandeurs d'un plan ou d'une fiche~; 0~faute sur 999\,493 borne le taux
-de faute à $3{,}0 \cdot 10^{-6}$ par double (niveau 95~\%, borne
-unilatérale de Clopper-Pearson), pour cette seule loi d'échantillonnage.
+des grandeurs d'un plan ou d'une fiche~: 0~faute sur 999\,493 est un décompte sur
+ces entrées, non une borne de la fréquence d'une faute.
 H n'y est pas mesurée et reste une \textbf{hypothèse}, que ce constat ne
 contredit pas~; sous macOS, rien n'est mesuré (décision M61,
 issue~\#49). Les entiers, logiques, chaînes, facteurs et
@@ -42360,9 +42571,8 @@ rendu, avec 0~échec, les mêmes empreintes des données que sous glibc, lors
 de deux sessions locales du mainteneur (tests sous Windows ajournés par la
 décision M61, issue~\#49, et autorisés pour ces deux sessions, M153 et
 M170)~: (A)~au commit \code{aa1cf0b}, le 26/10/2026 (pull request~\#116~;
-session UTF-8, page de code 65001~; 2\,054 tests unitaires et 295 de
-reproductibilité)~; (B)~au commit \code{050a6a1}, le 06/11/2026 (pull
-request~\#157~; 2\,381 et 295 tests~; locale de la session parente non
+session UTF-8, page de code 65001)~; (B)~au commit \code{050a6a1}, le 06/11/2026 (pull
+request~\#157~; locale de la session parente non
 consignée). Dans les deux sessions, la batterie de reproductibilité
 recalcule l'empreinte du jeu témoin dans deux sous-processus, l'un sous la
 locale C, l'autre sous la locale UTF-8 que trouve sa sonde, et la compare à
@@ -43609,9 +43819,9 @@ sous les deux éléments, de même que sept des huit entrées de la
 méthode~2, \code{positionnement\_brass} nommant la force dans le
 vocabulaire de la transition, que neuf des onze premières de la pondération, que cinq des
 dix de l'issue~\#632, que \code{validation\_reference\_ponderee}, que les onze de
-l'issue~\#644 et que cinq des six de l'issue~\#531. Sous \code{tete}, des 99~mentions d'avant
-l'issue~\#479, 93 sont restées identiques au bit, \code{table\_comparaisons}
-ayant été retirée, \code{largeur} modifiée par l'issue~\#644,
+l'issue~\#644 et que cinq des six de l'issue~\#531. Sous \code{tete}, les mentions d'avant
+l'issue~\#479 sont restées identiques au bit, sauf les suivantes~: \code{table\_comparaisons}
+a été retirée, \code{largeur} modifiée par l'issue~\#644,
 \code{validation\_lissee} et \code{validation\_h0\_lissee} par l'issue~\#241
 (aucune p-valeur sous un ddl inférieur à~1), \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
 $q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)
@@ -46669,7 +46879,8 @@ l'issue~\#241, chacune
 épinglée à part par son propre MD5, titre égal à celui de \code{SECTIONS\_RAPPORT}, et
 les onze entrées de la table unique en plus, hors de ce témoin, comptées
 à part et identiques sous les deux éléments~;
-élément \code{contrat} aux mêmes clés, ses douze entrées visées égales à
+élément \code{contrat} aux mêmes clés, ses entrées visées (celles de la
+liste \code{SUBST\_RAPPORT} du test) égales à
 l'élément \code{tete} substitué selon la spécification, les autres
 identiques~; puis, sur six objets construits sous une transition du
 contrat et leurs pendants sous la tête, qu'aucun rapport sous le contrat
@@ -47292,28 +47503,32 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{Gompertz-Makeham} (\code{table\_gompertz\_makeham()})~: intensité
-    $\mu(x) = A + B\,c^{x}$, avec $A \ge 0$, $B \ge 0$, $c > 1$ déclarés, sans
-    valeur par défaut, sur des âges entiers déclarés~; la probabilité annuelle
+    $\mu(x) = A + B_{GM}\,c^{x}$, avec $A \ge 0$, $B_{GM} \ge 0$, $c > 1$ déclarés, sans
+    valeur par défaut, sur des âges entiers déclarés. $B_{GM}$ est le paramètre $B$ de la loi
+    de Makeham des Lignes directrices mortalité (chap.~3, II.2, p.~23/40)~;
+    c'est l'argument \code{B} de la fonction, l'élément \code{B} de l'attribut
+    \code{parametres} et le \code{B} du texte de source de la table. L'indice le
+    distingue du nombre de réplications~$B$. La probabilité annuelle
     est l'intégrale exacte de $\mu$ sur $[x, x+1)$~:
     \[
-      q_x = 1 - \exp\Bigl(-A - B\,c^{x}\,\frac{c-1}{\ln c}\Bigr)~;
+      q_x = 1 - \exp\Bigl(-A - B_{GM}\,c^{x}\,\frac{c-1}{\ln c}\Bigr)~;
     \]
     elle est évaluée sous la forme $q_x = -\mathrm{expm1}(-H_x)$, où
-    $H_x = A + B\,c^{x}\,(c-1)/\ln c$ est le taux cumulé sur l'année, par
+    $H_x = A + B_{GM}\,c^{x}\,(c-1)/\ln c$ est le taux cumulé sur l'année, par
     \code{expm1()} et non par $1 - e^{-H_x}$, qui perd des chiffres par
     annulation quand $H_x$ est petit (issue~\#421~; même méthode que
     pour la table logistique ci-dessous). Le terme
-    $B\,c^{x}\,(c-1)/\ln c$ est évalué par l'expression directe, sauf aux
+    $B_{GM}\,c^{x}\,(c-1)/\ln c$ est évalué par l'expression directe, sauf aux
     âges où $c^{x}$ dépasse le plus
     grand double et vaut \code{Inf} ($x \ln c$ au-delà du logarithme du plus
     grand double, $\approx 709{,}78$, à l'arrondi de la puissance près), où le
-    terme $B\,c^{x}\,(c-1)/\ln c$ est calculé par $\exp\bigl(\ln B + x \ln c +
-    \ln\frac{c-1}{\ln c}\bigr)$ (issue~\#394). Pour $B > 0$, cette forme est
-    égale au terme en arithmétique réelle~; pour $B = 0$, $\ln B$ vaut $-\infty$
+    terme $B_{GM}\,c^{x}\,(c-1)/\ln c$ est calculé par $\exp\bigl(\ln B_{GM} + x \ln c +
+    \ln\frac{c-1}{\ln c}\bigr)$ (issue~\#394). Pour $B_{GM} > 0$, cette forme est
+    égale au terme en arithmétique réelle~; pour $B_{GM} = 0$, $\ln B_{GM}$ vaut $-\infty$
     en double (norme IEEE~754) et la forme vaut exactement~0, valeur du terme~:
     l'expression directe y formait $0 \times \infty$, de valeur \code{NaN}, et
     la table était refusée (\code{table\_qx\_non\_fini}, module \code{donnees}).
-    Pour un $B > 0$ assez petit pour que $B\,c^{x}$ soit représentable alors que
+    Pour un $B_{GM} > 0$ assez petit pour que $B_{GM}\,c^{x}$ soit représentable alors que
     $c^{x}$ ne l'est pas, elle donne $q_x$ arrondi en double, inférieur à~1 tant
     que $A$ plus le terme reste sous $54 \ln 2 \approx 37{,}4$, là où
     l'expression directe donnait $q_x = 1$ quel que soit le terme~; au-delà, et
@@ -47331,7 +47546,7 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     exacte, évaluation en double précision (approximation numérique)~;
     les issues~\#394 et~\#421 n'ajoutent aucun refus, et $c = 1$ reste refusé. La table est
     sans distinction de sexe (\code{ensemble}). Les tests
-    emploient $A = 2\cdot 10^{-4}$, $B = 2{,}5\cdot 10^{-5}$, $c = 1{,}1$, âges
+    emploient $A = 2\cdot 10^{-4}$, $B_{GM} = 2{,}5\cdot 10^{-5}$, $c = 1{,}1$, âges
     0 à 120 (\emph{choix de conception} de la spécification, sans prétention
     de réalisme), qui donnent $q_{60} = 0{,}008153179142$ et
     $q_{100} = 0{,}303486068312$, et des facteurs $f_H = 1$, $f_F = 0{,}6$~;
@@ -47375,7 +47590,7 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     $1 - e^{-(a+1)}$ ($0{,}632120558828558$ pour $a = 0$), puisque
     l'intensité tend vers $1 + a$~: la probabilité de décès tend vers une
     limite inférieure à~1, ce que la source attribue au modèle logistique
-    (p.~24/40). À mêmes $a = A$, $b = B$ et $c_{GM} = e^{c}$, l'intensité
+    (p.~24/40). À mêmes $a = A$, $b = B_{GM}$ et $c_{GM} = e^{c}$, l'intensité
     logistique est, à tout âge, strictement inférieure à celle de
     Gompertz-Makeham ($b\,e^{cx}/(1 + b\,e^{cx}) < b\,e^{cx}$), et
     $q_x$ aussi~; les deux lois ne diffèrent que par la décélération de la
@@ -47718,7 +47933,7 @@ de deux dates uniques, non manquantes, finies et entières, de la forme
 exacte des bornes de la période du plan (section~\ref{sec:plan})~: stockage
 \code{double} ou \code{integer}, seul attribut la classe \code{Date}
 exacte, sans noms ni autre attribut ni classe ajoutée (issue~\#58)~; la censure a lieu à l'instant
-$B = \text{fin} + 1$ (le simulateur n'a pas de délai de déclaration).
+$t_B = \text{fin} + 1$ (le simulateur n'a pas de délai de déclaration).
 
 \subsubsection*{Algorithme}
 
@@ -47732,7 +47947,7 @@ $B = \text{fin} + 1$ (le simulateur n'a pas de délai de déclaration).
     $E \sim \mathrm{Exp}(1)$, cherché par \code{findInterval()}
     (\code{temps\_latent()}).
   \item La sortie est le \textbf{minimum} des deux temps latents et de la
-    censure à $B$, comparés en temps continu~; une égalité, de probabilité
+    censure à $t_B$, comparés en temps continu~; une égalité, de probabilité
     nulle, est attribuée au décès.
   \item L'instant de l'événement, dans l'année d'âge $k$ à la fraction
     $\varphi$, est converti en jour~: $\operatorname{anniv}(k) +
@@ -47770,13 +47985,13 @@ décisions M131 et M135), le modèle distingue la tête et ses contrats~:
     \emph{biais de temps immortel}~: entre sa première et sa dernière entrée,
     la tête serait exposée sans pouvoir décéder, et la mortalité observée
     serait sous-estimée (variante écartée, décision M135~: le test~B1
-    ci-dessous l'a détectée, avec $Z = -16{,}3$, sur le prototype de la
-    spécification commune de l'issue~\#92~; constat de simulation sur le
+    ci-dessous l'a détectée sur le prototype de la
+    spécification commune de l'issue~\#92 (valeur~: ADR 0007, annotation du 25/10/2026,~(h))~; constat de simulation sur le
     prototype, que la batterie ne rejoue pas, la variante n'étant pas codée
     dans le package)~;
-  \item \textbf{sortie}~: avec $B = \text{fin} + 1$ et $t_{r,k}$ l'instant de
-    rachat latent du contrat $k$, décès si $t_d \le t_{r,k}$ et $t_d < B$,
-    rachat si $t_{r,k} < t_d$ et $t_{r,k} < B$, en cours sinon~; à égalité,
+  \item \textbf{sortie}~: avec $t_B = \text{fin} + 1$ et $t_{r,k}$ l'instant de
+    rachat latent du contrat $k$, décès si $t_d \le t_{r,k}$ et $t_d < t_B$,
+    rachat si $t_{r,k} < t_d$ et $t_{r,k} < t_B$, en cours sinon~; à égalité,
     le décès l'emporte. Le décès est commun à la tête~: tous ses contrats en
     cours à cet instant sortent par \code{deces}, à la même date. Une
     assertion vérifie que la date de décès n'est antérieure à l'entrée
@@ -47839,17 +48054,17 @@ par les seuls paramètres~:
     $\lfloor \text{age\_min} \rfloor$ serait fausse, une naissance arrondie au
     jour pouvant donner l'âge révolu 20 à une tête entrée à 21 ans (erratum
     A.2, point~4). En mode âge exact, la borne basse est l'âge déclaré~;
-  \item \sloppy \textbf{borne haute}~: $\text{age\_max} + (B - \text{origine})/365{,}25 + 1$
-    en mode uniforme, et $\text{age} + (B - \text{date\_entree})/365{,}25 + 1$
+  \item \sloppy \textbf{borne haute}~: $\text{age\_max} + (t_B - \text{origine})/365{,}25 + 1$
+    en mode uniforme, et $\text{age} + (t_B - \text{date\_entree})/365{,}25 + 1$
     en mode âge exact. \emph{Preuve.} Soit $\operatorname{span}(y)$ le nombre de
     jours de la naissance à l'anniversaire $y$. Pour $y \le 130$ (âges des
     tables des tests), $\operatorname{span}(y) \ge 365{,}25\,y - 2{,}75$ et
     $\operatorname{span}(y) \le 365{,}25\,y + 0{,}75$~; une tête d'âge révolu
-    $y$ à $B$ vérifie $\operatorname{span}(y) \le B - n$, et, en mode uniforme,
-    $B - n \le (B - \text{origine}) + \text{age\_max} \times 365{,}25 + 0{,}5$~;
-    donc $y \le \text{age\_max} + (B - \text{origine})/365{,}25 + 3{,}25/365{,}25$,
+    $y$ à $t_B$ vérifie $\operatorname{span}(y) \le t_B - n$, et, en mode uniforme,
+    $t_B - n \le (t_B - \text{origine}) + \text{age\_max} \times 365{,}25 + 0{,}5$~;
+    donc $y \le \text{age\_max} + (t_B - \text{origine})/365{,}25 + 3{,}25/365{,}25$,
     strictement inférieur à la borne. En mode âge exact,
-    $B - n = (B - \text{date\_entree}) + \operatorname{span}(\text{age})$ et le
+    $t_B - n = (t_B - \text{date\_entree}) + \operatorname{span}(\text{age})$ et le
     même raisonnement donne une marge de $3{,}5/365{,}25$.
     \emph{Statut des deux encadrements de $\operatorname{span}$}~: ils sont
     établis par calcul exhaustif, toutes naissances du 1\textsuperscript{er}
@@ -47903,7 +48118,7 @@ ajouts \emph{en fin seulement}~: l'ordre des tirages est celui du mode~;
 \code{contrats\_non\_souscrits} ($N$ moins le nombre de lignes),
 \code{tetes\_decedees\_observees} (têtes qui ont au moins une ligne à
 décès) et \code{tetes\_decedees\_sans\_contrat} (têtes dont le décès latent
-précède $B$ sans qu'aucun de leurs contrats écrits ne soit en cours à cet
+précède $t_B$ sans qu'aucun de leurs contrats écrits ne soit en cours à cet
 instant, tous étant déjà rachetés~: leur décès n'apparaît sur aucune
 ligne)~; un champ final \code{contrats} porte la loi déclarée
 (\code{loi}, en \code{double}) et le nombre de têtes par nombre de contrats
@@ -47934,9 +48149,9 @@ puis projeté en cellules par
 sans appel au module \code{exposition}, ce qui garde la projection
 indépendante du code qu'elle sert à vérifier (ADR 0003, point~9~; graphe
 contrôlé par \code{graphe\_modules.R}). La fenêtre de chaque ligne est
-$[a, b)$, $a = \max(\text{entrée}, D)$, $b = \min(\text{sortie}, B)$.
+$[a, b)$, $a = \max(\text{entrée}, D)$, $b = \min(\text{sortie}, t_B)$.
 L'événement est la sortie de la cause comptée, de jour $s$ avec
-$D \le s < B$, rangée dans la cellule de ce jour. Les cellules dépendent de
+$D \le s < t_B$, rangée dans la cellule de ce jour. Les cellules dépendent de
 la convention~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
@@ -47996,8 +48211,8 @@ la convention~:
 Les lignes sont formées par
 sexe (ordre des octets), sur la plage contiguë des âges des cellules qui
 portent un morceau de fenêtre, un événement ou une autre sortie dans
-$[D, B)$, et, sous \code{par\_annee}, pour chaque âge, toutes les années
-civiles de $D$ à $B - 1$~; les cellules vides sont écrites avec des
+$[D, t_B)$, et, sous \code{par\_annee}, pour chaque âge, toutes les années
+civiles de $D$ à $t_B - 1$~; les cellules vides sont écrites avec des
 \textbf{zéros explicites}. Le résultat est un \code{data.frame} de colonnes
 aux noms des rôles (\code{sexe}, \code{age}, \code{annee} sous
 \code{par\_annee}, \code{exposition\_centrale}, \code{exposition\_initiale}
@@ -48491,7 +48706,7 @@ voies~:
         \code{exp\_rand}, et la frontière de \code{temps\_latent()} à
         $E_{\min}(1 \pm 10^{-12})$ sur 1 et 40~âges~; l'atteinte de
         $E_{\min}$ sous une graine donnée n'est pas vérifiée. Ils sont
-        maintenus par exception à E3.4 (décision du mainteneur du
+        maintenus par exception à E3.4 (décision M633 du mainteneur,
         30/11/2026).
     \end{enumerate}
 \end{itemize}
@@ -49353,7 +49568,7 @@ dont les sorties, par \code{construire\_table()}, sont ce qui est vérifié
 $n = 3 \cdot 10^{5}$ têtes, toutes des hommes, d'âge exact $x = 60$ à
 l'entrée, le 2016-03-15, période du 2016-03-15 au 2017-03-14~: l'année
 d'âge 60 est observée entière ($L = 365$ jours), sans censure avant
-$B = \operatorname{anniv}(61)$~; décès de la table de Gompertz-Makeham des
+$t_B = \operatorname{anniv}(61)$~; décès de la table de Gompertz-Makeham des
 tests, rachat constant $q^{r} = 0{,}30$, $\text{loi\_contrats} =
 (0{,}5~; 0{,}3~; 0{,}2)$, graine 20261025. Toutes les entrées ayant lieu le
 même jour, aucun contrat n'est non souscrit. Avec
@@ -49717,16 +49932,16 @@ synthétiques (valeurs de la spécification, et recoupement par
 \code{stats::integrate()}, que le simulateur n'emploie pas)~; pour
 la table de Gompertz-Makeham aux âges où $c^{x}$ déborde (issue~\#394),
 l'absence de refus et $q_x$ égal au bit à \code{-expm1(-A)} évalué en
-double pour $B = 0$, et
-$q_x = 0$ pour $A = B = 0$, jusqu'au plus grand âge admis, $q_x < 1$
-recoupé à $10^{-12}$ relatif près pour un $B$ infime, la continuité
-quand $B \to 0$ et quand $c \to 1^{+}$, l'identité au bit des $q_x$ à
+double pour $B_{GM} = 0$, et
+$q_x = 0$ pour $A = B_{GM} = 0$, jusqu'au plus grand âge admis, $q_x < 1$
+recoupé à $10^{-12}$ relatif près pour un $B_{GM}$ infime, la continuité
+quand $B_{GM} \to 0$ et quand $c \to 1^{+}$, l'identité au bit des $q_x$ à
 $-\mathrm{expm1}$ de $A$ plus l'expression directe du terme aux âges où
 $c^{x}$ est fini, l'accord des $q_x$ à 2~fois l'epsilon machine relatif
 près avec une série de Taylor de $1 - e^{-H}$, calculée dans le test, aux
 36~âges où $H_x < 10^{-3}$, avec le contrôle que $1 - e^{-H_x}$ s'en
 écarte de plus de $10^{-14}$ relatif (issue~\#421), et le maintien des
-refus \code{loi\_invalide} ($c = 1$, $B < 0$, âge négatif)~; les dates
+refus \code{loi\_invalide} ($c = 1$, $B_{GM} < 0$, âge négatif)~; les dates
 d'anniversaire, 29~février compris (recoupement par \code{as.Date()}~;
 comparaison à \code{age\_revolu()} du module \code{donnees}, écrite
 indépendamment~; l'accord des jours civils et des anniversaires du
@@ -49811,12 +50026,12 @@ taux $0{,}5$ et en nombre~0 et~1, sous une graine du jeu manquante et
 sous une graine valide~: refus \code{defauts\_invalides} avant tout
 tirage, ses \code{details}, le message exact et l'aléa de l'appelant
 inchangé~; des témoins admis, aux mêmes nombres d'éligibles qu'avant
-l'issue (constat de mesure, décomptes sur un jeu fixé~: $n = 2\,000$,
-graine du jeu~11, graine des défauts~12~: \code{tete\_sexe\_incoherent} sous un décès nul, 1\,009~;
-\code{sortie\_manquante} de cible «~deces~» sous un rachat nul, 16~;
+l'issue (constat de mesure sur un jeu fixé, valeurs attendues écrites dans les
+tests~: \code{tete\_sexe\_incoherent} sous un décès nul~;
+\code{sortie\_manquante} de cible «~deces~» sous un rachat nul~;
 \code{cause\_manquante} de cible «~rachat~», «~en\_cours~» sous un rachat
-nul, 1\,984~; \code{evenements\_sans\_exposition} des agrégats sous la
-transition de décès et un rachat nul, 13), égaux au décompte fait sur le
+nul~; \code{evenements\_sans\_exposition} des agrégats sous la
+transition de décès et un rachat nul), égaux au décompte fait sur le
 jeu propre~; le résidu~(iii), admis avant tirage, rendu à zéro éligible
 en taux et refusé par \code{defauts\_ineligibles} en nombre~1~; l'ordre
 des refus (cible disjointe avant la loi, cible vide par la loi avant un
@@ -49937,7 +50152,7 @@ année, et les événements identiques~: c'est, avec A3, le seul recoupement
 de l'exposition initiale par année, que le moteur ne restitue pas
 (section~\ref{sec:portefeuille-simule}, «~Sortie~»). En unité tête, la
 somme des événements est le nombre de têtes distinctes décédées dans
-$[D, B)$, et, en unité contrat, le nombre de lignes à décès, recomptés sur
+$[D, t_B)$, et, en unité contrat, le nombre de lignes à décès, recomptés sur
 le jeu propre. \emph{Identité exacte} (A6)~: les résultats de l'étape
 \code{brut} d'une construction sur les agrégats \code{age\_atteint\_annee}
 du simulateur et d'une construction en lignes sur le jeu propre sont
@@ -50055,7 +50270,7 @@ identique, attribut compris, dans un autre processus R.
 \catalogue{fonctions-simulation}{ORDRE\_TIRAGES\_DEFAUTS} & constante & --- & ordre des tirages des défauts, consigné dans l'attribut \code{defauts} \\
 \catalogue{fonctions-simulation}{DEFAUTS\_FORMES} & constante & --- & règles des défauts par forme, lues par le nom de forme (\code{lignes} pour \code{forme = NULL}, \code{agregats}, \code{stocks\_successifs})~: catalogue, combinaisons, domaine de \code{cible}, unités à cible requise, types exclusifs (stocks successifs~: \code{inventaire\_perdu}~; champ absent pour les autres formes), ordre des tirages et texte de validité consignés~; l'entrée \code{lignes} reprend à l'identique les trois constantes précédentes (tableaux~\ref{tab:catalogue-defauts}, \ref{tab:catalogue-defauts-agregats} et~\ref{tab:catalogue-defauts-stocks}) \\
 \catalogue{fonctions-simulation}{defaut\_ages\_synthetiques()} & interne & âges & \code{""} si les âges forment un vecteur numérique non vide d'entiers de 0 à \code{.Machine\$integer.max}, sinon le texte du défaut du premier âge fautif (manquant, non fini, non entier, négatif, supérieur au plus grand entier du moteur), valeur citée au format \code{\%.17g} et position, ou du vecteur vide ou non numérique~; règle unique des âges des trois tables synthétiques, aide de message (section~\ref{sec:loi-vraie}, «~Âges déclarés~»~; issue~\#234) \\
-\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B = 0$ (issue~\#394)~; $q_x$ par \code{expm1()} (issue~\#421)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
+\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B_{GM}$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B_{GM}\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B_{GM} + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B_{GM} = 0$ (issue~\#394)~; $q_x$ par \code{expm1()} (issue~\#421)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B_{GM}$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_logistique()} & interne & $a$, $b$, $c$, âges & table synthétique logistique (Kannisto si $a = 0$), de nom constant «~Logistique synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $a$, $b$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_constante()} & interne & $q$, âges, nom & table synthétique à $q_x$ constant, de nom déclaré par l'appelant, source marquée UTF-8 (issue~\#156)~; refus \code{loi\_invalide} ($q$, puis âges par l'aide ci-dessus)~; $q$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes, catalogue des tables embarquées (par défaut celui du package, injecté par les tests) & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), une table de statut \code{embarquee} au nom absent du catalogue («~absente~») ou différente de la table de même nom du catalogue, métadonnées ou valeurs, par la règle \code{ecarts\_table\_catalogue()} du module \code{donnees} («~discordante~»~; un refus de la construction de la table du catalogue remontant tel quel~; issue~\#393), puis la forme exacte des facteurs \\
@@ -50197,7 +50412,7 @@ E2.27 & deux sorties (probabilités de transition discrètes, intensité constan
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
 E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-coale-kisker}, \ref{sec:table-unique}, \ref{sec:incertitude}, \ref{sec:marge}, \ref{sec:marge-quantile}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
-E3.4 & aucun chiffre issu d'une exécution & Objet du document \\
+E3.4 & aucun chiffre issu d'une exécution, hors catégories admises et exceptions signalées & Objet du document \\
 E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025)~; le rapport figé et l'export disent d'une table finale de mortalité qu'elle est une table du moment (issue~\#628) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523)~; comparaisons de la table finale, section \emph{etape\_comparaison} (issue~\#524)~; intervalles de la table finale avant marge, section \emph{etape\_incertitude} (issue~\#644) (en partie~: largeur des intervalles non calculée, E2.15) & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
 E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu} \\
