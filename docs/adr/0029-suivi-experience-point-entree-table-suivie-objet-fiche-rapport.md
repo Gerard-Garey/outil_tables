@@ -1,0 +1,345 @@
+---
+status: proposed
+date: 2026-12-30
+---
+
+# Suivi d'expérience (E2.18) : point d'entrée `suivre_experience()`, table suivie reçue en `table_reference` ou en objet `construction`, objet `suivi`, fiche de suivi ; rapport figé et rejeu par les fonctions existantes
+
+**Résumé.** (1) Un seul export nouveau : `suivre_experience(donnees, roles, plan, provenance, tables_reference, construction)`, dans l'orchestration. Il exécute un **plan de suivi** d'un bloc et rend un objet de classe `suivi`. (2) La **table suivie** entre sous deux formes, jamais en fichier : un objet `table_reference`, ou l'objet `construction` qui l'a produite. Deux adapters les ramènent à une forme interne commune. (3) Une construction faite sous une **version de fiche antérieure** reste suivie tant que les chemins lus n'ont pas changé de sens : liste fermée de versions, liste fermée de chemins, intégrité contrôlée avant lecture. (4) Le calcul est dans `validation`, sur les briques de la validation ; `construire_table()` n'est ni appelée, ni modifiée. (5) Les refus de la validation deviennent, pour le suivi seul, des **décomptes** de cellules non comparées. (6) La fiche de suivi a sa propre version. `ecrire_fiche()`, `lire_fiche()`, `rejouer_fiche()` et `ecrire_rapport()` servent les deux natures d'objet : aucun autre export. (7) Aucun module nouveau, aucun fichier nouveau sous `R/`. (8) L'axe de génération et une table par sexe sont prévus dans les formes, et codés avec #663.
+
+*Proposé par `architect-approfondi` le 30/12/2026, à l'étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665, tête `36237a8`), sur Fable (consultation 1/3 de la branche ; `docs/agents/routage.md`, § 4.1, cas 3). **La décision revient au mainteneur** (étape P) : points à trancher en fin d'ADR. Aucun code de #658 à #661 n'est écrit avant.*
+
+***Statut : proposé (30/12/2026).*** *Examen de fond d'`actuary-approfondi` à venir : points listés en fin d'ADR.*
+
+*Sources. Mandat : `docs/feuille-de-route.md`, § 1.81. Spécification d'`actuary-approfondi`, `docs/recherche/2026-12-30-suivi-experience-specification-actuary.md` (« la spécification »), qui **fait foi sur le fond** : formules, statuts, textes des refus et des mentions ne sont pas recopiés ici. Lecture des textes : `…-textes-regulatory.md` (exigences XS). Avis d'`actuary-approfondi` sur les mentions : `…-notice-avis-actuary.md`. Décisions M1289 à M1294 et M1299 à M1303, non rouvertes. Issues #658 à #663. Noms de fonctions, de constantes et de colonnes **indicatifs** ; sont **fixés** : la signature, la classe `suivi`, les champs de premier et de second niveau de l'objet, les champs du plan et leurs valeurs, les codes de refus et d'avertissement. Renvois au code relevés à `36237a8` ; le nom de l'objet fait foi.*
+
+*Mesures propres à cet ADR (R 4.3.3, package installé depuis l'arbre de `36237a8`, hôte de session, hors plateforme de référence ; scripts au bloc-notes de la session, non versés ; graines 22 710 001 et 22 710 002) :*
+- ***A, construction ancienne.** Objet du plan de R25 produit par le code de `5438e3d` (13/12/2026, `VERSION_FICHE` 7), sauvé puis relu sous le code courant. `ecrire_rapport()`, `ecrire_table_finale()` et `rejouer_fiche()` le refusent : `version_fiche_non_admise`. `lire_fiche()` relit le texte de sa fiche. L'empreinte du résultat recalculée par le code courant est égale à celle de l'objet. Sur 25 chemins que lirait l'adapter du point 2, 24 ont la même forme dans les deux versions ; `table/ponderation` est absent de l'objet ancien. Un objet courant relu par `readRDS()` passe.*
+- ***B, étapes.** Sur le plan de R8 mis par année : `controler_plan_roles()` puis `executer_etape()` pour `donnees` et `exposition`, sans `construire_table()`, rendent deux étapes `identical()` à celles de la construction.*
+- ***C, cas commun.** Même plan. Cellules formées par `apparier_table(refuser_sans_valeur = FALSE)` sur l'étendue des âges exposés (20 à 94 ; table de 20 à 90), puis `attendus_cellules()` sur les cellules à valeur. Attendus et états `identical()` à ceux de l'étape `validation`. Attendus du global et des dix lignes par année `identical()`, sommés dans l'ordre de la grille ; bornes `identical()` ; écart relatif nul avec `poisson.test()`. 80 cellules sans valeur de table, 20 décès, exposition 123,5 ; décès : 4 228 reçus = 4 208 comparés + 20 non comparés.*
+- ***R, refus d'aujourd'hui.** `attendus_cellules()` refuse q = 1 exposé (`taux_table_egal_un`) et rend l'état `evenement_sous_taux_nul` pour un décès sous q = 0. Une plage plus large que la table : `plage_ages_hors_table`. TGH05 : `table_generation_non_admise`. L'étape « suivi » est inconnue des briques (erreur de programmation). `ecrire_rapport()` refuse un objet d'une autre classe (`rapport_objet_invalide`) ; `rejouer_fiche()` refuse une fiche sans `version_fiche` (`fiche_non_conforme`) ; `ecrire_fiche()` et `lire_fiche()` écrivent et relisent une liste sans ce champ.*
+- ***O, objet `construction`.** R25 pèse 10,8 Mo, dont 10,4 sous `etapes/donnees` (copie des lignes et observations) ; 107 Mo à 10⁶ têtes, 321 Mo à 3·10⁶. `x$table$valeurs` ne porte pas la table avant marge : elle est dans `etapes/marge/resultat/valeurs_marge` (`qx_avant`), alignée ligne à ligne sur `valeurs` (R25, R26, R36). `table/ponderation` est une liste sur R33, `NULL` ailleurs. États des âges : `estimee`, `remplacee`, `extrapolee`, `fin_de_table`.*
+- ***V, volume*** *(jeu simulé, 10 ans, exposition par année, deux sexes ; durée et pic de mémoire de `construire_table()` réduite aux étapes `donnees` et `exposition`) :*
+
+| Têtes | Sans clé de génération | Année de naissance en clé de segment | Table d'exposition | Grille `grille_plage()` |
+|---|---|---|---|---|
+| 10⁶ | 9,4 s ; 1,46 Go | 9,6 s ; 1,64 Go | 1 690, puis 17 580 lignes | 1 700, puis 144 500 cellules |
+| 3·10⁶ | 27,2 s ; 4,24 Go | 27,8 s ; 4,79 Go | 1 690, puis 17 590 lignes | 1 700, puis 144 500 cellules |
+
+*Appariement, attendus et `statistiques_validation()` à 999 réplications sur le cumul : 0,1 s chacun. Recalcul de l'empreinte du résultat d'un objet `construction` : 1,9 s à 10⁶ têtes, 5,8 s à 3·10⁶.*
+
+## Contexte
+
+- **E2.18** demande de comparer « n'importe quelle table (construite, homologuée, certifiée) » à de nouvelles observations. **E3.5** demande un rapport figé dédié. Le nom `suivre_experience()` est réservé depuis le 16/10/2026 (ADR 0007, point 3.3), « de même forme » que la construction (ADR 0004, point 2).
+- **Le calcul central existe** (spécification, § 1 et § 3) : appariement, attendus, rapport O/A et bornes exactes, tests par Monte-Carlo. Il manque l'entrée de la table, le décompte de ce qui n'est pas comparé, l'exposition par ligne, la fiche et le rapport.
+- **La table finale n'est pas une `table_reference`** (ADR 0015, annotation du 01/12/2026, (b) ; ADR 0020, point 3.7 (d)) : ses clés sont des segments, elle porte des états et une marge. La conversion était laissée « à la branche qui la consommera » : c'est celle-ci.
+- **Un suivi se fait un an ou plus après la construction.** Or tous les lecteurs d'un objet `construction` n'admettent que la version courante de la fiche (ADR 0012, points 2.5 et 3.5 ; mesure A). La spécification ne traite pas ce cas.
+- **Deux conditions de réouverture sont atteintes** : celle d'un lecteur de l'export (ADR 0025, point 8.2) et celle du module `rendu` (ADR 0012, annotation du 16/12/2026, (a)). L'ADR les tranche (points 2.7 et 11.2).
+
+## Décision
+
+### 1. Signature (question 1)
+
+1.1. **`suivre_experience(donnees, roles, plan, provenance = NULL, tables_reference = NULL, construction = NULL)`**, dans `R/construire_table.R`, exportée. Les cinq premiers arguments sont ceux de `construire_table()`, dans le même ordre.
+- `donnees`, `roles`, `provenance` : contrats de la construction, inchangés (ADR 0007, points 3.1 et 4.1 ; E4.4). Ce sont les **observations du suivi**.
+- `plan` : le plan de suivi (point 9), liste nommée, validée en entier avant toute exécution, sans défaut.
+- `tables_reference` : contrat de l'ADR 0015, point 1.1. Liste nommée par clé d'objets `table_reference` ; chaque clé est citée par le plan ; contrôle 1.3 réemployé (`controler_tables_reference()`, avec la liste des paramètres du plan de suivi qui citent une clé). C'est le mode d'entrée annoncé par l'ADR 0015, point 7.5.
+- `construction` : `NULL`, ou **un** objet de classe exacte `construction`.
+
+1.2. **Une origine, déclarée.** Le plan dit d'où vient la table suivie (`suivi/table/origine`, point 3). Sous `reference`, `tables_reference` est requis et `construction` vaut `NULL`. Sous `construction`, l'inverse. Refus : `table_suivie_absente`, `table_suivie_inattendue`.
+
+1.3. **Retour** : un objet de classe `suivi` (point 6). Un refus est une condition `refus_tablexp` (ADR 0007, point 6.4). Les refus propres au suivi portent `module = "suivi"` ; un refus délégué garde son module (`donnees`, `exposition`, `construire_table`, `rapport`).
+
+1.4. **Test de suppression.** Sans cet export, E2.18 n'a pas de point d'entrée. **Aucun autre export** : ni validateur du plan de suivi (aucun appelant hors du package tant que `app/` n'existe pas ; il sera exporté avec l'application, #571), ni lecteur, ni rendu, ni rejeu propres (points 10 et 11).
+
+### 2. Table suivie, et sa conservation d'une année sur l'autre (question 2)
+
+2.1. **Forme interne commune, deux adapters** (ADR 0006, point 5 : « une représentation interne commune »). La forme interne est une liste nue, non exportée, sans classe :
+- `valeurs` : `data.frame` nu, une ligne par (clés, [génération,] âge) ; colonnes : les clés, `age`, `qx`, `qx_avant_marge` (`NA` si inconnue), `etat_age` (`NA` si inconnu) ;
+- `cles` : noms des clés d'appariement que la table porte, pris dans `ROLES_SEGMENTATION` (`sexe`, `segment`) ; vide pour une table qui vaut pour tous ;
+- `axe` : `aucun` ou `generation` ;
+- `marge` : `sans_marge`, `avec_marge` ou `non_declare` ; `avant_marge_connue` (logique).
+
+2.2. **Adapter « référence »**. Il reçoit un objet `table_reference` contrôlé. Clé : `sexe`, ou aucune si la table ne porte que la modalité `ensemble`. États des âges : inconnus. Marge : déclarée par le plan (point 3.3).
+
+2.3. **Adapter « construction »**. Il lit une **liste fermée de chemins**, tenue dans une constante (indicatif `CHEMINS_CONSTRUCTION_SUIVIE`), et rien d'autre :
+- `table/cles`, `table/axes`, `table/valeurs` (clés, `age`, `qx`, `etat`), `table/zone_fermee`, `table/marge`, `table/ponderation` ;
+- `etapes/marge/resultat/valeurs_marge` (clés, `age`, `qx_avant`), si `table/marge` n'est pas `NULL` ;
+- `etapes/exposition/resultat/exposition` (structure du portefeuille de construction et nombre de décès, spécification, § 2.3 et § 4.3) ;
+- `fiche/version_fiche`, `fiche/versions/tablexp`, six champs de `fiche/empreintes` (`algorithme`, `representation`, `donnees`, `representation_resultat`, `resultat`, `code`), `fiche/plan/periode`, `fiche/plan/segmentation`, `fiche/fin_effective`, `fiche/transition_code`, `fiche/convention/retenue`, `fiche/unite_observation`, les trois champs déclarés de `fiche/validite_usage`.
+
+La table principale est `table/valeurs$qx` : la table **après marge** quand il y en a une (M1292). La table avant marge est `qx_avant`. Les états viennent de `table/valeurs$etat`. Un chemin absent d'une version admise se lit selon la règle du point 2.5. L'adapter ne calcule rien.
+
+2.4. **Contrôle avant lecture**, dans le module `rapport`, par la fonction de contrôle que partagent déjà le rapport figé et l'export (`controler_rapport()`, paramétrée par le livrable ; aucune copie, ADR 0025, point 3.2). Dans l'ordre :
+1. classe exacte `construction`, fiche qui est une liste : `rapport_objet_invalide` ;
+2. `fiche/version_fiche` dans `VERSIONS_FICHE_SUIVIES` : sinon `version_fiche_non_admise` ;
+3. `fiche/empreintes/representation_resultat` égale à `REPRESENTATION_RESULTAT` : sinon `representation_resultat_non_admise` (un recalcul sous une autre définition échouerait avec un motif trompeur) ;
+4. empreinte du résultat recalculée égale à celle de la fiche : sinon `objet_modifie`.
+
+Puis, par le suivi (`module = "suivi"`) : table finale absente (`table_suivie_sans_table`) ; transition de la construction différente de celle du suivi (`table_transition_incompatible`) ; convention d'âge retenue différente (`table_convention_incompatible`).
+
+2.5. **Versions de fiche admises pour une table suivie.** Constante `VERSIONS_FICHE_SUIVIES`, dans `R/rapport.R`, à côté de `VERSIONS_FICHE_REJEU`. Valeur initiale : `8L`, la version courante. **Règle** : à chaque incrément de `VERSION_FICHE`, les versions déjà admises **restent** dans la liste, sauf si un chemin de la liste du point 2.3 a changé de structure ou de sens. Dans ce cas, une annotation datée du présent ADR décide : l'adapter lit la version par une branche explicite, ou la version sort de la liste. Deux tests : `VERSION_FICHE` est dans la liste ; toute version de 8 à `VERSION_FICHE` est dans la liste ou dans une constante de versions exclues, vide aujourd'hui. Un incrément force donc la décision. Un chemin **ajouté** depuis une version admise se lit « absent » sous cette version, par une règle écrite dans l'adapter, jamais par défaut silencieux (aujourd'hui : aucun cas).
+
+2.6. **Construction ancienne : le cas est tranché ainsi.**
+- **Ce que l'utilisateur conserve** : l'objet `construction`, par ses propres moyens (`saveRDS()`), avec la fiche et les données. Le package n'écrit ni ne lit de fichier. À défaut, il le refait par `rejouer_fiche()` sous le code de la fiche (E3.7 ; ADR 0012, point 3.5).
+- **Une table construite sous la fiche 8 ou une version ultérieure reste suivie par les versions suivantes du code.** C'est l'usage normal ; en sortir est une décision annotée (point 2.5).
+- **Les fiches 1 à 7 ne sont pas admises.** Aucune table n'a été livrée sous ces versions ; `table/ponderation` n'existe pas sous la fiche 7 (mesure A).
+- **Version non admise : refus nommé, jamais une erreur brute.** Le message de `version_fiche_non_admise` cite la version lue et les versions admises, et nomme la voie restante : faire entrer les valeurs de la table en objet `table_reference` de statut `importee`, marge déclarée. Il dit ce qui est alors perdu : segments autres que le sexe, états des âges, table avant marge, contrôle du recouvrement, structure de la construction.
+- **Aucune conversion de fiche, aucune reconstruction.** Reconstruire la table sous le code courant donnerait une autre table que celle qui a été certifiée ou employée.
+
+2.7. **Pas de lecteur de l'export en v1** (ADR 0025, point 8.2 : condition atteinte, lecteur non créé). L'export ne porte ni la table avant marge (ADR 0024, C (a)), ni la structure de l'exposition, ni le nombre de décès de la construction. Un lecteur ferait un second chemin d'entrée pour la même table, sans les tests que M1292 place sur la table avant marge. Le corps du CSV reste lisible par le lecteur de référence (ADR 0025, point 8.1), puis `table_reference()` : c'est la voie nommée au point 2.6. **Condition de réouverture** : l'application lit des fichiers pour le suivi (#571), ou une table sortie de la liste du point 2.5 doit être suivie avec ses segments.
+
+2.8. **Aucune copie de la table dans l'objet** (ADR 0015, point 5.1). L'objet `suivi` porte les valeurs appariées par cellule ; l'identité de la table est dans la fiche (point 10.2).
+
+### 3. Plusieurs tables (question 3)
+
+3.1. **Champ `suivi/table` du plan**, liste nommée :
+
+| Paramètre | Sous `origine` | Valeurs |
+|---|---|---|
+| `origine` | toujours | `reference` ou `construction` |
+| `cle` | `reference` | une clé de `tables_reference` ; ou un vecteur de clés **nommé par modalité de sexe** (`H`, `F`) : une table par sexe |
+| `avant_marge` | `reference` | `character(0)` (aucune), ou même forme que `cle` |
+| `marge` | `reference` | `sans_marge`, `avec_marge` ou `non_declare` |
+
+Sous `construction`, les trois derniers paramètres sont refusés (`parametre_inattendu`) : tout se lit dans l'objet.
+
+3.2. **Une table par sexe : forme admise par la grammaire, refusée en B78** (`table_par_sexe_non_produite`), codée avec #663 (TGH05 et TGF05). L'adapter réunira alors les tables en une forme interne de clé `sexe`. Une seule construction par suivi : elle porte déjà ses segments.
+
+3.3. **Table avant marge** (M1292). Sous `construction` : lue dans l'objet. Sous `reference` : clé `avant_marge`, admise seulement si `marge` vaut `avec_marge` (sinon `marge_incoherente`). Les lignes O/A sont rendues pour la table suivie, puis pour la table avant marge si elle est connue. **Les tests ne portent que sur une table sans marge** : la table suivie si elle est sans marge ou de marge non déclarée (avec mention), sinon la table avant marge, sinon aucun test.
+
+### 4. Axe de génération (question 4) — prévu ici, codé avec #663
+
+4.1. **L'année de naissance devient une clé interne de segmentation** (option (b)). L'orchestration du suivi ajoute aux observations de l'étape `donnees` une colonne entière `generation`, lue dans la date de naissance, et appelle `calculer_exposition()` avec cette clé de plus. `R/exposition.R` ne change pas ; `construire_table()` ne passe jamais cette clé. C'est la voie du contre-calcul de la spécification (§ 6.2 : écart relatif de 7e-15 avec un calcul individuel, *rapporté*).
+
+4.2. **Dans les formes dès B78** : `axe` de la forme interne ; colonne facultative `generation` de `suivi/resultat/cellules` ; paramètre `suivi/parametres/axe_table` ; motif `generation_hors_table`. Les lignes et les tests réunissent toujours les générations. Ajouter l'axe ajoute une colonne et des valeurs : compatible (ADR 0007, point 6.3).
+
+4.3. **Refus de B78** : table à colonne `generation` : `table_generation_non_admise`, message « non produit par cette version, #663 ». Table à colonne `annee` : `table_annee_non_admise` (v2). Avec #663 : recette sans date de naissance : `generation_sans_date_naissance`.
+
+4.4. **Coût** (mesure V). *Mesuré* : + 2 % de durée et + 13 % de mémoire à 3·10⁶ têtes sur 10 ans. La table d'exposition passe de 1 690 à 17 590 lignes ; la grille dense de `grille_plage()`, de 1 700 à 144 500 cellules, dont 2 % exposées. *Estimé, non mesuré* : à 10 segments, 100 générations, 100 âges et 30 années, la grille dense compterait 3·10⁶ cellules. #663 mesure ce cas ; si la grille dense pèse, l'appariement du suivi se fera sur les lignes de la table d'exposition, sous le même critère d'égalité (point 5.5).
+
+### 5. Exécution et lieux du code (question 5)
+
+5.1. **Le suivi exécute lui-même les deux étapes d'observation** (option (b)) : première couche de contrôles `controler_plan_roles()`, puis `executer_etape()` pour `donnees` et pour `exposition`, sur la partie « observation » de son plan (point 9.1). Mesure B : étapes `identical()` à celles de la construction. Il **n'appelle pas `construire_table()`**.
+
+5.2. **Lieux.**
+
+| Fichier | Ce qui y entre |
+|---|---|
+| `R/construire_table.R` | `suivre_experience()` ; validateur et catalogue du plan de suivi ; contrôles d'entrée (origine, tables, recouvrement) ; aiguillage de `rejouer_fiche()`. Section délimitée. Aucun calcul |
+| `R/validation.R` | section « Suivi d'expérience » : contrôle des paramètres du bloc `suivi` ; les deux adapters ; la fonction de calcul (indicatif `calculer_suivi()`) : cellules, non comparés, lignes, tests, structure, statuts |
+| `R/positionnement.R` | `ETAPES_TABLE` gagne `suivi` (préfixe des messages). Rien d'autre |
+| `R/donnees.R` | contrôle du bloc `declarations`, à côté de `controler_validite_usage()` ; liste fermée `USAGES_SUIVI` |
+| `R/rapport.R` | constantes de version ; fiche de suivi ; empreinte du résultat et contrôle d'intégrité étendus à la classe `suivi` ; contrôle de la construction suivie ; section « Rapport figé du suivi » |
+| `R/exposition.R`, `R/fermeture.R`, `R/brut.R`, `R/lissage.R`, `R/outils.R` | non touchés |
+
+5.3. **Graphe des modules : inchangé.** Aucun fichier nouveau, aucune arête hors du tableau 2.1 de l'ADR 0007. `tests/controles/graphe_modules.R` n'est pas modifié.
+
+5.4. **Une seule implémentation des statistiques** (ADR 0015, point 7.5). `smr_poisson()` rend le rapport et ses bornes. `statistiques_validation()` rend les tests, **sans modification**, sur les cellules du cumul (âge × segment, années et générations réunies), avec μ = A/E (spécification, § 3). Le suivi n'en garde qu'une liste fermée de grandeurs (signes, suites et X² : décomptes, statistique, p de Monte-Carlo et son erreur) ; il leur attache ses propres statuts.
+
+5.5. **Égalité avec la validation dans le cas commun.** Cas commun : mêmes données, rôles et exclusions ; même `table_reference` sans axe ; construction dont l'étape `exposition` est par année et l'étape `validation` sous `independante` ; plage égale aux âges de la table. Alors, sur les cellules de la plage : cellules, attendus et états `identical()` ; O, A, rapport et bornes du global et des lignes par année, par tranche, par segment et par segment × tranche `identical()`. **Règle d'ordre** : le suivi somme dans l'ordre de la grille, celui de la table d'exposition (mesure C). C'est un test de la batterie.
+
+### 6. Objet résultat (question 6)
+
+6.1. **Liste nommée de classe S3 `suivi`**, cinq champs, dans cet ordre :
+- `etapes` : `donnees` et `exposition`, **mêmes triplets et mêmes chemins** que dans un objet `construction` ;
+- `suivi` : triplet `parametres`, `resultat`, `diagnostics` ;
+- `avertissements` : `data.frame` (`etape`, `code`, `message`, `nombre`) ;
+- `fiche` : la fiche de suivi (point 10) ;
+- `execution` : hors de toute comparaison.
+
+Il n'a pas de champ `table`. Aucun champ de `construction` n'est renommé ni réemployé dans un autre sens.
+
+6.2. **`suivi/parametres`** : `origine` ; clés citées ; `marge` et `avant_marge_connue` ; `table_testee` (`suivie`, `avant_marge` ou `aucune`) ; `recouvrement` ; `niveau` ; `tranches_age` ; `replications` ; `convention` ; `cles_appariement` ; `axe_table` ; `hypothese_nulle` ; `definition_attendus` (texte fixe du moteur : les attendus sont calculés sur l'exposition **observée** pendant la période de suivi ; point 11.5) ; `statuts` (`data.frame` grandeur → statut).
+
+6.3. **`suivi/resultat`**, tables nues :
+- `cellules` : clés, `age`, [`annee`,] [`generation`,] exposition centrale, événements, `qx_table`, attendus, [`qx_avant_marge`, attendus avant marge,] `etat_age`, `etat` ;
+- `non_compares` : une ligne par motif ; cellules, décès, exposition ;
+- `lignes` : une ligne par (table, regroupement, groupe) ; colonne `table` (`suivie`, `avant_marge`) ; contenu de la spécification, § 2.3 : exposition, observés, attendus, écart, rapport, bornes, nombre de cellules, état ;
+- `tests` : statistique, grandeur, valeur, état, statut ;
+- `structure` : parts de l'exposition et des attendus (XS9) ;
+- `lignes_exclues` : décès déclarés sur les lignes exclues (spécification, § 9.2) ;
+- `intervalles` : nombre d'intervalles rendus, nombre qui excluent 1, plafond attendu (§ 4.4).
+
+6.4. **`suivi/diagnostics`** : identité reçus = comparés + non comparés (cellules, décès, exposition) ; nombre de tirages.
+
+6.5. **Toute quantité affichée est dans l'objet** (ADR 0012, point 2.2). **Empreinte du résultat** : `empreinte_resultat()` est étendue à la classe `suivi`, sous une première ligne propre (indicatif `REPRESENTATION_RESULTAT_SUIVI <- "tablexp suivi 1"`). Périmètre : l'objet moins `CHEMINS_HORS_RESULTAT`, liste inchangée, puisque les chemins sont les mêmes. Une construction et un suivi n'ont jamais la même empreinte.
+
+### 7. Refus devenus décomptes, pour le suivi seul (question 7)
+
+7.1. **Aucune option nouvelle dans les briques partagées.** La fonction de calcul du suivi met à part les cellules qu'elle ne peut pas comparer, puis appelle `attendus_cellules()` sur les autres. Précédent : le comparateur 2 de `importance_exclusions`, qui écarte les cellules sans valeur avant l'appel. La validation et le positionnement gardent leurs refus, à l'octet (ADR 0015, point 7.3).
+
+7.2. **Appariement propre au suivi, sur la grille commune.** Grille : `grille_plage()`, sur l'étendue des âges de la table d'exposition (le suivi n'a pas de paramètre `plage_ages`). Appariement : clé exacte (clés de la forme interne, [génération,] âge), sans déduction. `apparier_table()` n'est pas modifiée : elle ne connaît que le sexe.
+
+7.3. **Motifs de non-comparaison**, liste fermée, un état par cellule :
+
+| Motif | Cellule |
+|---|---|
+| `age_hors_table` | âge sans valeur dans la table, clés présentes |
+| `generation_hors_table` | génération ou âge sans valeur (#663) |
+| `taux_table_egal_un` | q = 1 et exposition (fin de table, ω) |
+| `evenement_sous_taux_nul`, `taux_table_nul`, `evenement_sans_exposition` | états d'`attendus_cellules()`, inchangés |
+
+Une cellule `retenue` est **comparée**. Identité : exacte sur les cellules et sur les décès ; sur l'exposition, contrôlée à une tolérance déclarée (précédent : `identite_montants()`).
+
+7.4. **Refus qui restent** (`module = "suivi"`) : `table_cle_non_segmentee` (la table distingue une clé que le suivi ne segmente pas) ; `table_sexes_ambigus` ; `table_modalite_absente` (un sexe ou un segment des observations est absent de la table) ; `aucune_cellule_comparable` ; `attendus_hors_plage` (brique partagée, préfixe « Suivi d'expérience »).
+
+7.5. **Avertissements** : `suivi_ages_non_compares` (décès non comparés) ; `suivi_table_avec_marge` ; `suivi_table_unique_par_sexe` ; `suivi_recouvrement_periodes` ; `suivi_delai_nul` ; `suivi_duree_non_annuelle` ; `suivi_annee_incomplete`. L'avertissement d'unité est celui de l'étape `donnees`. Textes : spécification, § 10.
+
+### 8. Recouvrement et statuts (question 8)
+
+8.1. **Paramètre propre au suivi** : `suivi/recouvrement`, requis, sans défaut, valeurs `aucun`, `chevauchement`, `inconnu` (spécification, § 8 ; M1289). Ce n'est pas une valeur de `RELATIONS_TABLE`, qui ne change pas.
+
+8.2. **Effet.** Sous `aucun` : tout est produit. Sous `chevauchement` ou `inconnu` : E, O, A, écart et rapport ; ni borne, ni test ; état de la ligne `recouvrement_declare` ou `recouvrement_inconnu`. `statistiques_validation()` n'est alors pas appelée : aucun texte de `ajustee_hors_outil` ne peut paraître.
+
+8.3. **Contrôle**, sous l'origine `construction`, avant toute étape. L'empreinte des données du suivi est comparée à `fiche/empreintes/donnees` de la construction ; les périodes (début, fin effective) sont comparées. Même empreinte, périodes qui se chevauchent et `aucun` déclaré : refus `recouvrement_contredit`. Périodes qui se chevauchent seules : avertissement. Limite à écrire : l'empreinte porte sur les colonnes des rôles déclarés ; les mêmes lignes sous d'autres rôles ne sont pas reconnues. Sous l'origine `reference`, la déclaration n'est pas vérifiable : le rapport le dit.
+
+8.4. **Statuts** : textes propres au suivi, dans `validation`, visés par `actuary` (spécification, § 4.1).
+
+### 9. Plan de suivi et déclarations (question 9)
+
+9.1. **Champs de premier niveau** :
+
+| Champ | Contenu |
+|---|---|
+| `transition`, `periode`, `delai_declaration`, `inventaires`, `segmentation` | **mêmes noms, mêmes règles et mêmes contrôles** que dans un plan de construction |
+| `etapes` | exactement `donnees` puis `exposition`, avec leurs paramètres du catalogue `PARAMETRES_ETAPES` |
+| `graine` | point 12 |
+| `suivi` | `table` (point 3), `recouvrement`, `niveau`, `tranches_age`, `replications` |
+| `declarations` | point 9.3 |
+
+La partie « observation » (deux premières lignes) est validée par le code de la construction, sans copie : le suivi en forme un plan de construction réduit, interne, jamais restitué, et le passe à `controler_plan_roles()`. `par_annee = FALSE` est admis : les lignes par année sont alors « non produites ».
+
+9.2. **Refus du plan** (`module = "suivi"`) : champ ou paramètre inconnu, manquant, hors domaine (`parametre_inattendu`, `parametre_manquant`, et les motifs des contrôles réemployés) ; `transition_non_suivie` (autre que vivant → décès en v1) ; `montant_non_suivi` (rôle `montant` déclaré ; M1291) ; `convention_suivi_non_admise` (hors `CONVENTIONS_VALIDATION`).
+
+9.3. **Bloc `declarations`**, requis, tous champs présents, sur le modèle d'E3.8 :
+
+| Champ | Forme | Sous `origine` |
+|---|---|---|
+| `usage_suivi` | liste fermée `USAGES_SUIVI` : `suivi_certification`, `best_estimate` ; zéro, une ou deux valeurs | toujours |
+| `date_extraction`, `date_certification`, `echeance_validite` | `Date` de longueur 0 ou 1 | toujours |
+| `periode_construction` | liste `debut`, `fin`, `Date` de longueur 0 ou 1 | `reference` seulement |
+| `statistiques_demandees` | textes libres, 0 à n | toujours |
+| `changement_selection` | texte libre, 0 ou 1 | toujours |
+
+9.4. **Règles.** Un champ vide s'écrit « non déclaré » (`MENTION_NON_DECLARE`). Les dates sont reportées : aucune durée, aucune échéance, aucune comparaison à la date du jour n'est calculée ; aucun avertissement ne naît d'une date. Les textes libres sont reportés tels quels. **Le bloc `declarations` ne change aucun calcul** (XS20) : deux plans qui ne diffèrent que par lui rendent le même `suivi/resultat`, ce qu'un test établit. Les deux déclarations qui changent ce qui est produit, `recouvrement` et `marge`, sont des paramètres du bloc `suivi`.
+
+### 10. Fiche de suivi, empreintes, rejeu (question 10)
+
+10.1. **Fiche propre, version propre.** Champ `version_fiche_suivi`, entier, constante `VERSION_FICHE_SUIVI <- 1L`. La fiche de suivi **ne porte pas** de champ `version_fiche` : les deux natures ne se confondent pas. **`VERSION_FICHE` reste 8** ; la fiche de construction n'a aucun champ de plus. La version 1 numérote l'état fusionné de B78.
+
+10.2. **Champs**, dans un ordre tenu par une constante. Mêmes noms que la fiche de construction pour le même sens : `versions`, `plateforme`, `roles`, `provenance`, `provenance_mention`, `empreintes`, `tables_reference`, `plan`, `transition_code`, `fin_effective`, `unite_observation`, `recette`, `convention`, `unite_exposition`, `par_annee`, `exclusions`, `nombre_lignes_exclues`, `avertissement_unite`, `hypothese_censure`, `hypotheses_recette`, `graine`, `graine_mention`, `generateur`, `avertissements`. Champs propres :
+- `construction_suivie` : `NULL`, ou l'identité de la construction, lue par l'adapter : version de fiche, version de `tablexp`, empreintes du résultat, des données et du code, transition, période, fin effective, trois champs déclarés de validité et d'usage ;
+- `declarations` : restitution du bloc, et le drapeau `mention_best_estimate`, évalué une fois (`usage_comprend_best_estimate()`).
+
+**La fiche dit quelle table est suivie** : par `tables_reference` (sept champs par clé, dont l'empreinte de table ; ADR 0015, point 3.1) ou par `construction_suivie`.
+
+10.3. **Texte.** `ecrire_fiche()` et `lire_fiche()` servent les deux fiches : même grammaire, même première ligne `tablexp fiche 1`, même lecteur. Pour une fiche de suivi, l'en-tête rappelle `version_fiche_suivi`, ses blocs de lecture et son rejeu. Les octets d'une fiche de construction ne changent pas.
+
+10.4. **Rejeu : `rejouer_fiche(donnees, fiche, tables_reference = NULL, construction = NULL)`.** Un argument facultatif de plus. La fonction lit la nature de la fiche : `version_fiche` seul, construction ; `version_fiche_suivi` seul, suivi ; les deux ou aucun, `fiche_non_conforme`. Pour une fiche de construction, rien ne change, et `construction` doit valoir `NULL` (`construction_inattendue`). Pour une fiche de suivi, mêmes contrôles et même ordre qu'aujourd'hui : nature, forme, version (la version courante seule, règle de l'ADR 0012, point 3.5), algorithme et représentation, première couche des contrôles d'entrée, empreinte des données, tables (contrôle 7 bis réemployé), puis la construction suivie : contrôle du point 2.4, et empreinte du résultat égale à celle de `fiche/construction_suivie` (`construction_suivie_absente`, `construction_suivie_discordante`). Elle appelle ensuite `suivre_experience()` **une fois**. Elle rend un objet `rejeu` d'éléments `suivi` et `bilan` (mêmes cinq colonnes, contrôles puis témoins).
+
+10.5. **Limite à écrire.** Le rejeu d'un suivi demande **le même objet** `construction`, bit pour bit. Une construction refaite sur une autre machine peut différer au dernier chiffre : ce n'est plus la même table, et le rejeu la refuse.
+
+### 11. Rapport figé (question 11)
+
+11.1. **`ecrire_rapport(x)` sert les deux classes.** Classe exacte `suivi` : document du suivi. Sinon, le chemin actuel, inchangé. Octets UTF-8, sans calcul, sans horodatage, écrivain unique, mêmes interdits (ADR 0012, points 2.1 à 2.4 et 2.7).
+
+11.2. **Section « Rapport figé du suivi » de `R/rapport.R` ; pas de module `rendu`.** La condition de réouverture visait un rendu « qui ne partage pas le contrôle d'intégrité et les mentions de `rapport` ». Ce rendu les partage : même contrôle (classe et version en paramètre), même écrivain, mêmes primitives (`table_colonnes()`, `lignes_racines()`), mêmes chemins pour les étapes `donnees` et `exposition`. Un module `rendu` n'aurait pas d'interface plus étroite, et sa suppression ne ferait reparaître aucune complexité chez ses appelants (ADR 0025, point 2.4). **Condition de réouverture, reformulée** : un rendu qui ne lit pas un objet par ce contrôle, ou un rendu xlsx dans le package.
+
+11.3. **Contrôle avant le rendu** : classe, `version_fiche_suivi` courante, empreinte recalculée, aucun élément hors des sections, forme canonique, lignes conservées. Liste fermée de sections propre au suivi.
+
+11.4. **Ordre du document** : identité de la table et déclarations ; données ; global, puis années, puis ventilations (spécification, § 2.3) ; cellules non comparées ; zone fermée ; tests ; structure ; limites ; empreintes et rejeu.
+
+11.5. **Quatre places de mentions fixes**, dont le texte se fixe avec #661 : **P** (portée, tout usage) ; **D** (définition des attendus : exposition observée, cellules comparées, unité ; c'est `suivi/parametres/definition_attendus`) ; **B** (seulement si `fiche/declarations/mention_best_estimate`) ; **F** (effet financier selon la garantie). Elles sont choisies par lecture de l'objet.
+
+11.6. **Titre** : une constante, visée par `regulatory`. Ce n'est pas « rapport de suivi », titre du document de l'actuaire.
+
+11.7. **Formulations proscrites** : une liste **testée d'expressions**, non de mots isolés, dans `tests/`, appliquée au seul rapport du suivi, balises retirées, sur des déclarations de test neutres. Les textes libres de l'utilisateur en sont exclus.
+
+### 12. Aléa (question 12)
+
+12.1. **Règle lue dans le plan seul.** Des tests sont produits si et seulement si `recouvrement` vaut `aucun` et qu'une table sans marge existe : toujours sous `construction` ; sous `reference`, si `marge` n'est pas `avec_marge` ou si `avant_marge` est donnée. `graine` et `replications` sont alors **requises** ; sinon elles sont **refusées** (`graine_manquante`, `graine_inattendue`, `graine_invalide` ; `parametre_manquant`, `parametre_inattendu`).
+
+12.2. **Un seul flux, un seul jeu de réplications.** Un seul appel de `statistiques_validation()`, sous un seul `sous_graine(graine du plan)` (ADR 0007, point 8.1 ; M294). Aucun autre tirage. Sans test : aucun tirage, état du générateur intact, `graine_mention` le dit. Graine et générateur sont dans la fiche.
+
+### 13. Références de non-régression (question 13)
+
+13.1. **Deux références**, créées à l'étape (R) : **R37**, table du moment en `table_reference` (la table de R8), observations simulées sur une période postérieure, sans recouvrement ; **R38**, construction de R25 suivie (marge et zone fermée), mêmes observations. Graines dans la plage 22 710 000 à 22 719 999. Le recouvrement déclaré et les refus relèvent des tests unitaires.
+
+13.2. **Outillage.** `aplatir_construction()` admet la classe `suivi` et écrit la classe lue ; son nom ne change pas. Un plan de référence gagne une nature (`construction`, `suivi`) et, pour un suivi, l'identifiant de la construction suivie. Classes de tolérance des chemins nouveaux : règle de l'ADR 0009, proposées par `coder`, visées par `actuary`. Création sur la CI seule, deux productions comparées, visa du mainteneur. R1 à R36 : aucune régénération.
+
+### 14. Table suivie pondérée par les montants — **proposé, à accepter à l'étape P**
+
+14.1. **Refus nommé en v1** : `table_ponderee_non_suivie`, quand `table/ponderation` de la construction suivie n'est pas `NULL` (ADR 0027 ; avis d'`actuary-approfondi` du 30/12/2026, § 6). Le suivi compte des décès ; la table décrit des montants. Le rapport O/A peut s'écarter de 1 sans que rien n'ait changé. Le refus tient jusqu'au suivi en montants (M1291).
+
+14.2. **Table importée** : l'outil ne peut pas le savoir. Une mention le dit.
+
+14.3. **Deux conditions de `regulatory-approfondi`**, qui soutient le refus (`docs/recherche/2026-12-30-suivi-experience-notice-acpr-regulatory.md`, § 11, à `0940fe9` : aucun texte lu ne s'y oppose). (a) **L'écart à E2.18 est nommé** : « n'importe quelle table » n'est pas tenu pour une table pondérée par les montants, en v1 ; il s'écrit dans la note de lecture d'E2.18 (#664) et dans la documentation. (b) **Le message du refus ne laisse pas croire que la comparaison n'est plus due** : il dit que l'outil ne la produit pas pour cette table, et que la comparaison avec les données tirées de l'expérience reste à la charge de l'entreprise. Son texte est visé par `regulatory` avec ceux de #661.
+
+### 15. Tests qui protègent la décision
+
+Outre les critères des issues : `construire_table()` et R1 à R36 identiques hors empreinte du code ; octets des fiches et des rapports de construction identiques ; messages de la validation identiques ; égalité du point 5.5 ; identité du point 7.3 ; neutralité des déclarations (point 9.4) ; aucun tirage sans test (point 12.2) ; chemins du point 2.3 présents dans chaque construction de référence à table finale ; règle des versions (point 2.5), essayée sur un objet dont la version et l'empreinte sont refaites ; rejeu `identical()` hors `execution` ; `graphe_modules.R` inchangé et vert ; chaque refus testé.
+
+### 16. Effet sur les résultats
+
+**Aucun** sur `construire_table()`, sa signature, ses objets, `VERSION_FICHE` et R1 à R36. Contrats partagés touchés : un export ; un argument facultatif de `rejouer_fiche()` ; une classe de plus pour `ecrire_rapport()`, `ecrire_fiche()` et `empreinte_resultat()` ; format de fiche (fiche de suivi, version 1) ; `ETAPES_TABLE`.
+
+## Options écartées
+
+- **Question 1.** *Arguments explicites sans plan* : une vingtaine d'arguments, ni fiche ni rejeu symétriques de la construction. *Étape de plus dans `construire_table()`* : la table suivie est une entrée, non un produit du plan ; le contrat de la construction, `VERSION_FICHE` et R1 à R36 seraient touchés. *Une seule liste mêlant `table_reference` et `construction`* : le plan ne pourrait plus être validé sans les objets, et le contrôle 1.3 ne se réemploierait pas.
+- **Question 2.** *`table_reference` seule* : perd les segments, les états et la marge. *Objet `construction` seul* : exclut les tables homologuées. *Version courante seule* : interdit l'usage normal. *Toute version, sans liste* : lirait des champs dont le sens a changé. *Reconstruire sous le code courant* : autre table. *Lecteur de l'export* : point 2.7. *Petit objet exporté à conserver* : un export, une classe et une version de plus, pour un objet que l'utilisateur n'aurait pas créé l'an dernier.
+- **Question 3.** *Plusieurs constructions par suivi* : sans besoin connu.
+- **Question 4.** *Argument de `calculer_exposition()`* : change une signature partagée pour ce qu'une clé fait déjà. *Resommation à partir des contributions* (ADR 0028) : garde en mémoire un morceau par observation et par cellule.
+- **Question 5.** *Appeler `construire_table()` sur un plan réduit* : calcule une fiche et une empreinte de construction sans emploi (5,8 s à 3·10⁶ têtes, mesure V), et ne peut pas recevoir la clé de génération. *Fichier transversal `R/suivre_experience.R`* : un déplacement sans interface, qui change `MODULES`, le tableau 2.1 et `CLAUDE.md` ; même motif que pour `R/rejouer.R` (ADR 0012, point 3.3).
+- **Question 6.** *Classe `construction` étendue* : les gardes par classe du rapport, de l'export et du rejeu accepteraient un objet sans table finale.
+- **Question 7.** *Option `refuser = FALSE` dans `attendus_cellules()`* : une seconde voie dans une brique que trois étapes appellent, pour un seul appelant.
+- **Question 8.** *Réemployer `ajustee_hors_outil`* : comportement voulu, textes faux.
+- **Question 10.** *Fiche commune* : `VERSION_FICHE` changerait, et R1 à R36 avec elle. *`rejouer_suivi()` et `ecrire_rapport_suivi()`* : deux exports dont la suppression ne coûte rien aux appelants ; choix raisonnable, point P3.
+- **Question 11.** *Module `rendu`* : point 11.2.
+- **Question 14.** *Accepter une table pondérée avec un avertissement* : un faux écart resterait affiché, avec ses intervalles ; l'ADR 0027 refuse déjà les attendus en nombres sous une table pondérée.
+
+## Écarts au plan et à la spécification
+
+- **Au plan, étape (1a).** Il prévoyait des décomptes « en option, dans l'appariement et les attendus ». Aucune option n'est créée (point 7.1). L'étape (1a) rend les briques partagées appelables par le suivi, sans changer un résultat ni un message : `ETAPES_TABLE` ; contrôle d'intégrité et empreinte du résultat paramétrés par la classe.
+- **Au plan, fichiers.** `R/donnees.R` s'ajoute (point 5.2). Aucun fichier ni module nouveau.
+- **À XS6.** Les « années écoulées depuis la date de certification » ne sont pas calculées : les dates sont reportées (mandat ; E3.8).
+- **À la spécification, § 10.** Deux refus de plus : table pondérée (point 14) ; transition ou convention de la construction différente de celle du suivi (point 2.4).
+
+## ADR annotés
+
+Annotations proposées le 30/12/2026, qui prennent effet à l'acceptation du présent ADR : 0004 (point 2), 0006 (point 5), 0007 (points 3.3, 3.4, 6.1, 7.1), 0009 (R37, R38), 0011 (fiche de suivi), 0012 (points 1.4, 2.1, 2.5, 3.1, 3.2, 3.5), 0015 (point 7.5 ; annotation du 01/12/2026, (b)), 0020 (point 3.7 (d)), 0025 (point 8.2). L'ADR 0019 sera annoté avec #663, l'ADR 0027 à l'acceptation du point 14. L'ADR 0024 n'est pas rouvert : la table avant marge reste hors de l'export.
+
+## Conséquences
+
+- **`CLAUDE.md`, « Architecture »** (texte proposé à la session ; commit `claude:` après accord du mainteneur). Dans la ligne « Package `tablexp` » :
+  - après « rendu du rapport figé (octets HTML, sans calcul ; ADR 0012) » : « , de la construction comme du suivi d'expérience (ADR 0029) » ;
+  - après la phrase du point d'entrée unique : « Le suivi d'expérience a son point d'entrée, de même forme : `suivre_experience(donnees, roles, plan, provenance, tables_reference, construction)` (`R/construire_table.R`, orchestration seule ; calcul dans `validation` ; ADR 0029) exécute un plan de suivi d'un bloc et retourne un objet `suivi` complet. Il n'appelle pas `construire_table()` et n'en change aucun résultat. La table suivie entre en objet `table_reference` ou en objet `construction`, contrôlé avant lecture, jamais en fichier. » ;
+  - la phrase de `rejouer_fiche()` devient : « `rejouer_fiche(donnees, fiche, tables_reference = NULL, construction = NULL)` n'est pas un point d'entrée de plus : elle contrôle (dont l'empreinte de chaque table lue), puis appelle une fois le point d'entrée dont la fiche relève (ADR 0012, point 3.2 ; ADR 0015 ; ADR 0029). ».
+- **`CONTEXT.md`** : entrée « Suivi d'expérience » corrigée ; entrées nouvelles, proposées : « Table suivie », « Plan de suivi », « Fiche de suivi », « Recouvrement », « Cellule comparée ». « Rapport figé » et « Rejeu » seront précisées à la consignation de fin de branche.
+- **Ordre des commits** : (1a) briques appelables par le suivi, sans changement de résultat ; (1b) #658 : point d'entrée, plan, adapters, cellules et non comparés, recouvrement, objet, fiche, empreinte ; (2) #659 : lignes ; (3) #660 : tests ; (D) ; (4) #662 ; (5) #661 : rapport, texte de la fiche, rejeu ; (R) R37 et R38. L'objet gagne des champs de (1b) à (3) ; `VERSION_FICHE_SUIVI` reste 1.
+- **Laissé à `coder`** : noms internes ; forme du plan réduit interne ; partage du code des contrôles ; colonnes exactes des tables, d'après la spécification ; nombre de lignes du bilan du rejeu ; classes de tolérance, visées par `actuary`.
+- **Documentation** (`docwriter`, fin de branche) : index des fonctions, diagramme du code, une section par issue.
+- **Ce que l'ADR ne règle pas** : le suivi en montants (M1291) ; le rachat et les autres transitions ; la correction pour tests répétés ; la durée écoulée depuis l'adhésion ; l'incertitude de la table dans l'intervalle ; les tables par année calendaire (v2) ; le code de l'axe de génération et de la table par sexe (#663) ; le texte des mentions et du titre (#661) ; la note de lecture d'E2.18 (#664) et le reste de #656 ; l'onglet de l'application (#571) ; le calcul sous `parallel`.
+
+## Points à trancher par le mainteneur (étape P)
+
+- **P1 — accepter l'ADR et ses annotations.** (a) **oui** (recommandé) ; (b) non, avec les points à reprendre.
+- **P2 — construction ancienne (points 2.5 à 2.7).** (a) **l'objet `construction` est ce qui se conserve ; les versions de fiche restent admises tant que les chemins lus n'ont pas changé** (recommandé) ; (b) ajouter dès B78 un lecteur de l'export CSV : un export de plus, et aucun test possible sur une table construite avec marge, sauf à rouvrir l'ADR 0024 pour exporter la table avant marge ; (c) version courante seule, et table importée pour le reste.
+- **P3 — fonctions du rejeu et du rapport (points 10.4 et 11.1).** (a) **les fonctions existantes servent les deux natures : aucun export de plus** (recommandé) ; (b) deux fonctions propres, `rejouer_suivi()` et `ecrire_rapport_suivi()` : deux exports, contrats plus simples à lire un par un.
+- **P4 — table suivie pondérée par les montants (point 14).** (a) **refus nommé en v1** (recommandé par `actuary`) ; (b) accepter, avec un avertissement.
+- **P5 — deux références, R37 et R38 (point 13).** (a) **oui** (recommandé) ; (b) une seule, R38.
+
+## Points soumis à l'examen de fond d'`actuary-approfondi`
+
+1. Définition du cas commun et règle d'ordre des sommes (point 5.5).
+2. Classement de `taux_table_nul`, de `evenement_sans_exposition` et de la fin de table parmi les non comparés ; tolérance de l'identité sur l'exposition (point 7.3).
+3. Règle « tests produits » et table testée, y compris quand la marge n'est neutre que pour certaines tables (points 3.3 et 12.1).
+4. Contrôle du recouvrement : périodes comparées par la fin effective ; limite de l'empreinte (point 8.3).
+5. Refus de transition et de convention différentes ; unité d'observation différente entre construction et suivi : mention ou refus (point 2.4).
+6. Nombre de décès de la construction : somme des événements de sa table d'exposition, ou autre grandeur (point 2.3).
+7. Liste fermée et nom de `usage_suivi` ; condition de la mention B (points 9.3 et 11.5).
+8. `par_annee = FALSE` admis (point 9.1).
+9. Ce que le rapport doit dire quand une construction ancienne entre en table importée (point 2.6).
+10. Liste fermée des grandeurs gardées de `statistiques_validation()` (point 5.4).
+
+Issues : #658, #659, #660, #661, #662, #663. Décisions M1289 à M1294, M1299 à M1303. ADR 0004, 0006, 0007, 0009, 0011, 0012, 0015, 0019, 0020, 0024, 0025, 0027, 0028. Exigences E2.18, E3.5, E3.7, E3.8, E4.4, E4.8. Branche `claude/suivi-experience` (B78), PR #665.

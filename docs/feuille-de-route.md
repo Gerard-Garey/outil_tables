@@ -609,7 +609,7 @@ Suites : #655, #656 et #657, rattachées (M1302, M1303, M1288 ; § 1.81) ; S1 à
 **Repli, à un seul moment** (M1299) : point d'arrêt **(D)**, après #660. Si la branche est trop chargée, #662 passe **entière** à la seconde branche, en premier. #658 à #661 restent. Les contrôles exacts (identité des décomptes, `poisson.test()`, égalité avec `validation`) sont dans les critères de #658 à #660 : ils ne partent pas avec #662. Toute autre sortie demande l'accord du mainteneur.
 
 **Mesures qui fondent le plan** (*vérifiées* à `46338c0`, sauf mention)
-- **La notice ACPR du 17/12/2015 est de nouveau accessible** : adresse du rapport de cadrage, code 200, 130 pages, 735 011 octets, SHA-256 `cdc88bcaf29ab2c4b1af3c62dae3082f876a153c4eb5b853574628c6a1fde524`, 30/12/2026, 17:41 UTC. Elle se cite par lien, avec cette empreinte et la page, sans copie au dépôt (M1300). § 161 et 162 lus sur l'image de la p. 36.
+- **La notice ACPR du 17/12/2015 est de nouveau accessible** : adresse du rapport de cadrage, code 200, 45 pages (`pdfinfo` ; corrigé le 30/12/2026 : « 130 » était la sortie de `file`, qui lit un compteur interne), 735 011 octets, SHA-256 `cdc88bcaf29ab2c4b1af3c62dae3082f876a153c4eb5b853574628c6a1fde524`, 30/12/2026, 17:41 UTC. Elle se cite par lien, avec cette empreinte et la page, sans copie au dépôt (M1300). § 161 et 162 lus sur l'image de la p. 36.
 - **Une table construite sous une ancienne version de la fiche est refusée** par le contrôle d'intégrité et par le rejeu : objet du plan de R25, `version_fiche` mise à 7, motif `version_fiche_non_admise` des deux côtés. Le même objet relu par `readRDS()` sous la version courante passe. Or un suivi se fait un an ou plus après la construction. **La spécification ne traite pas ce cas** : question 2 de l'ADR.
 - **Refus à assouplir pour le suivi seul** : `apparier_table()` a déjà l'argument `refuser_sans_valeur` ; `attendus_cellules()` refuse q = 1 sans option.
 - **Références** : `aplatir_construction()` (`tests/reference/outils_reference.R`) n'admet que la classe `construction` ; une référence du suivi demande de l'étendre.
@@ -684,6 +684,16 @@ Suites : #655, #656 et #657, rattachées (M1302, M1303, M1288 ; § 1.81) ; S1 à
 | 13 | **Références de non-régression** du suivi | extension de `aplatir_construction()` ; nombre de plans | ADR 0009 ; création sur la CI, après visa |
 
 L'ADR dit aussi : les ADR qu'il annote (au moins 0006, 0007, 0009, 0012, 0015, 0020, 0025) ; le texte proposé pour `CLAUDE.md`, « Architecture » ; les entrées de `CONTEXT.md` ; ce qu'il laisse à `coder` ; ce qu'il ne règle pas (montants, rachat, tests répétés, durée depuis l'adhésion). Il applique le test de suppression à chaque fonction exportée nouvelle. Il ne rouvre ni M1289 à M1293, ni les choix de fond de la spécification ; un désaccord se signale.
+
+**Précisions de l'ADR 0029** (proposé le 30/12/2026 par `architect-approfondi`, sur Fable, 1/3 ; `docs/adr/0029-suivi-experience-point-entree-table-suivie-objet-fiche-rapport.md` ; **sans effet avant l'étape P**)
+- **Étape (1a)** : aucune option n'est créée dans l'appariement ni dans les attendus. L'étape rend les briques partagées appelables par le suivi, sans changer un résultat ni un message : `ETAPES_TABLE` gagne `suivi` ; le contrôle d'intégrité et l'empreinte du résultat sont paramétrés par la classe. Le suivi met lui-même à part les cellules qu'il ne compare pas (ADR 0029, point 7).
+- **Fichiers** : s'ajoute `R/donnees.R` (contrôle du bloc `declarations`). `R/positionnement.R` : `ETAPES_TABLE` seule. **Aucun fichier ni module nouveau** : `tests/controles/graphe_modules.R` et l'ADR 0007, point 2.1, ne changent pas. `R/exposition.R` reste non touché, y compris pour #663 (l'année de naissance devient une clé de segmentation ajoutée par l'orchestration).
+- **Exports** : un seul, `suivre_experience()`. `rejouer_fiche()` gagne un argument facultatif, `construction` ; `ecrire_rapport()`, `ecrire_fiche()` et `lire_fiche()` servent aussi l'objet et la fiche du suivi. Le critère commun « signature de `construire_table()` inchangée » tient.
+- **Fiche** : `VERSION_FICHE` reste 8 ; la fiche de suivi a sa version, `version_fiche_suivi`, 1.
+- **Construction ancienne** (critère de #658) : liste de versions de fiche admises pour une table suivie, chemins lus fermés, intégrité contrôlée ; version non admise : refus nommé qui désigne l'entrée en table importée.
+- **Références** : deux, **R37** (table du moment en `table_reference`) et **R38** (construction de R25 suivie).
+- **Refus de plus, proposé** : table suivie pondérée par les montants (avis d'`actuary`, soutenu par `regulatory` ; point P4).
+- **Points soumis au mainteneur à l'étape P** : P1 à P5 de l'ADR. **Graines employées par les essais de l'ADR** : 22 710 001 et 22 710 002, à ne pas réemployer.
 
 **Dépendances**
 - **Levées** par `46338c0` : #214 → `claude/suivi-experience` (douce) ; #214 → `claude/lissage-suite` (M408), qui n'a plus de dépendance ouverte.

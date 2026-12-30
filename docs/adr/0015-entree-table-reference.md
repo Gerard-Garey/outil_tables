@@ -572,3 +572,13 @@ Sous `positionnee`, la validation lit θ^w dans `etapes/positionnement/resultat/
 **Effet sur les résultats** : aucun sans le rôle.
 
 Issues : #632, #633. Décision M1205. ADR 0027.
+
+## Annotation du 30 décembre 2026 — point 7.5 et annotation du 01/12/2026, (b) : mode d'entrée du suivi ; une table finale est suivie sans conversion en `table_reference` (ADR 0029, proposé ; #658)
+
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : proposée ; elle prend effet à l'acceptation de l'ADR 0029 par le mainteneur (étape P).** Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+
+**(a) Point 7.5.** Tenu : statistiques implémentées une fois, dans `validation` ; même mode d'entrée `tables_reference`, même contrôle 1.3, même empreinte de table. `statistiques_validation()` n'est pas modifiée. **(b) Point 7.5, complément.** Une table construite n'entre pas par `tables_reference` : elle entre par l'argument `construction`, objet contrôlé avant lecture (ADR 0029, points 1 et 2). **(c) Annotation du 01/12/2026, (b), « la conversion d'une table finale en table de référence […] n'est pas décidée ».** Décidé pour le suivi : **aucune conversion**. Un adapter lit la table finale avec ses clés, ses états et sa table avant marge. Pour un autre réemploi (positionnement, comparaison), la question reste ouverte. **(d) Point 7.3.** Les refus d'appariement de la validation et du positionnement sont inchangés ; le suivi compte à part les cellules qu'il ne compare pas (ADR 0029, point 7). **(e) Point 7.1.** `RELATIONS_TABLE` ne change pas ; le recouvrement est un paramètre propre au suivi.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #658 à #661. ADR 0029. Branche `claude/suivi-experience` (B78), PR #665.

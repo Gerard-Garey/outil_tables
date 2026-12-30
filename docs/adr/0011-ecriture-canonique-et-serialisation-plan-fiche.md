@@ -1295,3 +1295,13 @@ Portée par `architect` à l'acceptation de l'ADR 0027. Ordre des champs de prem
 Effet sur les résultats : aucun.
 
 Issues : #626. Branche `claude/ponderation-montants` (B72), PR #629.
+
+## Annotation du 30 décembre 2026 — points 8 et 10 : fiche de suivi, version propre, même grammaire et même première ligne ; représentation du résultat d'un suivi (ADR 0029, proposé ; #658, #661)
+
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : proposée ; elle prend effet à l'acceptation de l'ADR 0029 par le mainteneur (étape P).** Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+
+**(a)** La fiche de suivi est une seconde nature de fiche : champ `version_fiche_suivi` (1), sans champ `version_fiche`. Elle s'écrit et se relit par `ecrire_fiche()` et `lire_fiche()`, dans la grammaire 1, sous la même première ligne `tablexp fiche 1` ; seul l'en-tête `#` diffère. Les octets d'une fiche de construction ne changent pas, et **`VERSION_FICHE` reste 8** (point 10 (c) non déclenché). **(b)** L'empreinte du résultat d'un objet `suivi` s'écrit sous une première ligne propre (indicatif `tablexp suivi 1`), par le même écrivain et hors des mêmes chemins. **(c)** Le plan de suivi est canonisé par `canoniser_plan()`, sur son propre catalogue.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #658 à #661. ADR 0029. Branche `claude/suivi-experience` (B78), PR #665.
