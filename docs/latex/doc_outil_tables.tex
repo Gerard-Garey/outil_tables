@@ -237,8 +237,9 @@ formule du texte, contrôle d'une table embarquée, écart à une
 contre-vérification versée, mesure sur un cas construit, verdict sans taux,
 texte du moteur cité tel quel, historique des régénérations) et les exceptions décidées par le mainteneur,
 signalées à côté des chiffres. Les chiffres de mise au point numérique qui
-restent hors de ces cas (marges constatées aux tolérances de comparaison,
-écarts entre versions du code) sont en cours de retrait (issue~\#657). Les
+restent hors de ces cas (notamment marges constatées aux tolérances de
+comparaison, écarts entre versions du code, maximums et décomptes relevés sur un
+corpus de jeux) sont en cours de retrait (issue~\#657). Les
 résultats d'une construction sont dans son rapport figé et sa fiche de
 construction, et les bilans des vérifications dans la sortie des batteries.
 Ses conventions de rédaction sont fixées par \code{docs/latex/CONVENTIONS.md}~;
@@ -13401,9 +13402,9 @@ graine de la réplication augmentée de $10^6$)~; période du 01/01/2015 au 31/1
 convention \code{plus\_fine}~; 200 réplications (graines 38001 à 38200).
 Têtes multi-segments~: $26{,}32$~\% (erreur Monte-Carlo $0{,}03$~\%).
 Rapport apparié exclusion~/ référence~: $1{,}1567$ (écart-type $0{,}0202$,
-erreur Monte-Carlo $0{,}0014$). Tableau et reprises de ses chiffres dans le texte
-maintenus par exception à E3.4 (décision M622 du mainteneur, 29/11/2026, au titre de
-M616, 28/11/2026).}
+erreur Monte-Carlo $0{,}0014$). Tableau maintenu par exception à E3.4 (décision M622 du
+mainteneur, 29/11/2026, au titre de M616, 28/11/2026)~; les reprises de ses chiffres dans le texte
+sont lues comme couvertes par cette exception (lecture d'\code{actuary}, 30/12/2026).}
 \label{tab:biais-segment}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Configuration}} &
@@ -13567,10 +13568,12 @@ d'attestation, non une erreur établie, et a trois limites.\par}
 l'extraction de la base, les lignes \code{en\_cours} portent une exposition
 jusqu'à la fin effective, alors qu'aucune sortie n'a pu être enregistrée après
 l'extraction~: l'exposition est surestimée et les taux sont sous-estimés, ce
-qui n'est pas prudent pour un risque de décès. Sur un jeu simulé, déclarer une fin
-postérieure d'un an à l'extraction laisse le nombre de décès
-inchangé et augmente l'exposition (\emph{constat de simulation}, un seul jeu~;
-protocole et valeurs au message du commit \code{86bedc2}). Sous
+qui n'est pas prudent pour un risque de décès. Déclarer une fin postérieure à
+l'extraction ne change pas le nombre de décès et augmente l'exposition dès
+qu'une ligne est en cours (\emph{résultat exact}, la base ne portant aucune date
+postérieure à l'extraction). Un jeu simulé l'illustre, pour une fin déclarée un
+an après l'extraction (\emph{constat de mesure}~; protocole et valeurs~:
+\code{docs/recherche/}\allowbreak\code{2026-12-30-b77-valeurs-retirees.md}, §~4). Sous
 la recette \code{lignes\_dates\_completes},
 \code{avertir\_periode\_apres\_donnees()} émet l'avertissement
 \code{periode\_depasse\_derniere\_date} quand le critère suivant est atteint. Il est calculé sur
@@ -13661,7 +13664,7 @@ cas ne dépasse pas la plus grande des leurs.\par}
 {\sloppy\hbadness=10000 \textbf{Fausses alertes~: une base à jour peut être
 signalée.} Dans les simulations de la spécification, la base étant extraite à la
 fin effective, la fréquence des fausses alertes est au plus de $1{,}6$~\% selon
-les cas. Ces bases ne comprenaient pas les cas suivants, mesurés ensuite par
+les cas (cas à 1\,000~réplications~; erreur Monte-Carlo d'environ 0,4~point). Ces bases ne comprenaient pas les cas suivants, mesurés ensuite par
 \code{actuary-approfondi} sur le critère du code (\emph{constats de
 simulation}~; scripts non versés au dépôt~; exception à E3.4 et erreur Monte-Carlo~:
 «~Silences~», ci-dessus).\par}
@@ -19985,11 +19988,18 @@ E3.4, M1276).
     de l'erreur d'estimation d'un taux, qui tient au nombre d'événements et à la
     répartition des montants. Un minimum sur une grille n'a pas d'erreur
     Monte-Carlo simple~: celle du tableau est celle du scénario qui le donne.
-  \item Dans la partie~B, le rapport de la moyenne de $\hat V$ à la variance
-    empirique de $D^{w}$ moins sa valeur visée va de 0,971 à 1,032 (\emph{constat de simulation} du même script, qui n'en donne pas
-    l'erreur Monte-Carlo~; absent du tableau, maintenu par
-    exception à E3.4, décision M1286 du mainteneur, 30/12/2026)~: en
-    moyenne, $\hat V$ estime bien la variance. Sur un jeu donné, elle peut en être
+  \item Dans le modèle de la partie~B, l'espérance de $\hat V$ est égale à la
+    variance de $D^{w}$ moins sa valeur visée (\emph{résultat exact}, têtes
+    indépendantes, intensités constantes~: propriété de martingale du processus de
+    comptage compensé). La simulation est compatible avec ce résultat~: le rapport
+    de la moyenne de $\hat V$ à la variance empirique va de 0,971 à 1,032, avec une
+    erreur Monte-Carlo de 0,012 à 0,015 selon le scénario, soit au plus 2,3~erreurs
+    d'écart à~1 (\emph{constat de simulation} du même script~; erreur calculée par
+    \code{actuary} le 30/12/2026 sous les mêmes graines, approximation du premier
+    ordre, le script ne la donnant pas~: script et sortie du rejeu,
+    \code{docs/recherche/}\allowbreak\code{2026-12-30-b77-erreur-mc-}\allowbreak\code{rapport-variances-actuary.md}~;
+    absent du tableau, maintenu par exception à E3.4, décision M1286 du mainteneur,
+    30/12/2026). Sur un jeu donné, $\hat V$ peut en être
     loin~: quand quelques montants dominent et qu'aucun n'est encore celui d'un
     événement, $\hat V$ est très inférieure à $V$, et l'intervalle log-normal est
     beaucoup trop étroit.
@@ -22174,17 +22184,20 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     décès, $z = 4$, $[10^{-6}, 10^8]$), 6 points de grille sur 31 sont
     dégénérés, tous à $\lambda \le 2{,}2 \cdot 10^{-4}$, $k^* = 26$ n'est
     dégénéré ni lui ni ses voisins, aucun des 21 ajustements de la phase de Brent (20 évaluations de \code{stats::optimize()} et l'ajustement au point retenu) n'est dégénéré, et $\hat\lambda \approx 371\,297$, intérieur, n'a
-    aucune cellule nulle. \emph{Configurations réalistes} (constat de
-    simulation de l'avis P-1 d'\code{actuary-approfondi}, commentaire
-    7304047460 de l'issue~\#410, rapporté, non remesuré)~: sur 6\,000
+    aucune cellule nulle. \emph{Configurations réalistes} (\emph{constat de
+    mesure} sur des jeux simulés, avis P-1 d'\code{actuary-approfondi}, commentaire
+    7304047460 de l'issue~\#410, \emph{rapporté}, non remesuré, plateforme non
+    consignée dans l'avis)~: sur 6\,000
     recherches sous \code{laml} (les cinq scénarios de l'avis sur
     l'issue~\#408 cités ci-dessous, $z = 2$ à~4, intervalles $[10^{-2},
     10^8]$ et $[10^{-6}, 10^8]$), il existe des points de grille dégénérés,
     tous à petit $\lambda$, mais aucune
     recherche n'a de $k^*$ dégénéré, de voisin de $k^*$ dégénéré,
-    d'évaluation de Brent dégénérée ni d'ajustement retenu dégénéré. Ce
-    décompte ne borne pas la fréquence de ces cas, les recherches n'étant
-    pas indépendantes (avis cité, qui donne les valeurs). Une configuration où un ajustement
+    d'évaluation de Brent dégénérée ni d'ajustement retenu dégénéré. C'est un
+    décompte sur ces jeux, qui ne borne aucune fréquence~: les 6\,000
+    recherches portent sur 1\,000 jeux seulement, repris sous trois valeurs
+    de $z$ et deux intervalles (valeurs~:
+    \code{docs/recherche/}\allowbreak\code{2026-12-30-b77-valeurs-retirees.md}, §~2). Une configuration où un ajustement
     dégénéré jouxterait l'optimum n'est pas exclue (non vérifié).
     \emph{Statu quo} (choix de l'issue~\#389, maintenu par l'avis sur
     l'issue~\#410)~: les points dégénérés ne sont pas exclus du choix de
@@ -22558,7 +22571,7 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     de profil et de volume d'exposition, 200~répliques chacun, sous une loi de
     Gompertz-Makeham), toutes les
     cellules à $\hat q < q\text{ vrai}/100$ appartiennent à une suite de
-    bord sans décès (constat de simulation du même avis, rapporté~; aucune exception sur 3\,000 ajustements, décompte qui ne borne pas la fréquence d'une exception, les ajustements n'étant pas indépendants~: les mêmes jeux sont lissés à $z = 2$, 3 et~4 selon l'avis). La
+    bord sans décès (\emph{constat de mesure} sur des jeux simulés, même avis, \emph{rapporté}, plateforme non consignée~; aucune exception sur 3\,000 ajustements, décompte qui ne borne aucune fréquence~: ils portent sur 1\,000 jeux, lissés chacun à $z = 2$, 3 et~4). La
     source ne traite pas ce cas~: Biessy (arXiv:2306.06932 v5, relu sur le
     PDF de même SHA-256 que \code{REFERENCE\_METHODE\_LISSAGE\_POISSON})
     énonce seulement que la limite $\lambda \to \infty$ est le polynôme de degré $q - 1$ (notre $z - 1$) qui maximise la vraisemblance (§~4.2, p.~14, résultat annoncé «~which we later show~», sans démonstration localisée dans le texte relu), que l'extrapolation hors des données suit ce polynôme (§~7.2,
@@ -31274,9 +31287,12 @@ près~: un écart réel plus petit que le seuil a moins d'une chance sur deux en
     souvent que ne le dit son niveau~: dans C2, de 85 à 90~ans, elle est au-dessus de la borne haute dans 9,8~\% des cas,
     au-dessous de la borne basse dans 0,7~\%, alors que la cible moyenne est couverte à 93,8~\%
     (1,0). Un portefeuille plus grand n'y remédie pas~: l'intervalle se resserre autour d'une valeur
-    biaisée. Une mesure exploratoire, faite hors du moteur, donnait à ces âges 89,7~\% pour 12\,000~têtes et
-    79,5~\% pour 50\,000 (\emph{constat de simulation} \emph{rapporté}, spécification, §~3.2, qui ne donne pas l'erreur
-    Monte-Carlo~; exception à E3.4, M1286).
+    biaisée. Une mesure exploratoire, faite hors du moteur, l'illustre~: à ces âges, 89,7~\% pour 12\,000~têtes et
+    79,5~\% pour 50\,000 (\emph{constat de simulation} \emph{rapporté}, spécification, §~3.2~; l'erreur Monte-Carlo n'y
+    est pas donnée, ni le nombre de portefeuilles à 12\,000~têtes (300 à 50\,000, §~3.1), et le fichier de
+    résultats n'est pas versé~: l'ampleur de la baisse n'est donc pas établie à une précision connue~; exception à
+    E3.4, M1286). La spécification relève que le biais relatif à 90~ans reste du même ordre entre ces deux
+    effectifs, alors qu'il augmente rapporté à l'écart type.
   \item \textbf{Réplications refusées}. Sous le lissage quadratique de 20 à 90~ans, avec 12\,000~têtes,
     144~portefeuilles sur 500 ont été refusés à la construction, et 127 des 356~autres n'ont pas reçu
     d'intervalle. Le seuil d'un quart est une règle décidée, que ce constat ne contredit pas~; il ne montre pas
@@ -37254,7 +37270,7 @@ p-valeur n'y est comparée à un niveau.
         que par appel direct, avec une fonction $\lambda_s$ factice
         (\textbf{Vérifications}, ci-dessous). Sur les plans de référence R11 et R12, toutes
         les résolutions convergent (constat de mesure du 21/11/2026,
-        commit \code{e62d17c})~: la non-convergence n'est
+        commit \code{e62d17c}, plateforme non consignée)~: la non-convergence n'est
         exercée que par un test qui réduit le nombre maximal d'itérations.
       \item La branche est \code{non\_atteint} (valeur \code{NA}) quand
         sa limite est au plus $\lambda_{80}\,(1 + 10^{-8})$, $10^{-8}$
