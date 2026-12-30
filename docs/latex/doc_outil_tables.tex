@@ -231,7 +231,8 @@ son implémentation~; un module qui n'existe pas encore a déjà sa partie, avec
 un tableau vide.
 
 \medskip\noindent
-Le document ne porte aucun chiffre issu d'une exécution (E3.4)~: les
+Le document ne porte aucun chiffre issu d'une exécution (E3.4), sauf
+exceptions décidées par le mainteneur et signalées à côté des chiffres~: les
 résultats d'une construction sont dans son rapport figé et sa fiche de
 construction, et les bilans des vérifications dans la sortie des batteries.
 Ses conventions de rédaction sont fixées par \code{docs/latex/CONVENTIONS.md}~;
@@ -3180,7 +3181,8 @@ $0{,}95$ pour chacune des deux tables, risque de longévité, rente viagère à 
 effet restitué aux taux 0 et 2~\%. L'usage déclaré est celui de R25, tarification et best estimate,
 que R35 ne déclare pas. C'est la seule référence où le facteur de la marge est \emph{calculé}. Comme
 R35, elle est au nombre minimal de réplications de l'étape \code{incertitude}~: elle sert à détecter une régression, non à montrer
-un usage conseillé. Valeurs figées (lues sur le fichier de référence)~: 383~réplications utiles
+un usage conseillé. Valeurs figées (lues sur le fichier de référence~; maintenues par exception à E3.4,
+décision M1276 du mainteneur, 30/12/2026)~: 383~réplications utiles
 sur~400~; facteur $0{,}9545$ pour~F et $0{,}9684$ pour~H, d'erreurs Monte-Carlo $0{,}0023$ et
 $0{,}0021$~; rente portée de $18{,}526$ à $18{,}760$ pour~F et de $15{,}852$ à $16{,}018$ pour~H.
 Deux avertissements de l'étape \code{marge} s'y ajoutent, \code{marge\_usage\_best\_estimate} et
@@ -19759,7 +19761,8 @@ déclenchée. Graines 22511001 à 22511083, dans la plage déclarée 22511000 à
 sauf mention. Entre parenthèses~: erreur Monte-Carlo, en points. Largeurs~:
 médianes, rapportées au taux visé. $\lambda$~: nombre d'événements attendus.
 \emph{Constats de simulation}, sauf les couvertures de la partie~E, sommées
-(R~4.3.3, passage du 24/12/2026, rejoué par \code{docwriter}).}
+(R~4.3.3, passage du 24/12/2026, rejoué par \code{docwriter}). Tableau et reprises de ses chiffres dans le texte
+maintenus par exception à E3.4 (décision M1276 du mainteneur, 30/12/2026).}
 \label{tab:couverture-ponderee}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario}} &
@@ -30977,7 +30980,9 @@ hors CI~; les intervalles du tableau et de la règle d'arrêt sont ceux que rend
 ceux de la comparaison sans seuil sont calculés par \code{intervalle\_replications()}, la fonction du moteur
 qui calcule les bornes de l'étape, sur les réplications relevées
 (issue~\#644~; note de lecture d'\code{actuary},
-\code{docs/recherche/}\allowbreak\code{2026-12-27-b75-constat-couverture-actuary.md}, sortie en annexe).\par}
+\code{docs/recherche/}\allowbreak\code{2026-12-27-b75-constat-couverture-actuary.md}, sortie en annexe).
+Les chiffres de ce constat, tableaux et texte, sont
+maintenus par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).\par}
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
   \sloppy
@@ -31018,7 +31023,8 @@ qui calcule les bornes de l'étape, sur les réplications relevées
 parenthèses~: erreur Monte-Carlo, en points. Jeux~: ceux dont des intervalles sont rendus. Dernière
 colonne~: part des âges où la loi vraie est sous la borne basse, puis au-dessus de la borne haute.
 \emph{Constats de simulation} (R~4.3.3, hors plateforme de référence, passage du 27/12/2026 sur le
-commit \code{148535c}~; C1 et C4 rejoués à l'identique par \code{docwriter} le 28/12/2026, C2, C3 et C5~: agrégation refaite par \code{actuary} le même jour sur les fichiers d'origine, identique).}
+commit \code{148535c}~; C1 et C4 rejoués à l'identique par \code{docwriter} le 28/12/2026, C2, C3 et C5~: agrégation refaite par \code{actuary} le même jour sur les fichiers d'origine, identique).
+Tableau maintenu par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).}
 \label{tab:couverture-incertitude}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario, âges}} &
@@ -31156,7 +31162,8 @@ Les mêmes portefeuilles servent au constat sur la marge (section~\ref{sec:marge
 \caption{Scénarios du second passage. \emph{Jeux}~: portefeuilles simulés. \emph{Refusés}~: à la construction.
 \emph{Sans intervalle}~: plus d'un quart des réplications refusées. \emph{Événements}~: moyenne et
 étendue. \emph{Constats de simulation} (R~4.3.3, hors plateforme de référence, passage du 29/12/2026 sur le commit
-\code{d398de0}).}
+\code{d398de0}).
+Tableau maintenu par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).}
 \label{tab:scenarios-fermetures}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario}} &
@@ -31197,7 +31204,8 @@ de 4,5~\% en~P, nulle en M1. Tous les refus à la construction, et presque tous 
 Monte-Carlo, en points. Jeux~: ceux dont des intervalles sont rendus. $\downarrow$~: sous le niveau, dans ce scénario~; sans signe~: compatible avec
 le niveau, dans ce scénario~; aucune part n'est au-dessus. F1 à~F4, puis F5 à~F8, ont des résultats identiques de 40 à 85~ans, où
 la fermeture ne joue pas. Une erreur de~0,0 dit que les jeux donnent presque tous le même résultat, non que la part est
-certaine. \emph{Constats de simulation}, mêmes conditions que le tableau~\ref{tab:scenarios-fermetures}.}
+certaine. \emph{Constats de simulation}, mêmes conditions que le tableau~\ref{tab:scenarios-fermetures}.
+Tableau maintenu par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).}
 \label{tab:couverture-fermetures}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario}} &
@@ -32382,7 +32390,8 @@ sauf le premier, module \code{construire\_table}.}
     irait à contresens du risque de longévité à 60~\% des âges estimés de~F et à 20~\% de ceux de~H (parts
     instables~: de 13 à 56~\% et de 9 à 42~\% aux trois rangs voisins de part et d'autre)~; la deuxième porterait la rente
     déclarée au-dessus d'environ 99~\% de ses valeurs répliquées (\emph{constats de mesure} sur un seul jeu
-    simulé, R~4.3.3, hors plateforme de référence). Le facteur unique ne fait ni l'un ni l'autre, mais
+    simulé, R~4.3.3, hors plateforme de référence). Les valeurs de R36 de ce point sont
+    maintenues par exception à E3.4 (décision M1276 du mainteneur, 30/12/2026). Le facteur unique ne fait ni l'un ni l'autre, mais
     il n'est calé que sur la rente déclarée~: sur la même construction, pour quatre autres rentes au même taux (viagère à 45, 75
     et 85~ans, temporaire de vingt~ans à 45~ans), la rente après marge dépasse 71 à 97~\% des valeurs
     répliquées selon la rente et la table, et non 95~\%.
@@ -32399,7 +32408,8 @@ sauf le premier, module \code{construire\_table}.}
     faible ne dit donc pas que le facteur est fiable. \emph{Exemple}~: sur la même
     construction, au même niveau, au même taux et sous le même risque, le facteur de la table~F vaut
     $0{,}955$ pour la rente viagère à 65~ans de R36, $0{,}892$ pour une rente temporaire de vingt~ans à
-    45~ans, et $0{,}321$ pour une rente temporaire de cinq~ans à 20~ans, premier âge de la table (\emph{constats de mesure}, comme ci-dessus).
+    45~ans, et $0{,}321$ pour une rente temporaire de cinq~ans à 20~ans, premier âge de la table (\emph{constats de mesure}, comme ci-dessus~;
+    valeurs maintenues par exception à E3.4, décision M1276 du mainteneur, 30/12/2026).
   \item \textbf{Erreur Monte-Carlo}, due au nombre fini de réplications et distincte de l'erreur
     d'estimation que la marge vise (section~\ref{sec:statuts}). Avec $\delta = \sqrt{p(1 - p)/U}$, celle
     du quantile est $[Q(r + \delta) - Q(r - \delta)]/2$, et celle du facteur le demi-écart des facteurs calés sur
@@ -32492,7 +32502,8 @@ Tous sont dénombrés par tables, et aucun ne refuse la construction.
     lit aucun âge remplacé ou extrapolé. Les autres limites de l'encadré demeurent, dont le biais de
     lissage, que l'outil ne sait pas mesurer sur des données réelles. Le constat ci-dessous en donne trois exemples, tous sous le
     risque de décès~: sur des tables non fermées, donc sans cet avertissement, une marge à 95~\% y manque la rente de la
-    loi vraie dans 11,3, 22,7 et 38,3~\% des portefeuilles.
+    loi vraie dans 11,3, 22,7 et 38,3~\% des portefeuilles (chiffres maintenus par exception à
+    E3.4, décision M1274 du mainteneur, 30/12/2026).
   \item \code{marge\_quantile\_sens\_contraire}, quand le facteur va contre le risque déclaré, $k > 1$ sous le
     risque de longévité ou $k < 1$ sous le risque de décès. Au moins la moitié des réplications donnent
     alors une rente plus petite (longévité) ou plus grande (décès) que la table estimée~: elles sont
@@ -32568,7 +32579,9 @@ mentions ont donc un texte propre, de même clé suivie de \code{\_quantile} dan
 rente après marge atteint-elle sa cible~? Portefeuilles, lois vraies, méthodes, signes de lecture et règles d'arrêt sont
 ceux des scénarios F1 à F8, P1 à P3 et M1 de la section~\ref{sec:incertitude}
 («~Fermetures et lissage de Poisson à paramètre déclaré~», tableau~\ref{tab:scenarios-fermetures}). Le facteur est
-celui que rend \code{calculer\_marge()}, fonction du moteur, sur la table et les réplications utiles de chaque portefeuille.\par}
+celui que rend \code{calculer\_marge()}, fonction du moteur, sur la table et les réplications utiles de chaque portefeuille.
+Les chiffres de ce constat, tableaux et texte, sont
+maintenus par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).\par}
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
   \sloppy
@@ -32594,7 +32607,8 @@ celui que rend \code{calculer\_marge()}, fonction du moteur, sur la table et les
 \caption{Part, en~\%, des portefeuilles où la rente après une marge au niveau $0{,}95$ atteint sa cible~: rente de la loi vraie, ou rente
 moyenne de la méthode. Entre parenthèses~: erreur Monte-Carlo, en points. $\downarrow$, $\uparrow$~: sous le niveau, au-dessus du niveau, dans ce
 scénario~; sans signe~: compatible avec le niveau, dans ce scénario. *~: rente arrêtée à 90~ans. \emph{Constats de simulation}, mêmes
-conditions que le tableau~\ref{tab:scenarios-fermetures}.}
+conditions que le tableau~\ref{tab:scenarios-fermetures}.
+Tableau maintenu par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).}
 \label{tab:marge-quantile-95}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario}} &
@@ -32650,7 +32664,8 @@ M1 & 45 à~64 & 1\,000 & 94,2 (0,7) & 94,3 (0,7) & 94,1 (0,7) & 94,0 (0,8) \\
 {\small
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{1.4cm}p{1.5cm}p{0.9cm}p{2.4cm}p{2.1cm}p{2.4cm}p{2.1cm}@{}}
-\caption{Même mesure, pour une marge au niveau $0{,}75$. Mêmes signes et mêmes conditions que le tableau~\ref{tab:marge-quantile-95}.}
+\caption{Même mesure, pour une marge au niveau $0{,}75$. Mêmes signes et mêmes conditions que le tableau~\ref{tab:marge-quantile-95}.
+Tableau maintenu par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).}
 \label{tab:marge-quantile-75}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario}} &
@@ -32707,7 +32722,8 @@ M1 & 45 à~64 & 1\,000 & 74,5 (1,4) & 74,9 (1,4) & 72,3 (1,4) & 72,1 (1,4) \\
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{1.4cm}p{4.3cm}p{4.3cm}p{4.3cm}@{}}
 \caption{Rentes avant marge~: loi vraie / moyenne de la méthode, et écart relatif de la seconde, calculé sur les valeurs
-imprimées. *~: rentes viagères arrêtées à 90~ans. \emph{Constats de simulation}, mêmes conditions.}
+imprimées. *~: rentes viagères arrêtées à 90~ans. \emph{Constats de simulation}, mêmes conditions.
+Tableau maintenu par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).}
 \label{tab:marge-quantile-rentes}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario}} &
@@ -36011,7 +36027,8 @@ ou du SMR}, non rapportées à la cible, à la différence du
 tableau~\ref{tab:couverture-ponderee}. Un intervalle log-normal non défini compte comme non
 couvrant~; «~100,00~» est un arrondi. $k$~: numéro du scénario. \emph{Constats de simulation},
 sauf la partie~I, sommée (\emph{approximation numérique})~; R~4.3.3, hors plateforme de
-référence, passage du 25/12/2026, rejoué par \code{docwriter}.}
+référence, passage du 25/12/2026, rejoué par \code{docwriter}. Tableau et reprises de ses chiffres dans le texte
+maintenus par exception à E3.4 (décision M1276 du mainteneur, 30/12/2026).}
 \label{tab:couverture-rapport-pondere}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Scénario}} &
