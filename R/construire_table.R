@@ -430,24 +430,34 @@ PARAMETRES_ETAPES <- list(
   # l'ADR 0020, point 7.3 : aucun recyclage, ordre reçu conservé) ; taux et
   # convention de la restitution de l'effet, communs à toutes les tables. Le
   # plafonnement n'est pas un paramètre (point 2.2 : règle plafonnement_un
-  # nommée et restituée sous l'échelle qx).
+  # nommée et restituée sous l'échelle qx). Marge par quantile (#531 ; ADR 0024,
+  # annotation du 28/12/2026, (a)) : echelle est gouvernant ; facteur sous les
+  # échelles qx et intensite, cinq paramètres quantile_* sous intensite_quantile.
   marge = data.frame(
-    parametre = c("echelle", "cle_sexe", "cle_segment", "facteur", "provenance_facteur", "taux_techniques",
-                  "convention_paiement"),
-    type = c("character", "character", "character", "double", "character", "double", "character"),
-    domaine = c(paste("qx (q' = min(k q, 1), r\u00e8gle plafonnement_un) ou intensite (m' = k m, soit q' = \u2212expm1(k",
-                      "log1p(\u2212q))) ; cha\u00eene unique"),
+    parametre = c("echelle", "cle_sexe", "cle_segment", "facteur", "quantile_niveau", "quantile_risque", "quantile_age",
+                  "quantile_duree", "quantile_taux", "provenance_facteur", "taux_techniques", "convention_paiement"),
+    type = c("character", "character", "character", "double", "double", "character", "double", "double", "double",
+             "character", "double", "character"),
+    domaine = c(paste("qx (q' = min(k q, 1), r\u00e8gle plafonnement_un), intensite (m' = k m, soit q' = \u2212expm1(k",
+                      "log1p(\u2212q))) ou intensite_quantile (m\u00eame transformation, k calcul\u00e9) ; cha\u00eene unique"),
                 "modalit\u00e9 de sexe de chaque table, si sexe est une cl\u00e9 de x$table ; character(0) sinon",
                 "modalit\u00e9 du r\u00f4le segment de chaque table, si segment est une cl\u00e9 de x$table ; character(0) sinon",
                 paste("k, un nombre fini strictement positif par table de x$table, uniforme sur tous ses \u00e2ges ; 1 admis",
                       "(marge neutre pour la table)"),
+                "p, niveau de prudence, un nombre par table de x$table, 0,5 < p < 1",
+                paste("longevite (quantile p de la rente de calage) ou deces (quantile 1 \u2212 p) ; cha\u00eene unique, commune \u00e0",
+                      "toutes les tables"),
+                "\u00e2ge entier de la rente de calage, positif ou nul, pr\u00e9sent dans chaque table",
+                "dur\u00e9e de la rente de calage : numeric(0) explicite (viag\u00e8re) ou un entier au moins \u00e9gal \u00e0 1",
+                "taux de la rente de calage, un nombre fini, positif ou nul",
                 "texte libre obligatoire, un par table, restitu\u00e9 tel quel",
                 paste("taux finis, positifs ou nuls, strictement croissants, au moins un : taux de la restitution de",
                       "l'effet, communs \u00e0 toutes les tables"),
                 "a_echoir, echu ou continu ; cha\u00eene unique"),
     recette = NA_character_,
-    selon = NA_character_,
-    valeurs = I(rep(list(character(0)), 7L)),
+    selon = c(NA, NA, NA, rep("echelle", 6L), NA, NA, NA),
+    valeurs = I(c(rep(list(character(0)), 3L), list(c("qx", "intensite")), rep(list("intensite_quantile"), 5L),
+                  rep(list(character(0)), 3L))),
     stringsAsFactors = FALSE),
   # Test d'homogénéité entre segments (#168 ; F10) : paramètres à valeur
   # entière en double (M246), un integer est refusé (M257) ; segmentation du
@@ -1063,9 +1073,10 @@ valider_plan <- function(plan) {
   # 1.1) : même exigence, par la même propriété.
   if ("marge" %in% noms && !length(productrices))
     refus_plan("marge_sans_table_finale",
-               formuler(paste("L'\u00e9tape marge transforme la table finale de la construction (x$table) par un",
-                              "facteur d\u00e9clar\u00e9 : une \u00e9tape qui produit la table construite (lissage ou",
-                              "positionnement) doit figurer au plan, avant elle.")),
+               formuler(paste(
+                 "L'\u00e9tape marge transforme la table finale de la construction (x$table) par un facteur d\u00e9clar\u00e9 ou",
+                 "calcul\u00e9 : une \u00e9tape qui produit la table construite (lissage ou positionnement) doit figurer au",
+                 "plan, avant elle.")),
                list(etape = "marge"))
   controler_graine_plan(plan, any(ETAPES$aleatoire[rang]))
   for (nom in noms) {
@@ -1154,8 +1165,18 @@ valider_plan <- function(plan) {
       controler_effet_structure(etapes[["table_unique"]][["effet_structure"]], etapes[["table_unique"]][["voie"]])
     }
     # Domaine de l'étape marge (#530 ; ADR 0024, point 1.4 ; M920) : même
-    # critère, même place et même sûreté que pour `comparaison`.
-    if (identical(nom, "marge")) controler_domaine_marge(plan[["transition"]])
+    # critère, même place et même sûreté que pour `comparaison` ; puis le
+    # gouvernant echelle et, sous la marge par quantile, l'étape incertitude, dont
+    # elle lit les réplications (#531 ; annotation du 28/12/2026, (b) et (g)).
+    if (identical(nom, "marge")) {
+      controler_domaine_marge(plan[["transition"]])
+      controler_echelle_marge(etapes[["marge"]][["echelle"]])
+      if (marge_par_quantile(etapes[["marge"]][["echelle"]]) && !("incertitude" %in% noms))
+        refus_plan("marge_quantile_sans_incertitude",
+                   formuler(paste("La marge par quantile (echelle intensite_quantile) lit les r\u00e9plications du bootstrap :",
+                                  "l'\u00e9tape incertitude doit figurer au plan, avant elle.")),
+                   list(etape = "marge", parametre = "echelle"))
+    }
     if (identical(nom, "comparaison")) {
       # Domaine de l'étape (#524 ; ADR 0023, point 1.4 ; réserve R-d
       # d'actuary) : état d'arrivée `deces`, lu dans TRANSITIONS, même place et
@@ -1261,7 +1282,11 @@ valider_plan <- function(plan) {
         pm <- etapes[["marge"]]
         controler_parametres_marge(pm[["echelle"]], pm[["cle_sexe"]], pm[["cle_segment"]], pm[["facteur"]],
                                    pm[["provenance_facteur"]], pm[["taux_techniques"]], pm[["convention_paiement"]],
-                                   cles_table_plan(plan[["segmentation"]], noms))
+                                   cles_table_plan(plan[["segmentation"]], noms), pm[["quantile_niveau"]],
+                                   pm[["quantile_risque"]], pm[["quantile_age"]], pm[["quantile_duree"]],
+                                   pm[["quantile_taux"]])
+        if (marge_par_quantile(pm[["echelle"]]))
+          controler_replications_marge(pm[["quantile_niveau"]], etapes[["incertitude"]][["replications"]])
       },
       homogeneite = {
         ph <- etapes[["homogeneite"]]
@@ -2391,8 +2416,9 @@ controler_table_apres_marge <- function(apres, avant, marge, ponderee) {
 #                    lissee (#224), en valeur ;
 #   finale, table_x, unique_x, combinaison_x, avant_x : table finale (ADR
 #                    0020, points 1.2 et 2.2), voir ci-dessous ;
-#   fenetres, contributions : transmissions entre étapes hors de l'objet (#38 ;
-#                    ADR 0028, point 4.5), voir en fin de fonction.
+#   fenetres, contributions, repliques : transmissions entre étapes hors de
+#                    l'objet (#38 ; ADR 0028, point 4.5 et annotation du
+#                    28/12/2026, (a)), voir en fin de fonction.
 # Table finale (ADR 0020, points 1.2 et 2.2) : assemblée par un premier
 # appel de table_finale() (module fermeture) dès qu'elle est déterminée, juste après
 # l'étape fermeture si elle est au plan, sinon juste après l'étape
@@ -2443,12 +2469,14 @@ executer_etape <- function(nom, etat) {
   avant_x <- etat[["avant_x"]]
   fenetres <- etat[["fenetres"]]
   contributions <- etat[["contributions"]]
+  repliques <- etat[["repliques"]]
   p <- entrees$p
   recette <- entrees$recette
   conv <- entrees$conv
   table_validation <- entrees$tables[["validation"]]
   etapes_plan <- plan[["etapes"]]
   fermee <- "fermeture" %in% names(etapes_plan)
+  quantile_marge <- marge_par_quantile(etapes_plan[["marge"]][["echelle"]])
   pe <- etapes_plan[[nom]]
   r <- switch(nom,
     donnees = preparer_donnees(donnees, roles, p = p, segmentation = plan[["segmentation"]],
@@ -2533,20 +2561,27 @@ executer_etape <- function(nom, etat) {
                                          structure_convention_paiement = pe[["structure_convention_paiement"]]),
     # `incertitude` (#643 ; ADR 0028, points 2.2 et 9.3) : table avant marge en
     # valeur (table_x) ; de la construction, les seules valeurs que l'étape lit ;
-    # la chaîne, en argument de type fonction.
+    # la chaîne, en argument de type fonction ; réplications utiles rendues sous
+    # une marge par quantile seulement (#531).
     incertitude = calculer_incertitude(table_x, replications = pe[["replications"]], niveau = pe[["niveau"]],
                                        graine = plan[["graine"]], unite_tiree = contributions$unite_tiree,
                                        population = denombrer_unites(contributions),
                                        critere_lissage = etapes_plan[["lissage"]][["critere_lissage"]],
                                        segments_lissage = etapes[["lissage"]][["resultat"]][["segments"]],
-                                       rejouer = chaine_replication(etat)),
+                                       rejouer = chaine_replication(etat), repliques = quantile_marge),
     # `marge` (#530 ; ADR 0024, point 1.5) : x$table avant marge en valeur
-    # (table_x), paramètres du plan et usage déclaré (point 6.2).
+    # (table_x), paramètres du plan et usage déclaré (point 6.2) ; sous une marge
+    # par quantile, réplications utiles et leur bilan, en valeur (#531).
     marge = calculer_marge(table_x, echelle = pe[["echelle"]], cle_sexe = pe[["cle_sexe"]],
                            cle_segment = pe[["cle_segment"]], facteur = pe[["facteur"]],
                            provenance_facteur = pe[["provenance_facteur"]], taux_techniques = pe[["taux_techniques"]],
                            convention_paiement = pe[["convention_paiement"]],
-                           usage_declare = plan[["validite_usage"]][["usage_declare"]]),
+                           usage_declare = plan[["validite_usage"]][["usage_declare"]],
+                           quantile_niveau = pe[["quantile_niveau"]], quantile_risque = pe[["quantile_risque"]],
+                           quantile_age = pe[["quantile_age"]], quantile_duree = pe[["quantile_duree"]],
+                           quantile_taux = pe[["quantile_taux"]],
+                           critere_lissage = etapes_plan[["lissage"]][["critere_lissage"]], repliques = repliques,
+                           bilan = if (quantile_marge) etapes[["incertitude"]][["resultat"]][["replications"]]),
     homogeneite = calculer_homogeneite(etapes[["exposition"]][["resultat"]][["exposition"]],
                                        segmentation = plan[["segmentation"]],
                                        par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
@@ -2633,11 +2668,17 @@ executer_etape <- function(nom, etat) {
   # gardées jusqu'à elle, puis libérées.
   if (nom == "exposition") contributions <- r[["contributions"]]
   if (nom == "incertitude") contributions <- NULL
+  # De même, réplications utiles (ADR 0028, annotation du 28/12/2026, (a) ;
+  # #531) : rendues par `incertitude` sous une marge par quantile (NULL sinon),
+  # passées à `marge`, puis libérées.
+  if (nom == "incertitude") repliques <- r[["repliques"]]
+  if (nom == "marge") repliques <- NULL
   avertissements <- rbind(avertissements, r$avertissements)
   # list() garde un élément NULL (etat[["x"]] <- NULL le retirerait).
   etat[c("etapes", "avertissements", "construite", "finale", "table_x", "unique_x", "combinaison_x", "avant_x",
-         "fenetres", "contributions")] <-
-    list(etapes, avertissements, construite, finale, table_x, unique_x, combinaison_x, avant_x, fenetres, contributions)
+         "fenetres", "contributions", "repliques")] <-
+    list(etapes, avertissements, construite, finale, table_x, unique_x, combinaison_x, avant_x, fenetres, contributions,
+         repliques)
   etat
 }
 
@@ -2645,7 +2686,7 @@ executer_etape <- function(nom, etat) {
 # étape. Seule définition, pour la construction et pour chaque réplication.
 etat_vide <- function()
   list(etapes = list(), avertissements = avertissements_vides(), construite = NULL, finale = NULL, table_x = NULL,
-       unique_x = NULL, combinaison_x = NULL, avant_x = NULL, fenetres = NULL, contributions = NULL)
+       unique_x = NULL, combinaison_x = NULL, avant_x = NULL, fenetres = NULL, contributions = NULL, repliques = NULL)
 
 # --- réplications de la table avant marge (étape incertitude ; ADR 0028, point 3 ; #643)
 

@@ -555,3 +555,22 @@ Les cinq mutations essayées par `coder-approfondi` font échouer ce fichier de 
 **Effet sur les résultats** : aucun. Rapport figé et export identiques octet pour octet avant et après `bb5a52d`, hors empreinte du code, sur neuf constructions, soit dix-huit comparaisons (*vérifié* par `audit`, relu sur ses fichiers).
 
 Issue : #644. ADR 0012 et 0028.
+
+## Annotation du 28 décembre 2026 — points 2.5, 7.3 et 7.5 : mentions de l'export sous une marge par quantile (ADR 0024 ; #531)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, avant le code. **Statut : acceptée le 28/12/2026 (M1268)** par le mainteneur (*rapporté*), proposée le même jour ; examinée par `actuary-approfondi`, sur `412e422` : acceptable après corrections, intégrées ici (C6). Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 1.1 inchangé.** L'export lit la table et la fiche seules. `table/marge/echelle` dit que le facteur est calculé ; le niveau, le risque et la rente sont dans `fiche/plan/etapes/marge`, déjà exportée. L'élément `etapes/marge/resultat/quantile` n'est pas exporté.
+
+**(b) Points 2.5 et 7.3.** L'export reprend les variantes de mentions de l'ADR 0012, annotation du même jour, par la même sélection et sous les mêmes clés.
+
+**(c) Point 7.5.4.** Deux variantes citent une source et entrent dans la liste déclarée du test T11 : celle de `zone_fermee_best_estimate` (article 22 du règlement délégué) et celle de `table_du_moment` (Lignes directrices mortalité ; article 29 du même règlement).
+
+***Mention du 29/12/2026, après le code (`71ecf06`)*** : réalisé.
+- **(b)** : `textes_export()` et `mentions_table_finale()` choisissent les variantes par `mention_marge()` (ADR 0012, mention du même jour) ; les clés écrites dans l'export ne changent pas (*lu*).
+- **(c)** : la liste déclarée du test T11 passe de huit à **dix** clés, avec `zone_fermee_best_estimate_quantile` et `table_du_moment_quantile`. Ce sont des clés de `MENTIONS_RAPPORT_PAR_ETAT_DE`, non des clés nouvelles de l'export.
+- **Hypothèse vérifiée** : exports de référence identiques à l'octet, hors empreinte du code (*rapporté*, message de `71ecf06`).
+
+**Effet sur les résultats** : aucun ; exports de R1 à R35 identiques, hors empreinte du code (*hypothèse*, à mesurer).
+
+Issue : #531. ADR 0012 et 0024. Branche `claude/bootstrap-suites` (B76), PR #649.

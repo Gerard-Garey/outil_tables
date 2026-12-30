@@ -47,7 +47,8 @@
 #    #633, la même entrée, positionnement par SMR pondéré par les montants,
 #    fermeture, cohérence et validation pondérées ; R34 et R35 : #644,
 #    étape incertitude (bootstrap par têtes), sur l'entrée de R30 et sur le
-#    plan de R18 ; plans de méthode,
+#    plan de R18 ; R36 : #531, le plan de R35 avec une marge par quantile du
+#    bootstrap, sous un usage déclaré ; plans de méthode,
 #    point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
@@ -656,9 +657,13 @@ TOLERANCES <- c(
   "table/zone_fermee/l_fin_sur_l_raccordement" = 1e-3,
   "table/sorties/pas" = 0,
   "table/intensite_analytique/valeur" = 1e-3,
-  # Marge (#530 ; R25, R26 ; ADR 0024) : facteur k déclaré, recopié par table
-  # (élément table/marge, colonne facteur_marge, D-A1), exacte.
-  "table/marge/facteur_marge" = 0,
+  # Marge (#530 ; R25, R26 ; ADR 0024) : facteur k, recopié par table (élément
+  # table/marge, colonne facteur_marge, D-A1). Exacte jusqu'à #531 ; en
+  # optimisation depuis la marge par quantile, dont le facteur est calculé d'après
+  # des q_x de cette classe (ADR 0009, annotation du 28/12/2026, (c)). Sous un
+  # facteur déclaré, la recopie exacte est gardée par le test de R25 à R27 de
+  # test_reproductibilite.R.
+  "table/marge/facteur_marge" = 1e-3,
   # Étape table_unique (#450, #491, #484 ; R21, R22 ; ADR 0022, point 10.4) :
   # toute clé commence par `table_unique/` (#175). Clés posées à l'étape (R) de
   # B53 avant la création de R21 et de R22 (précédent : les 33 clés provisoires
@@ -1021,10 +1026,11 @@ TOLERANCES <- c(
   # perturbations à 1 ulp de k (tests/mesures/regle_absolue_permutation.R
   # b59, hors plateforme de référence : constats de mesure, pas bornes
   # démontrées). exacte : paramètres déclarés et leurs échos dans la fiche,
-  # facteur et taux recopiés.
+  # taux recopiés ; le facteur recopié dans tables est en optimisation (#531 ;
+  # même motif et même garde que table/marge/facteur_marge, ci-dessus).
   "marge/parametres/facteur" = 0, "marge/parametres/taux_techniques" = 0,
   "marge/facteur" = 0, "marge/taux_techniques" = 0,
-  "marge/resultat/tables/facteur_marge" = 0, "marge/resultat/facteurs/taux" = 0,
+  "marge/resultat/tables/facteur_marge" = 1e-3, "marge/resultat/facteurs/taux" = 0,
   # optimisation : q avant la marge (recopie de table/valeurs/qx, classe de
   # sa source) et après (k q plafonné, ou 1 - (1 - q)^k) ; écart 4,69e-13.
   "marge/resultat/valeurs_marge/qx_avant" = 1e-3, "marge/resultat/valeurs_marge/qx_apres" = 1e-3,
@@ -1046,7 +1052,8 @@ TOLERANCES <- c(
   # référence) sur les plans R21 et R25 à R27, pas une borne (ADR 0009,
   # annotation du 13/12/2026, (e)).
   # Un plan est remesuré par le mode b59 de tests/mesures/
-  # regle_absolue_permutation.R avant la création de sa référence si, à un
+  # regle_absolue_permutation.R (ou mode b76 pour une marge par quantile)
+  # avant la création de sa référence si, à un
   # âge où q' != q, on a q' < 1 et 1 - q' < 2,9e-3 (minimum mesuré : 2,87e-3,
   # R25, table F). Les tables à k = 1 en sont exemptes : q' = q au bit près
   # par construction.
@@ -1064,6 +1071,22 @@ TOLERANCES <- c(
   "marge/resultat/tables/survie_zone_avant" = 1e-3, "marge/resultat/tables/survie_zone_apres" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_avant" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_apres" = 1e-3,
+  # Marge par quantile (#531 ; ADR 0009, annotation du 28/12/2026, (b)) : 21 clés
+  # posées avant la création de R36. exacte : paramètres déclarés, leurs échos dans
+  # la fiche et leur recopie par table.
+  "marge/quantile_niveau" = 0, "marge/quantile_age" = 0, "marge/quantile_duree" = 0, "marge/quantile_taux" = 0,
+  "marge/parametres/quantile_niveau" = 0, "marge/parametres/quantile_age" = 0,
+  "marge/parametres/quantile_duree" = 0, "marge/parametres/quantile_taux" = 0,
+  "marge/resultat/quantile/quantile_niveau" = 0, "marge/resultat/quantile/quantile_age" = 0,
+  "marge/resultat/quantile/quantile_duree" = 0, "marge/resultat/quantile/quantile_taux" = 0,
+  # optimisation : rente de la table et des réplications, facteur et erreurs
+  # Monte-Carlo, fonctions de q_x de cette classe.
+  "marge/resultat/quantile/grandeur_avant" = 1e-3, "marge/resultat/quantile/ecart_type_grandeur" = 1e-3,
+  "marge/resultat/quantile/grandeur_quantile" = 1e-3, "marge/resultat/quantile/emc_grandeur" = 1e-3,
+  "marge/resultat/quantile/grandeur_apres" = 1e-3, "marge/resultat/quantile/facteur_marge" = 1e-3,
+  "marge/resultat/quantile/emc_facteur" = 1e-3,
+  # 1e-14 : fonctions élémentaires des décomptes et du niveau.
+  "marge/resultat/quantile/masse_min" = 1e-14, "marge/resultat/quantile/masse_max" = 1e-14,
   # Étape incertitude (#644 ; R34, R35 ; ADR 0028, point 12.3 ; spécification
   # d'actuary-approfondi du 26/12/2026, § 6) : toute clé commence par
   # `incertitude/` (#175). 18 clés posées avant la création des fichiers ; les
@@ -1088,9 +1111,9 @@ TOLERANCES <- c(
   # 1e-12 : écarts après - avant (espérances, facteurs), jugés par la règle
   # absolue d'ECHELLES_ABSOLUES (abs_1e-12, facteur 2, échelle soeur ;
   # précédent comparaison/resultat/ecarts/ecart), qui admet l'échelle nulle
-  # sur ces trois lignes (#542 ; l'échelle soeur esperance_vie_abregee_avant,
-  # esperance_vie_complete_avant, facteur_avant vaut 0 au dernier âge d'une
-  # table fermée, et facteur_avant sous « echu ») ; la classe relative ci-dessous
+  # sur ces trois lignes (#542 ; l'échelle soeur, esperance_vie_complete_avant
+  # pour les deux espérances depuis #531, M1271, facteur_avant pour les
+  # facteurs, vaut 0 au dernier âge d'une table fermée, et facteur_avant sous « echu ») ; la classe relative ci-dessous
   # ne sert plus qu'à la complétude (point 3.4), jamais de repli pour un
   # élément couvert. Historique de la classe relative (704c888, règle
   # relative faute de ligne déclarable) : écart relatif maximal 3,98e-14 sous
@@ -1106,8 +1129,8 @@ TOLERANCES <- c(
   # + 1 ulp les rend non nuls (changement de modèle, exclu de la mesure).
   # Classe : constat de mesure (hors plateforme
   # de référence) sur R21 et R25 à R27, pas une borne (ADR 0009, annotation
-  # du 13/12/2026, (e)). Un plan est remesuré (mode b59, comme ci-dessus)
-  # avant la création de sa
+  # du 13/12/2026, (e)). Un plan est remesuré (mode b59, ou mode b76 pour
+  # une marge par quantile, comme ci-dessus) avant la création de sa
   # référence si (i) une de ses tables a un k != 1 hors des couples
   # (échelle, k) mesurés, (qx, 1,2) et (intensite, 0,9), et de leurs voisins
   # à 1 ulp ; un k = 1 +- quelques ulp n'est pas mesuré ; (ii) ou si la
@@ -1181,8 +1204,8 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # (exécution 48684220799, sur 408f725, le 11/12/2026, visa du mainteneur ;
 # précédent a65b850). Écarts « après - avant » de la marge (#542 ; R25, R26,
 # R27) : marge/resultat/valeurs_marge/ecart_esperance_vie_abregee et
-# ecart_esperance_vie_complete (échelles soeurs esperance_vie_abregee_avant et
-# esperance_vie_complete_avant) et marge/resultat/facteurs/ecart (échelle
+# ecart_esperance_vie_complete (échelle soeur esperance_vie_complete_avant pour
+# les deux depuis #531, M1271 ; voir plus bas) et marge/resultat/facteurs/ecart (échelle
 # facteur_avant), facteur 2, abs_1e-12, même forme que ecarts/ecart. Ces trois
 # lignes seules portent `echelle_nulle` = TRUE : l'échelle soeur est nulle au
 # dernier âge d'une table fermée (facteur_avant aussi sous la convention
@@ -1205,7 +1228,22 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # ces trois clés, un rapport |après| / |avant| supérieur à 10 en un élément où
 # « avant » est fini et strictement positif fait échouer la batterie. La règle
 # absolue est alors à remesurer (mode b59 de
-# tests/mesures/regle_absolue_permutation.R). Toute modification est
+# tests/mesures/regle_absolue_permutation.R, ou mode b76 pour une marge par
+# quantile). Échelle de
+# ecart_esperance_vie_abregee (#531 ; décision du mainteneur du 29/12/2026,
+# M1271 ; avis d'actuary-approfondi ; annotation de l'ADR 0009) :
+# esperance_vie_complete_avant au lieu de esperance_vie_abregee_avant, classe et
+# facteur inchangés. Sous la marge par quantile, le facteur est calculé et porte
+# un bruit relatif d'environ 1e-13 ; à 129 ans, l'espérance abrégée se réduit à la
+# probabilité de survivre un an (0,002 an), où ce bruit est multiplié par
+# |ln(1 - q)|, environ 6 : marge 2,29 sur le plan de R36 (mode b76), pour 10
+# exigés, et 20,9 avec la nouvelle échelle. L'espérance complète étant au moins
+# égale à l'abrégée, les marges de R25 et de R26 augmentent : 713 et 4,79e3 au lieu
+# de 14,3 et 4,31e3 (mode b59) ; les deux colonnes s'annulent aux mêmes âges dans
+# R25 à R27. La condition (iii) lit alors, pour la clé abrégée aussi, le rapport des
+# espérances complètes (rapports_remesure_iii() déduit ses colonnes de l'échelle),
+# ce qui suffit : l'abrégée après marge ne dépasse pas la complète après marge.
+# À réexaminer si l'intensité ne croît pas avec l'âge aux âges élevés. Toute modification est
 # annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
   cle = c("lissage/resultat/segments/residu_conservation_0",
@@ -1228,7 +1266,7 @@ ECHELLES_ABSOLUES <- data.frame(
   echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
               "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale",
               "facteur_experience", "qx_experience",
-              "esperance_vie_abregee_avant", "esperance_vie_complete_avant", "facteur_avant"),
+              "esperance_vie_complete_avant", "esperance_vie_complete_avant", "facteur_avant"),
   facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2),
   classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
              "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
@@ -1272,10 +1310,12 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # vingt-trois permutations, avis d'actuary du 08/12/2026, (c) 1 et constats
 # hors plateforme, étape (R) de B53, #450) ; R35 (plan de R18 avec l'étape
 # incertitude, #644), les quatre lignes de R18, dont il reprend les étapes au
-# bit près, posées avant la création de son fichier ; R25 et R26 (plans de R18 et de
+# bit près, posées avant la création de son fichier ; R36 (plan de R35 avec une
+# marge par quantile, #531), les quatre lignes de R35 (mode b76 de
+# tests/mesures/regle_absolue_permutation.R), posées de même ; R25 et R26 (plans de R18 et de
 # R21 avec l'étape marge, #530, #485), les quatre recopies exactes de q,
 # celles de leur parent (mode b59 de tests/mesures/regle_absolue_permutation.R,
-# plans définitifs ; visa du mainteneur du 12/12/2026, M929, étape (R) de
+# plans définitifs ; visa du mainteneur du 12/12/2026, M941, étape (R) de
 # B59 ; lignes posées avant la création des fichiers, contrôlées à leur
 # création, defauts_constats() de tests/test_reproductibilite.R) ; R16 et
 # R17, les onze doubles de etapes/validation/ calculés à partir de la table
@@ -1294,10 +1334,10 @@ CHEMINS_RECOPIES_Q <- c("etapes/coherence_regularite/resultat/ages/qx",
                         "etapes/validation/resultat/cellules/qx_table")
 CONSTATS_HORS_PLATEFORME <- data.frame(
   plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L), rep("R19", 4L), rep("R20", 4L),
-           rep("R21", 4L), rep("R25", 4L), rep("R26", 4L), rep("R35", 4L)),
+           rep("R21", 4L), rep("R25", 4L), rep("R26", 4L), rep("R35", 4L), rep("R36", 4L)),
   chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q,
              CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q,
-             CHEMINS_RECOPIES_Q),
+             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
 # Invariant de complétude de (f) 2 : les onze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
@@ -1424,7 +1464,9 @@ GRAINE_MONTE_CARLO_R12 <- 20261115L
 # M659, P-E ; R20 : admission a posteriori d'actuary du 03/12/2026, #447 : même
 # jeu, même plan hors l'étape fermeture, comparaisons T42, T70 et T79 ; R21 :
 # plan de R19, même jeu, même table construite lue par la validation, ADR 0022,
-# point 10.2) ; R16 et R17
+# point 10.2), de même que R25 et R26 (#530, #485 ; M941), R35 (#644 ; plan de
+# R18 avec l'étape incertitude) et R36 (#531 ; plan et graine de R35 ; ADR 0009,
+# annotation du 28/12/2026, (a)) ; R16 et R17
 # sont lues aussi par tests/mesures/tolerance_optimisation.R, qui a mesuré la
 # classe `optimisation` sur ces mêmes plans (#225 ; réemploi A1 consigné au
 # CSV).
@@ -1545,7 +1587,7 @@ GRAINE_INCERTITUDE_R34 <- 22540015L
 
 # Entrée d'un plan (champ `entree` de plans_reference() : le nom de l'entrée) :
 # `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21,
-# R23 à R29, R35),
+# R23 à R29, R35, R36),
 # `reference_defauts` (jeu_reference_defauts(), R9, R22), `agregats_reference`
 # (agregats_reference(), R13, R17), `stocks_reference` (stocks_reference(),
 # R14), `stocks_multi_reference` (stocks_multi_reference(), R30, R34),
@@ -1631,10 +1673,10 @@ tables_reference_r8 <- function() {
 # `table_unique` (R21 et R22, #450, #491, #484) : NULL (étape absente, plans
 # R1 à R20 inchangés) ou les paramètres de l'étape table_unique, écrite après
 # fermeture et avant homogeneite (ordre d'ETAPES).
-# `marge` (R25 à R27, #530) : NULL (étape absente, plans R1 à R24 inchangés)
-# ou les paramètres de l'étape marge, écrite après table_unique et avant
+# `marge` (R25 à R27, #530 ; R36, #531) : NULL (étape absente, plans R1 à R24
+# inchangés) ou les paramètres de l'étape marge, écrite après table_unique et avant
 # homogeneite (ordre d'ETAPES).
-# `incertitude` (R34 et R35, #644) : NULL (étape absente, plans R1 à R33
+# `incertitude` (R34 et R35, #644 ; R36, #531) : NULL (étape absente, plans R1 à R33
 # inchangés) ou les paramètres de l'étape incertitude, écrite entre table_unique
 # et marge (ordre d'ETAPES).
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
@@ -1718,7 +1760,7 @@ tables_du_rejeu <- function(p) {
 
 # Un identifiant n'est jamais réemployé (point 4.3). `entree` : nom de
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
-# R16, R18 à R21, R23 à R29, R35. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
+# R16, R18 à R21, R23 à R29, R35, R36. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
 # `agregats_reference` ; R14 (#180) : `stocks_reference` ; R30 (#190) et R34 (#644) :
 # `stocks_multi_reference` ; R31 (#190) : `multi_reference` ; R32 (#627) et
 # R33 (#632, #633) : `montants_reference`.
@@ -1868,6 +1910,11 @@ plans_reference <- function() {
                     taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
   validite_usage_r25 <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
                              usage_declare = c("tarification", "best_estimate"))
+  marge_r36 <- list(echelle = "intensite_quantile", cle_sexe = c("H", "F"), cle_segment = character(0),
+                    quantile_niveau = c(0.95, 0.95), quantile_risque = "longevite", quantile_age = 65,
+                    quantile_duree = numeric(0), quantile_taux = 0.02,
+                    provenance_facteur = rep("niveau, risque et rente de calage illustratifs de la référence R36, jeu simulé, non calibrés", 2L),
+                    taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
   # R26 (#530, #485 ; ADR 0024, points 7 et 13.3 ; plan définitif
   # d'actuary-approfondi, étape (R) de B59) : plan de R21 avec une structure
   # par sexe déclarée (âges 60 à 95 au pas de 5, effectifs du point 13.3,
@@ -2077,7 +2124,7 @@ plans_reference <- function() {
     # identique à celle de R18 et de R21 : la marge suit table_unique, la
     # validation lit la table lissée) ; R27 : aucune étape aléatoire, aucune
     # graine. Création à l'étape (R) de B59, sur la CI, après visa du
-    # mainteneur (références nouvelles, M929).
+    # mainteneur (références nouvelles : plans, M941 ; valeurs, M944).
     R25 = p("R25", "plan de R18 avec une marge sur q_x (k = 1 pour H, table neutre ; k = 1,2 pour F, q_x plafonnés à 1 de 120 à 129 ans), effet restitué (q_x, espérances, facteurs de rente aux taux 0 et 2 %, à échoir), usage déclaré tarification et best estimate (avertissement marge_usage_best_estimate)",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
@@ -2161,6 +2208,17 @@ plans_reference <- function() {
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
                            incertitude = list(replications = 400, niveau = 0.95)),
+            tables_reference = tables_reference_r8),
+    # R36 (#531 ; ADR 0009, annotation du 28/12/2026, (a) ; ADR 0024, annotation
+    # du même jour) : plan et graine de R35 avec une marge par quantile (niveau
+    # 0,95 par table, risque de longévité, rente viagère à 65 ans à 2 %, à échoir),
+    # effet restitué aux taux de R25, et l'usage déclaré de R25 (tarification et
+    # best estimate). Provenance : texte d'actuary-approfondi, 29/12/2026.
+    R36 = p("R36", "plan de R35 avec une marge par quantile du bootstrap (niveau 0,95, risque de longévité, rente viagère à 65 ans au taux de 2 %), et un usage déclaré, tarification et best estimate, que R35 ne déclare pas",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
+                           incertitude = list(replications = 400, niveau = 0.95),
+                           marge = marge_r36, validite_usage = validite_usage_r25),
             tables_reference = tables_reference_r8)
 )
 }

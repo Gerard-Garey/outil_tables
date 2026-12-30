@@ -150,6 +150,10 @@ Les vecteurs sont ceux de la construction, sans copie et dans son ordre. Les col
 
 « oui » signifie que l'équivalence avec la base tirée est testée, non que la couverture est établie. Une couverture n'a été mesurée que pour `wh_quadratique`, `wh_poisson` sous LAML, `smr`, `denuit_goderniaux` et `kannisto_k1` (spécification, § 3.2). Pour `brass`, `glm_reference`, `kannisto_k2`, `coale_kisker` et la table unique, aucune ne l'est, et la documentation le dit. `combinaison_lx` suppose fermé le cas du point 3.6.
 
+***Mention du 29/12/2026, après le constat de #648 (B76)*** : la liste ci-dessus est dépassée. S'y ajoutent `wh_poisson` à paramètre de lissage déclaré (λ = 1e6 et 1e10), `kannisto_k2` et `coale_kisker` ; `denuit_goderniaux` et `kannisto_k1` sont désormais mesurées par le moteur lui-même. Les quatre fermetures le sont après le lissage quadratique, sous deux lois vraies. `brass`, `glm_reference` et les trois voies de la table unique ne sont toujours pas mesurées.
+
+« Mesurée » ne veut pas dire « atteinte » : ce sont des constats de simulation, propres aux scénarios essayés, et **aucune couverture n'est garantie**. Contre la loi vraie, l'intervalle est souvent sous son niveau aux âges fermés. Source : `docs/recherche/2026-12-29-b76-constat-couverture-actuary.md`, § 4 et 6 ; relevé `b4d1bbb`.
+
 7.5. Chaque refus **atteignable** est éprouvé par `construire_table()` et par `rejouer_fiche()` ; `incertitude_methode_non_admise` l'est par injection (point 7.4).
 
 ### 8. Règle des réplications refusées et minimum de réplications
@@ -283,3 +287,32 @@ Issues : #643, #644 ; #531, #642, #646. Décisions M1233, M1235, M1237, M1240 à
 **Effet sur les résultats** : aucun par la présente annotation.
 
 Issues : #643, #644. Commits `f4f2c8e`, `8b7c2e9`, `c57b1ef`.
+
+## Annotation du 28 décembre 2026 — points 1.3, 9.2 et 11 : la voie réservée à #531 est ouverte (marge par quantile ; ADR 0024 ; M1261 à M1265)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, **avant tout code**. **Statut : acceptée le 28/12/2026 (M1268)** par le mainteneur (*rapporté*), proposée le même jour ; examinée par `actuary-approfondi`, sur `412e422` : fidèle, aucune correction. Fond : `docs/recherche/2026-12-28-b76-specification-531-648-actuary.md`. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 11.2 — transmission.**
+- **Sur demande.** `calculer_incertitude()` reçoit un argument logique, vrai si le plan déclare une marge par quantile (précédent : l'argument `contributions` de `calculer_exposition()`, point 4.1). Sinon, rien de plus n'est formé ni gardé.
+- **Contenu.** Elle rend alors un cinquième élément, `repliques` : la matrice `double` des q_x des réplications utiles, sans noms de dimensions, une ligne par ligne de la table avant marge et dans son ordre, une colonne par réplication utile ; `NULL` si aucun intervalle n'est produit.
+- **Trajet.** `executer_etape()` la range dans l'état, sous un élément de même nom ajouté à `etat_vide()`, la passe en valeur à `calculer_marge()` avec le bilan `resultat$replications`, puis la libère. `incertitude` et `marge` se suivent : rien d'autre ne s'exécute pendant qu'elle est gardée.
+- **Hors de l'objet, de la fiche et des empreintes** (point 11.1 inchangé).
+- **Contrôle de forme** par `calculer_marge()` : autant de lignes que la table, autant de colonnes que `bilan$utiles` ; sinon, erreur de programmation.
+
+**(b) Point 11.2 — les rangs ne sont pas transmis.** Ils servaient à désigner une réplication entière, lecture écartée (M1261). Le bilan porte les décomptes.
+
+**(c) Point 11.3 — condition reprise.** Sans intervalle, `marge` refuse (`marge_quantile_sans_intervalle`). La règle « intervalle produit » s'écrit une fois, dans un prédicat du module `fermeture` lu par les deux étapes. La part de la loi bootstrap couverte est restituée en version unilatérale, de p(1 − f) à p(1 − f) + f.
+
+**(d) Point 1.3 — inchangé.** `marge` lit la matrice ; `incertitude` ne lit rien de `marge`. `etapes$incertitude` est `identical()` avec et sans la marge par quantile (testé).
+
+**(e) Point 9.2 — inchangé.** L'étape `incertitude` ne rend que des q_x ; la rente et son quantile sont dans `etapes$marge$resultat$quantile`.
+
+**Coût** : la matrice existe déjà dans la fonction d'étape ; en garder les colonnes utiles en fait une copie, de 1,8 Mo pour 1 000 réplications et 222 âges (*calculé*, point 11.2). Rente par réplication : 0,05 ms (*rapporté*).
+
+***Mention du 29/12/2026, après le code (`80b33f2`, `07eef50`)*** : la transmission est réalisée comme décrit en (a) (*lu*, `calculer_incertitude()`, `executer_etape()`, `calculer_marge()`).
+- **(c)** : le prédicat unique est `intervalle_produit()`, qui lit les décomptes du bilan. L'état que le point 11.2 prévoyait de transmettre **ne l'est pas à part** : `calculer_marge()` le déduit du bilan.
+- **Hypothèse vérifiée** : R1 à R35 `identical()` avant et après, hors exécution et empreinte du code (*rapporté*, messages des deux commits ; mesure refaite par `audit`).
+
+**Effet sur les résultats** : aucun sur R1 à R35 (*hypothèse*, à mesurer).
+
+Issue : #531. Décisions M1261 à M1265. ADR 0024. Branche `claude/bootstrap-suites` (B76), PR #649.

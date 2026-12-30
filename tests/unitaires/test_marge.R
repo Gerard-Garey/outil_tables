@@ -186,7 +186,7 @@ verifier("M1 (erreur de programmation) appliquer_marge() : qx hors de [0, 1], fa
 
 # --- B. plan : catalogue, paramètres et refus nommés (points 1, 2 et 11) --------------
 
-verifier("M2 (valeur calculée à la main) catalogue : marge au rang 9 de 14 (8 de 13 avant l'étape incertitude, #643), module fermeture, fonction calculer_marge, préalables donnees et exposition, non aléatoire, table_construite NA ; sept paramètres sans condition ni recette, dans l'ordre de l'ADR 0024, point 2.1 ; une ligne (recette, marge, NA) à oui sous chaque recette de la matrice", {
+verifier("M2 (valeur calculée à la main) catalogue : marge au rang 9 de 14 (8 de 13 avant l'étape incertitude, #643), module fermeture, fonction calculer_marge, préalables donnees et exposition, non aléatoire, table_construite NA ; douze paramètres sans recette, dans l'ordre de l'ADR 0024, point 2.1 et annotation du 28/12/2026, (a) (#531) : facteur sous les échelles qx et intensite, cinq paramètres quantile_* sous intensite_quantile, les six autres sans condition ; une ligne (recette, marge, NA) à oui sous chaque recette de la matrice", {
   et <- tablexp:::ETAPES
   k <- match("marge", et$etape)
   pm <- tablexp:::PARAMETRES_ETAPES$marge
@@ -197,17 +197,23 @@ verifier("M2 (valeur calculée à la main) catalogue : marge au rang 9 de 14 (8 
             ligne = identical(et$module[k], "fermeture") && identical(et$fonction[k], "calculer_marge") &&
               identical(et$prealable[[k]], c("donnees", "exposition")) && identical(et$aleatoire[k], FALSE) &&
               is.na(et$table_construite[k]),
-            parametres = identical(pm$parametre, c("echelle", "cle_sexe", "cle_segment", "facteur", "provenance_facteur",
-                                                   "taux_techniques", "convention_paiement")) &&
-              identical(pm$type, c("character", "character", "character", "double", "character", "double", "character")) &&
-              all(is.na(pm$recette)) && all(is.na(pm$selon)),
+            parametres = identical(pm$parametre, c("echelle", "cle_sexe", "cle_segment", "facteur", "quantile_niveau",
+                                                   "quantile_risque", "quantile_age", "quantile_duree", "quantile_taux",
+                                                   "provenance_facteur", "taux_techniques", "convention_paiement")) &&
+              identical(pm$type, c("character", "character", "character", "double", "double", "character", "double", "double",
+                                   "double", "character", "double", "character")) &&
+              all(is.na(pm$recette)) && identical(pm$selon, rep(c(NA, "echelle", NA), c(3L, 6L, 3L))) &&
+              identical(unclass(pm$valeurs), c(rep(list(character(0)), 3L), list(c("qx", "intensite")),
+                                               rep(list("intensite_quantile"), 5L), rep(list(character(0)), 3L))),
             matrice = identical(sort(lm$recette), sort(tablexp:::CATALOGUE_RECETTES$recette)) && all(lm$admis == "oui") &&
               all(is.na(lm$estimateur))))
 })
-verifier("M3 T1 (valeur calculée à la main) étape marge sans paramètre -> parametre_manquant (module construire_table), le message nomme l'étape et les sept paramètres ; un seul paramètre absent -> parametre_manquant le citant (mutation : un défaut implicite)", {
+verifier("M3 T1 (valeur calculée à la main) étape marge sans paramètre -> parametre_manquant (module construire_table), le message nomme l'étape et les paramètres sans condition ; un seul paramètre absent, facteur compris -> parametre_manquant le citant (mutation : un défaut implicite)", {
   r1 <- rv(marge = list())
   r2 <- rv(marge = MARGE[setdiff(names(MARGE), "convention_paiement")])
-  tous(list(vide = controle(r1, "parametre_manquant", "construire_table", c("marge", "echelle", "facteur", "provenance_facteur")),
+  tous(list(vide = controle(r1, "parametre_manquant", "construire_table", c("marge", "echelle", "provenance_facteur")),
+            facteur = controle(rv(marge = MARGE[names(MARGE) != "facteur"]), "parametre_manquant", "construire_table",
+                               c("« facteur » sous echelle = « qx »")),
             un = controle(r2, "parametre_manquant", "construire_table", c("marge", "convention_paiement"))))
 })
 verifier("M4 T8 (valeur calculée à la main) refus du plan, module construire_table : étape marge sans étape productrice -> marge_sans_table_finale ; transition en_cours -> rachat (état d'arrivée autre que deces) -> marge_transition_hors_deces, levé avant les paramètres (mutation : critère de l'état de départ, celui de la fermeture)", {
@@ -360,7 +366,7 @@ verifier("M10c (identité exacte) noms des sorties de la table après marge incl
   avant <- c(list(tablexp:::SORTIES_TABLE_FINALE), jeux(tablexp:::SORTIES_TABLE_UNIQUE))
   apres <- jeux(tablexp:::SORTIES_TABLE_APRES_MARGE)
   inclus <- function(a, b) all(a$sortie %in% b$sortie)
-  length(avant) >= 2L && length(apres) == 2L &&
+  length(avant) >= 2L && length(apres) == length(tablexp:::ECHELLES_MARGE) &&
     all(vapply(apres, function(a) all(vapply(avant, function(b) inclus(a, b), TRUE)), TRUE)) &&
     !inclus(data.frame(sortie = c("qx", "absente")), avant[[1L]])
 })
@@ -644,7 +650,7 @@ sha256_joue <- if (nzchar(SHA256SUM_JOUE)) {
   function(f) e$sha256(readBin(f, "raw", file.size(f)))
 })
 cat(sprintf("  (M16 : SHA-256 des PDF par %s)\n", if (nzchar(SHA256SUM_JOUE)) "sha256sum" else "sha256_r_base.R, repli en R base"))
-verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés au relevé figé de la couche texte de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, deuxième alinéa) ; relevé lu à l'exécution, SHA-256 des deux PDF versés contrôlé (sha256sum, repli en R base), apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : mot altéré dans le relevé ou dans le texte du moteur)", {
+verifier("M16 (citation) avertissement marge_usage_best_estimate (sous la marge par quantile seulement, premier alinéa de l'article 77, paragraphe 2, #531, M1270) : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les trois passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés au relevé figé de la couche texte de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, premier et deuxième alinéas) ; relevé lu à l'exécution, SHA-256 des deux PDF versés contrôlé (sha256sum, repli en R base), apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : mot altéré dans le relevé ou dans le texte du moteur)", {
   msg <- XQ$avertissements$message[XQ$avertissements$code == "marge_usage_best_estimate"]
   # Normalisation déclarée (décision B5) : la couche texte de la directive rend
   # l'apostrophe typographique U+2019, le texte du moteur l'apostrophe U+0027 ;
@@ -669,9 +675,22 @@ verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de re
   p1 <- passage("77", "1", "unique")
   a2 <- passage("77", "2", "alinea_2")
   p2 <- if (is.na(a2)) NA_character_ else substr(a2, 1L, regexpr("réalistes", a2, fixed = TRUE) + nchar("réalistes") - 1L)
+  # Marge par quantile (#531, M1270) : premier alinéa du § 2, jusqu'à « futurs », sur
+  # la table de X0 et 200 réplications imposées.
+  a1 <- passage("77", "2", "alinea_1")
+  p3 <- if (is.na(a1)) NA_character_ else substr(a1, 1L, regexpr("futurs", a1, fixed = TRUE) + nchar("futurs") - 1L)
+  repliques <- vapply(1:200, function(b) -expm1((0.8 + b / 500) * log1p(-X0$table$valeurs$qx)), X0$table$valeurs$qx)
+  mq <- tablexp:::calculer_marge(X0$table, "intensite_quantile", c("H", "F"), character(0), NULL, c("a", "b"), 0, "a_echoir", "best_estimate",
+                                 quantile_niveau = c(0.95, 0.95), quantile_risque = "longevite", quantile_age = 65, quantile_duree = numeric(0),
+                                 quantile_taux = 0.02, repliques = repliques, bilan = tablexp:::bilan_replications(200L, 0L, 0.9))$avertissements
+  mq <- norm(mq$message[mq$code == "marge_usage_best_estimate"])
   tous(list(une = length(msg) == 1L,
+            quantile = length(mq) == 1L && !is.na(p3) && grepl("futurs$", p3) &&
+              grepl(paste0("article 22, paragraphe 1. Directive 2009/138/CE, article 77, paragraphe 2, premier alinéa : « ", p3, " […] » ; la marge par quantile est calée sur un ",
+                           "quantile, non sur une moyenne. Directive 2009/138/CE, article 77, paragraphe 1 : « ", p1, " »"), mq, fixed = TRUE),
+            facteur_declare = !grepl("premier alinéa", msg, fixed = TRUE),
             releve = identical(rj$titres, "piece,sha256,page_extrait,folio_jo,article,paragraphe,alinea_ou_point,texte") &&
-              nrow(r) == 11L && !anyNA(r) && !anyDuplicated(r[c("article", "paragraphe", "alinea", "piece")]) &&
+              nrow(r) == 12L && !anyNA(r) && !anyDuplicated(r[c("article", "paragraphe", "alinea", "piece")]) &&
               identical(unique(r$folio[grepl("art76-77", r$piece, fixed = TRUE)]), c("L 335/45", "L 335/46")),
             empreintes = empreintes,
             debut = startsWith(norm(msg), paste0("Marge non neutre (forme : échelle « qx » ; paramètre : ",

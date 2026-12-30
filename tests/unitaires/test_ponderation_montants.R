@@ -360,7 +360,7 @@ completude <- function(a) {
   if (length(e)) e else TRUE
 }
 verifier("ADMISSION_PONDERATION, complétude contre TRANSITIONS, ETAPES, PARAMETRES_ETAPES (tout paramètre non double des étapes admises) et les catalogues de méthodes ; aucun motif sans texte", completude(ADM))
-verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut, positionnement, fermeture, marge, coherence_regularite, validation et comparaison admises ; refus par valeur : binomial, kaplan_meier, brass, glm_reference, comme méthode et comme variante de fermeture, kannisto_k2, et la relation lissee ; motif de chaque étape", {
+verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut, positionnement, fermeture, marge, coherence_regularite, validation et comparaison admises ; refus par valeur : binomial, kaplan_meier, brass, glm_reference, comme méthode et comme variante de fermeture, kannisto_k2, la marge par quantile, qui exige l'étape incertitude (#531), et la relation lissee ; motif de chaque étape", {
   et <- ADM[ADM$dimension == "etape", ]
   propres <- c(lissage = "lissage_pondere", table_unique = "table_unique_ponderee",
                incertitude = "incertitude_ponderee", homogeneite = "homogeneite_ponderee",
@@ -374,7 +374,7 @@ verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2)
               "positionnement methode brass positionnement_modele_pondere",
               "positionnement methode glm_reference positionnement_modele_pondere",
               "fermeture methode kannisto_k2 kannisto_k2_pondere",
-              "fermeture variante_methode kannisto_k2 kannisto_k2_pondere", "validation relation_table lissee lissage_pondere")) &&
+              "fermeture variante_methode kannisto_k2 kannisto_k2_pondere", "marge echelle intensite_quantile incertitude_ponderee", "validation relation_table lissee lissage_pondere")) &&
     identical(paste(va$etape, va$parametre, va$valeur)[!is.na(va$valeur) & va$admis == "oui"],
               c("brut estimateurs poisson", "positionnement methode smr",
                 paste("fermeture methode", c("denuit_goderniaux", "kannisto_k1", "coale_kisker")),

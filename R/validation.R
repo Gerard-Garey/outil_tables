@@ -118,7 +118,8 @@
 #  somme des nu_s, degrés de liberté effectifs du lissage, quand toute
 #  cellule pondérée est retenue ; non entier), aucune loi exacte : p asymptotiques de X2 et G2 et
 #  p des signes, des suites et de Wilcoxon seules produites, au statut
-#  d'approximation non établie, aucun tirage. Aucun verdict, aucun seuil (M217,
+#  d'approximation non établie, et aucune si ce ddl est inférieur à
+#  DDL_MIN_TESTS_LISSAGE (#241) ; aucun tirage. Aucun verdict, aucun seuil (M217,
 #  Q4). Formules sans attribution d'auteur (M200).
 #  controler_entrees_validation(), apparier_table(), attendus_cellules() et
 #  smr_poisson() sont dans R/positionnement.R (#167, F1) ;
@@ -166,6 +167,12 @@ N_MAX_WILCOXON_EXACT <- 1000
 # NA (effectif_au_dela_n_max), asymptotique et Monte-Carlo produites ; choix
 # technique validé par actuary.
 N_MAX_RUNS_EXACT <- 10000
+# Relation lissee (#241 ; M1259 ; ADR 0017, annotation du 28/12/2026) : ddl
+# total (n - somme des leviers retenus) sous lequel, strictement, aucune p
+# des cinq tests n'est produite (contraint_par_lissage). Convention de
+# méthode, non une tolérance numérique ; citée par sa valeur dans les
+# statuts, absente de `parametres`.
+DDL_MIN_TESTS_LISSAGE <- 1
 # Tolérance relative d'un résidu nul (M1 de l'audit de #4) : r = D - A est nul
 # si |r| <= TOLERANCE_RESIDU_NUL x A (signe_residu()) ; un seul ensemble de
 # zéros pour les signes, les suites et Wilcoxon, observé et répliques.
@@ -258,8 +265,9 @@ HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) te
   "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
   "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
   "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
-  "sous leurs hypothèses propres, au statut d'approximation non établie ; unités d'observation",
-  "indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire.")))
+  "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
+  "n - somme des leviers des cellules retenues <", DDL_MIN_TESTS_LISSAGE, "(état contraint_par_lissage) ;",
+  "unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire.")))
 
 # États d'une cellule (M253, point 1), lus sur A = E^c mu~ de la table
 # passée à attendus_cellules() (référence sous positionnee, table lissée sous
@@ -282,9 +290,11 @@ ETATS_CELLULE_VALIDATION <- c("retenue", "sans_exposition", "taux_table_nul", "e
 # retenue par segment : D_c = O_s, loi conditionnelle dégénérée ; audit A1).
 # Sous la relation lissee (#224) : contraint_par_lissage (bornes, p et
 # racine cubique du SMR, table ajustée sur ces décès ; p asymptotiques de X2
-# et G2 quand n - somme des leviers retenus <= 0) ; non_etabli_sous_lissage
-# (espérances sous H0, variance_h0, intervalles de fluctuation, p et erreurs
-# de Monte-Carlo : A_c dépend des décès, aucun tirage).
+# et G2, p des signes, des suites et de Wilcoxon et grandeurs dont elles
+# dérivent, quand n - somme des leviers retenus < 1,
+# DDL_MIN_TESTS_LISSAGE, #241) ; non_etabli_sous_lissage (espérances sous
+# H0, variance_h0, intervalles de fluctuation, p et erreurs de Monte-Carlo :
+# A_c dépend des décès, aucun tirage).
 # Sous la relation positionnee et une méthode ajustée (brass, #588 ; avis
 # de forme (0'') de B65, G3) : non_etabli_sous_positionnement (mêmes
 # grandeurs que non_etabli_sous_lissage ; grandeurs sous H0 du SMR global
@@ -709,7 +719,8 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
   # marqué aussi (même raison que nc de
   # STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE).
   cpl <- texte_moteur(paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des",
-                            "résidus voisine de 0, corrélation locale négative), niveau non établi"))
+                            "résidus voisine de 0, corrélation locale négative), niveau non établi ; si n - somme des",
+                            "leviers retenus <", DDL_MIN_TESTS_LISSAGE, ": non produit (état contraint_par_lissage)"))
   mc <- paste("non produite : aucune réplication sous la relation lissee (la table devrait être réajustée sur chaque",
               "réplique, hors du périmètre) ; état non_etabli_sous_lissage ; aucun tirage")
   ddl <- paste("n - somme sur les cellules retenues des éléments diagonaux de la matrice de lissage (leviers, colonne",
@@ -731,10 +742,11 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
                   "liberté (ligne ddl ; = n - somme des nu_s en arithmétique exacte, quand toute cellule pondérée par le",
                   "lissage est retenue ;",
                   "pchisq, ddl non entier), queue supérieure ; la table est ajustée sur ces", ev, ": le niveau réel du",
-                  "test fondé sur cette p n'est pas établi (aucun constat de simulation versé) ; approximation",
-                  "non garantie quand des attendus A_c sont petits ; si ce ddl <= 0 : non produite (état",
+                  "test fondé sur cette p n'est pas établi en général ; approximation non garantie quand des attendus",
+                  "A_c sont petits ; si ce ddl <", DDL_MIN_TESTS_LISSAGE, ": non produite (état",
                   "contraint_par_lissage), en particulier quand chaque segment interpole avec toutes ses cellules",
-                  "retenues pondérées (ddl = 0 exactement)")
+                  "retenues pondérées (ddl = 0 exactement) ; sous ce seuil, la table laisse aux données moins d'un degré",
+                  "de liberté, et cette p tend vers 0 avec le ddl, même quand la table est juste")
   conservation <- paste("égal à 1 par construction sous wh_poisson (équation du score, à la convergence près) ; voisin",
                         "de 1 sous wh_quadratique pondération exposition quand E^c est voisine de E^i - D/2 (somme des",
                         "E^i g = somme des D exactement ; l'écart vient de E^c (-ln(1 - g)) différent de E^i g) ; aucune",
@@ -829,15 +841,28 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   mc <- paste("non produite : aucune réplication sous la relation positionnee après un positionnement ajusté (la",
               "table devrait être réajustée sur chaque réplique, hors du périmètre) ; état",
               "non_etabli_sous_positionnement ; aucun tirage")
+  # Cellules retenues d'attendu positionné nul en double (#605 ; M1257,
+  # M1258) : ni le ddl ni le classement des résidus ne testent « A_c vaut 0
+  # en double » ; la cellule compte dans n et son résidu est nul par la règle
+  # de signe_residu(), les statuts le disent. Fragments collés par
+  # completer() à un statut marqué UTF-8 : marqués aussi, comme cpl.
+  terme_nul <- texte_moteur(paste(" ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement),",
+                                  "approximation numérique de la valeur exacte du terme, égale à l'attendu exact,",
+                                  "strictement positif"))
+  residu_nul <- texte_moteur(paste(" ; y compris une cellule à D = 0 dont A_c est nul en double (sous-dépassement) :",
+                                   "son résidu exact, opposé de l'attendu exact, est négatif"))
   ddl <- paste("n - p S : n cellules retenues, p paramètres estimés sur ces données par segment positionné",
-               if (glm) "(etapes/positionnement/parametres/parametres_estimes ; 3 sous glm_reference), S segments ; si"
-               else "(etapes/positionnement/parametres/parametres_estimes ; 2 sous brass), S segments ; si",
+               if (glm) "(etapes/positionnement/parametres/parametres_estimes ; 3 sous glm_reference), S segments ;"
+               else "(etapes/positionnement/parametres/parametres_estimes ; 2 sous brass), S segments ;",
+               "une cellule retenue compte dans n même si son attendu positionné est nul en double ; si",
                "n - p S = 0 : aucun test défini, aucun tirage (état contraint_par_positionnement)")
   # p asymptotiques de X2 et G2 : statut asymptotique établi (khi-deux à
   # n - p S, comme sous smr ; avis d'actuary-approfondi, Q3).
   p_asym <- paste("asymptotique : loi du khi-deux à n - p S degrés de liberté (A_c -> infini dans chaque cellule",
                   "retenue), p paramètres par segment estimés par maximum de vraisemblance sur ces cellules ; queue",
-                  "supérieure ;", PHRASES_ATTENDUS_FAIBLES$petits, "; niveau réel à exposition finie non établi",
+                  "supérieure ;", PHRASES_ATTENDUS_FAIBLES$petits, "; une cellule retenue à D = 0, d'attendu",
+                  "voisin de 0, nul en double compris, compte pour un degré de liberté sans presque rien ajouter à la",
+                  "statistique, ce qui augmente la p ; niveau réel à exposition finie non établi",
                   "(aucune p de Monte-Carlo sous cette relation) ; si n - p S = 0 : non produite (état",
                   "contraint_par_positionnement) ;", mention_independance("tests", etat_de = etat_de))
   sature <- paste("sauf segments saturés, n_s = p : D_c = A_c dans chaque cellule, à la convergence près, état",
@@ -868,7 +893,8 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
       stop("statuts_validation_positionnee_ajustee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
-  completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], cpl))
+  completer <- function(stat, gr, suite = cpl)
+    remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], suite))
   for (k in 2:3) remplacer("residus", paste0("esperance_au_dela_", k), ne)
   remplacer("khi2_pearson", "variance_h0", ne)
   remplacer("signes", "esperance_positifs_h0", ne)
@@ -883,6 +909,8 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
     remplacer(st, "ddl", ddl)
     remplacer(st, "p_asymptotique", p_asym)
   }
+  completer("khi2_pearson", "statistique", terme_nul)
+  for (st in c("signes", "wilcoxon")) completer(st, "nuls", residu_nul)
   remplacer("smr", "attendus", paste("descriptif : A = somme de A_c sur C+,", pos))
   remplacer("smr", "smr", paste("descriptif : O / A ;", identite))
   remplacer("smr", "ecart", paste("descriptif : O - A ;", identite))
@@ -1698,18 +1726,18 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
         sum(2 * (n_s - 1) + inv_s - (n_s^2 + 2 * n_s - 2) / Os)
       },
       stop("statistiques_validation() : relation inconnue (erreur de programmation).", call. = FALSE)))
-    # Sous lissee, n - somme des leviers retenus <= 0 (0 exactement quand le
-    # lissage interpole dans chaque segment, #239) : p asymptotiques non
-    # produites (contraint_par_lissage) ; pchisq() admet des ddl non entiers (L-b, D7).
-    p_khi2 <- function(t) if (lissee && !(ddl > 0)) NULL else stats::pchisq(t, ddl, lower.tail = FALSE)
-    p_k <- p_khi2(t_obs$khi2)
-    if (is.null(p_k)) pose("khi2_pearson", "p_asymptotique", NA_real_, "contraint_par_lissage")
-    else pose("khi2_pearson", "p_asymptotique", p_k)
+    # Sous lissee, ddl total n - somme des leviers retenus <
+    # DDL_MIN_TESTS_LISSAGE (0 exactement quand le lissage interpole dans
+    # chaque segment, #239) : aucune p des cinq tests (#241), grandeurs
+    # remplacées plus bas (contraint_par_lissage) ; pchisq() non appelée,
+    # un ddl négatif par arrondi y serait hors domaine ; elle admet des ddl
+    # non entiers (L-b, D7).
+    ddl_insuffisant <- lissee && !(ddl >= DDL_MIN_TESTS_LISSAGE)
+    p_khi2 <- function(t) if (ddl_insuffisant) NA_real_ else stats::pchisq(t, ddl, lower.tail = FALSE)
+    pose("khi2_pearson", "p_asymptotique", p_khi2(t_obs$khi2))
     pose("deviance", "statistique", t_obs$deviance)
     pose("deviance", "ddl", ddl)
-    p_g <- p_khi2(t_obs$deviance)
-    if (is.null(p_g)) pose("deviance", "p_asymptotique", NA_real_, "contraint_par_lissage")
-    else pose("deviance", "p_asymptotique", p_g)
+    pose("deviance", "p_asymptotique", p_khi2(t_obs$deviance))
     # S4 : SMR global.
     O <- sum(Dr); At <- sum(Ar)
     sm <- smr_poisson(O, At, niveau)
@@ -1901,6 +1929,17 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
       for (st in names(non_etablies)) for (g in non_etablies[[st]]) pose(st, g, NA_real_, "non_etabli_sous_lissage")
       cl[c("fluctuation_inf_exacte", "fluctuation_sup_exacte", "fluctuation_inf_asymptotique",
            "fluctuation_sup_asymptotique")] <- list(rep_na())
+    }
+    # Relation lissee, ddl total < DDL_MIN_TESTS_LISSAGE (#241) : p des cinq
+    # tests et grandeurs dont elles dérivent non produites ; statistiques de
+    # X2 et G2, ddl, décomptes et w+ restent produits ; les p de Monte-Carlo
+    # gardent non_etabli_sous_lissage.
+    if (ddl_insuffisant) {
+      tests <- list(khi2_pearson = "p_asymptotique", deviance = "p_asymptotique",
+                    signes = c("statistique", "p_asymptotique", "p_exacte"),
+                    runs = c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte"),
+                    wilcoxon = c("variance", "statistique", "p_asymptotique", "p_exacte"))
+      for (st in names(tests)) for (g in tests[[st]]) pose(st, g, NA_real_, "contraint_par_lissage")
     }
   }
   sv <- statuts[statuts$statistique != "sous_groupes", , drop = FALSE]
@@ -3946,6 +3985,18 @@ STATUTS_APRES_MARGE_COHERENCE <- texte_moteur(data.frame(
       "marge (etapes/marge/resultat/valeurs_marge, colonne etat_marge)"), c("superieure", "inferieure"))),
   stringsAsFactors = FALSE))
 
+# Variante d'un jeu de statuts sous la marge par quantile (#531 ; textes
+# d'actuary-approfondi, 29/12/2026) : le fragment `avant` de `statuts`, qui dit la
+# table après marge un écart déclaré, remplacé par `apres`. Il y figure dans un
+# statut et un seul : sinon, erreur de programmation. Appelée par
+# calculer_coherence_regularite() et calculer_comparaison().
+variante_marge_quantile <- function(statuts, avant, apres) {
+  avant <- texte_moteur(avant)
+  if (sum(grepl(avant, statuts, fixed = TRUE)) != 1L)
+    stop("variante_marge_quantile() : fragment absent ou r\u00e9p\u00e9t\u00e9 (erreur de programmation).", call. = FALSE)
+  sub(avant, texte_moteur(apres), statuts, fixed = TRUE)
+}
+
 # Clés naturelles de resultat$ordre_segments et de
 # resultat$ordre_segments_synthese (#540 ; ADR 0024, point 9.1, annotation
 # du 13/12/2026 (cinquième), (c)), testées par anyDuplicated() (un NA compte
@@ -4209,7 +4260,7 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # (STATUT_ORDRE_FINALE_AVANT_MARGE sans table unique,
 # STATUT_ORDRE_UNIQUE_AVANT_MARGE ; #557) ; statuts
 # STATUTS_APRES_MARGE_COHERENCE (inegalite_verifiee, etat_superieure,
-# etat_inferieure) ;
+# etat_inferieure ; sous la marge par quantile, variante_marge_quantile(), #531) ;
 # décomptes apres_marge_* ajoutés. Sans `marge_tables`, sortie identique à
 # celle de la version sans l'argument.
 # Tables évaluées dans l'ordre : la table construite (segments dans l'ordre
@@ -4548,7 +4599,14 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     }
     statuts <- rbind(statuts, su)
   }
-  if (avec_marge) statuts <- rbind(statuts, STATUTS_APRES_MARGE_COHERENCE)
+  if (avec_marge) {
+    sa <- STATUTS_APRES_MARGE_COHERENCE
+    if (marge_par_quantile(marge_tables$apres$marge$echelle[1L]))
+      sa$statut <- variante_marge_quantile(sa$statut, "un \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation (table/marge)",
+                                           paste("la transformation de la table avant marge par un facteur calcul\u00e9 par",
+                                                 "table (table/marge), et non une estimation"))
+    statuts <- rbind(statuts, sa)
+  }
   # Diagnostics existants sur les natures construite et reference seules
   # (valeurs inchangées par les natures finale et unique).
   hf_c <- coherence$nature %in% c("construite", "reference")
@@ -6791,13 +6849,19 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     data.frame(nom = nm, table = e$table, age_min = d$age_min, age_max = d$age_max, decalage = d$decalage,
                source = e$source, representation = e$representation, empreinte = e$empreinte, stringsAsFactors = FALSE)
   }))
+  statuts <- STATUTS_COMPARAISON
+  if (marge_par_quantile(finale$marge$echelle[1L]))
+    statuts$statut <- variante_marge_quantile(statuts$statut,
+                                              "sous une marge non neutre, \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation",
+                                              paste("sous la marge par quantile, transformation de la table avant marge par",
+                                                    "un facteur calcul\u00e9, non estimation"))
   resultat <- list(comparaisons = empiler(acc$comparaisons), tables = empiler(acc$tables), decalages = bandes,
                    fermetures = element_fermetures_comparaison(p, tables, identites_tables, suites),
                    qx = empiler(acc$qx), ordre_synthese = empiler(acc$ordre_synthese),
                    zone_fermee_experience = if (length(acc$zone_fermee_experience)) empiler(acc$zone_fermee_experience),
                    facteurs = empiler(acc$facteurs),
                    esperances = empiler(acc$esperances), ecarts = empiler(acc$ecarts),
-                   statuts = rbind(STATUTS_COMPARAISON, STATUT_LECTURE_FERMEE))
+                   statuts = rbind(statuts, STATUT_LECTURE_FERMEE))
   list(parametres = c(p, list(convention_age = convention)),
        resultat = resultat,
        diagnostics = list(nombre_comparaisons = length(ids), nombre_lignes = n_l,

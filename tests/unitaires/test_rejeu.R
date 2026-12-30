@@ -265,9 +265,17 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    section suffisance, ajoutées, soit 207 entrées ; largeur, même section,
 #    au nouveau texte de l'étape absente ; les 195 autres inchangées, MD5 sans
 #    les onze ajouts et avec l'ancien texte de largeur
-#    715523bfb37bbfcbf7de53d848e5a663) : 96eb497b5530f0e77197a9d2b84ee5f7.
+#    715523bfb37bbfcbf7de53d848e5a663) : 96eb497b5530f0e77197a9d2b84ee5f7 ;
+#  - reporté à #241 (validation_lissee et validation_h0_lissee : aucune p sous
+#    un ddl inférieur à 1) : d4872390234e0fc4df1537631e28d006 ;
+#  - reporté à #531 (marge par quantile : marge_usage_quantile,
+#    titre_marge_quantile, marge_echelle_intensite_quantile,
+#    zone_fermee_best_estimate_quantile, table_apres_marge_quantile et
+#    table_du_moment_quantile ajoutées, soit 213 entrées ; les 207 autres
+#    inchangées, MD5 sans les six ajouts
+#    d4872390234e0fc4df1537631e28d006) : ec2ca962d42be8fce3353e6b3530451e.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "96eb497b5530f0e77197a9d2b84ee5f7"
+MD5_MENTIONS_RAPPORT <- "ec2ca962d42be8fce3353e6b3530451e"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

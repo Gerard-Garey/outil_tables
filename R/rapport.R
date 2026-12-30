@@ -2228,15 +2228,17 @@ CHEMINS_STRUCTURE_SEULE <- c("etapes/donnees/resultat/lignes_conservees", "etape
 MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   vt <- function(forme) vocabulaire_transition(forme, etat_de = etat_de)
   # Mention de la zone fermée sous un usage best estimate (#541, #644) : seule la
-  # phrase sur les intervalles, `intervalles`, dépend de l'étape incertitude.
-  zone_best_estimate <- function(intervalles) paste(
+  # phrase sur les intervalles, `intervalles`, dépend de l'étape incertitude ; sous
+  # la marge par quantile (#531), le fragment `marge` dit le facteur calculé.
+  zone_best_estimate <- function(intervalles, marge = paste(
+    "sous une marge non neutre, elles portent en plus le facteur de marge d\u00e9clar\u00e9, appliqu\u00e9 selon",
+    "l'\u00e9chelle d\u00e9clar\u00e9e (table/marge)")) paste(
     "Zone ferm\u00e9e et usage d\u00e9clar\u00e9 comprenant le best estimate (fiche/validite_usage/usage_declare).",
     "Les valeurs de la zone ferm\u00e9e reposent sur des hypoth\u00e8ses de construction et ne sont pas des",
     "estimations directes de l'observation : m\u00e9thode de fermeture, plage d'ajustement, \u00e2ge de fin de",
     "table \u03c9 et sa provenance (table/zone_fermee) ; sous la proc\u00e9dure de type Coale-Kisker, sans plage",
     "d'ajustement, \u00e2ge terminal, force terminale et sa provenance, fen\u00eatre de la pente",
-    "(etapes/fermeture) ; sous une marge non neutre, elles portent en plus le facteur de marge d\u00e9clar\u00e9,",
-    "appliqu\u00e9 selon l'\u00e9chelle d\u00e9clar\u00e9e (table/marge). R\u00e8glement d\u00e9l\u00e9gu\u00e9",
+    "(etapes/fermeture) ;", paste0(marge, "."), "R\u00e8glement d\u00e9l\u00e9gu\u00e9",
     "(UE) 2015/35, article 22, paragraphe 1 : \u00ab Des hypoth\u00e8ses ne sont consid\u00e9r\u00e9es comme",
     "r\u00e9alistes, aux fins de l'article 77, paragraphe 2, de la directive 2009/138/CE, que lorsqu'elles",
     "remplissent l'ensemble des conditions suivantes \u00bb, dont, au point a), \u00ab l'entreprise d'assurance ou",
@@ -2254,6 +2256,34 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "L'outil ne qualifie pas la fermeture au regard de ces articles et ne juge pas si les hypoth\u00e8ses de la",
     "zone ferm\u00e9e sont r\u00e9alistes : cette appr\u00e9ciation incombe \u00e0 l'entreprise d'assurance ou de",
     "r\u00e9assurance.")
+  # Phrase des intervalles de zone_best_estimate(), quand l'étape incertitude les rend.
+  intervalles_rendus <- paste(
+    "L'\u00e9tape incertitude restitue, aux \u00e2ges de la zone ferm\u00e9e, des intervalles de bootstrap sur les",
+    "q_x de la table finale avant marge (etapes/incertitude), non sur les q_x modifi\u00e9s par une marge.",
+    "Conditionnels aux hypoth\u00e8ses de construction d\u00e9clar\u00e9es, loi de fermeture comprise, ils",
+    "d\u00e9crivent la variabilit\u00e9 d'\u00e9chantillonnage, non l'\u00e9cart entre cette loi et les taux",
+    "r\u00e9els aux grands \u00e2ges. Un intervalle r\u00e9duit \u00e0 une seule valeur (\u00e9tat sans_dispersion",
+    ": \u00e2ge \u03c9, valeur fix\u00e9e par une hypoth\u00e8se d\u00e9clar\u00e9e) ne signifie pas que cette",
+    "valeur est certaine. Aucun autre intervalle n'est restitu\u00e9 sur les q_x de la zone ferm\u00e9e, hormis,",
+    "sous Kannisto K2, l'intervalle asymptotique de la force de cellule, conditionnel \u00e0 la forme de la loi et",
+    "limit\u00e9 aux \u00e2ges de la plage d'ajustement : l'incertitude li\u00e9e au choix des hypoth\u00e8ses de",
+    "la zone ferm\u00e9e (loi, \u00e2ges, plage d'ajustement, valeurs d\u00e9clar\u00e9es) n'est pas",
+    "quantifi\u00e9e.")
+  # Mention table_du_moment (#628), dont la première phrase, `debut`, a une variante
+  # sous la marge par quantile (#531).
+  moment <- function(debut) if (identical(etat_de, "tete")) paste(
+    debut, "L'outil suppose",
+    "la mortalité stable sur cette période et ne le teste pas ; les Lignes directrices mortalité de l'Institut des",
+    "actuaires (2006, chap. 1, I) demandent de vérifier « qu'il n'y a pas d'évolution sensible de la mortalité sur la",
+    "période retenue ». Le découpage par année (paramètre par_annee de l'étape exposition) donne les taux bruts par âge et",
+    "par année et, si l'étape validation est au plan, un rapport observé / attendu par année, tous segments réunis : ces",
+    "éléments aident à la vérification sans la remplacer. Il demande une construction sans étape lissage, avec le seul",
+    "estimateur poisson et, si les données sont agrégées, avec le rôle annee.",
+    "Quand la table sert au calcul d'une meilleure estimation, ce calcul « tient compte des évolutions futures attendues",
+    "susceptibles d'avoir une incidence importante sur les entrées et sorties de trésorerie nécessaires pour régler les",
+    "engagements d'assurance et de réassurance sur toute leur durée de vie » (règlement délégué (UE) 2015/35, article 29) :",
+    "l'outil n'évalue pas ces évolutions. Leur appréciation et leur prise en compte incombent à l'utilisateur de la table.")
+  else "Sans objet : mention propre à la transition de la personne."
   texte_moteur(c(
   titre_document = "Rapport figé de construction (tablexp)",
   lecture_1 = paste(
@@ -2455,20 +2485,15 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # Section table_finale et export, pour toute table finale dont l'état
   # d'arrivée est le décès (#628 ; ADR 0012, annotation du 24/12/2026 ; textes
   # d'actuary et de regulatory) ; jamais rendue sous une transition du contrat.
-  table_du_moment = if (identical(etat_de, "tete")) paste(
-    "Table du moment : elle décrit la mortalité de la période d'observation déclarée (fiche/plan/periode) et ne comporte",
-    "aucune évolution future de la mortalité, hors ce qu'une marge déclarée (table/marge) représenterait. L'outil suppose",
-    "la mortalité stable sur cette période et ne le teste pas ; les Lignes directrices mortalité de l'Institut des",
-    "actuaires (2006, chap. 1, I) demandent de vérifier « qu'il n'y a pas d'évolution sensible de la mortalité sur la",
-    "période retenue ». Le découpage par année (paramètre par_annee de l'étape exposition) donne les taux bruts par âge et",
-    "par année et, si l'étape validation est au plan, un rapport observé / attendu par année, tous segments réunis : ces",
-    "éléments aident à la vérification sans la remplacer. Il demande une construction sans étape lissage, avec le seul",
-    "estimateur poisson et, si les données sont agrégées, avec le rôle annee.",
-    "Quand la table sert au calcul d'une meilleure estimation, ce calcul « tient compte des évolutions futures attendues",
-    "susceptibles d'avoir une incidence importante sur les entrées et sorties de trésorerie nécessaires pour régler les",
-    "engagements d'assurance et de réassurance sur toute leur durée de vie » (règlement délégué (UE) 2015/35, article 29) :",
-    "l'outil n'évalue pas ces évolutions. Leur appréciation et leur prise en compte incombent à l'utilisateur de la table.")
-  else "Sans objet : mention propre à la transition de la personne.",
+  table_du_moment = moment(paste(
+    "Table du moment : elle décrit la mortalité de la période d'observation déclarée (fiche/plan/periode) et ne",
+    "comporte aucune évolution future de la mortalité, hors ce qu'une marge déclarée (table/marge) représenterait.")),
+  # La même sous la marge par quantile (#531 ; texte visé par regulatory-approfondi,
+  # 28/12/2026, 2.3).
+  table_du_moment_quantile = moment(paste(
+    "Table du moment : avant marge, elle décrit la mortalité de la période d'observation déclarée",
+    "(fiche/plan/periode). Elle ne comporte aucune évolution future de la mortalité, et la marge par quantile",
+    "(table/marge) n'en représente aucune : elle ne tient compte que de l'incertitude d'estimation.")),
   # Section etape_lissage (#223 ; spécification de forme (0')(b)
   # d'actuary-approfondi, § 5) : mentions de la méthode wh_quadratique ;
   # aucune mention d'unité (amendement d'actuary du 11/11/2026, point 6).
@@ -2693,7 +2718,7 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "pondérées (colonne ponderee de la table lissée), d_s dimension de l'espace non pénalisé du lissage (égale à",
     "l'ordre des différences z sous Whittaker-Henderson), d_s >= 1, le lissage interpole : la somme de ses leviers retenus est posée au nombre de ses cellules retenues",
     "pondérées, et sa contribution au ddl est le nombre exact de ses cellules retenues non pondérées (0 si toutes",
-    "sont pondérées) ; colonne interpolation_exacte. Si le ddl vaut 0, les p ne sont pas produites",
+    "sont pondérées) ; colonne interpolation_exacte. Si le ddl est inférieur à 1, aucune p n'est produite",
     "(contraint_par_lissage)."),
   validation_h0 = paste(
     "Hypothèse nulle : D_c ~ Poisson(A_c) indépendants, A_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c) ; exacte avec",
@@ -2761,8 +2786,9 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "cette construction, ajustée sur ces", vt("pluriel"), "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
     "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
     "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
-    "sous leurs hypothèses propres, au statut d'approximation non établie ; unités d'observation",
-    "indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."),
+    "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
+    "n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ;",
+    "unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."),
   validation_hypotheses_tests = paste(
     "Les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon reposent sur une hypothèse",
     "qui n'est pas H0 (i) (colonne statut) ; seules les p-valeurs de Monte-Carlo ont un niveau garanti sous",
@@ -3317,6 +3343,25 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "best estimate. Quand l'usage d\u00e9clar\u00e9 est vide (\u00ab non d\u00e9clar\u00e9 \u00bb), ce",
     "rapprochement n'a pas d'objet : aucun avertissement n'est inscrit, et son absence ne dit rien de",
     "l'emploi de la table."),
+  # Sous la marge par quantile (#531 ; ADR 0012, annotation du 28/12/2026), cinq
+  # mentions et le titre de la section ont une variante de suffixe _quantile, choisie
+  # par mention_marge(), sous la même clé dans l'export. marge_usage_quantile : texte
+  # de regulatory-approfondi (28/12/2026, 2.1).
+  marge_usage_quantile = paste(
+    "Marge et usage d\u00e9clar\u00e9. La marge par quantile est un choix de l'utilisateur : il en d\u00e9clare, dans le",
+    "plan, le niveau, le risque et la rente de calage ; l'outil en calcule le facteur d'apr\u00e8s les",
+    "r\u00e9plications du bootstrap. Elle ne tient compte que de l'incertitude d'estimation, conditionnellement au",
+    "plan : elle n'est pas la marge de risque de Solvabilit\u00e9 II, que l'outil ne calcule pas, et le niveau",
+    "d\u00e9clar\u00e9 n'est pas celui des provisions. L'outil ne juge pas si elle convient \u00e0 l'emploi de la table :",
+    "cette appr\u00e9ciation incombe \u00e0 l'utilisateur de la table et, pour une table certifi\u00e9e, au certificateur.",
+    "L'outil ne rapproche la marge que de l'usage d\u00e9clar\u00e9 (fiche/validite_usage/usage_declare) : un",
+    "avertissement de code marge_usage_best_estimate est inscrit si et seulement si l'usage d\u00e9clar\u00e9 comprend",
+    "le best estimate, quel que soit le facteur calcul\u00e9. Quand l'usage d\u00e9clar\u00e9 est vide (\u00ab non d\u00e9clar\u00e9 \u00bb), ce",
+    "rapprochement n'a pas d'objet : aucun avertissement n'est inscrit, et son absence ne dit rien de",
+    "l'emploi de la table."),
+  titre_marge_quantile = paste(
+    "\u00c9tape marge : marge par quantile des taux de la table finale, facteur calcul\u00e9 d'apr\u00e8s les r\u00e9plications",
+    "du bootstrap, effet sur les q_x, les esp\u00e9rances de vie r\u00e9siduelles et les facteurs de rente (E2.16)"),
   marge_echelle_qx = paste(
     "\u00c9chelle qx : q'_x = min(k q_x, 1), un facteur k d\u00e9clar\u00e9 par table de la table finale,",
     "uniforme sur tous ses \u00e2ges, zone ferm\u00e9e comprise. R\u00e8gle plafonnement_un : un \u00e2ge",
@@ -3331,6 +3376,19 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "n\u00e9cessaire. q_x = 1 est conserv\u00e9 (\u00e9tat un_conserve) ; un q'_x \u00e9gal \u00e0 1 par",
     "arrondi en double pr\u00e9cision prend l'\u00e9tat arrondie_un et donne lieu \u00e0 l'avertissement",
     "marge_qx_arrondi_un ; k = 1 rend la table \u00e0 l'identique, par copie (\u00e9tat inchangee)."),
+  # Textes d'actuary-approfondi (28 et 29/12/2026), comme table_apres_marge_quantile.
+  marge_echelle_intensite_quantile = paste(
+    "\u00c9chelle intensite, facteur calcul\u00e9 : m'_x = k m_x, soit q'_x = 1 \u2212 (1 \u2212 q_x)^k, calcul\u00e9 \u2212expm1(k",
+    "log1p(\u2212q_x)). L'outil calcule un facteur k par table de la table finale, uniforme sur tous ses \u00e2ges,",
+    "zone ferm\u00e9e comprise, de sorte que la rente d\u00e9clar\u00e9e atteigne, apr\u00e8s marge, son quantile dans les",
+    "r\u00e9plications utiles du bootstrap : au niveau d\u00e9clar\u00e9 p sous le risque de long\u00e9vit\u00e9, 1 \u2212 p sous le risque",
+    "de d\u00e9c\u00e8s. La rente (\u00e2ge, dur\u00e9e, taux, convention de paiement), ses valeurs avant et apr\u00e8s marge, son",
+    "quantile, le facteur, l'erreur Monte-Carlo du quantile et celle du facteur sont dans",
+    "etapes/marge/resultat/quantile ; la r\u00e8gle de calcul est dans etapes/marge/parametres/regles. Aucun",
+    "plafonnement n'est n\u00e9cessaire. q_x = 1 est conserv\u00e9 (\u00e9tat un_conserve) ; un q'_x \u00e9gal \u00e0 1 par arrondi en",
+    "double pr\u00e9cision prend l'\u00e9tat arrondie_un et donne lieu \u00e0 l'avertissement marge_qx_arrondi_un. Si le",
+    "facteur calcul\u00e9 vaut exactement 1, la table est rendue \u00e0 l'identique, par copie (\u00e9tat inchangee), et la",
+    "marge par quantile reste non neutre."),
   marge_r1 = paste(
     "Table non ferm\u00e9e (etapes/marge/resultat/tables, colonne etat_table) : esp\u00e9rances de vie et",
     "facteurs de rente lus sous la convention R1, avant comme apr\u00e8s la marge (somme arr\u00eat\u00e9e au",
@@ -3353,24 +3411,25 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # La même, quand l'étape incertitude rend ses intervalles
   # (intervalles_incertitude() ; #644 ; textes visés par regulatory-approfondi et
   # actuary-approfondi) ; même clé dans l'export.
-  zone_fermee_best_estimate_incertitude = zone_best_estimate(paste(
-    "L'\u00e9tape incertitude restitue, aux \u00e2ges de la zone ferm\u00e9e, des intervalles de bootstrap sur les",
-    "q_x de la table finale avant marge (etapes/incertitude), non sur les q_x modifi\u00e9s par une marge.",
-    "Conditionnels aux hypoth\u00e8ses de construction d\u00e9clar\u00e9es, loi de fermeture comprise, ils",
-    "d\u00e9crivent la variabilit\u00e9 d'\u00e9chantillonnage, non l'\u00e9cart entre cette loi et les taux",
-    "r\u00e9els aux grands \u00e2ges. Un intervalle r\u00e9duit \u00e0 une seule valeur (\u00e9tat sans_dispersion",
-    ": \u00e2ge \u03c9, valeur fix\u00e9e par une hypoth\u00e8se d\u00e9clar\u00e9e) ne signifie pas que cette",
-    "valeur est certaine. Aucun autre intervalle n'est restitu\u00e9 sur les q_x de la zone ferm\u00e9e, hormis,",
-    "sous Kannisto K2, l'intervalle asymptotique de la force de cellule, conditionnel \u00e0 la forme de la loi et",
-    "limit\u00e9 aux \u00e2ges de la plage d'ajustement : l'incertitude li\u00e9e au choix des hypoth\u00e8ses de",
-    "la zone ferm\u00e9e (loi, \u00e2ges, plage d'ajustement, valeurs d\u00e9clar\u00e9es) n'est pas",
-    "quantifi\u00e9e.")),
+  zone_fermee_best_estimate_incertitude = zone_best_estimate(intervalles_rendus),
+  # La même sous la marge par quantile (#531 ; texte visé par regulatory-approfondi,
+  # 28/12/2026, 2.2), dont les intervalles sont toujours rendus.
+  zone_fermee_best_estimate_quantile = zone_best_estimate(intervalles_rendus, marge = paste(
+    "sous la marge par quantile, elles portent en plus un facteur calcul\u00e9 (table/marge) d'apr\u00e8s le niveau, le",
+    "risque et la rente d\u00e9clar\u00e9s (fiche/plan/etapes/marge), appliqu\u00e9 \u00e0 l'intensit\u00e9, et qui ne tient compte ni",
+    "du choix de la loi de fermeture, ni de celui de ses \u00e2ges et de ses param\u00e8tres d\u00e9clar\u00e9s")),
   table_apres_marge = paste(
     "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge",
     "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur de marge, provenance et \u00e2ges",
     "port\u00e9s \u00e0 1, par table) ; la colonne etat dit d'o\u00f9 vient la valeur avant marge ; table/zone_fermee",
     "d\u00e9crit la fermeture de la table avant marge. La table avant marge et l'effet de la marge sont",
     "restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
+  table_apres_marge_quantile = paste(
+    "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge par quantile",
+    "(table/marge : \u00e9chelle, facteur calcul\u00e9 par l'outil, provenance d\u00e9clar\u00e9e et \u00e2ges port\u00e9s \u00e0 1, par table)",
+    "; le niveau, le risque et la rente d\u00e9clar\u00e9s sont dans fiche/plan/etapes/marge ; la colonne etat dit d'o\u00f9",
+    "vient la valeur avant marge ; table/zone_fermee d\u00e9crit la fermeture de la table avant marge. La table",
+    "avant marge et l'effet de la marge sont restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
   # Table finale dont l'étape incertitude rend les intervalles (#644 ; texte visé par
   # regulatory-approfondi et actuary-approfondi) : section table_finale et export,
   # après table_apres_marge, quel que soit l'usage déclaré.
@@ -3836,12 +3895,20 @@ rapport_pondere <- function(x) !is.null(lire_chemin(x, c("fiche", "plan", "defin
 # seule (ADR 0025, point 1.1 : l'export ne lit rien sous etapes) : étape
 # présente dans fiche/plan/etapes, avertissement incertitude_sans_bornes absent
 # de fiche/avertissements. calculer_incertitude() (module fermeture) l'émet si
-# et seulement si aucun intervalle n'est rendu (règle : bilan_replications()).
+# et seulement si aucun intervalle n'est rendu (règle : intervalle_produit()).
 # FALSE sans l'étape.
 intervalles_incertitude <- function(x) {
   !is.null(lire_chemin(x, c("fiche", "plan", "etapes", "incertitude"))$valeur) &&
     !("incertitude_sans_bornes" %in% lire_chemin(x, c("fiche", "avertissements", "code"))$valeur)
 }
+
+# Table finale après une marge par quantile (#531), lue dans table/marge/echelle :
+# choix des mentions de l'étape marge et de la table finale, commun au rapport figé
+# et à l'export (ADR 0012 et 0025, annotations du 28/12/2026). FALSE sans marge.
+marge_quantile_lue <- function(x) marge_par_quantile(.subset(lire_chemin(x, c("table", "marge", "echelle"))$valeur, 1L))
+
+# Mention `cle` de `m`, ou sa variante sous la marge par quantile (suffixe _quantile).
+mention_marge <- function(x, m, cle) m[[if (marge_quantile_lue(x)) paste0(cle, "_quantile") else cle]]
 
 # Corps HTML de la section k de SECTIONS_RAPPORT pour l'objet x (contrôlé).
 # Champs de l'objet et colonnes de SECTIONS_RAPPORT lus sans dispatch
@@ -4074,7 +4141,8 @@ corps_section <- function(x, k, m) {
     if (identical(e, "marge")) {
       # Étape marge (#530 ; ADR 0024, points 6.3 et 10.1) : mention fixe
       # marge_usage, toujours, aux mêmes octets quels que soient l'usage et
-      # les facteurs ; règle de l'échelle lue dans
+      # les facteurs (deux formes : facteur déclaré, marge par quantile,
+      # #531) ; règle de l'échelle lue dans
       # etapes/marge/parametres/echelle (une échelle sans mention est une
       # erreur de programmation) ; convention R1 si une valeur de
       # etapes/marge/resultat/tables/etat_table dit une table non fermée.
@@ -4082,10 +4150,11 @@ corps_section <- function(x, k, m) {
       echelle <- lire_chemin(x, c("etapes", "marge", "parametres", "echelle"))$valeur
       regle <- switch(if (is.character(echelle) && length(echelle) == 1L && !is.na(echelle)) echelle else "",
         qx = m[["marge_echelle_qx"]], intensite = m[["marge_echelle_intensite"]],
+        intensite_quantile = m[["marge_echelle_intensite_quantile"]],
         stop("corps_section() : \u00e9chelle de la marge sans mention (erreur de programmation).", call. = FALSE))
       r1 <- any(lire_chemin(x, c("etapes", "marge", "resultat", "tables", "etat_table"))$valeur %in%
                   "non_fermee_convention_r1")
-      return(c(paragraphe(m[["marge_usage"]]), paragraphe(regle), if (r1) paragraphe(m[["marge_r1"]]),
+      return(c(paragraphe(mention_marge(x, m, "marge_usage")), paragraphe(regle), if (r1) paragraphe(m[["marge_r1"]]),
                lignes_racines(x, racines, m)))
     }
     if (identical(e, "homogeneite")) {
@@ -4343,12 +4412,15 @@ mentions_table_finale <- function(x, m) {
   # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
   # par lecture de table/marge (non NULL), après les mentions de zone fermée.
   # Intervalles de l'étape incertitude (#644) : variante de la mention best
-  # estimate, sous la même clé, et mention table_incertitude.
+  # estimate, sous la même clé, et mention table_incertitude. Sous la marge par
+  # quantile (#531), variantes de zone_fermee_best_estimate, table_apres_marge et
+  # table_du_moment (mention_marge()).
   rendus <- intervalles_incertitude(x)
   c(mentions,
     if (isTRUE(drapeau_be))
-      c(zone_fermee_best_estimate = m[[if (rendus) "zone_fermee_best_estimate_incertitude" else "zone_fermee_best_estimate"]]),
-    if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = m[["table_apres_marge"]]),
+      c(zone_fermee_best_estimate = if (rendus && !marge_quantile_lue(x)) m[["zone_fermee_best_estimate_incertitude"]]
+                                    else mention_marge(x, m, "zone_fermee_best_estimate")),
+    if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = mention_marge(x, m, "table_apres_marge")),
     if (rendus) c(table_incertitude = m[["table_incertitude"]]),
     if (!is.null(po <- lire_champ(tb, "ponderation")))
       c(table_ponderee = paste0(m[["table_ponderee_1"]],
@@ -4356,7 +4428,7 @@ mentions_table_finale <- function(x, m) {
                                 m[["table_ponderee_2"]], lire_champ(po, "date_mesure"), m[["table_ponderee_3"]],
                                 lire_champ(po, "reassurance"), m[["table_ponderee_4"]]),
         table_ponderee_certification = m[["table_ponderee_certification"]]),
-    if (identical(arrivee, "deces")) c(table_du_moment = m[["table_du_moment"]]))
+    if (identical(arrivee, "deces")) c(table_du_moment = mention_marge(x, m, "table_du_moment")))
 }
 
 # Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
@@ -4383,10 +4455,13 @@ relation_lue <- function(r) if (is.character(r) && length(r) == 1L && !is.na(r))
 # relation (#167 ; critère d'actuary du 07/11/2026 : trois valeurs, erreur de
 # programmation par défaut), et la section etape_positionnement d'un objet
 # dont la méthode lue est brass (#588 : titre titre_positionnement_brass) ou
-# glm_reference (#589 : titre titre_positionnement_glm_reference).
+# glm_reference (#589 : titre titre_positionnement_glm_reference), et la section
+# etape_marge d'un objet à marge par quantile (#531 : titre_marge_quantile).
 titre_section <- function(x, k, m) {
   t <- .subset2(SECTIONS_RAPPORT, "titre")[k]
   if (identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_homogeneite")) return(m[["titre_homogeneite"]])
+  if (identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_marge") && marge_quantile_lue(x))
+    return(m[["titre_marge_quantile"]])
   if (identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_positionnement") &&
       "positionnement" %in% attr(lire_champ(x, "etapes"), "names", exact = TRUE)) {
     mp <- lire_chemin(x, c("etapes", "positionnement", "parametres", "methode"))$valeur
@@ -4690,7 +4765,7 @@ textes_export <- function(x, m) {
     doubles = e[["doubles"]], corps = e[["corps"]], export = e[["chemins_export"]],
     etats = e[["etats"]], validite_usage = e[["validite_usage"]],
     mentions_table_finale(x, m),
-    if (!is.null(lire_champ(tb, "marge"))) c(marge_usage = m[["marge_usage"]]),
+    if (!is.null(lire_champ(tb, "marge"))) c(marge_usage = mention_marge(x, m, "marge_usage")),
     if (isTRUE(drapeau_l111)) c(validite_usage_l111_7 = m[["validite_usage_l111_7"]]),
     if (voie_b) m[c("table_unique_mention_b", "table_unique_rappel_b")],
     if (voie_a) m["table_unique_mention_a"])

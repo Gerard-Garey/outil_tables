@@ -187,6 +187,47 @@ verifier("A statuts_validation() sous positionnee : brass -> élément de STATUT
        inconnue = programmation(erreur_de(sv("positionnee", "tete", "glm_poisson"))))
 })
 
+# Cellule retenue d'attendu nul en double (#605 ; M1257, M1258 ; spécification
+# d'actuary-approfondi de B76, § 1.4) : textes écrits à la main, lignes
+# entières, sous les deux méthodes ajustées et les deux porteurs de l'état de
+# départ.
+verifier("A statuts d'une cellule retenue d'attendu nul en double (#605) : textes exacts de sept lignes de validation (statistique de X2, ddl et p asymptotiques de X2 et G2, résidus nuls des signes et de Wilcoxon) et de deux lignes de positionnement (ajustement/khi2_pearson, cellules/attendus_positionnes), sous brass et glm_reference, porteurs tete et contrat ; aucun de ces ajouts sous independante, ajustee_hors_outil, lissee, ni positionnee après smr", {
+  ajout <- "nul en double"
+  un <- function(m, etat) {
+    v <- tablexp:::statuts_validation("positionnee", etat, m)
+    sv <- function(s_, g) v$statut[v$statistique == s_ & v$grandeur == g]
+    p <- tablexp:::selon_etat_de(if (m == "brass") tablexp:::STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE
+                                 else tablexp:::STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE, etat)
+    sp <- function(t, g) p$statut[p$table == t & p$grandeur == g]
+    ddl <- sprintf("n - p S : n cellules retenues, p paramètres estimés sur ces données par segment positionné (etapes/positionnement/parametres/parametres_estimes ; %d sous %s), S segments ; une cellule retenue compte dans n même si son attendu positionné est nul en double ; si n - p S = 0 : aucun test défini, aucun tirage (état contraint_par_positionnement)",
+                   if (m == "brass") 2L else 3L, m)
+    p_asym <- paste("asymptotique : loi du khi-deux à n - p S degrés de liberté (A_c -> infini dans chaque cellule retenue), p paramètres par segment estimés par maximum de vraisemblance sur ces cellules ; queue supérieure ; approximation non garantie quand des attendus A_c sont petits ; une cellule retenue à D = 0, d'attendu voisin de 0, nul en double compris, compte pour un degré de liberté sans presque rien ajouter à la statistique, ce qui augmente la p ; niveau réel à exposition finie non établi (aucune p de Monte-Carlo sous cette relation) ; si n - p S = 0 : non produite (état contraint_par_positionnement) ;",
+                    tablexp:::mention_independance("tests", etat_de = etat))
+    residu <- " ; zéro : |D - A| <= 1e-10 A ; y compris une cellule à D = 0 dont A_c est nul en double (sous-dépassement) : son résidu exact, opposé de l'attendu exact, est négatif"
+    obtenu <- c(x2 = sv("khi2_pearson", "statistique"), ddl_x2 = sv("khi2_pearson", "ddl"), ddl_g2 = sv("deviance", "ddl"),
+                p_x2 = sv("khi2_pearson", "p_asymptotique"), p_g2 = sv("deviance", "p_asymptotique"),
+                signes = sv("signes", "nuls"), wilcoxon = sv("wilcoxon", "nuls"),
+                x2_pos = sp("ajustement", "khi2_pearson"), attendus_pos = sp("cellules", "attendus_positionnes"))
+    attendu <- c(x2 = "descriptif : X2 = somme sur C+ de (D - A)^2 / A ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement), approximation numérique de la valeur exacte du terme, égale à l'attendu exact, strictement positif",
+                 ddl_x2 = ddl, ddl_g2 = ddl, p_x2 = p_asym, p_g2 = p_asym,
+                 signes = paste0("descriptif : nombre de cellules retenues de résidu nul (retirées du test)", residu),
+                 wilcoxon = paste0("descriptif : nombre de cellules retenues de différence nulle (retirées du test)", residu),
+                 x2_pos = "descriptif : somme sur C+_s de (D - m^)^2 / m^ ; terme posé à 0 où D = 0 et m^ est nul en double (sous-dépassement)",
+                 attendus_pos = "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation ; peut être nul en double à E^c > 0 et D = 0 (sous-dépassement), la cellule restant retenue")
+    d <- names(attendu)[obtenu != attendu]
+    if (length(d)) return(paste(m, etat, ":", paste(d, collapse = ", ")))
+    # Seules ces lignes portent l'ajout.
+    if (!identical(sum(grepl(ajout, v$statut, fixed = TRUE)), 7L)) return(paste(m, etat, ": lignes de validation"))
+    TRUE
+  }
+  autres <- list(c("independante", NA), c("ajustee_hors_outil", NA), c("lissee", NA), c("positionnee", "smr"))
+  tous(brass_tete = un("brass", "tete"), brass_contrat = un("brass", "contrat"),
+       glm_tete = un("glm_reference", "tete"), glm_contrat = un("glm_reference", "contrat"),
+       autres = if (!any(vapply(autres, function(a)
+                      any(grepl(ajout, tablexp:::statuts_validation(a[1L], "tete", if (is.na(a[2L])) NULL else a[2L])$statut,
+                                fixed = TRUE)), NA))) TRUE else "autres relations")
+})
+
 # --- B. Socle ajuster_poisson_lien() (témoins exacts, critère 2) --------------------
 # Jeu S, écrit à la main : âges 50 à 59, E^c, D, q~ = expit(-9 + 0,09 x).
 
@@ -1115,6 +1156,61 @@ verifier("G n4 à l'étape (#597, A1) : brass -> X2 et dispersion finis ; valida
        sous_groupe = if (sum(t1) == 1L && identical(sg$etat[t1], "non_etabli_sous_positionnement") && is.na(sg$smr[t1]) &&
                          identical(sg$cellules_retenues[t1], 2L)) TRUE
                      else paste("sous-groupe", paste(sg$etat[t1], collapse = " ")))
+})
+# Règles gardées pour ces cellules (#605 ; M1257, M1258) : elles comptent dans
+# n (ddl n - p S) et leur résidu est nul (signe_residu() : 0 <= 0), donc
+# retirées des signes et de Wilcoxon. Aucun saut du ddl au passage sous le
+# plus petit double positif : logit q~ de -8 et -7,8 aux âges 50 et 51 au
+# lieu de -12 et -11,8 (même écart) donne des attendus voisins de 5e-210 et
+# 5e-204, le même ddl, mais deux résidus négatifs.
+verifier("G n4 à l'étape (#605) : brass, deux cellules retenues d'attendu nul en double -> ddl de X2 et de G2 = 3 = n - p S, p = pchisq(X2 ou G2, 3) au bit, deux résidus nuls (signes, Wilcoxon), effectifs 3, aucun signe négatif de ces cellules ; cellules ramenées à un attendu infime mais positif : même ddl (aucun saut), deux résidus négatifs", {
+  un <- function(lq, nul) {
+    t_ <- table_reference(data.frame(age = 50:54, sexe = "ensemble", qx = stats::plogis(lq)), "N", "importee", "test")
+    e <- data.frame(age = 50:54, exposition_jours = 0, exposition_centrale = N4$E, evenements = as.integer(N4$D),
+                    sorties_concurrentes = 0L)
+    p <- pb(expo = e, table = t_, plage = c(50, 54))
+    v <- tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t_, "t", "positionnee",
+                                       c(50, 54), c(50, 52), 0.95, 99, 7L, p, NULL, NULL, "tete")
+    st <- v$resultat$statistiques
+    A <- v$resultat$cellules$attendus
+    val <- function(k) st$valeur[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
+    sg <- sum(N4$D[3:5] < A[3:5])
+    tous(attendus = if (if (nul) all(A[1:2] == 0) else all(A[1:2] > 0 & A[1:2] < 1e-200)) TRUE
+                    else paste("attendus", paste(A[1:2], collapse = " ")),
+         retenues = if (all(v$resultat$cellules$etat == "retenue")) TRUE else "cellules retenues",
+         ddl = if (identical(val(c("khi2_pearson/ddl", "deviance/ddl")), c(3, 3))) TRUE else "ddl",
+         p = if (identical(val("khi2_pearson/p_asymptotique"),
+                           stats::pchisq(val("khi2_pearson/statistique"), 3, lower.tail = FALSE)) &&
+                 identical(val("deviance/p_asymptotique"),
+                           stats::pchisq(val("deviance/statistique"), 3, lower.tail = FALSE))) TRUE else "p",
+         nuls = if (identical(val(c("signes/nuls", "wilcoxon/nuls")), if (nul) c(2, 2) else c(0, 0))) TRUE else "nuls",
+         effectifs = if (identical(val(c("signes/effectif", "wilcoxon/effectif")), if (nul) c(3, 3) else c(5, 5))) TRUE
+                     else "effectifs",
+         negatifs = if (identical(val("signes/negatifs"), sg + if (nul) 0 else 2)) TRUE else "négatifs")
+  }
+  tous(nul = un(N4$X[, 2L], TRUE), infime = un(c(-8, -7.8, N4$X[3:5, 2L]), FALSE))
+})
+# n - p S = k0 = 2 (#605 ; audit) : la dégénérescence (ddl = 0, aucun test
+# défini) se lit sur n - p S, jamais sur le nombre de cellules d'attendu non
+# nul en double.
+verifier("G brass à l'étape (#605), quatre cellules retenues dont deux d'attendu nul en double (n - p S = k0 = 2) : ddl de X2 et de G2 = 2, p asymptotiques à l'état produite, égales à pchisq(X2 ou G2, 2) au bit", {
+  t_ <- table_reference(data.frame(age = 50:53, sexe = "ensemble", qx = stats::plogis(c(-12, -11.8, -0.95, -0.9))),
+                        "N", "importee", "test")
+  e <- data.frame(age = 50:53, exposition_jours = 0, exposition_centrale = rep(1e4, 4), evenements = c(0L, 0L, 30L, 900L),
+                  sorties_concurrentes = 0L)
+  p <- pb(expo = e, table = t_, plage = c(50, 53))
+  v <- tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t_, "t", "positionnee",
+                                     c(50, 53), c(50, 52), 0.95, 99, 7L, p, NULL, NULL, "tete")
+  st <- v$resultat$statistiques
+  ligne <- function(k) match(k, paste(st$statistique, st$grandeur, sep = "/"))
+  kp <- ligne(c("khi2_pearson/p_asymptotique", "deviance/p_asymptotique"))
+  x <- st$valeur[ligne(c("khi2_pearson/statistique", "deviance/statistique"))]
+  tous(attendus = if (identical(v$resultat$cellules$attendus == 0, c(TRUE, TRUE, FALSE, FALSE)) &&
+                      all(v$resultat$cellules$etat == "retenue")) TRUE
+                  else paste("attendus", paste(v$resultat$cellules$attendus, collapse = " ")),
+       ddl = if (identical(st$valeur[ligne(c("khi2_pearson/ddl", "deviance/ddl"))], c(2, 2))) TRUE else "ddl",
+       etat = if (all(st$etat[kp] == "produite")) TRUE else paste(st$etat[kp], collapse = " "),
+       p = if (identical(st$valeur[kp], stats::pchisq(x, 2, lower.tail = FALSE))) TRUE else "p")
 })
 # Corpus C1 (c1.R de la spécification ; générateur repris de
 # tests/mesures/constat_refus_evitables_positionnement.R) : jeux 1 à n sous

@@ -182,7 +182,11 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   "incertitude_portee", "incertitude_replications", "incertitude_erreurs", "incertitude_non_produite",
                   "incertitude_sans_dispersion", "incertitude_unite_contrat", "incertitude_table_fermee",
                   "zone_fermee_best_estimate_incertitude", "table_incertitude",
-                  "largeur_intervalles", "largeur_non_produite")
+                  "largeur_intervalles", "largeur_non_produite",
+                  # #531 : marge par quantile, sections etape_marge et table_finale,
+                  # mêmes règles.
+                  "marge_usage_quantile", "titre_marge_quantile", "marge_echelle_intensite_quantile",
+                  "zone_fermee_best_estimate_quantile", "table_apres_marge_quantile")
 # Entrées ajoutées par #588, #589, #627, #628, #632 et #633 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
@@ -194,7 +198,9 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
                               # #633 : section etape_validation.
                               "validation_ponderee",
                               # #628 : section table_finale.
-                              "table_du_moment")
+                              "table_du_moment",
+                              # #531 : même mention sous la marge par quantile.
+                              "table_du_moment_quantile")
 # Entrées d'avant #479 modifiées depuis, hors du témoin d'empreinte des
 # entrées, épinglées à part :
 #  - lecture_5 (#524 : détail des q_x de l'étape comparaison en structure
@@ -216,17 +222,27 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
 #    plan) ; MD5 avant #644 : a8c3efb864e4371d6f27a642ce15f191 ; MD5 des 95
 #    autres entrées (96 avant, 6aeb66862d090b0f23639a3295ddc2c5, avec l'ancienne
 #    largeur) : 3bf0b7ed175d8df65108d4004b6d00ec, mesuré identique avant et
-#    après #644.
-MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur")
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (95 ; lecture_5, positionnement_ecart_note et largeur, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+#    après #644 ;
+#  - validation_lissee (#241 : aucune p sous un ddl inférieur à 1) ; MD5 avant
+#    #241 : 5756226192699fc36fd3f261162f198e ; MD5 des 94 autres entrées (95
+#    avant, 3bf0b7ed175d8df65108d4004b6d00ec, avec l'ancienne
+#    validation_lissee) : cbd3e7b7d43858f297d76867821a2406 ;
+#  - validation_h0_lissee (#241, même règle) ; MD5 avant #241 :
+#    9bfeb1e10e4313b71e94d9da90b7f4e7 ; MD5 des 93 autres entrées (94 avant,
+#    cbd3e7b7d43858f297d76867821a2406, avec l'ancienne validation_h0_lissee) :
+#    ac47cb8f9d64eefc2682ca82a0b248ae, mesuré identique avant et après #241.
+MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur", "validation_lissee", "validation_h0_lissee")
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (93 ; lecture_5, positionnement_ecart_note, largeur, validation_lissee et validation_h0_lissee, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k2])), "3bf0b7ed175d8df65108d4004b6d00ec") &&
+    entrees = identical(empreinte(unname(MT[k2])), "ac47cb8f9d64eefc2682ca82a0b248ae") &&
       identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4") &&
       identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51") &&
-      identical(empreinte(unname(MT[["largeur"]])), "d95013d2fa12425c33306cb384a633b4"),
+      identical(empreinte(unname(MT[["largeur"]])), "d95013d2fa12425c33306cb384a633b4") &&
+      identical(empreinte(unname(MT[["validation_lissee"]])), "9910f21aa83e6120b28ec44d558433e0") &&
+      identical(empreinte(unname(MT[["validation_h0_lissee"]])), "ef0af61a6e281b7b4d7ed9a66b2becf0"),
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
@@ -255,8 +271,10 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # dans MENTIONS_588_VOCABULAIRE ; 195 et 97 : validation_ponderee, dans
     # MENTIONS_588_VOCABULAIRE, et validation_reference_ponderee (#633) ;
     # 196 et 98 : table_du_moment (#628), dans MENTIONS_588_VOCABULAIRE ; 207 et
-    # 109 : onze entrées de l'étape incertitude (#644).
-    nombre = length(MT) == 207L && sum(!k) == 109L && all(MENTIONS_450 %in% names(MT)) &&
+    # 109 : onze entrées de l'étape incertitude (#644) ; 213 et 115 : six entrées de
+    # la marge par quantile (#531), dont table_du_moment_quantile dans
+    # MENTIONS_588_VOCABULAIRE.
+    nombre = length(MT) == 213L && sum(!k) == 115L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -304,6 +322,7 @@ SUBST_RAPPORT <- list(
                                         "Sans objet : pondération par les montants refusée sous une transition du contrat.")),
   # #628 : même règle, jamais rendue sous le contrat.
   table_du_moment = list(c(unname(MT[["table_du_moment"]]), "Sans objet : mention propre à la transition de la personne.")),
+  table_du_moment_quantile = list(c(unname(MT[["table_du_moment_quantile"]]), "Sans objet : mention propre à la transition de la personne.")),
   # #610 (M1134) : force de la référence, comme positionnement_methode, et
   # transposition de la méthode de la note sous le contrat (précédent M772).
   positionnement_ecart_note = list(
@@ -326,7 +345,7 @@ SUBST_RAPPORT <- list(
   validation_unite_non_determinee = list(c(
     "atteint quand les événements d'une tête sont simultanés, comme un décès compté sur chacun de ses contrats ;",
     "atteint quand les événements de la transition des contrats d'une même tête sont simultanés ;")))
-verifier("#479 T3 élément contrat (identité exacte et littéral de la spécification, § 2.1) : mêmes clés dans le même ordre ; les entrées visées égales à l'élément tete substitué ; toutes les autres identiques ; marqué UTF-8 ; aucun « décès » ni « mortalit » hors validation_unite_contrat (jamais émise sous le contrat, D-460-1), les entrées comparaison_* et table_unique_effet_structure (étapes refusées sous le contrat)", {
+verifier("#479 T3 élément contrat (identité exacte et littéral de la spécification, § 2.1) : mêmes clés dans le même ordre ; les entrées visées égales à l'élément tete substitué ; toutes les autres identiques ; marqué UTF-8 ; aucun « décès » ni « mortalit » hors validation_unite_contrat (jamais émise sous le contrat, D-460-1), les entrées comparaison_*, table_unique_effet_structure et marge_echelle_intensite_quantile (étapes refusées sous le contrat)", {
   vises <- names(SUBST_RAPPORT)
   autres <- setdiff(names(MT), vises)
   na <- grepl("[^\001-\177]", MC, useBytes = TRUE)
@@ -338,9 +357,11 @@ verifier("#479 T3 élément contrat (identité exacte et littéral de la spécif
     # table_unique_effet_structure (#485, reprise : « plus de décès que les
     # tables par sexe », texte d'actuary) : jamais émise sous le contrat,
     # l'étape table_unique y étant refusée (table_unique_transition_contrat),
-    # comme les entrées comparaison_*.
+    # comme les entrées comparaison_*. marge_echelle_intensite_quantile (#531 ;
+    # risque de décès) : même cas, l'étape marge étant refusée sous le contrat
+    # (marge_transition_hors_deces).
     sans_deces = identical(setdiff(names(MC)[porte(MC)], c(grep("^comparaison_", names(MC), value = TRUE),
-                                                           "table_unique_effet_structure")),
+                                                           "table_unique_effet_structure", "marge_echelle_intensite_quantile")),
                            "validation_unite_contrat"),
     tete_deces = all(porte(MT[vises]))))
 })

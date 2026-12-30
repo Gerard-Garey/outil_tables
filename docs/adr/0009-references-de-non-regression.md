@@ -2375,3 +2375,102 @@ Issues : #644, #643. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
 **Effet sur les résultats** : aucun ; R1 à R33 inchangées, R34 et R35 inscrites à `SANS_REFERENCE` jusqu'à leur création.
 
 Issue : #644. Décision M1249. ADR 0028.
+
+## Annotation du 28/12/2026 — points 3.4 et 4.3 : plan R36 prévu (marge par quantile) ; deux clés `facteur_marge` passent d'exacte à `optimisation` ; classes des grandeurs nouvelles ; remesure avant la création (ADR 0024 et 0028 ; #531)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, **avant tout code**. **Statut : acceptée le 28/12/2026 (M1269)** par le mainteneur (*rapporté*), proposée le même jour ; examinée par `actuary-approfondi`, sur `412e422` : acceptable après corrections, intégrées ici (C1, C7). **Un critère de non-régression s'assouplit** (c). **Restent proposés**, chacun à soumettre à part : la création de R36 (a) et le changement de classe d'`ecart_esperance_vie_abregee` (e), sur mesure. Annotation de prévision : rien n'est créé. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 4.3 : un plan à créer, R36** — plan de R35 (deux tables, Denuit-Goderniaux, 400 réplications, 17 refusées), avec l'étape `marge` sous `intensite_quantile` : niveau 0,95 pour chaque table, risque de longévité, rente viagère à 65 ans au taux de 2 %, usages tarification et best estimate (spécification, § 8) ; effet restitué aux taux 0 et 2 %, à échoir, comme R25 ; provenance illustrative par table ; graine de R35. Elle est créée **après** la régénération (R1) de B76, dont elle reprend les textes de statut. Production double et comparée avant le visa du mainteneur : condition (c) de l'annotation du 26/12/2026.
+
+**(b) Point 3.4 : classes des grandeurs nouvelles**, proposées par `actuary-approfondi` (spécification, § 10).
+
+| Clés | Classe |
+|---|---|
+| `quantile_niveau`, `quantile_age`, `quantile_duree` et `quantile_taux`, au plan, dans `parametres` et dans `resultat/quantile` | exacte |
+| `resultat/quantile` : `grandeur_avant`, `ecart_type_grandeur`, `grandeur_quantile`, `emc_grandeur`, `grandeur_apres`, `facteur_marge`, `emc_facteur` | `optimisation` |
+| `resultat/quantile` : `masse_min`, `masse_max` | 1e-14 |
+
+Soit 21 clés (*calculé* ; à recompter au commit). `replications_utiles`, `integer`, n'a pas de clé.
+
+**(c) Point 3.4 : deux clés changent de classe.** `table/marge/facteur_marge` et `marge/resultat/tables/facteur_marge` sont en tolérance 0, le facteur étant déclaré (*vérifié*, `tests/reference/outils_reference.R`). Sous R36, il est calculé à partir de q_x tenus en `optimisation`. Une clé vaut pour toutes les références : elles passent à **`optimisation`** (1e-3), jamais plus stricte que les q_x dont le facteur dérive.
+- **Ce qui serait perdu** pour R25 à R27 : l'exactitude de deux recopies du facteur déclaré. Le facteur lui-même reste tenu à 0 par `marge/facteur` et `marge/parametres/facteur`.
+- **Compensation, exigée dans le même commit** : un test de `tests/test_reproductibilite.R` exige que, **sur les constructions de R25, R26 et R27**, ces deux recopies soient `identical()` au `facteur` du plan, table par table. Le contrôle ne perd donc rien ; il change de lieu. La compensation ne vaut que si le test porte sur ces constructions-là.
+- **Écartés** : une classe propre à une référence (`TOLERANCES` n'en a pas la notion) ; une colonne distincte pour le facteur calculé (`x$table$marge` changerait de structure).
+
+**(d) `CONSTATS_HORS_PLATEFORME`** : lignes de R36 à établir sur mesure, avant la création (précédent : R35).
+
+**(e) Remesure avant la création de R36.** R36 remplit les conditions de remesure (i) et (ii) des clés `marge/` : son facteur est calculé, et 1 − q′ y descend sous 2,9e-3. Les clés `marge/` existantes qui dépendent du facteur sont donc remesurées, non les seules clés nouvelles. La permutation des lignes ne convient pas, car elle change les tirages : la mesure perturbe les expositions et les contributions, à tirages inchangés. Mesure préalable d'`actuary-approfondi` (perturbation relative de 2e-14, quatre passages, hors plateforme de référence) : marge d'au moins 19 partout, sauf `ecart_esperance_vie_abregee`, 3,6 pour 10 exigés. Si la mesure le confirme, cette ligne d'`ECHELLES_ABSOLUES` passe de `abs_1e-12` à `abs_1e-10`, sur avis d'`actuary` et après accord du mainteneur, car elle vaut aussi pour R25 à R27.
+- **Emplacements** (*vérifié*, `412e422`) : conditions (i) à (iii) dans les commentaires des clés `marge/` de `TOLERANCES` ; ligne dans `ECHELLES_ABSOLUES` (`tests/reference/outils_reference.R`). La permutation change les tirages sous la recette des lignes : ADR 0028, point 5.3.
+- **Outil** : un mode nouveau de `tests/mesures/regle_absolue_permutation.R`, à côté du mode `b59`, qui permute.
+
+***Mention du 29/12/2026*** : la mesure est faite. Elle confirme le dépassement (marge 2,29), mais **la solution annoncée ici, `abs_1e-10`, n'est pas retenue** : la classe `abs_1e-12` est gardée et l'échelle change (M1271). La marge minimale des autres clés exercées est de 14, et non de 19. Voir l'annotation du 29/12/2026.
+
+**Effet sur les résultats** : aucun par la présente annotation ; R1 à R35 inchangées par elle.
+
+Issue : #531. ADR 0024 et 0028, annotations du même jour. Branche `claude/bootstrap-suites` (B76), PR #649.
+
+## Annotation du 29/12/2026 — points 3.4 et 9.3, et annotation du 28/12/2026, (e) : `ecart_esperance_vie_abregee` se mesure à l'espérance de vie complète, classe `abs_1e-12` gardée (M1271) ; résultat de la remesure des clés `marge/` ; clés que R36 n'exercera pas (#531)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 29/12/2026, étape (4d) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `9a0c3a6`. Le choix de (c) est **décidé par le mainteneur** (M1271, *rapporté*), sur l'avis d'`actuary-approfondi` du même jour, dont viennent les mesures et les conditions de réexamen ; mise en œuvre en cours, non commitée. **La présente annotation s'écarte de celle du 28/12/2026, (e)**, qui annonçait `abs_1e-10`. Rien de ce qui précède n'est réécrit.*
+
+**(a) Constat.** Remesure sur le plan prévu pour R36 (mode `b76` de `tests/mesures/regle_absolue_permutation.R`) : expositions perturbées, tirages inchangés, 23 passes par amplitude, hors plateforme de référence (LAPACK 3.12.0). Ce sont des constats de mesure, non des bornes (*rapporté*, `coder-approfondi`, journaux relus ; une passe et la conclusion confirmées par le calcul indépendant d'`audit`).
+
+| Clé | Classe | Marge, bruit de 2e-14 | Marge, bruit de 4e-15 |
+|---|---|---|---|
+| **`ecart_esperance_vie_abregee`** (femmes, 129 ans) | `abs_1e-12` | **2,29** | **2,75** |
+| `ecart_esperance_vie_complete` | `abs_1e-12` | 18 | 20,8 |
+| `facteurs/ecart` | `abs_1e-12` | 27,2 | 31,3 |
+| autres clés `marge/` exercées, minimum (`facteurs/rapport`, puis `esperance_vie_abregee_avant`) | 1e-12 | 14 | 14,4 |
+
+Les conditions de remesure (i) et (ii) étaient remplies ; (iii) ne l'est pas (rapport maximal 1,34). Après ces mesures, seul le texte de provenance du plan a changé dans le script ; la passe 3, relancée par `audit` sur le script livré, redonne 2,29.
+
+**(b) Cause.** Le facteur calculé varie d'environ 1e-13 en relatif d'une passe à l'autre. À 129 ans, l'espérance abrégée se réduit à la probabilité de survivre un an, environ 0,002 an, et l'erreur relative du facteur y est multipliée par |ln(1 − q)|, environ 6. L'écart absolu n'est que de 1,3e-15 an : **l'échelle est trop petite**, non l'erreur trop grande. Avec le même facteur **déclaré**, et 23 permutations des lignes, la marge est de 608.
+
+**(c) Décision (M1271).** La ligne d'`ECHELLES_ABSOLUES` de `marge/resultat/valeurs_marge/ecart_esperance_vie_abregee` prend pour échelle **`esperance_vie_complete_avant`**, au lieu d'`esperance_vie_abregee_avant`. Classe `abs_1e-12`, facteur 2 et échelle nulle admise sont inchangés. Marge sur le plan de R36 : **20,8** (*rapporté* ; mesurée à 2e-14 seulement).
+
+*Justification* : quand l'intensité croît avec l'âge, une erreur relative sur le facteur produit au plus la même erreur relative sur l'espérance complète (résultat exact, par intégration). Ce n'est pas vrai de l'espérance abrégée au grand âge.
+
+**Options écartées**
+
+| Option | Marge sur R36 | Raison |
+|---|---|---|
+| `abs_1e-10`, échelle abrégée (annoncée le 28/12/2026) | 229 | tolérance 100 fois plus large à tous les âges ; la clé ne contrôlerait presque rien de plus qu'`esperance_vie_abregee_apres` |
+| classe nouvelle `abs_1e-11`, échelle abrégée | 22,9 (*calculé*) | une classe de plus, tolérance 10 fois plus large partout |
+| statu quo | 2,29 | règle des dix fois non tenue pour R36 |
+| clé propre à R36 | — | déjà écartée le 28/12/2026, (c) |
+
+**(d) Effet sur R25 à R27** : la ligne vaut pour toutes les références. Aucun fichier de référence ni aucun résultat ne change.
+- **Marges** : elles ne peuvent qu'augmenter, l'espérance complète étant au moins égale à l'abrégée ; au moins 14,3 (R25) et 4,31e3 (R26) (*raisonnement*, non remesuré).
+- **Tolérance** : élargie d'au plus 22 % jusqu'à 100 ans, puis davantage ; 101 fois à 129 ans (R25, femmes), où elle reste à 3,1e-13 an. Son maximum, tous âges confondus, reste à 1,3e-10 an (*rapporté*).
+- **Échelle nulle** : les zéros des deux colonnes coïncident dans R25 à R27 (*rapporté*).
+- **Condition (iii)** : `rapports_remesure_iii()` déduit ses colonnes de l'échelle (*lu*). Pour cette clé, elle lira donc le rapport des espérances complètes. C'est suffisant : l'abrégée après marge ne dépasse pas la complète après marge, et l'échelle est la complète avant marge.
+
+**(e) Hors de `marge/` : aucun changement de classe, aucune issue.** Le balayage signale quatre autres clés, avec des marges inférieures à 10 à 4e-15.
+- **`validation/diagnostics/exposition_hors_plage` et `lissage/diagnostics/exposition_initiale_hors_plage`** (classe 1e-14) : **défaut de l'instrument**, non de la classe. Le bruit s'applique directement à ces sommes ; à 2e-14, il dépasse déjà leur classe. Sous 23 vraies permutations, la marge est de 43.
+- **`validation/resultat/sous_groupes/smr` et `attendus`** (classe 1e-12) : plancher d'arrondi du lissage, qui ne croît pas avec le bruit (marge 7,35 à 4e-15, 10,1 à 2e-14). Sous permutation, 17,7 sur les 23 graines du protocole et 14,4 sur 40 autres. Ces grandeurs ne dépendent ni du bootstrap ni de la marge. Précédent : `regularite_r`, réexamen du 25/12/2026.
+
+**(f) Clés `marge/` que R36 n'exercera pas** : `survie_derniere_avant` et `survie_derniere_apres`, nulles pour une table fermée ; `survie_porte_a_un_avant` et `survie_porte_a_un_apres`, faute d'âge porté à 1 ; `quantile_duree`, vide pour une rente viagère. `marge/facteur` et `marge/parametres/facteur` n'y ont aucun chemin. Ce n'est pas un obstacle à R36, mais elle ne prouvera rien sur elles.
+
+**(g) Annotation du 28/12/2026, (b) à (d) : état.** Les 21 clés sont posées (`07eef50`) : 12 exactes, 2 à 1e-14, 7 en `optimisation`, soit 599 clés (*vérifié*, décompte de `TOLERANCES` à `9a0c3a6`). Les deux clés `facteur_marge` sont en `optimisation`, et le test compensatoire est écrit dans le même commit. Pour `CONSTATS_HORS_PLATEFORME`, R36 demanderait quatre lignes, les chemins de R35 (*rapporté*). **R36 n'est pas créée** : sa création reste soumise au visa du mainteneur.
+
+**Conditions de réexamen**
+- **(c)** : marge inférieure à 10 sur `ecart_esperance_vie_abregee`, par l'une des mesures de l'annotation du 26/11/2026, (c) 5 ; ou table dont l'intensité ne croît pas avec l'âge aux âges élevés, cas où la justification de (c) ne vaut plus. Les conditions de remesure (i) à (iii) restent en vigueur.
+- **`sous_groupes/smr` et `attendus`** : écart supérieur à 1e-13 entre deux plateformes, ou marge inférieure à 10 sous permutation.
+
+**À faire dans le commit qui met en œuvre (c)** : la ligne et les commentaires d'`ECHELLES_ABSOLUES`, les tests qui fixent les échelles et les témoins de la condition (iii), l'échelle écrite en dur dans le mode `b76`. Ce mode est ensuite relancé, avant la création de R36. `docwriter` met à jour le tableau `tab:echelles-absolues` en fin de branche.
+
+***Mention du 29/12/2026, après la mise en œuvre (`31342f3`)*** : M1271 est codée comme décidé en (c), avec les commentaires, les tests et les témoins de la condition (iii) ; il reste le tableau de `docwriter`. Marges remesurées à la nouvelle échelle, 23 passes, hors plateforme de référence (*rapporté*, message du commit) :
+
+| Plan | Mode | Marge d'`ecart_esperance_vie_abregee` | Valeur donnée plus haut |
+|---|---|---|---|
+| R36 | `b76`, bruit de 2e-14 | 20,9 | 20,8, en (c) |
+| R25 | `b59` | 713 | au moins 14,3, en (d), par raisonnement |
+| R26 | `b59` | 4,79e3 | au moins 4,31e3, en (d), par raisonnement |
+
+Les deux mesures sur R25 et R26 remplacent le raisonnement de (d) et vont dans le même sens. Toutes les clés `marge/` exercées par R36 gardent une marge de 14 au moins.
+
+**R36 est créée** (`369c0eb`), sur visa du mainteneur du même jour (**M1273**) : produite deux fois sur la CI (exécutions 52594071559 et 52594088446), fichiers identiques hors en-tête ; R1 à R35 inchangées. Ses quatre lignes de `CONSTATS_HORS_PLATEFORME` sont posées (`358d33b`). Les deux dernières phrases de (g) sont donc dépassées.
+
+**Effet sur les résultats** : aucun.
+
+Issue : #531. Décision M1271. Branche `claude/bootstrap-suites` (B76), PR #649.

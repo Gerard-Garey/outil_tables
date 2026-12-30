@@ -723,3 +723,26 @@ Issues : #628, #632, #633. ADR 0027.
 Aucun résultat n'en dépend : le rapport figé n'a pas de référence d'octets.
 
 Issue : #644. ADR 0028.
+
+## Annotation du 28 décembre 2026 — point 2.6 : section `etape_marge` et mentions sous une marge par quantile (ADR 0024 ; #531)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 28/12/2026, étape (0″) de `claude/bootstrap-suites` (B76, PR brouillon #649), sur `89d0e29`, avant le code. **Statut : acceptée le 28/12/2026 (M1268)** par le mainteneur (*rapporté*), proposée le même jour ; examinée par `actuary-approfondi`, sur `412e422` : acceptable après corrections, intégrées ici (C6). Textes, **encore proposés** : à viser par `actuary-approfondi`, et par `regulatory` pour `marge_usage`, `zone_fermee_best_estimate` et `table_du_moment`, avant l'étape (4c) de B76. Rien de ce qui précède n'est réécrit.*
+
+**(a) Variantes.** Sous `echelle = intensite_quantile`, cinq mentions ont un texte propre, le facteur étant calculé : `marge_usage`, la mention d'échelle, `table_apres_marge`, `zone_fermee_best_estimate` et `table_du_moment`. Pour `zone_fermee_best_estimate`, une seule variante suffit : sous cette échelle, les intervalles sont toujours rendus, sinon la construction est refusée. Le choix se lit dans `table/marge/echelle`, sans calcul ; les textes des autres échelles ne changent pas. La règle de sélection s'écrit une fois, dans les fonctions communes au rapport et à l'export. Deux textes sont fixés, sous réserve du visa de `regulatory` :
+- **`table_du_moment`** : au lieu de « aucune évolution future de la mortalité, hors ce qu'une marge déclarée (table/marge) représenterait. » : « aucune évolution future de la mortalité ; la marge par quantile (table/marge) ne mesure que l'incertitude d'estimation et n'en représente aucune. » Le reste de la mention ne change pas.
+- **`zone_fermee_best_estimate`** : au lieu de « sous une marge non neutre, elles portent en plus le facteur de marge déclaré, appliqué selon l'échelle déclarée (table/marge) » : « sous la marge par quantile, elles portent en plus un facteur calculé d'après le niveau, le risque et la rente déclarés (table/marge ; fiche/plan/etapes/marge), qui ne tient pas compte du choix de la loi de fermeture ».
+
+**(b) Élément `quantile`** de l'étape : restitué avec l'étape entière, comme les quatre autres ; il n'ajoute aucune section.
+
+**(c) Titre de la section.** « Étape marge : abattement ou majoration déclarés… » serait faux sous un facteur calculé. `titre_section()` choisit déjà un titre propre pour quelques cas (validation, positionnement, homogénéité ; *vérifié*, `R/rapport.R`) : `marge` y entre, avec un titre propre sous `intensite_quantile`. Le titre actuel reste celui des autres échelles et de l'étape non demandée. Les rapports existants ne changent donc pas.
+
+***Mention du 29/12/2026, après le code (`71ecf06`)*** : les textes ne sont **plus « proposés »** ; ils sont visés et codés (*lu*, `R/rapport.R`).
+- **Textes** : visa de `regulatory` et d'`actuary` le 28/12/2026 (`645d22d`). Les deux textes de (a) y ont été reformulés ; font foi ceux du visa, `docs/recherche/2026-12-28-b76-textes-marge-quantile-regulatory.md`, 2.2 et 2.3. Une phrase de la mention d'échelle est corrigée sur avis d'`actuary` du 29/12/2026 : elle annonçait une erreur Monte-Carlo pour la rente avant marge, que l'objet ne rend pas.
+- **Titre** (c), visé par `actuary` le 29/12/2026 : « Étape marge : marge par quantile des taux de la table finale, facteur calculé d'après les réplications du bootstrap, effet sur les q_x, les espérances de vie résiduelles et les facteurs de rente (E2.16) ». Il ne dit pas « par têtes », faux quand l'unité tirée est le contrat.
+- **Choix des mentions et du titre** : `marge_quantile_lue()`, seule lecture de `table/marge/echelle` ; `mention_marge()` prend l'entrée de suffixe `_quantile`. La mention d'échelle, propre au rapport, se lit comme avant dans `etapes/marge/parametres/echelle`.
+- **Décompte** : `MENTIONS_RAPPORT_PAR_ETAT_DE` passe de 207 à 213 entrées, soit cinq mentions et le titre.
+- **Effet mesuré** : rapports de R1 à R35 identiques à l'octet, hors empreinte du code (*rapporté*, message de `71ecf06`).
+
+**Effet sur les résultats** : aucun ; le rapport figé n'a pas de référence d'octets.
+
+Issue : #531. ADR 0024. Branche `claude/bootstrap-suites` (B76), PR #649.
