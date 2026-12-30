@@ -1636,7 +1636,8 @@ verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référen
 # ecart_esperance_vie_abregee, rapport des espérances complètes, son échelle depuis
 # M1271 (ADR 0009, annotation du 29/12/2026, (d)) ; au-delà
 # de RAPPORT_REMESURE_MAXIMAL, la règle absolue est à remesurer (mode b59 de
-# tests/mesures/regle_absolue_permutation.R).
+# tests/mesures/regle_absolue_permutation.R, ou mode b76 pour une marge par
+# quantile).
 RAPPORT_REMESURE_MAXIMAL <- 10
 # data.frame (plan, cle, chemin, rapport, position) : une ligne par chemin
 # double couvert par une clé à échelle nulle ; `position` : rang (1 = premier

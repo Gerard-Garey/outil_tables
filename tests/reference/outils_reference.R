@@ -1052,7 +1052,8 @@ TOLERANCES <- c(
   # référence) sur les plans R21 et R25 à R27, pas une borne (ADR 0009,
   # annotation du 13/12/2026, (e)).
   # Un plan est remesuré par le mode b59 de tests/mesures/
-  # regle_absolue_permutation.R avant la création de sa référence si, à un
+  # regle_absolue_permutation.R (ou mode b76 pour une marge par quantile)
+  # avant la création de sa référence si, à un
   # âge où q' != q, on a q' < 1 et 1 - q' < 2,9e-3 (minimum mesuré : 2,87e-3,
   # R25, table F). Les tables à k = 1 en sont exemptes : q' = q au bit près
   # par construction.
@@ -1128,8 +1129,8 @@ TOLERANCES <- c(
   # + 1 ulp les rend non nuls (changement de modèle, exclu de la mesure).
   # Classe : constat de mesure (hors plateforme
   # de référence) sur R21 et R25 à R27, pas une borne (ADR 0009, annotation
-  # du 13/12/2026, (e)). Un plan est remesuré (mode b59, comme ci-dessus)
-  # avant la création de sa
+  # du 13/12/2026, (e)). Un plan est remesuré (mode b59, ou mode b76 pour
+  # une marge par quantile, comme ci-dessus) avant la création de sa
   # référence si (i) une de ses tables a un k != 1 hors des couples
   # (échelle, k) mesurés, (qx, 1,2) et (intensite, 0,9), et de leurs voisins
   # à 1 ulp ; un k = 1 +- quelques ulp n'est pas mesuré ; (ii) ou si la
@@ -1227,7 +1228,8 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # ces trois clés, un rapport |après| / |avant| supérieur à 10 en un élément où
 # « avant » est fini et strictement positif fait échouer la batterie. La règle
 # absolue est alors à remesurer (mode b59 de
-# tests/mesures/regle_absolue_permutation.R). Échelle de
+# tests/mesures/regle_absolue_permutation.R, ou mode b76 pour une marge par
+# quantile). Échelle de
 # ecart_esperance_vie_abregee (#531 ; décision du mainteneur du 29/12/2026,
 # M1271 ; avis d'actuary-approfondi ; annotation de l'ADR 0009) :
 # esperance_vie_complete_avant au lieu de esperance_vie_abregee_avant, classe et
