@@ -305,3 +305,48 @@ Toutes consultées le 30/12/2026.
 **Non lus ou non recherchés** : notice ACPR sur le modèle interne ; transposition française des art. 48 et 83 ; document de consultation EIOPA-CP-14/036 (accès refusé) ; orientations sur le système de gouvernance.
 
 **Pièces du dépôt.** M1300 fixe la citation par lien pour la notice. Appliquer la même règle aux documents d'EIOPA reste à confirmer par le mainteneur.
+
+## 11. Complément du 30/12/2026, après l'avis d'`actuary`
+
+> *Conclusions de regulatory-approfondi (IA), mises en forme par la session principale (IA).* Avis examiné : `2026-12-30-suivi-experience-notice-avis-actuary.md`. En cas d'écart avec les § 4 à 8, le présent paragraphe l'emporte.
+
+**Les cinq écarts sont acceptés.**
+
+| Point | Correction de la présente note |
+|---|---|
+| § 4, lecture « sous-groupes » | la réponse à l'orientation 87 reste partielle : l'écart est à exposition observée [H] |
+| § 5.3, « un terme de l'écart total » | ne vaut que pour une prestation due au décès, pas pour une rente en cours |
+| § 6.1, mention unique | remplacée par les mentions P, D, B et F de l'avis, B corrigée ci-dessous |
+| § 6.1, phrase facultative | retirée : le contre-exemple de l'avis est confirmé par recalcul |
+| § 7, voie (i) ou (ii) | corriger la phrase d'E2.18 dans #664 (à accepter par le mainteneur : #664 s'en trouve élargie) |
+
+**Visa des mentions** : P, D et F visées. B visée avec deux corrections :
+- références : « directive 2009/138/CE, art. 48, § 1, d), et 83 » ;
+- la phrase « Il n'intègre ni données de marché, ni analyse des tendances, et ne formule aucune recommandation » peut être fausse, car la table suivie peut venir de données externes. L'écrire : « Il ne remplace pas l'examen des données de marché et des tendances pertinentes, et ne formule aucune recommandation. »
+
+**Phrase proposée pour E2.18** (#664), à la place de celle du § 7 de l'avis :
+
+> et l'écart entre décès observés et décès attendus sous la table, en nombre, à exposition observée et sur les cellules comparées, global et par sous-groupes ; pour la meilleure estimation, l'écart total entre sinistres prévus et observés, sa ventilation par sources principales, l'analyse des raisons et, si l'écart ne semble pas être une aberration provisoire, les recommandations reviennent à la fonction actuarielle (orientation 87 ; notice ACPR du 17/12/2015, § 161, a à c), et la prise en compte des données de marché et des tendances à l'entreprise (§ 162).
+
+La phrase s'écarte de Q26 (« suivi annuel de certification = backtesting de l'orientation 87 ») : citer Q26 et la décision qui la précise.
+
+**Table pondérée par les montants** : aucun texte lu ne s'oppose à son refus. Nommer l'écart avec E2.18 (« n'importe quelle table »). Le message ne doit pas laisser croire que la comparaison n'est plus due par l'entreprise (règlement délégué, art. 264).
+
+**Point (7) de #664** : écrire « une TF 00-02 **corrigée** n'entre que comme table importée, déclarée non homologuée » (E2.26).
+
+**Transposition française**, à traiter avec #656 [NV] : la recherche désigne R351-14 (art. 83) et R354-6 (art. 48) du Code des assurances. Extraits de recherche seulement : à vérifier sur un extrait DILA avant toute citation.
+
+**Trois expressions à ajouter aux 23 de l'avis** : elles refusent les sept phrases fautives qui passaient, et ne frappent aucune des 13 mentions testées. Suite du script `formulations.R` (`2026-12-30-suivi-experience-notice-scripts-actuary.md`), dont elle emploie `hit()`, `RET` et `L` ; locale UTF-8 :
+
+```r
+N<-list(
+N1="\\b(?:exigée?s?|imposée?s?|prescrite?s?|requise?s?|fixée?s?) par (?:la notice|l'orientation|l'acpr|l'eiopa)\\b",
+N2="\\b(?:vaut|valent|tient lieu de|tiennent lieu de) (?:validation|rapport)\\b|\\bvalidation (?:de l'hypothèse|des hypothèses|de la table|des provisions|de la meilleure estimation)\\b",
+N3="\\bobligations? (?:annuelles? )?(?:de (?:suivi|comparaison) )?(?:est |sont )?(?:remplies?|satisfaites?|respectées?)\\b")
+B2<-"Ce document leur fournit des éléments de calcul. Il ne remplace pas l'examen des données de marché et des tendances pertinentes, et ne formule aucune recommandation."
+x<-c("Suivi exigé par la notice ACPR.","Comparaison prescrite par l'orientation 87.","Ce suivi est imposé par l'EIOPA.","Ce document tient lieu de validation des provisions techniques.","Validation de l'hypothèse de mortalité : satisfaite.","Ce document vaut rapport de la fonction actuarielle.","L'obligation annuelle de comparaison est remplie.")
+for(s in x) cat(names(N)[sapply(N,hit,x=s)],"|",s,"\n")
+cat("mentions frappees :",sum(sapply(N,function(p) hit(p,c(RET,B2)))),"sur",length(RET)+1,"\n")
+cat("B2 frappee par la liste :",sum(sapply(L,function(l) hit(l[2],B2))),"\n")
+
+```
