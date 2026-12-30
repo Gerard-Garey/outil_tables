@@ -14180,10 +14180,10 @@ supposent, elles, qu'une table d'expérience puisse être établie sur des monta
 des recommandations professionnelles, sans la force de l'article.
 
 \medskip
-La règle des rentes viagères (A132-18, neuvième alinéa) veut que le tarif tiré des
-tables du~b) ne soit pas inférieur à celui qui résulterait des tables homologuées
-appropriées, sans distinguer selon la pondération~;
-A223-8 et A932-3-11 font de même pour «~les tarifs et les provisions techniques~». La
+La règle des rentes viagères (A132-18, neuvième alinéa) veut que, pour ces contrats et hors l'exception que
+l'alinéa prévoit, le tarif tiré des tables du~b) ne soit pas inférieur à celui qui résulterait des tables homologuées
+appropriées, sans distinguer selon la pondération~; A223-8 et A932-3-11 font de même, chacun avec son exception,
+pour «~les tarifs et les provisions techniques~». La
 comparaison d'une table pondérée est donc restituée comme celle d'une autre table, sans
 verdict (section~\ref{sec:comparaison}). L'arrêté du 01/08/2006, art.~2, qui désigne TGF05
 et TGH05, ne dit pas si ces tables sont pondérées~: un écart peut tenir en partie à la
@@ -23182,8 +23182,8 @@ de la contre-vérification.
     tables reçues couvre la clé (section~\ref{sec:tables-reference-recues})~;
   \item \code{plage\_ages}~: deux valeurs entières, $0 \le \min \le \max$,
     en \code{double} (un \code{integer} est refusé, décisions M246 et
-    M257)~; le SMR est estimé sur ces âges, et la table positionnée n'est
-    produite que sur eux (décision M289, Q3)~;
+    M257)~; les paramètres du positionnement sont estimés sur ces âges, et
+    la table positionnée n'est produite que sur eux (décision M289, Q3)~;
   \item \code{niveau}~: niveau de confiance des intervalles, nombre
     \code{double} unique, fini, $0 < \text{niveau} \le 1 - 2^{-52}$
     (borne justifiée à la section~\ref{sec:brut-etape}~; issue~\#449).
@@ -35508,8 +35508,8 @@ ADR 0017, annotation du 28/12/2026~; spécification d'\code{actuary-approfondi} 
     y étaient écartées.
   \item \textbf{Pourquoi~1}~: c'est une \textbf{convention de méthode}, non une
     tolérance numérique. Sous ce seuil, la table laisse aux données moins d'un
-    degré de liberté. À partir de~1, le défaut ci-dessus n'est plus observé
-    (\emph{constat de simulation} dans ce modèle)~: sur 60~configurations de valeurs
+    degré de liberté. À partir de~1, le rejet à tort de $X^2$ décrit ci-dessus n'est plus observé (\emph{constat de
+    simulation} dans le modèle gaussien linéaire, sans biais de lissage)~: sur 60~configurations de valeurs
     propres tirées pour chacune de sept valeurs de~$\nu$, de 1 à~5
     (400\,000~tirages), aucun niveau réel ne dépasse le nominal de plus que l'erreur
     de Monte-Carlo, aux seuils de 10, 5 et 1~\%. Aucun résultat exact ne l'établit
@@ -35523,10 +35523,10 @@ ADR 0017, annotation du 28/12/2026~; spécification d'\code{actuary-approfondi} 
     écarté est prudent, et près de~1 il reste utilisable~: avec une
     seule valeur propre, au seuil de 5~\%, son niveau réel est de 0,2~\% à $\nu =
     0{,}5$, 2,3~\% à~0,8 et 4,2~\% à~0,95 (\emph{approximation numérique}). C'est le prix
-    d'un seuil simple. À $\nu = 1$ exactement, quand ce degré de liberté vient d'une
-    cellule retenue de poids nul, prédite par les autres, le résidu varie plus
-    qu'une loi de Poisson ne le dit, et le constat ci-dessus ne couvre pas ce cas
-    (\emph{hypothèse}). Quand un seul segment compte $d_s + 1$ cellules pondérées et que
+    d'un seuil simple. Le constat ci-dessus suppose des valeurs propres au plus égales à~1~: il ne couvre pas, même à $\nu =
+    1$, le cas où un degré de liberté vient d'une cellule retenue de poids nul, prédite par les autres. Le
+    résidu de cette cellule cumule son aléa et celui de la prédiction~: il varie plus qu'une loi de Poisson
+    ne le dit, et le test pourrait rejeter trop souvent (\emph{hypothèse}, non mesurée sur le moteur). Quand un seul segment compte $d_s + 1$ cellules pondérées et que
     les autres interpolent, $\nu$ tend vers~1 par valeurs inférieures quand $h$
     croît~: à $h$ très grand, l'arrondi peut décider de l'état, sans faux rejet, la loi
     du khi-deux étant alors adéquate (\emph{rapporté} par l'ADR 0017).
