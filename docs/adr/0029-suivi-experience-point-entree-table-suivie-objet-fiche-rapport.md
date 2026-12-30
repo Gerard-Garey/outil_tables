@@ -392,3 +392,18 @@ Annotations du 30/12/2026, acceptées avec le présent ADR (M1304) : 0004 (point
 Précisions d'`architect`, à confirmer par `actuary` à la validation du code : code `construction_forme_non_admise`, que la règle de C1 rend nécessaire ; sommes des tranches et des années exactes sur les décomptes, à 1e-12 près sur l'exposition et les attendus (C5 lue avec C8).
 
 Issues : #658, #659, #660, #661, #662, #663. Décisions M1289 à M1294, M1299 à M1310. ADR 0004, 0006, 0007, 0009, 0011, 0012, 0015, 0019, 0020, 0024, 0025, 0027, 0028. Exigences E2.18, E3.5, E3.7, E3.8, E4.4, E4.8. Branche `claude/suivi-experience` (B78), PR #665.
+
+## Annotation du 30 décembre 2026 — points 2.4, 5.2 et 16 : contrôles repris pour une construction suivie ; `ETAPES_TABLE` ne change pas (#658)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 30/12/2026, sur deux questions de `coder-approfondi` à l'issue de l'étape (1a) de B78, sur `531aeb5`. Précision de forme : aucune règle acceptée (M1304 à M1308) ne change ; noms indicatifs.*
+
+**(a) Point 2.4 : la liste des cinq contrôles est complète.** Des autres contrôles de `controler_rapport()`, aucun n'est repris :
+- *éléments hors des sections* : il lit les sections du rapport courant, et refuserait à tort une construction d'une version admise mais ancienne ; un élément que l'adapter ne lit pas ne change pas le suivi ;
+- *forme des sous-arbres hors de l'empreinte* : il juge aussi `execution` et `fiche/plateforme`, que l'adapter ne lit pas. Les deux chemins lus hors de l'empreinte, `fiche/versions/tablexp` et `fiche/empreintes/code`, relèvent du contrôle de forme du point 2.5 : chaîne unique, non manquante, sans attribut, d'encodage valide, sinon `construction_forme_non_admise`. Leur **valeur** n'est attestée par aucun contrôle : elle est reportée, et ne sert ni au calcul, ni à un refus, ni au rejeu ;
+- *code de transition* : contenu dans la comparaison avec la transition du suivi (`table_transition_incompatible`), après le contrôle de forme ; ce chemin est dans l'empreinte.
+
+**Forme (étape (1b)).** Les contrôles communs (classe, version, empreinte) sont **extraits** en une fonction que `controler_rapport()` et le suivi appellent, avec les versions admises en paramètre ; pas d'option qui saute des contrôles. L'ordre et les messages du rapport et de l'export ne changent pas.
+
+**(b) Points 5.2 et 16 : `ETAPES_TABLE` reste `positionnement`, `validation`.** `attendus_cellules()` est la seule brique du module que le suivi appelle ; elle seule admet `suivi`, par sa propre liste. `controler_cle_table()`, `controler_entrees_validation()` et `apparier_table()` gardent ainsi leur erreur de programmation sous `suivi`, au lieu d'un refus qui dirait « Positionnement ». Vaut aussi pour l'annotation du même jour de l'ADR 0007, (e).
+
+**Effet sur les résultats** : aucun.
