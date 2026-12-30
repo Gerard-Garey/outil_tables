@@ -110,9 +110,9 @@ Rédigée par `architect` en fin de branche `claude/transcription-tables-generat
 
 Issues : #273, #275. Décisions M463 (annulée), M470, M472, M482. ADR 0019 (point 7.3 ; annotation du 14/11/2026, (d)). Exigence E2.26. Branche `claude/transcription-tables-generation`, PR #271.
 
-## Annotation du 30 décembre 2026 — point 5 : « répond à » corrigé ; « représentation interne commune » précisée (ADR 0029, proposé ; part de #656, M1303)
+## Annotation du 30 décembre 2026 — point 5 : « répond à » corrigé ; « représentation interne commune » précisée (ADR 0029 ; part de #656, M1303)
 
-*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : proposée ; elle prend effet à l'acceptation de l'ADR 0029 par le mainteneur (étape P).** Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : acceptée le 30/12/2026 (M1304)** par le mainteneur, avec l'ADR 0029 (étape P de B78, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit ; noms indicatifs.*
 
 **(a) Point 5, dernière proposition : « il répond au suivi annuel de certification […] et au backtesting de l'orientation 87 (vérifié) ».** La formule est trop forte ; elle ne se lit plus ainsi. Le suivi **fournit des éléments de calcul** au suivi annuel d'une table certifiée et à la comparaison avec les données tirées de l'expérience ; il ne tient lieu ni de l'un ni de l'autre, et ne conclut pas. La mention « (vérifié) » portait sur l'existence des textes cités, non sur une conformité de l'outil. Ce que l'outil couvre de chaque texte n'est pas dit ici : c'est l'objet de #664 et du reste de #656 (M1301, M1303). Le mot « backtesting » n'est plus employé (`CONTEXT.md`).
 

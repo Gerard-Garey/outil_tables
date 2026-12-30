@@ -2477,9 +2477,9 @@ Les deux mesures sur R25 et R26 remplacent le raisonnement de (d) et vont dans l
 
 Issue : #531. Décision M1271. Branche `claude/bootstrap-suites` (B76), PR #649.
 
-## Annotation du 30 décembre 2026 — « Ce que l'ADR ne règle pas » : références du suivi d'expérience, R37 et R38 prévues ; `aplatir_construction()` admet la classe `suivi` (ADR 0029, proposé ; #658 à #661)
+## Annotation du 30 décembre 2026 — « Ce que l'ADR ne règle pas » : références du suivi d'expérience, R37 et R38 prévues ; `aplatir_construction()` admet la classe `suivi` (ADR 0029 ; #658 à #661)
 
-*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : proposée ; elle prend effet à l'acceptation de l'ADR 0029 par le mainteneur (étape P).** Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : acceptée le 30/12/2026 (M1304)** par le mainteneur, avec l'ADR 0029 (étape P de B78, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit ; noms indicatifs.*
 
 « Les références du suivi d'expérience […] (même mécanisme, nouveaux plans) » : deux plans prévus, **R37** (table du moment reçue en `table_reference`) et **R38** (construction de R25 suivie), décrits à l'ADR 0029, point 13. `aplatir_construction()` admet la classe `suivi` et écrit la classe lue ; un plan de référence porte sa nature. Classes de tolérance des chemins nouveaux : règle du point 3.4, fixées au commit de création. **Rien n'est créé par la présente annotation** : création sur la CI, deux productions comparées, visa du mainteneur (étape (R) de B78). R1 à R36 : aucune régénération.
 

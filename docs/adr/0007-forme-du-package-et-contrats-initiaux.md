@@ -1369,9 +1369,9 @@ Issues : #634 ; #417, #626. Décisions M1207, M1221. ADR 0015, annotation du 22/
 
 Issues : #643, #644. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
 
-## Annotation du 30 décembre 2026 — points 3.3, 3.4, 6.1 et 7.1 : `suivre_experience()` créé, un seul export, classe `suivi`, table suivie lue aussi dans un objet `construction` ; point 2.1 inchangé (ADR 0029, proposé ; #658 à #661)
+## Annotation du 30 décembre 2026 — points 3.3, 3.4, 6.1 et 7.1 : `suivre_experience()` créé, un seul export, classe `suivi`, table suivie lue aussi dans un objet `construction` ; point 2.1 inchangé (ADR 0029 ; #658 à #661)
 
-*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : proposée ; elle prend effet à l'acceptation de l'ADR 0029 par le mainteneur (étape P).** Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : acceptée le 30/12/2026 (M1304)** par le mainteneur, avec l'ADR 0029 (étape P de B78, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit ; noms indicatifs.*
 
 **(a) Point 3.3.** Le nom réservé est employé : signature et lieu à l'ADR 0029, point 1. **(b) Point 3.4.** Un export de plus, `suivre_experience` ; `rejouer_fiche()` gagne l'argument facultatif `construction` ; `ecrire_rapport()` et `ecrire_fiche()` acceptent aussi l'objet et la fiche du suivi (ADR 0029, points 10 et 11). **(c) Point 6.1.** Seconde classe d'objet résultat : `suivi`, liste nommée à cinq champs (`etapes`, `suivi`, `avertissements`, `fiche`, `execution`) ; aucun champ de `construction` ne change. **(d) Point 7.1, dernière phrase.** `suivre_experience` lit une table de référence sous la classe `table_reference`, et lit aussi la table finale d'un objet `construction`, par une liste fermée de chemins, après contrôle d'intégrité (ADR 0029, points 2.3 et 2.4). **(e) Point 2.1.** Tableau inchangé : aucun fichier, aucune arête de plus ; `ETAPES_TABLE` (module `positionnement`) gagne `suivi`.
 

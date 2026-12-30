@@ -506,3 +506,15 @@ Issues : #630, #626. Décisions M1206, M1215. ADR 0016. Branche `claude/refus-do
 **Effet sur les résultats** : aucun ; aucune référence ne change par ces seuls ajouts.
 
 Issues : #643. Décisions M1188, M1235. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
+
+## Annotation du 30 décembre 2026 — point 13.2 : une table finale pondérée n'est pas suivie en v1 (ADR 0029, point 14 ; #658)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 30/12/2026, étape P de `claude/suivi-experience` (B78, PR brouillon #665), sur `5b5f886`, avant tout code. **Statut : acceptée le 30/12/2026 (M1307)** par le mainteneur, avec l'ADR 0029 (*rapporté*). Rien de ce qui précède n'est réécrit.*
+
+**Nouveau lecteur de l'élément `ponderation`.** `suivre_experience()` refuse, sous `table_ponderee_non_suivie`, un objet `construction` dont `table/ponderation` n'est pas `NULL` : le suivi compte des décès, la table décrit des montants, et le rapport O/A pourrait s'écarter de 1 sans que rien n'ait changé. Le refus tient jusqu'au suivi en montants (M1291). Deux conditions de `regulatory` : l'écart à E2.18 est nommé (#664, documentation), et le message ne laisse pas croire que la comparaison n'est plus due par l'entreprise.
+
+**Élément absent.** Sous la fiche 8, un objet construit avant `04829ca` ne porte pas `ponderation` : l'absence se lit « sans pondération », car aucune table finale pondérée ne lui est antérieure (ADR 0029, point 2.5).
+
+**Effet sur les résultats** : aucun.
+
+Issue : #658. Décisions M1291, M1307. ADR 0029. Branche `claude/suivi-experience` (B78), PR #665.

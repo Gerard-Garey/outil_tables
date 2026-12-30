@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-30
 ---
 
@@ -7,9 +7,11 @@ date: 2026-12-30
 
 **Résumé.** (1) Un seul export nouveau : `suivre_experience(donnees, roles, plan, provenance, tables_reference, construction)`, dans l'orchestration. Il exécute un **plan de suivi** d'un bloc et rend un objet de classe `suivi`. (2) La **table suivie** entre sous deux formes, jamais en fichier : un objet `table_reference`, ou l'objet `construction` qui l'a produite. Deux adapters les ramènent à une forme interne commune. (3) Une construction faite sous une **version de fiche antérieure** reste suivie tant que les chemins lus n'ont changé ni de structure ni de sens : liste fermée de versions, liste fermée de chemins, intégrité puis forme contrôlées avant lecture. (4) Le calcul est dans `validation`, sur les briques de la validation ; `construire_table()` n'est ni appelée, ni modifiée. (5) Les refus de la validation deviennent, pour le suivi seul, des **décomptes** de cellules non comparées, donnés pour chaque table. (6) La fiche de suivi a sa propre version. `ecrire_fiche()`, `lire_fiche()`, `rejouer_fiche()` et `ecrire_rapport()` servent les deux natures d'objet : aucun autre export. (7) Aucun module nouveau, aucun fichier nouveau sous `R/`. (8) L'axe de génération et une table par sexe sont prévus dans les formes, et codés avec #663.
 
-*Proposé par `architect-approfondi` le 30/12/2026, à l'étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665, tête `36237a8`), sur Fable (consultation 1/3 de la branche ; `docs/agents/routage.md`, § 4.1, cas 3). **La décision revient au mainteneur** (étape P) : points à trancher en fin d'ADR. Aucun code de #658 à #661 n'est écrit avant.*
+*Proposé par `architect-approfondi` le 30/12/2026, à l'étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665, tête `36237a8`), sur Fable (consultation 1/3 de la branche ; `docs/agents/routage.md`, § 4.1, cas 3). Aucun code de #658 à #661 n'a été écrit avant l'acceptation.*
 
-***Statut : proposé (30/12/2026).*** *Examiné au fond par `actuary-approfondi` le même jour : validé avec corrections, intégrées au texte par `architect-approfondi` (Opus) ; voir « Examen de fond », en fin d'ADR.*
+***Statut : proposé (30/12/2026) ; accepté le même jour (M1304 à M1308), voir « Acceptation » ci-dessous.*** *Examiné au fond par `actuary-approfondi` le même jour : validé avec corrections, intégrées au texte par `architect-approfondi` (Opus) ; voir « Examen de fond », en fin d'ADR.*
+
+***Acceptation du 30/12/2026 (M1304 à M1308).*** *Accepté par le mainteneur dans l'état de `647c6dc`, avec les annotations des ADR 0004, 0006, 0007, 0009, 0011, 0012, 0015, 0020 et 0025 : réponses aux questionnaires de la session (*rapportées*), toutes conformes aux recommandations. **P1** : M1304 ; **P2** : M1305 ; **P3** : M1306 ; **P4** : M1307 ; **P5** : M1308. Consignée par `architect-approfondi` (Opus, sans Fable). Seules les mentions d'attente du corps sont levées ; aucune règle ne change.*
 
 *Sources. Mandat : `docs/feuille-de-route.md`, § 1.81. Spécification d'`actuary-approfondi`, `docs/recherche/2026-12-30-suivi-experience-specification-actuary.md` (« la spécification »), qui **fait foi sur le fond**, sauf au point 5.4, qui la corrige : formules, statuts, textes des refus et des mentions ne sont pas recopiés ici. Lecture des textes : `…-textes-regulatory.md` (exigences XS). Avis d'`actuary-approfondi` sur les mentions : `…-notice-avis-actuary.md`. Avis de fond sur le présent ADR : `…-adr0029-avis-actuary.md` (« l'avis »). Décisions M1289 à M1294 et M1299 à M1303, non rouvertes. Issues #658 à #663. Noms de fonctions, de constantes et de colonnes **indicatifs** ; sont **fixés** : la signature, la classe `suivi`, les champs de premier et de second niveau de l'objet, les champs du plan et leurs valeurs, les codes de refus et d'avertissement. Renvois au code relevés à `36237a8` ; le nom de l'objet fait foi.*
 
@@ -301,7 +303,7 @@ La partie « observation » (deux premières lignes) est validée par le code de
 
 13.2. **Outillage.** `aplatir_construction()` admet la classe `suivi` et écrit la classe lue ; son nom ne change pas. Un plan de référence gagne une nature (`construction`, `suivi`) et, pour un suivi, l'identifiant de la construction suivie. Classes de tolérance des chemins nouveaux : règle de l'ADR 0009, proposées par `coder`, visées par `actuary`. Création sur la CI seule, deux productions comparées, visa du mainteneur. R1 à R36 : aucune régénération.
 
-### 14. Table suivie pondérée par les montants — **proposé, à accepter à l'étape P**
+### 14. Table suivie pondérée par les montants (M1307)
 
 14.1. **Refus nommé en v1** : `table_ponderee_non_suivie`, quand `table/ponderation` de la construction suivie n'est pas `NULL` (ADR 0027 ; avis d'`actuary-approfondi` du 30/12/2026, § 6). Le suivi compte des décès ; la table décrit des montants. Le rapport O/A peut s'écarter de 1 sans que rien n'ait changé. Le refus tient jusqu'au suivi en montants (M1291).
 
@@ -347,21 +349,23 @@ Outre les critères des issues :
 
 ## ADR annotés
 
-Annotations proposées le 30/12/2026, qui prennent effet à l'acceptation du présent ADR : 0004 (point 2), 0006 (point 5), 0007 (points 3.3, 3.4, 6.1, 7.1), 0009 (R37, R38), 0011 (fiche de suivi), 0012 (points 1.4, 2.1, 2.5, 3.1, 3.2, 3.5), 0015 (point 7.5 ; annotation du 01/12/2026, (b)), 0020 (point 3.7 (d)), 0025 (point 8.2). L'ADR 0019 sera annoté avec #663, l'ADR 0027 à l'acceptation du point 14. L'ADR 0024 n'est pas rouvert : la table avant marge reste hors de l'export.
+Annotations du 30/12/2026, acceptées avec le présent ADR (M1304) : 0004 (point 2), 0006 (point 5), 0007 (points 3.3, 3.4, 6.1, 7.1), 0009 (R37, R38), 0011 (fiche de suivi), 0012 (points 1.4, 2.1, 2.5, 3.1, 3.2, 3.5), 0015 (point 7.5 ; annotation du 01/12/2026, (b)), 0020 (point 3.7 (d)), 0025 (point 8.2). S'y ajoute l'ADR 0027 (point 13.2), annoté à l'acceptation du point 14 (M1307). L'ADR 0019 sera annoté avec #663. L'ADR 0024 n'est pas rouvert : la table avant marge reste hors de l'export.
 
 ## Conséquences
 
-- **`CLAUDE.md`, « Architecture »** (texte proposé à la session ; commit `claude:` après accord du mainteneur). Dans la ligne « Package `tablexp` » :
+- **`CLAUDE.md`, « Architecture »** (accepté, M1304 ; commit `5b5f886`). Dans la ligne « Package `tablexp` » :
   - après « rendu du rapport figé (octets HTML, sans calcul ; ADR 0012) » : « , de la construction comme du suivi d'expérience (ADR 0029) » ;
   - après la phrase du point d'entrée unique : « Le suivi d'expérience a son point d'entrée, de même forme : `suivre_experience(donnees, roles, plan, provenance, tables_reference, construction)` (`R/construire_table.R`, orchestration seule ; calcul dans `validation` ; ADR 0029) exécute un plan de suivi d'un bloc et retourne un objet `suivi` complet. Il n'appelle pas `construire_table()` et n'en change aucun résultat. La table suivie entre en objet `table_reference` ou en objet `construction`, contrôlé avant lecture, jamais en fichier. » ;
   - la phrase de `rejouer_fiche()` devient : « `rejouer_fiche(donnees, fiche, tables_reference = NULL, construction = NULL)` n'est pas un point d'entrée de plus : elle contrôle (dont l'empreinte de chaque table lue), puis appelle une fois le point d'entrée dont la fiche relève (ADR 0012, point 3.2 ; ADR 0015 ; ADR 0029). ».
-- **`CONTEXT.md`** : entrée « Suivi d'expérience » corrigée ; entrées nouvelles, proposées : « Table suivie », « Plan de suivi », « Fiche de suivi », « Recouvrement », « Cellule comparée ». « Rapport figé » et « Rejeu » seront précisées à la consignation de fin de branche.
+- **`CONTEXT.md`** : entrée « Suivi d'expérience » corrigée ; entrées nouvelles : « Table suivie », « Plan de suivi », « Fiche de suivi », « Recouvrement », « Cellule comparée ». « Rapport figé » et « Rejeu » seront précisées à la consignation de fin de branche.
 - **Ordre des commits** : (1a) briques appelables par le suivi, sans changement de résultat ; (1b) #658 : point d'entrée, plan, adapters, cellules et non comparés, recouvrement, objet, fiche, empreinte ; (2) #659 : lignes ; (3) #660 : tests ; (D) ; (4) #662 ; (5) #661 : rapport, texte de la fiche, rejeu ; (R) R37 et R38. L'objet gagne des champs de (1b) à (3) ; `VERSION_FICHE_SUIVI` reste 1.
 - **Laissé à `coder`** : noms internes ; forme du plan réduit interne ; partage du code des contrôles ; colonnes exactes des tables, d'après la spécification ; nombre de lignes du bilan du rejeu ; classes de tolérance, visées par `actuary`.
 - **Documentation** (`docwriter`, fin de branche) : index des fonctions, diagramme du code, une section par issue.
 - **Ce que l'ADR ne règle pas** : le suivi en montants (M1291) ; le rachat et les autres transitions ; la correction pour tests répétés ; la durée écoulée depuis l'adhésion ; l'incertitude de la table dans l'intervalle ; les tables par année calendaire (v2) ; le code de l'axe de génération et de la table par sexe (#663) ; le texte des mentions et du titre (#661) ; la note de lecture d'E2.18 (#664) et le reste de #656 ; l'onglet de l'application (#571) ; le calcul sous `parallel`.
 
-## Points à trancher par le mainteneur (étape P)
+## Points tranchés à l'acceptation (30/12/2026)
+
+*Décidés par le mainteneur, tous (a), selon la recommandation : P1, M1304 ; P2, M1305 ; P3, M1306 ; P4, M1307 ; P5, M1308. Options laissées telles que soumises.*
 
 - **P1 — accepter l'ADR et ses annotations.** (a) **oui** (recommandé ; `actuary` : validé, corrections intégrées) ; (b) non, avec les points à reprendre.
 - **P2 — construction ancienne (points 2.5 à 2.7).** (a) **l'objet `construction` est ce qui se conserve ; les versions de fiche restent admises tant que les chemins lus n'ont pas changé** (recommandé). **À savoir** : cet objet contient la copie des lignes individuelles (dates de naissance, d'entrée, de sortie, identifiants), et on ne peut pas les en retirer ; leur durée de conservation revient à l'entreprise. Si elle gêne un jour, un objet réduit sera à créer (option écartée, question 2) : (a) ne l'empêche pas ; (b) ajouter dès B78 un lecteur de l'export CSV : un export de plus, et aucun test possible sur une table construite avec marge, sauf à rouvrir l'ADR 0024 pour exporter la table avant marge ; (c) version courante seule, et table importée pour le reste.
@@ -387,4 +391,4 @@ Annotations proposées le 30/12/2026, qui prennent effet à l'acceptation du pr�
 
 Précisions d'`architect`, à confirmer par `actuary` à la validation du code : code `construction_forme_non_admise`, que la règle de C1 rend nécessaire ; sommes des tranches et des années exactes sur les décomptes, à 1e-12 près sur l'exposition et les attendus (C5 lue avec C8).
 
-Issues : #658, #659, #660, #661, #662, #663. Décisions M1289 à M1294, M1299 à M1303. ADR 0004, 0006, 0007, 0009, 0011, 0012, 0015, 0019, 0020, 0024, 0025, 0027, 0028. Exigences E2.18, E3.5, E3.7, E3.8, E4.4, E4.8. Branche `claude/suivi-experience` (B78), PR #665.
+Issues : #658, #659, #660, #661, #662, #663. Décisions M1289 à M1294, M1299 à M1310. ADR 0004, 0006, 0007, 0009, 0011, 0012, 0015, 0019, 0020, 0024, 0025, 0027, 0028. Exigences E2.18, E3.5, E3.7, E3.8, E4.4, E4.8. Branche `claude/suivi-experience` (B78), PR #665.

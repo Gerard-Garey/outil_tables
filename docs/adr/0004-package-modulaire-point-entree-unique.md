@@ -44,9 +44,9 @@ Arrêtée par le mainteneur le 14/10/2026 (Q5, Q8 points 1 et 2, Q23, Q37 ; A1 e
 
 Issues : aucune à ce jour.
 
-## Annotation du 30 décembre 2026 — point 2 : le point d'entrée du suivi d'expérience est nommé et sa signature fixée (ADR 0029, proposé ; #658)
+## Annotation du 30 décembre 2026 — point 2 : le point d'entrée du suivi d'expérience est nommé et sa signature fixée (ADR 0029 ; #658)
 
-*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : proposée ; elle prend effet à l'acceptation de l'ADR 0029 par le mainteneur (étape P).** Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : acceptée le 30/12/2026 (M1304)** par le mainteneur, avec l'ADR 0029 (étape P de B78, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit ; noms indicatifs.*
 
 **Point 2.** « Le suivi d'expérience […] reçoit un point d'entrée de même forme » : c'est `suivre_experience(donnees, roles, plan, provenance = NULL, tables_reference = NULL, construction = NULL)`, dans `R/construire_table.R` (ADR 0029, point 1). Entrées explicites, plan de suivi validé d'un bloc, objet complet de classe `suivi`. Il n'appelle pas `construire_table()`, qui reste le seul point d'entrée de la construction. Dix modules, deux fichiers transversaux : inchangés.
 

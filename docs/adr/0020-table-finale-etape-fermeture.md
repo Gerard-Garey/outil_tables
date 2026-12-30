@@ -718,9 +718,9 @@ Issues : #623, #632. Décision M1205. ADR 0024 et 0027.
 
 Issue : #644. ADR 0012, 0025 et 0028.
 
-## Annotation du 30 décembre 2026 — point 3.7 (d) et « Conséquences » : la table finale est lue par le suivi d'expérience, par une liste fermée de chemins (ADR 0029, proposé ; #658)
+## Annotation du 30 décembre 2026 — point 3.7 (d) et « Conséquences » : la table finale est lue par le suivi d'expérience, par une liste fermée de chemins (ADR 0029 ; #658)
 
-*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : proposée ; elle prend effet à l'acceptation de l'ADR 0029 par le mainteneur (étape P).** Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : acceptée le 30/12/2026 (M1304)** par le mainteneur, avec l'ADR 0029 (étape P de B78, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit ; noms indicatifs.*
 
 « La conversion d'une table finale en table de référence est laissée à la branche qui la consomme » : le suivi ne convertit pas. Il lit `table/cles`, `table/axes`, `table/valeurs` (clés, `age`, `qx`, `etat`), `table/zone_fermee`, `table/marge` et `table/ponderation`, selon la règle de lecture du point 3.2 (colonnes par leur nom, clés par `cles`). La table avant marge n'est pas dans `x$table` : il la lit dans `etapes/marge/resultat/valeurs_marge` (ADR 0029, point 2.3). **Conséquence pour la suite** : renommer ou retirer un de ces chemins, ou en changer le sens, touche la liste de l'ADR 0029, point 2.3, et impose la décision annotée de son point 2.5, **que `VERSION_FICHE` change ou non** (précédent : `ponderation`, ajouté sous la fiche 8).
 
