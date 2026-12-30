@@ -1,0 +1,226 @@
+famille	lignes	objet	source	mention_dans_le_bloc	nombres_dans_le_bloc	debut
+F1	13219-13254	tab:biais-segment (M622)	tests/mesures (graines 38001-38200) ; #380	oui	35	\begin{longtable}{@{}p{8.6cm}p{1.6cm}p{1.6cm}p{1.6cm}@{}} \caption{Biais de l'exclusion de \code{tete\_segment
+F1	13098-13101	reprise de tab:biais-segment, sans mention sur place	idem	non	3	 Ampleur dans un plan de mesure (\emph{constat de simulation}, tableau~\ref{tab:biais-segment})~: SMR moyen de
+F1	13131-13138	reprise de tab:biais-segment, sans mention sur place	idem	non	3	 \item \textbf{deux voies sont sans biais dans le plan de mesure} (SMR moyen $0{,}9988$ pour chacune, \emph{co
+F1	13171-13172	reprise de tab:biais-segment, sans mention sur place	idem	non	1	 risque était segmenté en fonction du montant assuré~». Le premier point est constaté dans le plan de mesure (
+F1	21339-21445	Mesure sur R15, R16 : tableaux et reprises (M723)	recalcul sur R15.tsv	oui	137	 \emph{Mesure sur R15} (chiffres maintenus par exception à E3.4, décision M723 du mainteneur~; constat de mesu
+F1	21643-21645	reprise de Mesure sur R15 (S2)	idem	non	8	 nul~; \textbf{aucun signe contraire au biais attendu}. En S2, la simulation ne résout pas un biais attendu d'
+F1	48468-48495	portefeuilles sans rachat, E_min (M633)	tests/mesures/seuil_cause_faible.R	oui	33	 n'est tirée avec probabilité $(1 - 10^{-9})^{10^{6}} \approx 0{,}999$. \emph{Constat de simulation} (erreur M
+F1	19586-19592	reprise partie B de tab:couverture-ponderee (M1276), sans mention sur place	tests/mesures/constat_couverture_ponderation.R	non	9	 $\sum_i (w_i c_i)^2 / (\sum_i w_i c_i)^2$. Il est négligeable quand aucune tête ne domine ($+0{,}12$~\%, erre
+F1	19671-19673	reprise partie A prime (M1276), sans mention sur place	idem	non	6	 seuil n'est proposé}~: dans deux scénarios du constat ci-dessous (partie~A$'$), l'intervalle log-normal couvr
+F1	19726-19729	98,60 % : reprise de la ligne E du tableau (l. 19781), sans mention sur place	idem, calcul par sommation	non	9	ordinateur, une couverture inférieure à 99~\% au niveau 99~\% pour deux poids dans un rapport de 1 à~100. Le c
+F1	19741-19793	tab:couverture-ponderee (M1276)	idem	oui	134	 \item \textbf{A}, événements de Poisson à exposition fixe, intensité sans lien avec le montant, 20\,000~têtes
+F1	19799-19800	lecture du tableau	idem	non	2	 \item Aucune couverture simulée de Fay-Feuer n'est sous 95~\% dans les 74~scénarios des parties A$'$ et~B. \t
+F1	35994-36072	tab:couverture-rapport-pondere (M1276)	docs/recherche/2026-12-25-b73-constat-couverture-releve.md	oui	284	 \item \textbf{A}, exposition fixe, 30, 100 ou 1\,000~décès espérés, $\pi = 0{,}1$ ou $0{,}5$, $g = -0{,}3$, 0
+F1	36078-36083	lecture du tableau	idem	non	9	 \item L'intervalle de Fay-Feuer est le plus souvent trop large. Sa couverture simulée atteint 99,5~\% dans 77
+F1	30992-31104	tab:couverture-incertitude et texte (M1274)	docs/recherche/2026-12-27-b75-constat-couverture-actuary.md	oui	344	 \item \textbf{Scénarios}, nombres de jeux fixés d'avance~: \emph{C1}, positionnement par SMR sur la loi vraie
+F1	31161-31192	tab:scenarios-fermetures (M1274, lecture d architect)	docs/recherche/2026-12-29-b76-constat-couverture-releve.md	oui	63	\begin{longtable}{@{}p{1.4cm}p{2.2cm}p{4.1cm}p{0.9cm}p{1.2cm}p{1.6cm}p{2.0cm}@{}} \caption{Scénarios du second
+F1	31195-31198	texte du second passage, sans mention sur place	idem	non	8	{\sloppy\hbadness=10000\noindent Hors M1, 12\,000~têtes. En~F, la part de réplications refusées est de 3,3 à 3
+F1	31201-31277	tab:couverture-fermetures (M1274)	idem	oui	435	\rowcolors{2}{tablerow}{white} \begin{longtable}{@{}p{2.0cm}p{2.2cm}p{1.3cm}p{3.4cm}p{4.2cm}@{}} \caption{Couv
+F1	31289-31306	lecture du second passage, sans mention sur place	idem	non	52	 \item \textbf{Contre la moyenne de la méthode}. L'intervalle décrit la variabilité du tirage, non l'écart ent
+F1	32496-32506	reprises dans la mention de zone fermee (M1274)	idem	oui	6	 fermée~: le quantile ne tient compte ni du choix de la loi de fermeture, ni de celui de ses âges et de ses pa
+F1	32597-32601	regle R-a (M1274)	idem	non	21	 \item \textbf{Règle R-a}, contre des références calculées hors du moteur sur 3\,999~portefeuilles, rente viag
+F1	32605-32661	tab:marge-quantile-95 (M1274)	idem	oui	341	\rowcolors{2}{tablerow}{white} \begin{longtable}{@{}p{1.4cm}p{1.5cm}p{0.9cm}p{2.4cm}p{2.1cm}p{2.4cm}p{2.1cm}@{
+F1	32665-32718	tab:marge-quantile-75 (M1274)	idem	oui	340	\rowcolors{2}{tablerow}{white} \begin{longtable}{@{}p{1.4cm}p{1.5cm}p{0.9cm}p{2.4cm}p{2.1cm}p{2.4cm}p{2.1cm}@{
+F1	32722-32752	tab:marge-quantile-rentes (M1274)	idem	oui	130	\rowcolors{2}{tablerow}{white} \begin{longtable}{@{}p{1.4cm}p{4.3cm}p{4.3cm}p{4.3cm}@{}} \caption{Rentes avant
+F1	32759-32784	lecture (M1274, couverte par la mention de tete l. 32584)	idem	non	61	 \item \textbf{Contre la rente moyenne de la méthode}, la part est compatible avec le niveau pour toutes les m
+F1	3184-3187	valeurs de R36 (M1276)	tests/reference/R36.tsv	oui	10	un usage conseillé. Valeurs figées (lues sur le fichier de référence~; maintenues par exception à E3.4, décisi
+F1	32389-32397	lectures ecartees et autres rentes sur R36 (M1276)	docs/recherche/2026-12-28-b76-specification-531-648-actuary*.md	oui	16	 Sur la construction de R36 (deux tables, 383~réplications utiles, niveau $0{,}95$), la première lecture irait
+F1	32408-32412	facteurs 0,955 / 0,892 / 0,321 (M1276)	0,955 : R36.tsv ; 0,892 et 0,321 : recette au message de 3026e94	oui	6	 faible ne dit donc pas que le facteur est fiable. \emph{Exemple}~: sur la même construction, au même niveau, 
+F2	13399-13402	periode declaree au-dela des donnees : 1 175 deces, +11,1 %	tableau au message du commit 86bedc2	non	4	qui n'est pas prudent pour un risque de décès. Sur un jeu simulé (20\,000~têtes, graine 700001, base connue ju
+F2	13458-13478	debordements manques (silences)	commentaire 7967853235 de la PR 624 ; scripts non verses	non	35	\textbf{Silences~: un débordement peut ne pas être signalé.} Les fréquences ci-dessous sont des \emph{constats
+F2	13485-13520	fausses alertes d une base a jour	M1177 en reprend une partie ; scripts non verses	non	52	{\sloppy\hbadness=10000 \textbf{Fausses alertes~: une base à jour peut être signalée.} Dans les simulations de
+F2	19807-19810	rapport des variances 0,971 a 1,032 : absent du tableau, donc hors de la lettre de la mention M1276	tests/mesures/constat_couverture_ponderation.R	non	2	 \item Dans la partie~B, le rapport de la moyenne de $\hat V$ à la variance empirique de $D^{w}$ moins sa vale
+F2	21991-22002	6 000 recherches sous laml, 0,06 %	commentaire 7304047460 de #410, rapporte	non	19	 aucune cellule nulle. \emph{Configurations réalistes} (constat de simulation de l'avis P-1 d'\code{actuary-ap
+F2	22358-22362	aucun des 3 000 ajustements	commentaire 7304047114 de #408, rapporte	non	1	 plus courtes que lui et disjointes. \emph{Mécanisme}~: la table produite est l'optimum exact de la méthode dé
+F2	22372-22377	3 000 ajustements, 0,12 %	idem	non	12	 commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré)~; sur 3\,000 ajustements simulés sous \code{
+F2	22457-22461	3 000 ajustements (reprise)	idem	non	2	 \code{lissee} rejettent, sans désigner la cause. La limite vise des jeux dégénérés~; sur les 3\,000 ajustemen
+F2	31081-31086	mesure exploratoire hors du moteur 90,0 / 92,0 %	docs/recherche/2026-12-26-b75-specification-643-644-actuary.md § 3.2 ; fichier non verse	non	13	 inférieure au niveau avant 30~ans. La mesure exploratoire faite hors du moteur, à environ 630~décès, la suggè
+F2	31092-31093	mesure exploratoire 89,7 / 79,5 %	idem	non	6	 biaisée. Une mesure exploratoire, faite hors du moteur, donnait à ces âges 89,7~\% pour 12\,000~têtes et 79,5
+F2	35526-35531	60 configurations x 7, 400 000 tirages : aucun depassement	docs/recherche/2026-12-28-b76-specification-605-241-avis-231-actuary*.md	non	9	 tolérance numérique. Sous ce seuil, la table laisse aux données moins d'un degré de liberté. À partir de~1, l
+F2	36100-36105	rapport pondere, contrats d une meme tete : 80,9-83,5 / 79,8-82,4 %	docs/recherche/2026-12-24-b73-relecture-fable.md § 1	non	10	80,1~\% si un, deux et trois contrats par tête sont également fréquents. Une simulation de ce cas, à expositio
+F2	36437-36444	m8 : 0,0490 / 0,0468 / 0,0463 / 0,0415	commentaire 6747045250 de #185	non	19	 Illustration~: constat de simulation m8 de la spécification (commentaire 6747045250 de l'issue~\#185), hors b
+F3	21544-21551	5 000 jeux a grille complete, aucune discordance	commentaire de #426 cite	non	5	 séquentiel, hors plateforme de référence~; commande \code{LC\_ALL=C.UTF-8 Rscript tests/mesures/constat\_biai
+F3	21633-21652	L1 a L5 : 32 lignes sur 32, etc. (verdicts gardes : M724)	idem	non	40	 aléatoire $H(\hat q - q)$. L2~: 32~lignes sur~32 «~compatible avec le biais de lissage attendu~»~: les deux h
+F3	25392-25403	51 taux sur 51 dans l intervalle ; 5 et 4 queues sur 5	commentaires 7821591532 et 7821930153 de #588	non	8	 en erreur~; biais faibles devant l'erreur d'estimation et décroissants avec l'exposition~; rapports écart-typ
+F3	25842-25849	niveau dans sa region ; puissance vaut 1	commentaires de #589	non	17	 \item \emph{Rapport de vraisemblance}~: sous $H_0$, niveau dans sa région ($[0{,}0408~; 0{,}0592]$ à $R = 5\,
+F3	33450-33458	couverture simultanee nulle	commentaire cite l. 33434	non	21	K1 sous J3}~: le biais de forme domine (calcul déterministe, $\omega = 130$~: $r_{96} \approx -3{,}6~\%$, $r_{
+F3	38029-38040	huit cellules sur huit	commentaire 7017381792 de la PR 328	non	3	borne tenue~; K2, sens conforme, dans les huit cellules~; l'identité est tenue. Le passage a été fait avant la
+F3	41302-41306	rejets dans tous / aucun des jeux	docs/recherche/2026-12-28-b76-specification-605-241-*	non	7	 \item \emph{Ddl inférieur à~1}~: aux ddl les plus petits (moins de 0,006), $X^2$ et $G^2$ rejettent au seuil 
+F4	3418-3418	comparaison 95-108, 27 ; b59 14,4, 203, 2,03 ; ecarts a 1 de R25, R26, R36	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	225	17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues
+F4	3580-3589	dix cles de #496	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	21	Pour les dix clés de l'issue~\#496, l'écart relatif maximal va de $1{,}22 \cdot 10^{-15}$ (\code{complement\_i
+F4	3604-3608	5 561 et 10 950 termes par somme	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	13	2\textsuperscript{e}~éd., SIAM, 2002, chap.~4)~: environ $1{,}2 \cdot 10^{-12}$ pour R21 et $2{,}4 \cdot 10^{-
+F4	3611-3622	marge voisine de 6 hors R21 et R22	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	8	par cellule que R21 et R22, ou si une marge passe sous~10 à $10^{-12}$ (annotation, (k)). Des clés de même nat
+F4	3624-3643	mode 497, 88 et 209 cles	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	39	Sous vingt-trois permutations des sept plans, sept des huit clés passées à $10^{-12}$ avaient une marge de 1,9
+F4	3657-3669	mode b65	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	19	bornes asymptotiques de la table positionnée passent de $10^{-12}$ à $10^{-10}$ (P4)~: sous permutation des li
+F4	3679-3682	R32, douze permutations	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	3	fonctions spéciales. Mesure~: sur douze permutations des lignes de R32, écart relatif maximal $4{,}9 \cdot 10^
+F4	3692-3698	R33, 71 cles	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	15	la zone fermée~; quatre à $10^{-10}$, les bornes du rapport d'un sous-groupe à son segment~: une perturbation 
+F4	3701-3712	regularite_r, 15,8 et 5,2 ; second poste	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	23	annotation). (1)~\code{coherence\_regularite/}\allowbreak\code{resultat/}\allowbreak\code{regularite/}\allowbr
+F4	3726-3730	R35, perturbation	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	13	exactement~: une réplication refusée de plus ou de moins est un écart. Mesure~: sous une perturbation relative
+F4	3747-3757	mode b76 sur R36	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	15	\emph{Mesure}, mode \code{b76} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permuta
+F4	3812-3815	reprises dans tab:tolerances	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	129	$10^{-12}$ & \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{complement\_initial\_
+F4	3839-3846	lambda sous permutation	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	4	intervalles de crédibilité. \emph{Réexamen} (issue~\#591, décision M1088)~: l'hypothèse que des divisions du p
+F4	3903-3904	effet d un deces sur R16 (constat du 12/11/2026)	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	13	changement significatif estimé par \code{actuary} (un jour d'exposition dans la cellule la plus exposée, un év
+F4	4078-4081	ecart relatif de A	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	8	ADR 0009, annotation du 29/11/2026, (a) et (b)~2), la seule entrée qui varie sous permutation est $A$, d'un éc
+F4	4132-4161	marges 93 a 598, 24, 104, 588, 466	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	33	décision du mainteneur du 01/12/2026). Les marges $\tau \cdot \text{facteur} / \max(|a - b| / S)$, sur le pire
+F4	4177-4189	ecart d une variante de fermeture	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	17	grandeurs voisines, la valeur d'une variante et \code{valeur\_table\_finale} (section~\ref{sec:fermeture-sensi
+F4	4211-4221	ecarts de la comparaison	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	10	la table d'expérience et de celui d'une table de comparaison (rapport des deux de 0,68 à 1,57 sur R23 et R24),
+F4	4248-4260	ecarts de la marge, b59	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	20	(ci-dessus). \emph{Mesure} (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_abs
+F4	4262-4270	R36 : 0,002 an, 2,29, 20,9 ; 713 et 4 790	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	19	(b) à~(d)~; avis d'\code{actuary-approfondi}~; décision M1271). Sous une marge par quantile, le facteur est ca
+F4	4307-4312	rapports maximaux R25-R27, R36	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	4	commit qui la crée ou la régénère. Rapports maximaux sur les références actuelles (\emph{constat de mesure}, R
+F4	22134-22144	decrement au seuil 0,92698 (R16)	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	5	 dont le texte \code{hypothese}, qui énonce désormais la règle pour tout pas)~; à chaque arrêt de la construct
+F4	22240-22268	demi-pas et permutation (R16)	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	34	 \code{lisser\_poisson()}) et R17 (2~appels) appellent \code{lisser\_poisson()}~; sous la règle stricte, la co
+F4	22532-22576	lambda, 2,4636e-5 (R16) ; le texte du statut porte aussi 2,5e-5	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	47	 maximiseur local d'un critère approché, unimodalité non établie, approximation numérique de précision fixée p
+F4	30360-30369	identite a trois groupes, 7,4e-16	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	25	à 46 des 72~âges~: il n'y contribue pas ($s^{NR}_x = 0$, âge absent de sa construction, taux compté nul). Tolé
+F4	42184-42194	permutation de l entree de reference	ADR 0009 / ADR 0011 (selon le passage) ; scripts tests/mesures/	non	25	 dans l'ordre des lignes (\code{somme\_par\_cellule()}), peuvent différer dans les derniers bits. Écart relati
+F5	2747-2769	R11, R12 : 8,6e-16 et 4,0e-14	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	15	\code{ecart\_minimal\_detectable} n'y est figé. La correction du calcul de $\theta_{80}$ du 19/11/2026 (sectio
+F5	4822-4825	types integer : lignes par plan	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	4	en transition par ces issues~: type \code{integer} au lieu de \code{double} des chemins de dénombrement, à val
+F5	4946-4952	colonnes et lignes ajoutees	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	11	en transition par ces issues~: la colonne \code{dimension\_non\_penalisee} de \code{etapes/}\allowbreak\code{l
+F5	5016-5024	statuts R16, R17	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	11	issues, sans aucun écart numérique~: dans R16, l'élément~6 sur~13 de \code{etapes/}\allowbreak\code{lissage/}\
+F5	5035-5038	23 ecarts, 22 chemins	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	3	fermée, recopiée de la table construite (décision M648, D4~(a))~; 23~écarts de structure par plan (la feuille 
+F5	5245-5248	lignes ajoutees	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	6	mainteneur n'était requis. Écarts~: lignes ajoutées à \code{etapes/coherence\_regularite/parametres/statuts} s
+F5	5302-5326	R28 : 304 valeurs, ulp	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	29	Pour l'issue~\#593 (probabilité de Brass calculée par $-\operatorname{expm1}(-\mu)$ sur la force au lieu de \c
+F5	5343-5363	R16 : 887 valeurs	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	21	embarquée ne change. Dans R16, 887~valeurs \code{double} changent, sur 24~chemins, et une chaîne (\code{hypoth
+F5	5376-5382	R14	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	4	(\code{MD5SUMS} vérifié), avec le visa d'\code{actuary-approfondi}. Cinq grandeurs changent, le nombre de lign
+F5	5402-5409	R13, R14, R17	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	4	l'issue~\#622, avec le visa d'\code{actuary-approfondi} du 23/12/2026, R13, R14 et R17 changent seules, de deu
+F5	5412-5428	135, 138 et 141 lignes	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	8	l'issue~\#626, les vingt-sept autres plans régénérés, tous sous la recette \code{lignes\_dates\_completes} (R1
+F5	5439-5440	279 grandeurs	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	1	d'\code{actuary-approfondi} sur ce fichier. Il compte 279~grandeurs (décompte remesuré)~; R1 à R31 y sont iden
+F5	5450-5453	34 lignes	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	3	l'artefact (\code{MD5SUMS} vérifié, \emph{rapporté} par le commit). Chacune change de deux lignes, et d'elles 
+F5	5468-5469	880 grandeurs	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	1	remesuré, égal à celui de \code{MD5SUMS} que cite le commit). Elle compte 880~grandeurs (décompte remesuré)~; 
+F5	5481-5483	431 et 756 grandeurs	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	5	commit). Elles comptent 431 et 756~grandeurs (décomptes remesurés). Condition propre aux références à tirages 
+F5	5496-5497	29 lignes	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	1	d'\code{actuary}. Textes seuls, sur 29~lignes hors en-têtes (décomptes remesurés par comparaison des fichiers 
+F5	5519-5521	875 grandeurs	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	3	celui de \code{MD5SUMS} que cite le commit). Elle compte 875~grandeurs (décompte remesuré). Comme toute référe
+F5	36329-36333	100 cas et 240 supports identiques	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	2	 R. Les termes non nuls et leur ordre de sommation étant inchangés, coûts, lois et p-valeurs des cas calculés 
+F5	42093-42098	22 plans sur 22	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	4	d'usage~»)~; sur les plans de référence R1 à R22, qui ne nomment aucun décalage, il vaut \code{NULL}, et son a
+F5	43612-43618	99 mentions, 93 identiques	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	6	l'issue~\#644 et que cinq des six de l'issue~\#531. Sous \code{tete}, des 99~mentions d'avant l'issue~\#479, 9
+F5	47325-47330	expm1 : 100 des 121 q_x, 1 214 ulp	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	16	 batterie). Sous la loi des tests ci-dessous, \code{expm1()} change 100 des 121~$q_x$, d'au plus 1\,214~unités
+F5	48661-48664	371 appels, 216 et 155	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	3	qui lui est propre, sans alignement entre formes. Cette mise en commun n'a changé aucun des jeux comparés (con
+F5	9943-9946	20 281 chaines	fichiers de reference avant / apres (git) ; ADR 0009 ; messages de commit	non	3	 mesure} du 17/11/2026~: sorties de \code{citer\_chaine()}, octets et marque d'encodage, identiques avant et a
+F6	3106-3108	R32 : 149 cellules, concentration, 12 sans evenement	R32.tsv	non	4	(section~\ref{sec:brut-pondere}). Ses 149~cellules couvrent les deux côtés du régime asymptotique, \code{conce
+F6	3162-3173	R34, R35 : tetes tirees, refus, deces	R34.tsv, R35.tsv	non	10	45\,622~têtes tirées, dont 2\,331 à plusieurs observations, aucune réplication refusée, 142~âges à l'état \cod
+F6	3920-3923	smr/ecart de R8 a R17	R*.tsv	non	10	(la ligne \code{smr}/\code{ecart} de \code{validation/resultat/statistiques/valeur} vaut $-123{,}494$ dans R8,
+F6	4088-4090	maxima de F_P et F_D	R16.tsv, R17.tsv	non	8	$r_D^2 = 2\,(D \log(D/A) - (D - A))$), dont les maxima sur les cellules des fichiers de référence valent $5{,}
+F6	4109-4110	pi maximal 0,049	R*.tsv	non	4	$u_a$ et le facteur~1. L'annotation énonce la borne sous la condition $\pi \le 1/3$ ($\pi$ maximal des référen
+F6	4347-4359	deces par segment, residus en tau S (R16)	R16.tsv	non	21	éléments~: la bande de la ligne \code{smr}/\code{ecart} est $10^{-10} \cdot O$, soit $4{,}2 \cdot 10^{-7}$ déc
+F6	4501-4503	plus petit |r_D| 0,0032	R17.tsv	non	2	silencieuse (la règle serait trop stricte, non trop lâche), et le plus petit $|r_D|$ des fichiers de référence
+F6	20617-20621	decalage de z sous la graine declaree	sortie de la batterie ; graine 20261016	non	7	 devant l'erreur d'estimation par cellule. Cet écart de cible déplace les statistiques d'au plus des valeurs m
+F6	20633-20635	6,7e-7 sur 83 cellules	idem	non	5	 cellules, y compris celles de 366~jours~; l'écart relatif de $\mu^{*}$ est alors au plus $6{,}7 \cdot 10^{-7}
+F6	20788-20794	reprise	idem	non	16	 \item \emph{Approximations de la cible} (C2), d'écart relatif écrit~: le produit-limite comparé à $1 - e^{-\m
+F6	25745-25748	etendue des ages, R28 sous smr	test_positionnement_etendue.R	non	14	(\code{glm\_reference}) et de R28 sous \code{smr}, plage portée à 15 à~95~ans~: étendue de 20 à~94~ans pour F 
+F6	29209-29211	L_0 = 100 000 refuse sur la table de R21	construction	non	4	 fermée vers 130~ans, $\nu^*$ est très petit et \code{unite} demande un $L_0$ élevé~: sur la table de R21 (ci-
+F6	30351-30360	44 cellules, 46 des 72 ages	test	non	10	voie~B, le taux brut de Poisson regroupé égale, sur chacune des 44~cellules à taux non nul des 72~âges, $s^H_x
+F6	31672-31674	survies de la zone fermee, R26	R26.tsv (1,48e-7 retrouve)	non	11	 \code{zone\_fermee} décrivant les tables par sexe (R26~: début 86, raccordement de~H, survie $1{,}48 \cdot 10
+F6	37069-37071	16 iterations au plus, R11 et R12	ADR 0009	non	1	 (\textbf{Vérifications}, ci-dessous). Sur les plans de référence, la résolution converge en 16 itérations au 
+F6	38498-38503	R21 : 8 et 16 ages en defaut	R21.tsv	non	3	 verdict. Sur R21 ($\omega_H = 120$, $\omega_F = 130$), la croissance est en défaut à huit âges, dont l'âge~12
+F6	38551-38553	R25 : neuf ages	R25.tsv	non	1	\emph{Motif}~: sous le plan R25, qui majore de 20~\% la seule table~F, la table après marge viole l'ordre décl
+F6	38619-38623	R25 : neuf inversions, 116 a 124	R25.tsv	non	8	\textbf{facteurs différents}, une inversion est possible~: sous R25 ($k_H = 1$, $k_F = 1{,}2$, échelle \code{q
+F6	38826-38827	R25, R26 : decomptes	R25.tsv, R26.tsv	non	8	sur R25, 9, 9, 0 et~0, sur R26, 0, 0, 0 et~1 (\emph{constat de mesure}, ci-dessus). Les lignes de nature \code
+F6	49814-49820	decomptes sur un jeu fixe	test_simulation.R	non	7	l'issue (constat de mesure, décomptes sur un jeu fixé~: $n = 2\,000$, graine du jeu~11, graine des défauts~12~
+F7	17811-17818	398 sur 39 533 tirages	ADR 0009 ; #353	non	4	mantisse et 15~bits d'exposant~; mesuré~: \code{sum(c(xmax, xmax, -xmax))} rend \code{xmax}, quand \code{rowsu
+F7	17831-17833	32 889 cas	ADR 0009 ; #353	non	6	2^{51}$ est toujours tenue~: $2^{51}$ doubles occupent 16~Pio~; constat de mesure concordant (32\,889~cas à to
+F7	17853-17857	z = 3,496029 avant #360	#353	non	6	cellule porte une exposition de $10^{308}$, finie et produite jusque-là ($z = \mp 3{,}496029$ à l'étape \code{
+F7	19008-19012	102 et 175 bornes	non trouve hors documentation	non	9	gagnerait que ce seul double et changerait de quelques unités du dernier rang une partie des bornes de Poisson
+F7	19088-19091	962 bornes sur 2 001	idem	non	7	supérieure est conservée. Au plus grand niveau admis, $1 - 2^{-52}$, les deux écritures donnent des quantiles 
+F7	21240-21263	rang et levier	commentaire 7424983788 de #428	non	63	 aléa) en appel direct de \code{lisser\_quadratique()}~: âges 40 à~60, $\hat q_x = 0{,}002\, e^{0{,}09 (x - 40
+F7	21268-21288	refus de rang par construire_table()	test ; #411	non	51	 âges 40 à~60, segmentation \code{sexe}, $z = 2$, $h = 100$, chaque segment exposé aux seuls âges de bord, $E^
+F7	21313-21318	identite Hp = p : 3,9e-13 et 5,8e-13	recalcul sur R15	non	20	 p.~31/40). Évaluation numérique de l'identité (constat de mesure, même remesure que ci-dessous)~: pour $q_x =
+F7	21900-21906	configurations du cone	batterie ; avis	non	9	 \textbf{constat} qui confirme la preuve sans la remplacer, à un test direct du cône des polynômes de récessio
+F7	21912-21922	maximum non representable	test	non	9	 pas atteint numériquement~: texte ci-dessous), sans table. Le cas d'essai de ce refus ($C = z = 4$~; sous \co
+F7	21950-21955	q de 1e-144	test	non	7	 en général, la pénalité ne contraignant pas la partie non pénalisée. \emph{Limites assumées.} (i)~Faute de se
+F7	21972-21991	cas mesures sous laml	remesure docwriter, installation temporaire	non	50	 supérieure. \emph{Cas mesurés} (constat de mesure, R~4.3.3, remesure de \code{docwriter} du 01/12/2026 sur \c
+F7	22117-22125	temoin de #603	test_lissage_poisson.R	non	13	 maximum. Jusqu'à l'issue~\#603, le décrément n'était contrôlé qu'après un pas raccourci~; sur le témoin de l'
+F7	22156-22161	couples verifies ; erreur de eigen()	ADR 0017, 9.5	non	32	 (issue~\#249, point~1~; ADR 0017, point~9.5). La forme close est un résultat exact. Sa preuve écrite (avis d'
+F7	22243-22246	trois hausses	#591	non	6	 règle actuelle, aucun, au nominal ni sous ces permutations. Ces demi-pas suivent trois hausses relatives de $
+F7	22368-22372	q = 2,1e-8	commentaire de #408	non	11	 signalent. Dans un témoin de bout en bout à $\hat\lambda$ intérieur ($z = 4$, profil d'exposition d'emprunteu
+F7	22446-22453	cas d origine de #408	ADR 0017	non	19	 l'issue~\#408~: âges 20 à~90, $E^c = $ \code{round(1000 * exp(-0.01 * (age - 20)), 3)}, un décès à chacun des
+F7	22808-22812	decalage de lambda	test	non	12	son maximum~: un décalage constant de la LAML, sans effet en arithmétique exacte, de $10^{-9}$ à $10^{-6}$ dép
+F7	22828-22845	temoin #603, valeurs figees	test	non	33	direct de \code{lisser\_poisson()}~: 20~cellules d'exposition centrale 500, $D = (0, 0, 3, 1, 0, 6, 2, 9, 4, 1
+F7	22889-22938	temoins figes	test	non	98	4$, âges 20 à~90, décès aux seuls âges 21 et~24 du segment H)~: sous \code{declare}, $\lambda = 1$, plafond de
+F7	23631-23635	plogis() et e^eta	remesurable	non	5	 en double précision sur cette zone, $1 + e^{\eta}$ y valant~1 (constat de mesure~: les deux formes rendent la
+F7	23664-23669	demi-pas de R28	commit ea717cb	non	5	 hausse d'arrondi de la déviance près de l'optimum ne coupe donc pas le pas (avant cette règle, une hausse d'u
+F7	23680-23700	bruit a grands effectifs	commit ea717cb	non	17	 source, R~4.3.3). \emph{Limite}~: ce bruit d'arrondi peut dépasser le seuil sur de très grandes bases, selon 
+F7	23724-23729	temoin de #603	test	non	4	 contrôle réservé auparavant au pas raccourci, la convergence était alors déclarée loin de l'optimum (témoin d
+F7	23813-23819	33 iterations, 19,8	commit f54686a	non	3	 témoin reproduit en la forçant~: sur une copie du socle privée de la condition, convergence déclarée en 33~it
+F7	23879-23889	lambda2 / seuil, quatre jeux	test_positionnement_brass.R	non	18	 gain restant se trompe dans les deux sens. Sur le corpus de jeux extrêmes des vérifications, aux points rendu
+F7	23901-23904	4,09e-6	tests/mesures/confirmation_point_rendu.R	non	3	 confirmation au point rendu (décision M1114)~: la même grandeur, $d^{\top}(W + P)\,d$ du pas complet depuis l
+F7	23972-23981	ulp sur grille de eta	non trouve hors documentation	non	25	 ce calcul inverse perdant de la précision quand $q$ approche~1~: constats de mesure, d'une unité au plus pour
+F7	24217-24223	rang apres translation	commit f54686a	non	12	\code{TOLERANCE\_RANG\_POSITIONNEMENT} fois sa norme brute~: sur un plan $(1, z, x)$ aux âges 60 à~90, $z$ aff
+F7	25144-25156	optimum non representable	#597	non	12	rang~2), mais il n'est pas représentable en double~: à l'optimum, la cellule de $\tilde q = 0{,}00724883$, où 
+F7	25285-25322	recoupement externe	tests/mesures/robustesse_recoupement_positionnement.R	non	51	seuil)~: l'ellipse de la norme~$J$ est intérieure à la boîte, mais les coefficients sont presque colinéaires (
+F7	25486-25490	jeu restant	tests/mesures/constat_refus_evitables_positionnement.R	non	3	 BFGS, et la neutralisation lève un jeu dès l'algorithme de Fisher~; le jeu restant (trois cellules, quasi-sép
+F7	25527-25565	corpus, avant / apres	tests/mesures/confirmation_point_rendu.R ; partie hors script	non	76	 \item \emph{Conclusion}~: sous le lien de Brass, 2\,999~convergences (2\,956 par l'algorithme de Fisher, 43 a
+F7	25603-25611	160 convergences	robustesse_recoupement_positionnement.R	non	30	 \item \emph{Conclusion}~: 160~convergences et 160~verdicts conformes sur 160~tirages, 20 et 20 sur les 20~per
+F7	25649-25652	temoin fige	test	non	3	(\emph{constat de mesure}, R~4.3.3, hôte de la session, hors plateforme de référence~: 6~itérations sans demi-
+F7	25666-25669	7,74e9 fois le seuil	test	non	4	épuisement des demi-pas, arrêt et confirmation au point rendu)~; sur ce témoin, l'arrêt de la mutation, après 
+F7	25877-25880	controle605.R	docs/recherche/2026-12-28-b76-specification-605-*	non	4	 mêmes graines~: mêmes taux. Contrôle versé avec lui (\code{controle605.R}, 120~jeux en huit scénarios), rejou
+F7	34045-34048	reprise de 5,65e-9	#411	non	3	 Calculée en flottant, la somme de ses leviers retenus s'en écarte de l'ordre de l'arrondi, davantage à poids 
+F7	34072-34080	levier nul	test	non	20	 une cellule de poids sous-normal~: constat de mesure (R~4.3.3, hors plateforme de référence) en appel direct 
+F7	35181-35203	ecart p asymptotique / exacte	test T178.2 ; commentaire 6747040204 de #178	non	47	 la place des exactes. \emph{Écart mesuré} (calcul exact, hors simulation) sur le cas du test T178.2, $O_s = (
+F7	36301-36310	frontiere : p de 0,468 a 0,322	test	non	20	 le changement laisse $p$ inchangée hors de la frontière de l'égalité (constat de mesure de \code{coder-approf
+F7	36321-36351	supports binomiaux, pente	R/validation.R (1 775 728) ; avis	non	50	 toujours calculée~: son support compte au plus 1\,775\,728~valeurs, à $n = 2^{31} - 1$ (le total des événemen
+F7	37160-37165	non-convergence jamais observee	ADR 0009	non	1	 (iii)~La non-convergence de \code{uniroot()} en 1\,000 itérations (issue~\#339), qui n'est atteinte par aucun
+F7	37170-37176	1e17 deces	#338 ; M555	non	5	 (information très grande)~: deux segments de parts égales en strate unique ne l'atteignent qu'à partir d'un t
+F7	37184-37199	racines extremes	M555	non	39	 la limite entre les strates~: deux segments A et X, strate~1 avec A (exposition 0,31, 5~décès) et X (0,69, 5~
+F7	37207-37221	4,5e-9 ; rapport -0,50	ADR 0009 ; M565	non	37	 exactes est en revanche dégradée sans que la postcondition la voie~: écart relatif jusqu'à $4{,}5 \cdot 10^{-
+F7	37250-37253	16 780 branches	commentaire 7064642428 de la PR 347	non	5	 $\mathrm{expm1}(-1024)$ valant $-1$ en double précision~; aucun écart sur 16\,780 branches mesurées, constat 
+F7	37824-37829	5,2e-14 et -1,6e-14	test	non	16	$\lambda_s(+\infty)$ de X égale à $+\infty$)~: $\theta_{80}^{+}$ de X \code{produite}, à $10^{-10}$ de l'inver
+F7	11407-11409	exemple construit, calculable a la main (limite)	-	non	3	(\emph{constat} sur un exemple construit, R~4.3.3~: trois têtes observées 1\,096~jours chacune, dont deux à id
+F8	20489-20493	asht : 8,9e-16	valeurs_fay_feuer_asht.csv	non	9	bornes à $10^{-12}$ en relatif. L'écart mesuré sur les bornes est au plus $8{,}9 \cdot 10^{-16}$ (\emph{consta
+F8	26575-26578	Denuit-Goderniaux : 5,6e-16	releve verse	non	7	 $q_\omega = 1$, exactement. \emph{Constat de mesure}~: écarts relatifs au plus $5{,}6 \cdot 10^{-16}$ sur $c$
+F8	28745-28748	lifecontingencies : 2,33e-15	releve verse	non	9	omis sous R1 ou le paiement échu confronté à $\ddot a$ donnent un écart supérieur à la tolérance. \emph{Consta
+F9	5741-5746	cinq executions, trois processeurs	ADR 0011 ; ADR 0008 ; journaux de CI	non	8	 \emph{constat} sur cinq exécutions de la CI sur la plateforme de référence, sur trois modèles de processeur (
+F9	42312-42314	1 399 465 doubles	ADR 0011 ; ADR 0008 ; journaux de CI	non	4	mesure} sous la bibliothèque C de GNU (glibc) (ADR 0011, point~3.2~; relecture exacte constatée sur 1\,399\,46
+F9	42322-42329	999 493 doubles, 3,0e-6	ADR 0011 ; ADR 0008 ; journaux de CI	non	12	27/10/2026, (a) et~(b))~: les empreintes MD5 des textes des témoins T2 et T3 y sont égales à celles de la CI, 
+F9	42489-42492	36 694 sur 551 008	ADR 0011 ; ADR 0008 ; journaux de CI	non	4	\code{sprintf("\%.17g", x + 0)}, écrite par la bibliothèque C du système~: sous Windows, 36\,694 textes sur 55
+F9	42500-42503	2 423 344 doubles	ADR 0011 ; ADR 0008 ; journaux de CI	non	7	seuils~S0 à~S7~: ADR 0011, annotation du 26/10/2026, (b)). Sous la glibc, aucun double écrit des plans, fiches
+F9	42606-42607	4 003 004 valeurs (non trouve hors documentation)	ADR 0011 ; ADR 0008 ; journaux de CI	non	6	 reste un garde-fou (constat~: 0~correction sur 4\,003\,004 valeurs, dont $kB - 1$, $kB$ et $kB + 1$ jusqu'à $
+F9	42617-42618	139 943 doubles (non trouve hors documentation)	ADR 0011 ; ADR 0008 ; journaux de CI	non	4	 de~$Z$ en base~$B$ (constat~: 2~passes au plus pour la table, 4 au plus sur 139\,943 doubles). $m < B^{3}$ et
+F9	42683-42694	1 177 468 et 2 423 344 doubles	ADR 0011 ; ADR 0008 ; journaux de CI	non	19	 \item \textbf{Constat de mesure}~: 0~écart à la glibc~2.39 et 0~écart à Python~3.13.17 sur 1\,177\,468 double
+F9	42849-42855	empreintes de R1 a R6 sur un second hote	ADR 0011 ; ADR 0008 ; journaux de CI	non	8	 (20/10/2026) sur un hôte hors de la plateforme de référence (Ubuntu~24.04.5, glibc~2.39, processeur Intel, BL
+F9	43206-43208	pile : 800 a 1 000 niveaux	ADR 0011 ; ADR 0008 ; journaux de CI	non	5	 bien qu'aucun texte ne fait déborder la pile de R (débordement constaté entre 800 et 1\,000 niveaux sur une p
+F9	43247-43250	5 sur 551 008	ADR 0011 ; ADR 0008 ; journaux de CI	non	6	\emph{constat de mesure}, que contredisent d'autres cas~: sous Windows, sur 551\,008 textes \code{\%.17g} de l
+F9	46367-46373	2 423 344 doubles sous Windows	ADR 0011 ; ADR 0008 ; journaux de CI	non	12	la preuve. Sous Windows, \emph{constat de mesure} sur le poste du mainteneur (Windows~11 Home, version 10.0.26
+F9	15152-15159	41 647 paires sur 100 001	ADR 0011 ; ADR 0008 ; journaux de CI	non	12	 à IEC~60559 en double précision binaire. La forme $1 - l_{x+1}/l_x$, qui arrondit deux fois, n'a pas cette pr
+F9	15164-15166	1e6 paires	ADR 0011 ; ADR 0008 ; journaux de CI	non	6	 multiple entier de $2^{e-52}$ inférieur à $2^{53}$ fois ce pas, représentable~; \emph{résultat exact} pour de
+F10	1787-1792	51 fichiers, sans echec	sortie des batteries	non	4	R~4.3.3, sous \code{LC\_ALL=C} en séquentiel et à deux fils~; remesuré par \code{docwriter} le 07/12/2026 sur 
+F10	3418-3418	10 tests, 0 echec	sortie de regle_absolue_permutation.R	non	225	17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues
+F10	3664-3665	9 tests, 0 echec	idem	non	4	rejoué par \code{docwriter} le 18/12/2026 sur \code{505f56a}, R~4.3.3, LAPACK 3.12.0, hors plateforme de référ
+F10	4254-4255	10 tests, 0 echec	idem	non	9	sur \code{1f70c0d}, R~4.3.3, BLAS et LAPACK 3.12.0~: 10~tests, 0~échec)~: marges à \code{abs\_1e-12} de 14,3 e
+F10	25586-25587	5 tests, 0 echec	robustesse_recoupement_positionnement.R	non	5	 \code{docwriter} sur \code{039a89d}, R~4.3.3, LAPACK 3.12.0, hôte de la session, hors plateforme de référence
+F10	42358-42365	2 054 + 295 et 2 381 + 295 tests	ADR 0011	non	7	Windows et macOS) est, elle, un \emph{constat de mesure}~: sous Windows (R~4.3.3 ucrt), les batteries ont rend
+F11	6150-6156	cellules par categorie, 0 ecart	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	15	\code{-}~=~0 donne une valeur nulle, et les onze cellules de~A2. Sur l'arbre (sortie de \code{tables\_embarque
+F11	6315-6317	12 826 cellules	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	6	et TGH05, non vérifiée~; pour la table unique 2024, il est \emph{constaté} par l'identité~(h) sur ses 12\,826 
+F11	6334-6341	plus petites marges	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	15	aussi que tout couple incompatible de S2 est un défaut joint. Sortie sur \code{inst/extdata/tables/tgf05.csv},
+F11	16009-16075	TGF05, TGH05 : coherence et rapports	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	163	 Les objets ont 7\,986 (TGF05) et 7\,815 (TGH05) lignes, de $q_x$ compris dans $[0~;\ 5/7]$ ($5/7 \approx 0{,}
+F11	16267-16365	table unique 2024 : contenu, coherence, poids	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	232	 \item \emph{Contenu} (\emph{constat de mesure} du 15/11/2026 sur le fichier de table, par le script hors CI \
+F11	16385-16424	comparaisons : 12 826 et 12 932 cellules	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	28	 seule comptant pour 0 (convention du producteur, propre au script de contrôle, jamais appliquée par le moteur
+F11	29212-29222	41 et 65 generations, 7 921 cellules	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	17	 référence, relevé pour la présente documentation). \emph{Table unique 2024}~: la table publiée imprime $l = 0
+F11	30232-30240	temoin table unique 2024	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	18	croissance (TU3)~; \textbf{témoin «~table unique 2024~»} (TU4)~: $q^s$ tirés des tables embarquées TGH05 et TG
+F11	40650-40656	dernier age a valeur	inst/extdata/tables/*.csv et provenance ; tables_embarquees.R ; controles_coherence_generation.R	non	16	\textbf{Tables embarquées~: dernier âge à valeur} (\emph{constat de mesure} du 10/12/2026 sur les objets \code
+F12	19283-19293	couverture du binomial sous entrees au milieu	formule du document ; test pour T73 a T82	non	23	 cas, bornes par \code{qbeta}, approximation numérique)~: $n$ têtes entrées à la fraction $u = 0{,}5$ de la ce
+F12	24143-24146	mu/q - 1 sous la loi vraie	formule du document ; test pour T73 a T82	non	7	 < q_x < 1$ et croît avec $q_x$~; sous la loi vraie du constat de simulation ci-dessous, il vaut 0,09~\% à 30~
+F12	26698-26702	r_x a c = 0,1	formule du document ; test pour T73 a T82	non	13	La borne $c^2/24$, terme principal du développement, \textbf{n'est pas une borne}~: à $c = 0{,}1$, $r_x$ attei
+F12	27052-27054	biais de K1	formule du document ; test pour T73 a T82	non	8	 en relatif sur $\Delta H_x$. Pour $b = e^{-10}$, $c = 0{,}1$ et la plage 80--100, $\hat c = 0{,}0999836\ldots
+F12	33165-33170	r_129, survie	formule du document ; test pour T73 a T82	non	12	Denuit-Goderniaux, qui impose $q \to 1$ en~$\omega$, donne un biais de forme $r_{129} \approx +6{,}41$ (calcul
+F12	33301-33309	CK sous J1 et J3 (T79)	formule du document ; test pour T73 a T82	non	32	 dépasse $\Delta H^v_{110}$. Calculs déterministes (approximation numérique), valeurs relevées par constat de 
+F12	33312-33317	T80	formule du document ; test pour T73 a T82	non	14	 fermé (approximation numérique)~: $c^* = \sum z \ln q^v / \sum z^2$, $z = (\omega - x)^2$, réécrit à la main 
+F12	33320-33336	T81	formule du document ; test pour T73 a T82	non	37	 \item \emph{T81 (N)} (issue~\#448), biais de forme de~K2 sous J3 (loi hors du modèle de Kannisto), sous le pr
+F12	33338-33343	T82	formule du document ; test pour T73 a T82	non	15	 \item \emph{T82 (N)} (issue~\#448), biais de forme de Denuit-Goderniaux sous J3, calcul fermé (approximation 
+F12	33450-33465	reprises de T74 a T82 ; -2,9 % et -4,4 % non figes	formule du document ; test pour T73 a T82	non	38	K1 sous J3}~: le biais de forme domine (calcul déterministe, $\omega = 130$~: $r_{96} \approx -3{,}6~\%$, $r_{
+F12	34479-34495	niveaux sous le modele de survie	formule du document ; test pour T73 a T82	non	42	indépendants (moyenne $A$, $\varphi = 1 + w$)~; à $w = 0{,}5$, calcul exact par la loi de $D$, $P(|D - A| > 2\
+F12	35506-35509	niveau reel, une valeur propre	formule du document ; test pour T73 a T82	non	11	 (\emph{résultat exact} dans ce modèle). Avec une seule valeur propre non nulle, le niveau réel vaut $2\,\Phi\
+F12	35538-35541	0,2 / 2,3 / 4,2 %	formule du document ; test pour T73 a T82	non	11	 \item \textbf{Prix et limites}. Entre 0,11 environ et~1, le test de $X^2$ écarté est prudent, et près de~1 il
+F12	41247-41255	taille exacte 0,9187	formule du document ; test pour T73 a T82	non	16	 \item \emph{Second test, signes asymptotique}~: sa taille exacte sous $H_0$~(i) est calculée par convolution 
+F12	47385-47398	logit de deux lois	formule du document ; test pour T73 a T82	non	37	 exactement $\ln b + c\,x$, linéaire en~$x$~; pour $a > 0$, il ne l'est plus, et l'écart $\operatorname{logit}
+F12	47545-47549	force au milieu	formule du document ; test pour T73 a T82	non	11	\Delta H_x$. La loi vraie des jeux simulés se lit donc sur $q_x$, ou $\Delta H_x$, et non sur l'intensité cont
+F12	48445-48456	ecart de rexp	formule du document ; test pour T73 a T82	non	41	 Évalué exactement en chaque point, sous l'idéalisation de sorties 32~bits indépendantes et uniformes (\emph{h
+F2	47771-47775	Z = -16,3 sur le prototype (variante ecartee, M135)	specification de #92 ; non rejoue	non	2	 la tête serait exposée sans pouvoir décéder, et la mortalité observée serait sous-estimée (variante écartée, 
+F7	12687-12693	ecart 1e-13, jeu de 2 000 contrats, code d avant	code d avant l issue	non	3	fiche, ou sur les mêmes lignes mal appariées à leurs numéros (lignes dans l'ordre inverse~: tables brutes iden
+F7	14692-14697	liste de profondeur 1e5	-	non	2	niveaux de la liste, sans appel récursif ni dispatch sur la classe~: une liste de profondeur $10^5$ ne lève pa
+F7	22409-22413	q de R16 change au septieme chiffre	specification de #408, rapporte	non	3	 ni du critère. Le message ne contient aucun nombre flottant (Q2~(a))~: les chaînes des références sont compar
+F7	24926-24930	20 000 groupes tires	test ou avis	non	5	direct (sommes infinies, nulles ou \code{NaN}, bornes hors d'ordre) et par construction (deux cellules admises
+F7	25256-25260	reprise 5,03 / 35,3 / 1,00 / 2,56	test_positionnement_brass.R	non	9	rendu (issue~\#600), sur les jeux 467, 649, 2084 et~2273 du corpus, les seuls dont la convergence était rendue
+F7	29153-29158	SMR de 4 admis, 5 refuse	construction	non	16	 Exemple~: hommes sur TH 00-02 complétée par $q = 1$ dès 110~ans, femmes sur TV 88-90 prolongée jusqu'à 115~an
+F7	41331-41335	5 000 couples tires	test ou avis	non	8	conditionnelles)~; montants multipliés par~100~; segments entiers et ensemble égaux à~1 sous \code{positionnee
+F9	46920-46920	3 652 059 jours identiques	commit de #523	non	5	\catalogue{fonctions-rapport}{texte\_date()} & interne & jours depuis 1970-01-01, entiers, finis, dans le doma
+F12	40751-40754	ecart en continu, 0,0009 et -0,0043	facteur_rente()	non	6	 deux tables. En continu, l'écart à l'âge d'entrée $x$ change de signe plus tôt, entre 150~\% ($0{,}0009$) et 
