@@ -483,8 +483,12 @@ installer_tablexp <- function(racine = racine_depot()) {
 }
 
 # Espaces de noms chargés hors priorité `base` (tablexp excepté).
+# noCache = TRUE (#652) : sinon installed.packages() écrit puis relit un cache
+# dans tempdir(), commun aux processus fils du mode parallèle (fork) ; un fils
+# qui lisait le fichier qu'un autre écrivait s'arrêtait sur « error reading
+# from connection », compté fils mort (6 lancements sur 1800, mesurés).
 espaces_hors_base <- function(ns = loadedNamespaces()) {
-  base <- rownames(utils::installed.packages(lib.loc = .Library, priority = "base"))
+  base <- rownames(utils::installed.packages(lib.loc = .Library, priority = "base", noCache = TRUE))
   sort(setdiff(ns, c(base, "tablexp")))
 }
 
