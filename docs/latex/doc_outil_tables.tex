@@ -5419,18 +5419,29 @@ vide, et aucune transition n'a été déclarée. R34 porte une \textbf{table fin
 deux créations le 27/12/2026 (décision M1249), sur avis favorable d'\code{actuary-approfondi}, sans
 attendre le constat de couverture (section~\ref{sec:incertitude}), qui n'a depuis révélé aucun
 défaut du moteur. Aucune autre table finale, aucun verdict, aucune valeur de table homologuée embarquée ne change.
-\textbf{Étape~(R1) de la branche des suites du bootstrap} (issue~\#605). R28 et R29 ont été
-\textbf{régénérées} le 29/12/2026, avec d'autres références (exécution 52493504927 du workflow, mode
-\code{regeneration}, treize plans, calcul sur \code{40de61c}, commit \code{ad58721}), sur la
-plateforme de référence (\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de référence~3.10.0, un thread),
-fichiers repris sans modification de l'artefact (MD5 des deux fichiers versés remesurés, égaux à
-ceux que cite le commit), avec le visa d'\code{actuary}. Textes seuls (décomptes remesurés par
-comparaison des fichiers d'avant et d'après, hors en-têtes)~: dans chacune, deux lignes, soit deux
+\textbf{Étape~(R1) de la branche des suites du bootstrap} (issues~\#605 et~\#241~; décision M1250).
+Treize références, R15 à R22, R25, R26, R28, R29 et R35, ont été \textbf{régénérées} le 29/12/2026
+(exécution 52493504927 du workflow, mode \code{regeneration}, ces treize plans, calcul sur
+\code{40de61c}, commit \code{ad58721}), sur la plateforme de référence (\code{rocker/r-ver} 4.3.3,
+BLAS et LAPACK de référence~3.10.0, un thread), fichiers repris sans modification de l'artefact (MD5
+des treize fichiers versés remesurés, égaux à ceux que cite le commit), avec le visa
+d'\code{actuary}. Textes seuls, sur 29~lignes hors en-têtes (décomptes remesurés par comparaison des
+fichiers d'avant et d'après). Dans R15 à R21, R25, R26 et R35, sous la relation \code{lissee}, deux
+lignes~: quatorze statuts de
+\code{etapes/validation/}\allowbreak\code{resultat/statistiques/statut} et l'hypothèse nulle,
+\code{etapes/validation/}\allowbreak\code{parametres/hypothese\_nulle}, qui disent qu'aucune
+p-valeur n'est produite sous un ddl total inférieur à~1 (issue~\#241,
+section~\ref{sec:validation-statistiques}). Sous la table unique, un statut de
+\code{etapes/table\_unique/}\allowbreak\code{parametres/statuts/statut} dans R21, R22 et R26, et un de
+\code{table/sorties/statut} dans R21 et R26, soit une ligne chacun~: l'absence d'intervalle y est
+bornée à ce que calcule l'étape (décision M1250, section~\ref{sec:incertitude}). Dans R28 et R29, deux
+lignes, soit deux
 statuts de \code{etapes/positionnement/}\allowbreak\code{parametres/statuts/statut} et sept de
 \code{etapes/validation/}\allowbreak\code{resultat/statistiques/statut}, ceux qui disent le
-traitement d'une cellule retenue d'attendu nul en double
-(section~\ref{sec:validation-statistiques}). Aucune transition n'avait été déclarée~: la
-comparaison échouait sur ces plans jusqu'à la régénération (\emph{rapporté} par le commit du moteur).
+traitement d'une cellule retenue d'attendu nul en double (issue~\#605,
+section~\ref{sec:validation-statistiques}). Aucune transition n'avait été déclarée~: la
+comparaison échouait sur ces plans jusqu'à la régénération (\emph{rapporté} par les commits du moteur).
+Les 22~autres références sont identiques (\emph{rapporté} par le commit) et ne sont pas recopiées.
 Aucun nombre, aucune table finale, aucun verdict, aucune valeur de table homologuée embarquée ne change.
 
 \begin{encadre}
@@ -5492,7 +5503,8 @@ Aucun nombre, aucune table finale, aucun verdict, aucune valeur de table homolog
     \code{nombre}~1~; issue~\#408). La pondération \code{uniforme},
     d'autres ordres, l'état \code{lambda\_a\_la\_borne}, le bord supérieur
     et les deux bords d'un même segment de cet avertissement, les cellules
-    interpolées, l'interpolation exacte de la validation, les refus et
+    interpolées, l'interpolation exacte de la validation, le seuil du ddl total
+    sous lequel elle ne produit aucune p-valeur (issue~\#241), les refus et
     \code{coherence\_regularite} sous un positionnement non pondéré ne sont couverts
     que par les tests unitaires (\code{tests/unitaires/test\_lissage\_quadratique.R},
     \code{test\_lissage\_poisson.R}, \code{test\_validation\_lissee.R},
@@ -20180,7 +20192,9 @@ programmation préfixée du nom de la fonction)~; pour chacun des six
 jeux qui le lisent, l'élément \code{tete} identique à la version
 d'avant l'issue (empreinte MD5 des octets et des marques d'encodage,
 valeur calculée sur \code{b48d566}, égale sous les installations
-\code{C.UTF-8} et \code{C}), et, dans l'élément \code{contrat}, chaque
+\code{C.UTF-8} et \code{C}~; remesurée pour trois jeux dont le texte a changé
+depuis~: hypothèse du lissage de Poisson, issues~\#591 et~\#603, statuts et
+hypothèse de la relation \code{lissee}, issue~\#241), et, dans l'élément \code{contrat}, chaque
 fragment nouveau présent une fois sur chacune des lignes visées par la
 spécification, son remplacement par l'ancien fragment sur ces seules
 lignes redonnant l'élément \code{contrat} d'avant (même empreinte), donc
@@ -30128,7 +30142,8 @@ table est modifié (mutations~: contrôle retiré, dernier âge compris, portée
 réduite aux tables fermées, seuil plus large, sexe fixe, textes
 inversés)~; sentinelle du domaine.
 Contrat et orchestration (TU7)~: contrat de \code{x\$table} sous la
-voie~A, chaque invariant du second passage violé seul, fonction pure des
+voie~A, textes qui bornent l'absence d'intervalle à ce que calcule l'étape (statuts des deux
+voies, sortie \code{qx} des trois règles~; décision M1250), chaque invariant du second passage violé seul, fonction pure des
 étapes, normalisation (\code{x\$table} \code{identical()} pour deux
 valeurs de $L_0$ sous \code{aucun}), deux appels de \code{table\_finale()}
 sous la voie~A et un sans l'étape, critère mécanique d'unicité,
@@ -30821,13 +30836,16 @@ par lecture de l'objet~; quand des intervalles sont rendus, la section
 portent (section~\ref{sec:rapport-fige}, «~Section
 \emph{etape\_incertitude}~»~; section~\ref{sec:export-table-finale}). Les
 intervalles eux-mêmes ne sont pas exportés. D'autres étapes écrivent dans leurs
-statuts qu'aucun intervalle n'est produit, par exemple «~aucun intervalle de la table unique
-construite par l'outil en v1~». Ces textes restent tels quels, avec ou sans l'étape
+statuts qu'aucun intervalle n'est produit. Ces textes sont les mêmes avec ou sans l'étape
 \code{incertitude}~: ils ne visent que ce que calcule l'étape qui les
 porte, ce que précisent la ligne \code{portee} des statuts
 (tableau~\ref{tab:statuts-incertitude}) et la mention
-\code{table\_incertitude}. Leur reformulation est remise à une régénération des
-références de la table unique qu'un autre motif imposerait (décision M1250).\par}
+\code{table\_incertitude}. Ceux de la table unique le disent eux-mêmes (décision M1250)~: ligne
+\code{intervalle} de ses statuts, «~l'étape table\_unique ne calcule aucun intervalle~» sous la
+voie~A, «~l'étape table\_unique ne calcule aucun intervalle sur la table~; seul intervalle~: celui du
+rapport O/A de informativite\_sexe~» sous la voie~B~; fin du statut de la sortie \code{qx} de la table
+unique, sous chacune des trois règles de combinaison, «~aucun intervalle calculé par l'étape
+table\_unique~».\par}
 
 \subsubsection*{Constat de couverture}
 
@@ -33114,7 +33132,8 @@ paramètres estimés sur ces données~:
     décès, \textbf{aucune loi exacte} n'est établie sous une hypothèse
     nulle~: seules sont produites les p-valeurs asymptotiques de $X^2$ et
     $G^2$ à ce ddl, et les p-valeurs des signes, des suites et de Wilcoxon
-    sous leurs hypothèses propres, au statut d'approximation non établie~;
+    sous leurs hypothèses propres, au statut d'approximation non établie, et
+    aucune de ces p-valeurs si le ddl total est inférieur à~1 (issue~\#241)~;
     aucun tirage (section~\ref{sec:validation-statistiques}, «~Sous la
     relation \code{lissee}~»). L'étape \code{lissage} n'est pas un
     préalable au sens de \code{ETAPES}~: c'est le refus
@@ -33761,7 +33780,7 @@ Sous \code{lissee}, aucune ligne ne porte la mention (issue~\#329)~: les
 seules lignes de loi produites, \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique}
 et \code{deviance}/\allowbreak\code{p\_asymptotique}, disent déjà
 «~approximation non établie~» et que «~le niveau réel du test fondé sur
-cette p n'est pas établi~»~; «~les tests sont anti-conservateurs~»
+cette p n'est pas établi en général~»~; «~les tests sont anti-conservateurs~»
 supposerait un niveau de base connu, et «~le niveau n'est plus garanti~»
 serait faux, ce niveau n'ayant jamais été garanti. Hors de la validation,
 les deux bornes de crédibilité de \code{wh\_poisson}
@@ -34411,8 +34430,9 @@ Par grandeur~:\par}
     Poisson, aucun résultat de loi après lissage, niveau réel du test non
     établi, approximation non garantie quand des $A_c$ sont petits~; elles
     sont produites bien que \code{parametres\_estimes} vaille \code{NA}.
-    Si le ddl est au plus nul, elles ne le sont pas (état
-    \code{contraint\_par\_lissage})~; il vaut exactement~0 quand chaque
+    Si le ddl est inférieur à~1, elles ne le sont pas (état
+    \code{contraint\_par\_lissage}~; «~Seuil du ddl total~», ci-dessous)~; il
+    vaut exactement~0 quand chaque
     segment interpole avec toutes ses cellules retenues pondérées
     (interpolation exacte, section~\ref{sec:validation-etape}). La variance exacte de $X^2$ n'est pas
     produite (\code{non\_etabli\_sous\_lissage}).
@@ -34438,10 +34458,12 @@ Par grandeur~:\par}
     \code{segments\_complets()}, jamais un test flottant),
     \code{non\_etabli\_sous\_lissage} pour les autres.
   \item \textbf{S6, S7 et S8} (signes, suites, Wilcoxon), exactes et
-    asymptotiques~: produites, avec le statut de la relation
+    asymptotiques~: produites si le ddl total de $X^2$ et de $G^2$ est au moins
+    égal à~1 («~Seuil du ddl total~», ci-dessous), avec le statut de la relation
     \code{independante} complété par «~table lissée sur ces données~:
     résidus contraints par le lissage (somme pondérée des résidus voisine
-    de~0, corrélation locale négative), niveau non établi~». Les
+    de~0, corrélation locale négative), niveau non établi~; si n - somme des
+    leviers retenus < 1~: non produit (état contraint\_par\_lissage)~». Les
     différences de Wilcoxon, le $R^2$ et la distance (S8, S10, S11)
     portent sur la table lissée, $\mu_{\mathrm{lis}} = -\ln(1 - g)$ et
     $q_{\mathrm{lis}} = g$, comme sous \code{positionnee} (décision M309).
@@ -34451,14 +34473,90 @@ Par grandeur~:\par}
     tirage (\code{tirages\_effectues} vaut~0), la graine restant requise,
     l'étape étant aléatoire.
 \end{itemize}
-Le statut de \code{p\_asymptotique} (\code{STATUTS\_VALIDATION\_LISSEE})
-dit que le niveau réel du test n'est pas établi «~(aucun constat de
-simulation versé)~» (issue~\#245)~: aucun constat de ce niveau sous la
-relation \code{lissee} n'est versé au dépôt (le seul script de constat du
-lissage, \code{tests/mesures/}\allowbreak\code{constat\_couverture\_lissage.R},
-porte sur la couverture des intervalles de crédibilité de la variante~(b),
-et son résultat n'est pas consigné)~: le niveau réel de ces p-valeurs
-n'est pas mesuré.
+
+\medskip
+\noindent
+\textbf{Seuil du ddl total} (relation \code{lissee}~; issue~\#241~; décision M1259~;
+ADR 0017, annotation du 28/12/2026~; spécification d'\code{actuary-approfondi} du
+28/12/2026).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Règle}~: si $\nu = n - \sum_{c \in C^{+}} \mathrm{lev}_c$ est
+    strictement inférieur à~1 (\code{DDL\_MIN\_TESTS\_LISSAGE}), aucune p-valeur
+    des cinq tests n'est produite. Quatorze grandeurs valent \code{NA}, à l'état
+    \code{contraint\_par\_lissage}~: la p-valeur asymptotique de $X^2$ et celle de
+    $G^2$~; pour les signes, \code{statistique}, \code{p\_asymptotique} et
+    \code{p\_exacte}~; pour les suites, les mêmes, \code{esperance} et
+    \code{variance}~; pour Wilcoxon, les mêmes et \code{variance}. Cet état
+    l'emporte sur ceux que ces grandeurs auraient sinon
+    (\code{aucun\_residu\_non\_nul}, \code{variance\_nulle}, \code{ex\_aequo},
+    \code{effectif\_au\_dela\_n\_max}). Restent produits~: les statistiques $X^2$
+    et $G^2$, leur ddl, les décomptes des signes, des suites et de Wilcoxon, et
+    $w_{+}$. Les p-valeurs de Monte-Carlo gardent l'état
+    \code{non\_etabli\_sous\_lissage}.
+  \item \textbf{Portée}~: le ddl \emph{total}, celui de la loi de référence. Un
+    segment qui interpole à côté d'un segment ordinaire ne déclenche rien. À
+    $\nu = 1$ exactement, les p-valeurs sont produites. L'interpolation exacte
+    (section~\ref{sec:validation-etape}) garde son rôle~: elle fixe sans arrondi
+    la contribution d'un segment à~$\nu$. Les autres relations ne sont pas
+    concernées.
+  \item \textbf{$X^2$ et $G^2$~: la p-valeur tend vers~0 avec le ddl}. Dans le
+    modèle gaussien linéaire de variance connue, soit $\varepsilon_1, \dots,
+    \varepsilon_J$ les valeurs propres non nulles de $I - H$, $H$ étant la matrice
+    de lissage, $0 < \varepsilon_j \le 1$~: $\nu = \sum_j \varepsilon_j$ et, sans
+    biais de lissage, $X^2 = \sum_j \varepsilon_j^2 Z_j^2$, $Z_j$ normales centrées
+    réduites indépendantes. Quand $\nu$ tend vers~0 à $J$ fixé, $X^2$ est de
+    l'ordre de $\nu^2$~; or $P(\chi^2_\nu > x)$ se comporte comme $1 -
+    (x/2)^{\nu/2}$, équivalent à $\nu \ln(1/\nu)$ quand $x$ est de l'ordre de
+    $\nu^2$~: la p-valeur tend vers~0 avec probabilité~1, \textbf{même quand la table est juste}
+    (\emph{résultat exact} dans ce modèle). Avec une seule valeur propre non nulle,
+    le niveau réel vaut $2\,\Phi\bigl(-\sqrt{\chi^2_{\nu;\,1-\alpha}}/\nu\bigr)$ et
+    dépasse le niveau nominal~$\alpha$ dès que $\nu$ est inférieur à 0,108
+    ($\alpha = 20$~\%), 0,037 (10~\%), 0,014 (5~\%) ou 0,0019 (1~\%)
+    (\emph{approximation numérique}). Le modèle de Poisson n'est couvert que par
+    transposition et par le constat de simulation
+    (section~\ref{sec:validation-verifications}).
+  \item \textbf{Signes et Wilcoxon~: résidus de signe imposé}. Sous
+    Whittaker-Henderson~(a), le lissage lit $\hat q = D/E^i$, l'attendu est
+    $E^c(-\ln(1 - g))$. Quand $E^i = E^c + D/2$ et que la table reproduit les
+    données ($g = \hat q$), on a, avec $m = D/E^c$, $A - D = E^c\,(2
+    \operatorname{artanh}(m/2) - m) > 0$ dès que $D > 0$ (\emph{résultat exact})~:
+    tous les résidus des cellules à décès sont infimes et négatifs, sans lien avec
+    l'adéquation de la table. Sur $n$ telles cellules, la p-valeur exacte des
+    signes vaut alors $2^{1 - n}$, et celle de Wilcoxon est petite aussi. L'interpolation exacte
+    en fait partie~: avant l'issue~\#241, seules les p-valeurs de $X^2$ et de $G^2$
+    y étaient écartées.
+  \item \textbf{Pourquoi~1}~: c'est une \textbf{convention de méthode}, non une
+    tolérance numérique. Sous ce seuil, la table laisse aux données moins d'un
+    degré de liberté. À partir de~1, le défaut ci-dessus disparaît~: comme
+    $\varepsilon_j \le 1$, $X^2 \le \sum_j \varepsilon_j Z_j^2$, variable plus
+    petite que $\chi^2_\nu$ au sens de l'ordre convexe (\emph{résultat exact} dans
+    le modèle gaussien, sans biais de lissage). Cet ordre ne borne pas à lui seul
+    le niveau à un seuil donné~; un \emph{constat de simulation} le complète~: sur
+    60~configurations de valeurs propres tirées pour chacune de sept valeurs
+    de~$\nu$, de 1 à~5 (400\,000~tirages), aucun niveau réel ne dépasse le nominal
+    de plus que l'erreur de Monte-Carlo, aux seuils de 10, 5 et 1~\%.
+  \item \textbf{Prix et limites}. Entre 0,11 environ et~1, le test de $X^2$
+    écarté est prudent, et près de~1 il reste utilisable~: avec une
+    seule valeur propre, au seuil de 5~\%, son niveau réel est de 0,2~\% à $\nu =
+    0{,}5$, 2,3~\% à~0,8 et 4,2~\% à~0,95 (\emph{approximation numérique}). C'est le prix
+    d'un seuil simple. À $\nu = 1$ exactement, quand ce degré de liberté vient d'une
+    cellule retenue de poids nul, prédite par les autres, le résidu varie plus
+    qu'une loi de Poisson ne le dit, et la justification ne couvre pas ce cas
+    (\emph{hypothèse}). Quand un seul segment compte $d_s + 1$ cellules pondérées et que
+    les autres interpolent, $\nu$ tend vers~1 par valeurs inférieures quand $h$
+    croît~: à $h$ très grand, l'arrondi peut décider de l'état, sans faux rejet, la loi
+    du khi-deux étant alors adéquate (\emph{rapporté} par l'ADR 0017).
+  \item \textbf{Écartés}~: le seuil limité à $X^2$ et $G^2$, qui laisserait les
+    faux rejets des signes et de Wilcoxon~; une phrase d'avertissement, qui
+    laisserait publier une p-valeur fausse~; un seuil calé à~0,11, plus difficile à
+    justifier devant un certificateur.
+\end{itemize}
+Au-dessus du seuil, le statut de \code{p\_asymptotique}
+(\code{STATUTS\_VALIDATION\_LISSEE}) dit que le niveau réel du test n'est pas établi
+«~en général~»~: le constat de simulation versé avec cette règle
+(section~\ref{sec:validation-verifications}) ne vaut que pour les lois, les
+effectifs et les paramètres de lissage essayés. Jusqu'à l'issue~\#241, ce statut
+ajoutait qu'aucun constat n'était versé (issue~\#245).
 
 \subsubsection*{P-valeurs de Monte-Carlo}
 \label{sec:validation-monte-carlo}
@@ -34550,8 +34648,9 @@ suites, Wilcoxon)~; \code{variance\_nulle} (suites)~; \code{ex\_aequo} et
 sous $H_0$ du SMR global, et toutes les grandeurs de test, variance exacte
 de $X^2$ comprise, quand $n - S = 0$)~; sous \code{lissee},
 \code{contraint\_par\_lissage} (bornes, p-valeurs et racine cubique du SMR
-global, table ajustée sur ces décès~; p-valeurs asymptotiques de $X^2$ et
-$G^2$ quand le ddl est au plus nul) et \code{non\_etabli\_sous\_lissage}
+global, table ajustée sur ces décès~; p-valeurs des cinq tests et grandeurs
+dont elles dérivent quand le ddl total est inférieur à~1, «~Seuil du ddl
+total~», ci-dessus) et \code{non\_etabli\_sous\_lissage}
 (espérances sous $H_0$, variance exacte de $X^2$, intervalles de
 fluctuation, p-valeurs et erreurs de Monte-Carlo~: $A_c$ dépend des décès
 par le lissage)~; sous \code{positionnee} après la méthode \code{brass},
@@ -40072,7 +40171,8 @@ verdict~; titre et mentions du rapport figé sous les trois
     (issue~\#239)~: à $z = 3$, sur 25 configurations (trois cellules
     pondérées par segment, toutes retenues), ddl de $X^2$ et $G^2$
     \code{identical()} à~0, p-valeurs \code{NA}, état
-    \code{contraint\_par\_lissage}, et de même à $z = 2$ et $z = 4$~; un
+    \code{contraint\_par\_lissage}, de même que les p-valeurs des signes, des
+    suites et de Wilcoxon (issue~\#241), et de même à $z = 2$ et $z = 4$~; un
     mélange d'un segment qui interpole et d'un segment complet~; un segment
     qui interpole avec une cellule retenue de poids nul (contribution
     exacte~1) ou une cellule pondérée non retenue~; la non-régression du jeu
@@ -40087,9 +40187,19 @@ verdict~; titre et mentions du rapport figé sous les trois
     \code{interpolation\_exacte} faux et \code{ddl\_effectifs\_retenus}
     nul (valeurs calculées à la main~; l'une et l'autre fausses sous
     l'ancien décompte des leviers non nuls)~; les p-valeurs asymptotiques par
-    \code{pchisq()} bien que \code{parametres\_estimes} soit \code{NA}, et
-    leur absence (\code{contraint\_par\_lissage}) quand le ddl est au plus
-    nul~; les attendus recalculés sur la table lissée~; les états des
+    \code{pchisq()} bien que \code{parametres\_estimes} soit \code{NA}~;
+    le seuil du ddl total (issue~\#241)~: au cas de l'issue ($z = 3$, quatre
+    cellules pondérées par segment, $h = 10^{-8}$, ddl strictement entre 0 et~1,
+    aucun segment n'interpole), les quatorze grandeurs \code{NA} à l'état
+    \code{contraint\_par\_lissage}, elles seules, et le rejeu de la fiche
+    \code{identical()}~; sur 42~cellules, aucune p-valeur à $h = 10^{-8}$ et
+    $10^{-3}$, et, à $h = 10^{-2}$ (ddl supérieur à~1), des p-valeurs
+    \code{identical()} à \code{pchisq()} et à celles des mêmes cellules sous
+    \code{independante}~; à la borne, sur des cellules fabriquées, p-valeurs
+    produites à un ddl égal à~1, aucune juste au-dessous, à~0 et sous un ddl
+    négatif, sans avertissement de~R~; priorité de l'état sur
+    \code{aucun\_residu\_non\_nul}, \code{ex\_aequo} et
+    \code{effectif\_au\_dela\_n\_max}~; les attendus recalculés sur la table lissée~; les états des
     grandeurs et des sous-groupes~; le SMR sous la pondération
     \code{exposition} contre l'écart $\sum E^i g - \sum E^c(-\ln(1 - g))$~;
     \code{calculer\_validation()} appelée directement sur la table
@@ -40156,6 +40266,54 @@ même nature (mesures consignées dans le message du commit \code{e9cbf53}, non
 reproduites ici, E3.4).
 
 \medskip
+\noindent
+\textbf{Constat de simulation hors CI~: ddl voisin de~0 sous la relation
+\code{lissee}} (fiche de vérification~; issue~\#241~; spécification
+d'\code{actuary-approfondi} du 28/12/2026~; décision M1259).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Script et exécution}~: \code{sim241.R}, versé en texte avec son plan
+    et ses sorties sous
+    \code{docs/recherche/}\allowbreak\code{2026-12-28-b76-specification-605-241-avis-231-actuary-scripts.md},
+    hors des batteries et sans seuil~; R~4.3.3, hors de la plateforme de
+    référence, sur le code d'avant la règle (\code{af4faee}), qui produisait
+    encore ces p-valeurs. Rejoué par \code{docwriter} sur ce même code, aux mêmes
+    graines~: sorties identiques, hors durées. Contrôle du code de \code{0a53521}
+    sur les dix premiers jeux de chaque point~: statistiques identiques au bit à un ddl
+    d'au moins~1~; sous~1, seules les quatorze grandeurs de la règle changent, et
+    valent \code{NA} (\emph{constat de mesure}, même machine).
+  \item \emph{Jeux}~: constructions entières par \code{construire\_table()}, deux
+    segments, âges 40 à~60, $\mu_x = 0{,}002\,e^{0{,}08(x - 40)}$ pour l'un et
+    60~\% de cette force pour l'autre, $D_c \sim \mathcal{P}(E^c_c \mu_c)$
+    indépendants, $E^c$ tenue pour fixe, de l'ordre de 10\,000 par cellule, $E^i =
+    E^c + D/2$. Lissage à paramètre déclaré~: variante~(a) à $z = 3$ sur quatre
+    âges exposés et à $z = 2$ sur les 21~âges, sept valeurs de $h$ chacune, et
+    variante~(b) à $z = 2$ sur les 21~âges, cinq valeurs de $\lambda$~: 19~points,
+    au ddl moyen de presque~0 à~38. $R = 500$ jeux par point, nombre fixé avant le
+    passage~; graine $22\,551\,000 + i$ du point~$i$.
+  \item \emph{Grandeurs}~: taux de rejet aux seuils de 5 et 1~\% des p-valeurs
+    asymptotiques de $X^2$ et de $G^2$, et au seuil de 5~\% des p-valeurs exactes
+    des signes et des suites. Erreur de Monte-Carlo~: $\sqrt{t(1 - t)/R}$, soit
+    1,0~point à 5~\%~; elle est distincte de l'erreur d'estimation de chaque jeu. Un taux
+    est dit au-dessus du nominal s'il le dépasse de plus de trois de ces erreurs.
+  \item \emph{Ddl inférieur à~1}~: aux ddl les plus petits (moins de 0,006),
+    $X^2$ et $G^2$ rejettent au seuil de 5~\% dans \textbf{tous} les jeux~; aux
+    autres (de 0,02 à~0,45), dans aucun. Sous la variante~(a), au plus petit $h$,
+    le test des signes rejette aussi dans tous les jeux~; sous la variante~(b), dans
+    aucun. Celui des suites ne rejette jamais.
+  \item \emph{Ddl supérieur à~1}~: aucun taux de $X^2$ ni de $G^2$ au-dessus du
+    nominal, sauf quand $h$ est grand sous la variante~(a). Sur 21~âges, le lissage
+    trop fort éloigne la table de la loi vraie, ce que montre un $X^2$ moyen très
+    supérieur au ddl~: ces rejets, fréquents, sont fondés, et le test des suites passe
+    aussi au-dessus du nominal. Sur quatre âges, le
+    dépassement est faible, et la même explication y est une \emph{hypothèse}.
+  \item \emph{Lecture et statut}~: \emph{constats de simulation}, propres à cette loi, à
+    ces effectifs et à ces paramètres, sans verdict~; aucune fausse alarme n'est
+    contrôlée sur l'ensemble des taux.
+\end{itemize}
+Les valeurs observées ne sont pas reproduites ici (E3.4)~; elles sont dans le
+fichier cité.
+
+\medskip
 {\sloppy\hbadness=10000 \textbf{Validation pondérée par les montants}
 (\code{tests/unitaires/}\allowbreak\code{test\_validation\_ponderee.R}~; issue~\#633~;
 section~\ref{sec:validation-ponderee}). \emph{Valeurs calculées hors du moteur} par la
@@ -40201,6 +40359,7 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{RELATIONS\_TABLE} & constante & --- & \code{independante} $\to$ \code{0L}, \code{ajustee\_hors\_outil} $\to$ \code{NA}, \code{positionnee} $\to$ \code{NA} («~lu du positionnement~»~: $p$ de \code{parametres\_estimes}, 1 sous \code{smr}, 2 sous \code{brass}, 3 sous \code{glm\_reference}~; issues~\#588 et~\#589), \code{lissee} $\to$ \code{NA} («~non entier, lu par segment~») (nombre de paramètres estimés~; ddl $= n - pS$ sous \code{positionnee}, $n$ moins la somme des leviers retenus sous \code{lissee}) \\
 \catalogue{fonctions-validation}{N\_MAX\_WILCOXON\_EXACT} & constante & --- & 1000~: effectif maximal de la p-valeur exacte de Wilcoxon (décision M256) \\
 \catalogue{fonctions-validation}{N\_MAX\_RUNS\_EXACT} & constante & --- & 10000~: somme maximale des effectifs de la loi exacte des suites \\
+\catalogue{fonctions-validation}{DDL\_MIN\_TESTS\_LISSAGE} & constante & --- & 1~: ddl total sous lequel, strictement, aucune p-valeur des cinq tests n'est produite sous \code{lissee}~; convention de méthode, citée par sa valeur dans les statuts, absente de \code{parametres} (section~\ref{sec:validation-statistiques}~; issue~\#241, décision M1259) \\
 \catalogue{fonctions-validation}{TOLERANCE\_RESIDU\_NUL} & constante & --- & $10^{-10}$~: tolérance relative d'un résidu nul \\
 \catalogue{fonctions-validation}{ELEMENTS\_BLOC\_REPLICATIONS} & constante & --- & $2^{22}$~: éléments au plus d'un bloc de réplications \\
 \catalogue{fonctions-validation}{N\_MAX\_PRODUITS\_CONVOLUTION} & constante & --- & $10^8$~: nombre maximal de produits de la convolution d'une somme de binomiales (sous-groupes de plusieurs segments sous \code{positionnee}~; au-delà, état \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}~: p-valeurs exactes \code{NA}, p-valeurs asymptotiques produites à leur place, issue~\#178) \\
@@ -40209,7 +40368,7 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, texte de l'hypothèse nulle $H_0$~(i) et de ses conditions, parenthèse d'unité de son \code{etat\_de} comprise \\
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, texte de l'hypothèse nulle sous \code{positionnee}~: $\theta_s$ inconnu par segment, loi multinomiale conditionnelle aux $O_s$ \\
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE\_AJUSTEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, texte de l'hypothèse nulle sous \code{positionnee} après une méthode ajustée par maximum de vraisemblance (\code{brass}, et \code{glm\_reference} de l'issue~\#589)~: $p$ paramètres par segment, aucune loi exacte, $X^2$ et $G^2$ asymptotiques à $n - pS$, parenthèse d'unité de son \code{etat\_de} comprise~; sans elle, copie de la mention \code{validation\_h0\_}\allowbreak\code{positionnee\_ajustee} du rapport \\
-\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, texte de l'hypothèse sous \code{lissee}~: aucune loi exacte, attendus de la table lissée, ddl $n$ moins la somme des leviers retenus, approximation non établie~; les deux éléments ne diffèrent que par le vocabulaire des événements~; copie de l'élément \code{tete} dans les mentions du rapport \\
+\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, texte de l'hypothèse sous \code{lissee}~: aucune loi exacte, attendus de la table lissée, ddl $n$ moins la somme des leviers retenus, approximation non établie, aucune p-valeur sous un ddl inférieur à~1 (issue~\#241)~; les deux éléments ne diffèrent que par le vocabulaire des événements~; copie de l'élément \code{tete} dans les mentions du rapport \\
 \catalogue{fonctions-validation}{ETATS\_CELLULE\_VALIDATION} & constante & --- & les cinq états d'une cellule (section~\ref{sec:validation-etape}) \\
 \catalogue{fonctions-validation}{ETATS\_GRANDEUR\_VALIDATION} & constante & --- & les états d'une grandeur, dont \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} (sections~\ref{sec:validation-statistiques} et~\ref{sec:validation-ponderee}) \\
 \catalogue{fonctions-validation}{ETATS\_SOUS\_GROUPES\_VALIDATION} & constante & --- & les états d'une ligne des sous-groupes~: \code{produite}, \code{ddl\_non\_etabli}, \code{aucune\_cellule\_}\allowbreak\code{retenue}, et, sous \code{positionnee}, \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{bornes\_non\_}\allowbreak\code{definies}, \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}, et, sous \code{lissee}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, sous \code{positionnee} après une méthode ajustée, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement}, et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} et \code{tests\_non\_calcules\_}\allowbreak\code{sous\_ponderation} \\
@@ -40217,7 +40376,7 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{statistique}, \code{grandeur}, \code{sous\_h0}, \code{statut})~: une ligne par grandeur, dans l'ordre du résultat~; \code{sous\_h0} désigne les grandeurs non produites sous \code{ajustee\_hors\_outil} (tableau~\ref{tab:statistiques-validation}) \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, statuts remplacés sous \code{positionnee} (lois conditionnelles, ddl $n - S$, table positionnée~; décision M309)~; événements nommés par \code{vocabulaire\_transition()} (issue~\#460) \\
 \catalogue{fonctions-validation}{statuts\_validation\_lissee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de} (vocabulaire des événements~; exigé, sans défaut) & la même table, statuts remplacés sous \code{lissee} sur une copie (le jeu reste inchangé), événements nommés par \code{vocabulaire\_transition()} sous \code{etat\_de}, marquée UTF-8~; un test vérifie que, à \code{etat\_de} donné, la dérivation depuis l'élément \code{contrat} donne la même table que depuis l'élément \code{tete} (issues~\#403 et~\#460) \\
-\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, dont il est dérivé par la fonction de la ligne précédente sous cet \code{etat\_de}, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, table lissée)~; aucune ligne ne porte la mention d'indépendance~; les deux éléments ne diffèrent que par le vocabulaire des événements (20 lignes) \\
+\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, dont il est dérivé par la fonction de la ligne précédente sous cet \code{etat\_de}, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, seuil du ddl total, table lissée)~; aucune ligne ne porte la mention d'indépendance~; les deux éléments ne diffèrent que par le vocabulaire des événements (20 lignes) \\
 \catalogue{fonctions-validation}{statuts\_validation\_positionnee\_ajustee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de}, méthode (\code{brass} ou \code{glm\_reference}~; autre valeur~: erreur de programmation) & la même table, statuts remplacés sur une copie sous \code{positionnee} après une méthode ajustée (grandeurs sous $H_0$ non établies, ddl $n - pS$, p asymptotiques de $X^2$ et $G^2$, cellules retenues d'attendu nul en double (issue~\#605), SMR descriptif et son identité, segments saturés, table positionnée), marquée UTF-8 \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la fonction de la ligne précédente sous la méthode \code{brass} \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#589)~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la même fonction sous la méthode \code{glm\_reference}~: $p = 3$, SMR global contraint, sous-groupes formés de segments entiers ou saturés contraints \\
@@ -42439,8 +42598,10 @@ méthode~2, \code{positionnement\_brass} nommant la force dans le
 vocabulaire de la transition, que neuf des onze premières de la pondération, que cinq des
 dix de l'issue~\#632, que \code{validation\_reference\_ponderee} et que les onze de
 l'issue~\#644. Sous \code{tete}, des 99~mentions d'avant
-l'issue~\#479, 95 sont restées identiques au bit, \code{table\_comparaisons}
-ayant été retirée, \code{largeur} modifiée par l'issue~\#644, \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
+l'issue~\#479, 93 sont restées identiques au bit, \code{table\_comparaisons}
+ayant été retirée, \code{largeur} modifiée par l'issue~\#644,
+\code{validation\_lissee} et \code{validation\_h0\_lissee} par l'issue~\#241
+(aucune p-valeur sous un ddl inférieur à~1), \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
 $q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)
 et \code{positionnement\_ecart\_note} par l'issue~\#610 (écart à la
 note II1291-12, mention citée mot pour mot
@@ -43857,8 +44018,9 @@ différences $z$ sous Whittaker-Henderson), $d_s \ge 1$, le lissage
 interpole, que la somme de ses leviers
 retenus est posée au nombre de ses cellules retenues pondérées et sa
 contribution au ddl au nombre exact de ses cellules retenues non
-pondérées (colonne \code{interpolation\_exacte}), et que les p ne sont
-pas produites si le ddl vaut~0 (\code{contraint\_par\_lissage})~; l'hypothèse nulle de Poisson, exacte avec $E^c$
+pondérées (colonne \code{interpolation\_exacte}), et qu'aucune p n'est
+produite si le ddl est inférieur à~1 (\code{contraint\_par\_lissage}~;
+issue~\#241)~; l'hypothèse nulle de Poisson, exacte avec $E^c$
 tenue pour fixe, asymptotique sous le modèle de survie, et, sous
 \code{positionnee}, sa forme à $\theta_s$ inconnu, conditionnelle aux décès
 de chaque segment (mention \code{validation\_h0\_positionnee}), après les
@@ -45480,8 +45642,9 @@ les deux locales. \code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rap
 \code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}~: élément \code{tete} identique
 au bit aux 99~mentions d'avant l'issue (MD5 calculé sur la version
 \code{0bfd986}), hors \code{lecture\_5}, modifiée par l'issue~\#524,
-\code{positionnement\_ecart\_note}, modifiée par l'issue~\#610, et \code{largeur}, modifiée
-par l'issue~\#644, chacune
+\code{positionnement\_ecart\_note}, modifiée par l'issue~\#610, \code{largeur}, modifiée
+par l'issue~\#644, \code{validation\_lissee} et \code{validation\_h0\_lissee}, modifiées par
+l'issue~\#241, chacune
 épinglée à part par son propre MD5, titre égal à celui de \code{SECTIONS\_RAPPORT}, et
 les onze entrées de la table unique en plus, hors de ce témoin, comptées
 à part et identiques sous les deux éléments~;
