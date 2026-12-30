@@ -2535,7 +2535,7 @@ fichiers en ligne de commande).
 \noindent
 \textbf{Entrée de référence} (décision M50, Q6~; ADR 0009, point 4.1)~: un
 jeu tiré par \code{simuler\_portefeuille()} sous la loi vraie des tests
-(Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$,
+(Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$,
 $c = 1{,}1$, facteurs H 1 et F 0,6~; rachat constant 0,05), portefeuille
 uniforme de $10^{5}$ contrats, proportion d'hommes 0,5, âges 20 à 75,
 origine 2005-01-01, période 2015-01-01 au 2024-12-31, graine 20261016
@@ -2732,7 +2732,8 @@ l'entrée de référence portant un facteur 0,6 sur les femmes
 (section~\ref{sec:simulation}), l'hypothèse nulle y est fausse~: R11 fige
 l'étape sous une alternative~; ce n'est ni un verdict ni une mesure de
 puissance (un seul jeu). Ses p-valeurs de Monte-Carlo sont au plancher
-$1/(B + 1)$, sauf celle de la tranche 20-49~: un changement du flux des
+$1/(B + 1)$, $B$ étant le nombre de réplications, sauf celle de la
+tranche 20-49~: un changement du flux des
 réplications n'y changerait que cette p-valeur et son erreur. R12 est le plan de R5 (en cours $\to$
 racheté, unité contrat) augmenté de la même étape, sous la graine 20261115
 (\code{GRAINE\_MONTE\_CARLO\_R12}, \code{tests/reference/outils\_reference.R})~: les facteurs de rachat de
@@ -5540,7 +5541,7 @@ aucune valeur de table homologuée embarquée ne change.
     déclaration nul et le niveau 0,95~: aucun plan ne le retient avec un
     délai (pas de variante de R7 à 90~jours, décision M297), sans
     segmentation ni sous l'unité d'observation contrat. Le délai
-    n'entre dans l'estimateur que par la borne $B$ des fenêtres
+    n'entre dans l'estimateur que par la borne $t_B$ des fenêtres
     d'observation, calculées par la même fonction que l'exposition
     (\code{fenetres\_observations()}), que R2 fige sous un délai de
     90~jours. Ces cas ne sont couverts que par les tests unitaires
@@ -10502,7 +10503,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{controler\_tables\_rejeu()} & interne & champ de la fiche, tables reçues, empreinte du code de la fiche~; catalogue des tables embarquées & étape~7~bis du rejeu (section~\ref{sec:rejeu})~: liste assemblée (tables reçues et relues), empreintes recalculées par clé, écarts des métadonnées des tables embarquées au catalogue (\code{ecarts}, clés de statut \code{embarquee} comprises~; étape~(d), sans refus, issue~\#267), textes de la ligne \code{tables\_reference} du bilan, clés citées par \code{citer\_segment()} (issue~\#298)~; ne reçoit plus le plan, le contrôle des tables reçues étant fait par \code{construire\_table()} (issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_decalages\_rejeu()} & interne & champ \code{decalages\_age} de la fiche, décalages nommés par le plan de la fiche, empreinte du code de la fiche, catalogue (par défaut celui du package) & contrôle~7~ter du rejeu~: ensemble des noms de la fiche égal à celui du plan, puis chaque décalage relu dans le package, élément comparé à celui de la fiche~; refus \code{decalages\_embarques\_}\allowbreak\code{discordants}~; \code{NULL} si le plan ne nomme aucun décalage, sinon textes \code{lu} et \code{attendu} de la ligne~9 du bilan (section~\ref{sec:rejeu}~; issue~\#524) \\
 \catalogue{fonctions-construire-table}{table\_citee()} & interne & tables reçues, clé & objet \code{table\_reference} de la clé, comparée en UTF-8 comme au contrôle des tables reçues~; erreur de programmation si la clé est absente (le contrôle des tables reçues l'a exclu)~; table citée par chaque étape qui lit une table, lue par \code{controler\_entrees()} \\
-\catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires, de la définition du montant puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), puis sous une pondération par les montants (même module, section~\ref{sec:ponderation-montants}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $B$, période, délai et, si le plan les porte, grille d'inventaires et définition du montant, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
+\catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires, de la définition du montant puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), puis sous une pondération par les montants (même module, section~\ref{sec:ponderation-montants}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $t_B$, période, délai et, si le plan les porte, grille d'inventaires et définition du montant, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_entrees()} & interne & données, rôles, plan, provenance, tables de référence & seconde couche~: \code{controler\_plan\_roles()}, puis le contrôle des tables reçues (section~\ref{sec:tables-reference-recues}), la convention retenue de l'étape \code{lissage} si elle est au plan (fonction de contrôle du module \code{lissage}) et, pour chaque étape du plan qui lit une table (\code{validation} seulement si elle en cite une, non sous \code{lissee}), la lecture de sa table (\code{table\_citee()}) et ses contrôles d'entrée (section~\ref{sec:validation-etape})~; sous l'étape \code{comparaison}, ses tables par clé, les décalages nommés relus dans le package et ses contrôles d'entrée (section~\ref{sec:comparaison})~; rend les valeurs de la première couche, la valeur de \code{fiche\$tables\_reference}, la table citée par étape (liste par clé pour \code{coherence\_regularite} et \code{comparaison}, plus les décalages par nom) et la valeur de \code{fiche\$decalages\_age}~; appelée une fois par \code{construire\_table()}, seule (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{CHAMPS\_DECALAGES\_FICHE} & constante & --- & \code{table}, \code{source}, \code{representation}, \code{empreinte}~: champs d'un élément de \code{fiche\$decalages\_age}, dans l'ordre (issue~\#524) \\
 \catalogue{fonctions-construire-table}{fiche\_decalages()} & interne & objets \code{decalages\_age} par nom & valeur de \code{fiche\$decalages\_age}~: \code{NULL} sans décalage, sinon liste par nom de ces champs, empreinte par la fonction du module \code{rapport}~; seul constructeur du champ (section~\ref{sec:fiche}~; issue~\#524) \\
@@ -10609,8 +10610,10 @@ fenêtre d'observation.
     déduite des données (E2.5). Le délai de déclaration est un nombre entier
     de jours $\ge 0$, sans arithmétique de mois. La fin effective est
     $\text{fin} - \text{délai}$ et la borne d'instant
-    $B = \text{fin effective} + 1$~: l'observation s'arrête à l'instant $B$. Une
-    période dont le début est postérieur à la fin effective est refusée
+    $t_B = \text{fin effective} + 1$~: l'observation s'arrête à l'instant $t_B$. Le
+    champ \code{borne} du moteur porte cette valeur~; ses commentaires et un
+    énoncé d'hypothèse de la recette \code{stocks\_successifs} la notent
+    \code{B}. Une période dont le début est postérieur à la fin effective est refusée
     (\code{periode\_vide}).
 \end{itemize}
 
@@ -11216,7 +11219,7 @@ annotation du 17/10/2026, point~d). Il n'est appelé que là, une fois par
 construction (deux fois par rejeu, section~\ref{sec:rejeu}, étape~6)~:
 \code{preparer\_donnees()} ne contrôle ni ces paramètres ni les rôles, et
 reçoit de \code{construire\_table()} les valeurs validées \code{p}
-(transition retenue, bornes de la période, borne $B$, période et délai
+(transition retenue, bornes de la période, borne $t_B$, période et délai
 tels que le plan les porte), que
 \code{controler\_plan\_roles()} calcule par
 \code{valeurs\_parametres\_donnees()}~; appelée directement, elle ne
@@ -11354,7 +11357,7 @@ admis comme règles d'exclusion sous cette recette.}
 \code{tete\_naissance\_incoherente} & au moins deux dates de naissance renseignées et différentes entre lignes d'une même tête \\
 \code{tete\_sexe\_incoherent} & au moins deux sexes valides (\code{H}, \code{F}) différents au sein d'une tête (\code{sexe} déclaré~; valeur manquante ou hors modalités ignorée) \\
 \code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~»)~; une règle d'exclusion qui le déclare sans qu'il soit évalué reçoit l'avertissement \code{exclusion\_motif\_non\_evalue} (tableau~\ref{tab:conditions-motifs}) \\
-\code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, section~\ref{sec:unite-observation})~; l'un des deux faits peut être sur une ligne écartée pour un autre motif (ci-dessous, «~Décès ou observation sur une ligne relue~») \\
+\code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $t_B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, section~\ref{sec:unite-observation})~; l'un des deux faits peut être sur une ligne écartée pour un autre motif (ci-dessous, «~Décès ou observation sur une ligne relue~») \\
 \end{longtable}
 }
 
@@ -11436,11 +11439,11 @@ après son décès par ses autres contrats, sans décès compté.
 sens}, quand l'un des deux faits est sur une ligne relue et l'autre sur une
 ligne propre (\code{relire\_deces\_tetes()})~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \emph{décès masqué}~: une ligne relue atteste un décès antérieur à $B$,
+  \item \emph{décès masqué}~: une ligne relue atteste un décès antérieur à $t_B$,
     et une ligne propre de la tête a une fin d'observation postérieure à ce
     décès~;
   \item \emph{ligne postérieure au décès masquée}~: le premier décès des lignes
-    propres est antérieur à $B$, et une ligne relue atteste une observation qui
+    propres est antérieur à $t_B$, et une ligne relue atteste une observation qui
     lui est postérieure.
 \end{itemize}
 Une sortie le jour même du décès n'est pas une incohérence. Si les deux faits
@@ -11560,7 +11563,7 @@ règles d'exclusion sous cette recette.}
 \code{age\_aberrant} & âge reçu au moins égal à \code{AGE\_ABERRANT} (130) \\
 \code{annee\_manquante} & \code{annee} déclarée et manquante \\
 \code{annee\_non\_entiere} & \code{annee} déclarée, non entière ou non finie \\
-\code{annee\_hors\_periode} & \code{annee} déclarée, antérieure à l'année civile du début de la période ou postérieure à celle de la fin effective $B - 1$ (le délai de déclaration, reçu comme appliqué par le producteur, ne sert qu'à ce contrôle~; Q3) \\
+\code{annee\_hors\_periode} & \code{annee} déclarée, antérieure à l'année civile du début de la période ou postérieure à celle de la fin effective $t_B - 1$ (le délai de déclaration, reçu comme appliqué par le producteur, ne sert qu'à ce contrôle~; Q3) \\
 \code{sexe\_manquant} & \code{sexe} déclaré et manquant \\
 \code{sexe\_hors\_modalites} & \code{sexe} déclaré, hors de \code{H} et \code{F} \\
 \code{segment\_manquant} & \code{segment} déclaré et manquant ou vide, que la segmentation l'emploie ou non \\
@@ -11772,13 +11775,13 @@ contrats de la tête (issue~\#630, ci-dessous).
 \code{tete\_observee\_apres\_deces} a sous les stocks un critère propre, les
 dates d'inventaire tenant lieu d'observation~: soit $s_d$ la plus petite date
 de sortie de cause \code{deces} parmi les contrats retenus de la tête~; le
-motif est levé si $s_d < B$ et si un contrat retenu de la tête a une date
+motif est levé si $s_d < t_B$ et si un contrat retenu de la tête a une date
 d'inventaire au moins égale à $s_d$, ou un événement, quelle que soit sa
 cause, daté après $s_d$. Il couvre ainsi un contrat encore inventorié après
 le décès porté par un autre, deux dates de décès différentes, un rachat
 enregistré après le décès, et un décès antérieur à la période alors qu'un
 autre contrat reste présent. Une sortie d'une autre cause le jour même du
-décès n'est pas une incohérence. Si $s_d \ge B$, rien n'est refusé, et la
+décès n'est pas une incohérence. Si $s_d \ge t_B$, rien n'est refusé, et la
 tête est relevée (section~\ref{sec:unite-observation}, «~Observation après le
 décès~»).
 
@@ -11980,7 +11983,7 @@ Ce sont aussi les codes admis comme règles d'exclusion sous cette recette.}
 \code{tete\_naissance\_incoherente} & dates de naissance différentes entre contrats d'une même tête \\
 \code{tete\_sexe\_incoherent} & sexes valides différents entre contrats d'une même tête (\code{sexe} déclaré~; valeur manquante ignorée, comme pour l'unité) \\
 \code{tete\_segment\_incoherent} & segments différents entre contrats d'une même tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne \\
-\code{tete\_observee\_apres\_deces} & $s_d < B$, et une date d'inventaire de la tête au moins égale à $s_d$ ou un événement daté après $s_d$, l'un des deux faits pouvant être sur une ligne d'un contrat porteur d'un motif de ligne ou d'unité (ci-dessus, «~Trois niveaux de motifs~») \\
+\code{tete\_observee\_apres\_deces} & $s_d < t_B$, et une date d'inventaire de la tête au moins égale à $s_d$ ou un événement daté après $s_d$, l'un des deux faits pouvant être sur une ligne d'un contrat porteur d'un motif de ligne ou d'unité (ci-dessus, «~Trois niveaux de motifs~») \\
 \end{longtable}
 }
 
@@ -12234,9 +12237,9 @@ transition du décès, deux familles~:\par}
     D6~(a), sans affirmer que ce passage vise l'outil)~;
   \item \textbf{(F$\downarrow$) le motif exige l'événement étudié.} Si
     le motif frappe une fraction $\eta$ des têtes décédées avant la
-    borne $B$, avec $\eta$ constante (indépendante de $\mu$, de l'âge et
+    borne $t_B$, avec $\eta$ constante (indépendante de $\mu$, de l'âge et
     de la date du décès), et si $F(t) < 1$ est la probabilité, pour une
-    tête vivante en $t$, de décéder avant $B$, l'exclusion retire une
+    tête vivante en $t$, de décéder avant $t_B$, l'exclusion retire une
     fraction $\eta$ des décès en $t$ mais seulement une fraction
     $\eta\,F(t)$ de l'exposition en $t$~; l'intensité de la base
     conservée vaut
@@ -12264,7 +12267,7 @@ différente d'un jour~; refus \code{tete\_naissance\_incoherente} sur
 les deux lignes sans règle, et ces deux lignes exclues avec elle). La lecture
 des lignes relues (issue~\#630) étend les têtes que frappe
 \code{tete\_observee\_apres\_deces}, sans changer son classement~: le motif
-exige toujours un décès daté avant $B$ (F$\downarrow$).
+exige toujours un décès daté avant $t_B$ (F$\downarrow$).
 La fraction $\eta$ dépend toutefois aussi des autres motifs~: l'incohérence
 n'est pas relevée si ses deux faits sont sur des lignes relues, ni si le décès
 n'a pas de date utilisable. L'hypothèse $\eta$ constante suppose donc que la
@@ -12332,7 +12335,7 @@ tête y sont non mesurables, et l'étape est refusée sous la recette
 \code{tete\_naissance\_}\allowbreak\code{incoherente} & au moins deux contrats, le second souscrit par une tête vivante, y compris après la fin de la période (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs non informatives~; composition de sens indéterminé \\
 \code{tete\_sexe\_incoherent} & idem (F$\uparrow$) & idem \\
 \code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; dit par l'avertissement \code{exclusion\_segments\_}\allowbreak\code{multiples} (issue~\#628)~; sans objet sous une transition du contrat \\
-\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$), y compris sur une ligne relue (issue~\#630)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
+\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $t_B$ (F$\downarrow$), y compris sur une ligne relue (issue~\#630)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
 \multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs d'unité (recette \code{stocks\_successifs})}}} \\
 \code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue~; composition de sens indéterminé (la probabilité du motif croît aussi avec l'ancienneté, par exemple sous un effet de sélection à la souscription) \\
 \code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~»)~; dit par le même avertissement \\
@@ -12939,7 +12942,7 @@ Une tête dont un contrat est observé après son décès a une trajectoire
 indéterminée, et ses lignes sont refusées (E2.4). Le décès doit cependant être
 connu~: le mainteneur a retenu une \emph{lecture~B} (décision M48)~: le motif
 \code{tete\_observee\_apres\_deces} n'est levé que si le premier décès $s_d$ de
-la tête est \textbf{antérieur à la borne $B$} de la période effective et qu'une
+la tête est \textbf{antérieur à la borne $t_B$} de la période effective et qu'une
 fin d'observation d'une ligne de la tête le dépasse. Une ligne \code{en\_cours}
 compte pour $+\infty$, quelle que soit sa date de sortie, et une sortie
 manquante aussi (\code{deces\_par\_tete()}). Deux lignes closes par le décès le
@@ -12950,11 +12953,11 @@ sur une ligne relue~»~; issue~\#630)~: sa sortie manquante, hors
 \code{en\_cours}, ne vaut que sa date d'entrée.
 
 \medskip
-Si $s_d \ge B$, le décès est hors de la période effective~: aucune ligne n'est
+Si $s_d \ge t_B$, le décès est hors de la période effective~: aucune ligne n'est
 refusée, mais le relevé \code{observations\_apres\_deces\_hors\_periode}
 compte ces têtes et donne un avertissement du même code. Les deux textes
 disent ce même bord~: décès survenu «~au plus tard à la fin effective de la
-période~» ($s_d \le B - 1$) pour le motif, «~après la fin effective de la
+période~» ($s_d \le t_B - 1$) pour le motif, «~après la fin effective de la
 période~» pour l'avertissement (issue~\#620). Ce relevé est calculé
 \textbf{sur les seules lignes conservées}~: une tête écartée par une exclusion
 déclarée n'y est pas comptée, une tête dont une ligne seulement est exclue
@@ -12965,7 +12968,7 @@ rachat (contrôle par identifiant de tête, E2.4, M46, M48)~; sans
 \code{stocks\_successifs}, le motif a le critère de la
 section~\ref{sec:controles-donnees} («~Trois niveaux de motifs~»)~; le relevé est calculé dès que les deux identifiants sont déclarés, sous
 toute transition, et compte, avec un avertissement du même code, les têtes
-dont le premier décès $s_d \ge B$ précède un autre événement (un contrat
+dont le premier décès $s_d \ge t_B$ précède un autre événement (un contrat
 présent à $t_M$ sans événement n'est pas observé après $t_M$, donc pas
 relevé)~; il n'existe pas sous un seul identifiant.
 
@@ -13407,7 +13410,7 @@ les lignes conservées, avant fusion, toutes causes de sortie confondues~; il ne
 dépend donc ni de l'unité d'observation, ni de la transition.\par}
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item $L$~: dernière date connue, la plus grande des dates connues au sens
-    de l'avertissement précédent~; $F = B - 1$~: fin effective~;
+    de l'avertissement précédent~; $F = t_B - 1$~: fin effective~;
     $g = F - L$, en jours~; $N$~: nombre de lignes \code{en\_cours}.
   \item $n$~: nombre de dates de sortie connues \textbf{distinctes}, et non
     de sorties~: les contrats d'une même tête, ou une vague de résiliations,
@@ -14795,7 +14798,7 @@ porte toujours un nom unique. La classe n'est jamais citée, seul
 portent la loi déclarée d'une table synthétique~: sa famille (une chaîne),
 des scalaires ou des vecteurs numériques, l'étendue des âges en entiers.
 C'est tout ce que rendent les trois lois du package (section~\ref{sec:loi-vraie}~:
-\code{loi}, chaîne, puis $A$, $B$, $c$ ou $a$, $b$, $c$, ou $q$, doubles, et
+\code{loi}, chaîne, puis $A$, $B_{GM}$ (élément \code{B}), $c$ ou $a$, $b$, $c$, ou $q$, doubles, et
 \code{ages}, deux entiers, sans aucun attribut~; \emph{constat} de mesure,
 R~4.3.3)~; un regroupement (par sexe, ou par morceau d'une loi composée)
 s'écrit en vecteur nommé, sans liste imbriquée. Refuser un élément
@@ -14861,7 +14864,7 @@ plate~; le refus est explicite, sans conversion (voie retenue par
 \code{actuary} le 30/11/2026 à la revue finale, question~Q1 de l'audit~;
 ADR~0015, annotation du 30/11/2026). Les trois lois du
 package, internes, ne contrôlent pas les attributs de leurs arguments~:
-un paramètre de la loi ($A$, $B$, $c$, $a$, $b$ ou $q$) porteur d'une
+un paramètre de la loi ($A$, $B_{GM}$ [élément \code{B}], $c$, $a$, $b$ ou $q$) porteur d'une
 classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel
 dans les paramètres, y est refusé par
 \code{table\_reference()}, sous le module \code{donnees} et le motif
@@ -16696,7 +16699,7 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
 \code{tests/unitaires/test\_donnees.R} vérifie le catalogue, chaque refus de
 rôle et de paramètre, chaque motif et les règles d'évaluation, les exclusions
 (lignes conservées identiques à l'entrée), la lecture~B de E2.4 au jour près
-de la borne $B$ (délais 0 et 30~jours) et le relevé après décès hors période
+de la borne $t_B$ (délais 0 et 30~jours) et le relevé après décès hors période
 (lignes conservées, deux unités), le motif \code{tete\_segment\_incoherent}
 selon la transition (refus sous le décès~; sous le rachat, aucun refus,
 règle d'exclusion déclarée sans objet, observations et, par
@@ -17024,9 +17027,9 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{regles\_conditionnelles\_recette()} & interne & recette, rôles, étapes du plan, convention, valeurs validées \code{p} & règles de la matrice qui ne tiennent pas dans une ligne~; sous \code{agregats}, dans cet ordre, refus \code{par\_annee\_sans\_annee} (\code{par\_annee} vrai sans le rôle \code{annee}) et \code{binomial\_annee\_}\allowbreak\code{dernier\_anniversaire} (binomial avec le rôle \code{annee} sous la convention retenue \code{dernier\_anniversaire})~; sous \code{stocks\_successifs}, refus \code{identifiant\_inadapte}~; aucune sous \code{lignes\_dates\_completes}~; rend \code{NULL} \\
 \catalogue{fonctions-donnees}{controler\_segmentation()} & interne & segmentation & seul endroit où s'écrivent la forme et le catalogue de la segmentation~: vecteur \code{character} sans attribut, sans \code{NA} ni doublon, dont chaque clé est prise dans \code{ROLES\_SEGMENTATION}, vide explicite admis~; sinon refus \code{segmentation\_invalide}, module \code{donnees}~; rend \code{NULL}~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22, \#59 et~\#82~; variantes des modules \code{brut}, \code{validation} et \code{importance\_exclusions} retirées par l'issue~\#82) \\
 \catalogue{fonctions-donnees}{ligne\_transition()} & interne & transition (\code{list(depart, arrivee)}, de forme déjà contrôlée) & ligne de \code{TRANSITIONS} de la transition, zéro ligne si elle n'est pas prise en charge~; seul endroit où s'écrit la recherche (issue~\#22) \\
-\catalogue{fonctions-donnees}{fin\_effective()} & interne & période, délai, déjà contrôlés & fin effective de la période, fin moins le délai de déclaration, en jours depuis 1970-01-01 (\code{double}, même pour des dates ou un délai de stockage entier)~; ne contrôle rien~; seul endroit où s'écrit la convention, lue par le refus de la période vide, par le contrôle de la dernière date de la grille d'inventaires (tableau~\ref{tab:fonctions-construire-table}) et par la borne $B$ des valeurs validées (entrées ci-dessous~; issue~\#308) \\
+\catalogue{fonctions-donnees}{fin\_effective()} & interne & période, délai, déjà contrôlés & fin effective de la période, fin moins le délai de déclaration, en jours depuis 1970-01-01 (\code{double}, même pour des dates ou un délai de stockage entier)~; ne contrôle rien~; seul endroit où s'écrit la convention, lue par le refus de la période vide, par le contrôle de la dernière date de la grille d'inventaires (tableau~\ref{tab:fonctions-construire-table}) et par la borne $t_B$ des valeurs validées (entrées ci-dessous~; issue~\#308) \\
 \catalogue{fonctions-donnees}{controler\_admission\_ponderation()} & interne & recette validée et pondérée, plan canonique, valeurs validées \code{p}, admission (par défaut la constante~; injection en test) & \code{NULL} invisible, ou refus au premier objet non admis, sous le motif de sa ligne~: porteur de la transition, puis étapes dans l'ordre du plan, chacune suivie des valeurs de ses paramètres~; objet sans exactement une ligne, motif sans texte ou recette non pondérée~: erreur de programmation~; appelée par \code{controler\_plan\_roles()} seule, après la matrice des recettes (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
-\catalogue{fonctions-donnees}{valeurs\_parametres\_donnees()} & interne & transition, période, délai, déjà contrôlés~; grille d'inventaires et définition du montant (\code{NULL} par défaut) & transition retenue (\code{ligne\_transition()}), début, fin, borne $B$ égale à \code{fin\_effective()}~$+\,1$ (jours depuis 1970-01-01~; issue~\#308), puis \code{periode} et \code{delai\_declaration} tels que le plan les porte, seule source de ces champs pour les fonctions d'étape (issue~\#182), et, si la grille est passée, \code{inventaires}, élément absent sinon (issue~\#180), de même pour \code{definition\_montant} (issue~\#626)~; ne contrôle rien~; appelée seulement par \code{controler\_plan\_roles()}, sur le plan canonique, qui en transmet la valeur \code{p} aux fonctions d'étape~: \code{p} est formé une seule fois par construction, deux fois par rejeu (issues~\#22, \#82 et~\#186) \\
+\catalogue{fonctions-donnees}{valeurs\_parametres\_donnees()} & interne & transition, période, délai, déjà contrôlés~; grille d'inventaires et définition du montant (\code{NULL} par défaut) & transition retenue (\code{ligne\_transition()}), début, fin, borne $t_B$ égale à \code{fin\_effective()}~$+\,1$ (jours depuis 1970-01-01~; issue~\#308), puis \code{periode} et \code{delai\_declaration} tels que le plan les porte, seule source de ces champs pour les fonctions d'étape (issue~\#182), et, si la grille est passée, \code{inventaires}, élément absent sinon (issue~\#180), de même pour \code{definition\_montant} (issue~\#626)~; ne contrôle rien~; appelée seulement par \code{controler\_plan\_roles()}, sur le plan canonique, qui en transmet la valeur \code{p} aux fonctions d'étape~: \code{p} est formé une seule fois par construction, deux fois par rejeu (issues~\#22, \#82 et~\#186) \\
 \catalogue{fonctions-donnees}{controler\_transition\_periode()} & interne & transition, période, délai & refus de la transition, de la période (dont \code{date\_hors\_domaine} pour ses bornes), du délai et de la période vide (début postérieur à la fin effective de \code{fin\_effective()}, issue~\#308), dans cet ordre~; rend \code{NULL}, invisible (issue~\#186)~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{controler\_parametres\_donnees()} & interne & transition, période, délai, segmentation, exclusions & refus de la transition, de la période et du délai par le contrôle de la ligne précédente, puis de la segmentation et des exclusions~; rend \code{NULL}, invisible (issue~\#186) \\
 \catalogue{fonctions-donnees}{USAGES\_DECLARES} & constante & --- & liste fermée des usages déclarés, dans l'ordre canonique de \code{validite\_usage/}\allowbreak\code{usage\_declare}~: \code{best\_estimate}, \code{tarification}, \code{provisions\_}\allowbreak\code{comptes\_sociaux}~; la certification n'est pas un usage (E3.8~; section~\ref{sec:plan}) \\
@@ -17045,7 +17048,7 @@ paliers identiques quel que soit le découpage en blocs~; jours des paliers born
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
 \catalogue{fonctions-donnees}{faits\_lignes\_tete()} & interne & dates d'entrée et de sortie, causes, fin déclarée de la période & ce qu'atteste chaque ligne de la recette \code{lignes\_dates\_completes}, lu sur ses valeurs~: date du décès ($+\infty$ si aucun) et dernière date certaine d'observation ($-\infty$ si aucune) (section~\ref{sec:controles-donnees}, «~Décès ou observation sur une ligne relue~»~; issue~\#630) \\
-\catalogue{fonctions-donnees}{relire\_deces\_tetes()} & interne & faits des lignes relues (tête, contrat, décès, présence, événement), faits des lignes retenues par tête, borne $B$ & têtes à marquer de \code{tete\_observee\_apres\_deces} parce que l'un des deux faits est sur une ligne relue et l'autre sur une ligne retenue, et lignes relues en cause~; un contrat relu qui déclare le décès n'atteste rien après lui~; seul endroit où s'écrit cette levée, appelée par \code{evaluer\_motifs()} et \code{evaluer\_motifs\_stocks()} (issue~\#630) \\
+\catalogue{fonctions-donnees}{relire\_deces\_tetes()} & interne & faits des lignes relues (tête, contrat, décès, présence, événement), faits des lignes retenues par tête, borne $t_B$ & têtes à marquer de \code{tete\_observee\_apres\_deces} parce que l'un des deux faits est sur une ligne relue et l'autre sur une ligne retenue, et lignes relues en cause~; un contrat relu qui déclare le décès n'atteste rien après lui~; seul endroit où s'écrit cette levée, appelée par \code{evaluer\_motifs()} et \code{evaluer\_motifs\_stocks()} (issue~\#630) \\
 \catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut), indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69), par défaut celles qui n'ont aucun motif de ligne autre que ceux du montant (issue~\#626)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; en second élément, \code{lignes\_relues}, numéros des lignes relues qui portent l'un des deux faits d'une observation après le décès, vide sinon et sous \code{lignes\_tete} (issue~\#630) \\
 \catalogue{fonctions-donnees}{lignes\_cle\_dupliquee()} & interne & liste de vecteurs de clé de même longueur, indicateur par ligne des lignes retenues pour la comparaison & vrai pour chaque ligne retenue dont la clé, comparée exactement (rang de chaque valeur parmi les valeurs distinctes de sa colonne), est portée par une autre ligne retenue~; toutes les lignes du groupe sont marquées~; règle commune des motifs \code{cellule\_dupliquee} et \code{inventaire\_duplique} (issue~\#196) \\
 \catalogue{fonctions-donnees}{sous\_indicer\_categorie()} & interne & colonne de catégorie (sexe, segment), indices & colonne sous-indicée, type d'origine conservé~; un facteur est reconstruit sous forme normalisée (section~\ref{sec:unite-observation})~; partagée par la construction des observations des trois recettes (issue~\#196) \\
@@ -17462,13 +17465,13 @@ partiellement pour les anniversaires et les âges.
 \subsubsection*{Fenêtre d'observation et décompte}
 
 Pour une observation d'entrée $e$ et de fin $s$ ($s = +\infty$ si elle est en
-cours), la période effective étant $[D, B)$, avec $D$ le début de la période
-et $B$ la borne de la section~\ref{sec:conventions-temps}~:
+cours), la période effective étant $[D, t_B)$, avec $D$ le début de la période
+et $t_B$ la borne de la section~\ref{sec:conventions-temps}~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item la \textbf{fenêtre} est $[a, b)$, avec $a = \max(e, D)$ et
-    $b = \min(s, B)$, vide si $a \ge b$~: une entrée antérieure à $D$ est
-    tronquée à gauche à $D$, et l'observation est censurée à droite à $B$
+    $b = \min(s, t_B)$, vide si $a \ge b$~: une entrée antérieure à $D$ est
+    tronquée à gauche à $D$, et l'observation est censurée à droite à $t_B$
     (fin de période et délai de déclaration)~;
   \item l'\textbf{exposition centrale} de la cellule $(g, x)$ est
     \[
@@ -17478,7 +17481,7 @@ et $B$ la borne de la section~\ref{sec:conventions-temps}~:
     en jours, et en unité d'exposition par division de chaque morceau par la
     longueur de sa cellule~;
   \item l'\textbf{événement} de la transition étudiée est compté si et
-    seulement si la cause est la cible et $D \le s < B$~; il est attribué à
+    seulement si la cause est la cible et $D \le s < t_B$~; il est attribué à
     la cellule du jour $s$. Un décès le jour d'un anniversaire est donc
     attribué à l'âge $x+1$, où l'exposition de la tête est nulle (cas H8 des
     tests), et un événement le jour de l'entrée est compté avec une exposition
@@ -17510,7 +17513,7 @@ restitués~:
     \code{dernier\_anniversaire}, 1\textsuperscript{er}~janvier suivant sous
     \code{age\_atteint\_annee}), convention actuarielle classique~;
   \item \code{complement\_initial\_fenetre}~: $c_2 = \min(\operatorname{fin}(x),
-    B) - s$, jusqu'à la fin de la fenêtre, la censure par la période étant
+    t_B) - s$, jusqu'à la fin de la fenêtre, la censure par la période étant
     connue d'avance.
 \end{itemize}
 
@@ -17710,7 +17713,7 @@ leurs événements (\code{composantes}, \code{calendrier}, \code{a}, \code{b},
 \code{evenement}, issus de \code{fenetres\_observations()}), le segment de
 chaque observation et la table des clés de segmentation (\code{g},
 \code{segments}, issus de \code{segments\_observations()}), les paramètres
-dont ils dépendent~: début $D$ (\code{debut}) et borne $B$ (\code{borne}) de
+dont ils dépendent~: début $D$ (\code{debut}) et borne $t_B$ (\code{borne}) de
 la période, code de la transition (\code{transition}) et segmentation
 (\code{segmentation}), et la convention retenue par l'étape
 (\code{convention}). La convention n'entre pas dans le calcul des fenêtres ni
@@ -17957,16 +17960,16 @@ au sens des conventions de temps (section~\ref{sec:conventions-temps})~:
 entrée $e \le d <$ sortie $s$, soit l'état arrêté en fin de journée~; une
 unité entrée le jour $d$ est présente à l'inventaire $d$, une unité sortie
 le jour $d$ en est absente. La grille $t_1 < \dots < t_M$ ($M \ge 2$) est
-alignée sur la période~: $t_1 = D - 1$ et $t_M = B - 1$, soit
-$[t_1 + 1, t_M + 1) = [D, B)$ (refus \code{inventaires\_periode},
+alignée sur la période~: $t_1 = D - 1$ et $t_M = t_B - 1$, soit
+$[t_1 + 1, t_M + 1) = [D, t_B)$ (refus \code{inventaires\_periode},
 section~\ref{sec:plan}). Une unité présente à $t_1$ commence donc à $D$, une
-unité présente à $t_M$ est censurée à $B$, et un événement est compté si et
-seulement si $D \le s < B$, comme sous la recette des lignes.\par}
+unité présente à $t_M$ est censurée à $t_B$, et un événement est compté si et
+seulement si $D \le s < t_B$, comme sous la recette des lignes.\par}
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{Fenêtre d'une unité}~: $[\max(\hat a, D),
-\min(\hat s, B))$, en jours entiers. La fin $\hat s$ est la sortie $s$
-(fin S) ou $+\infty$ (fin C, censure à $B$)~; l'instant d'un événement est
+\min(\hat s, t_B))$, en jours entiers. La fin $\hat s$ est la sortie $s$
+(fin S) ou $+\infty$ (fin C, censure à $t_B$)~; l'instant d'un événement est
 la date de sortie exacte. Le début $\hat a$ est $t_1$ pour une unité P0~;
 pour une unité E ou ES, il est fixé par le paramètre conditionnel
 \code{entree\_entre\_inventaires} de l'étape, requis sous cette recette,
@@ -18297,7 +18300,8 @@ données, vérifiées en partie par les motifs \code{sortie\_non\_renseignee},
 la troisième non vérifiable, une remise en vigueur entre deux inventaires
 ne laissant aucune trace)~; \code{entree\_entre\_inventaires} (hypothèse de
 modèle, statut ci-dessus)~; \code{entres\_sortis} (conséquence du mode)~;
-\code{fin\_au\_dernier\_inventaire} (censure à $B$, exacte sous les trois
+\code{fin\_au\_dernier\_inventaire} (censure à $t_B$, que l'énoncé rendu par
+le moteur écrit «~à B = fin effective + 1 jour~»~; exacte sous les trois
 hypothèses de données)~; \code{exclusion\_par\_unite} (convention~:
 propagation d'une exclusion, section~\ref{sec:controles-donnees}~; énoncé en
 contrats sous deux identifiants)~; en dernier, seulement si les contrats
@@ -18318,7 +18322,7 @@ tête, \code{unites\_sans\_fenetre} reste en contrats,
 \code{exposition\_imputee\_jours} est la durée de la réunion par tête des
 fenêtres moins celle de la réunion par tête de leurs parties attestées
 ($[t_1, \hat s)$ pour P0, $[t_f, \hat s)$ pour E, rien pour ES, $+\infty$
-remplacé par $B$)~: avec un contrat par tête, c'est la même valeur.
+remplacé par $t_B$)~: avec un contrat par tête, c'est la même valeur.
 S'ajoutent alors \code{fenetres}, \code{chevauchements},
 \code{contiguites} et \code{disjoints} (après réunion, donc dépendants de
 l'hypothèse d'entrée), \code{tetes\_sans\_fenetre} (têtes sans aucune
@@ -18414,9 +18418,9 @@ jour de sa mort~: sans lui, un événement serait compté avec un poids nul.
 \medskip
 {\sloppy\hbadness=10000 \textbf{Justification} (\emph{résultat exact}, unité
 tête). Soit $s$ le jour du décès compté d'une tête, dans la période effective,
-donc antérieur à sa borne $B$. Le premier décès parmi ses lignes propres
+donc antérieur à sa borne $t_B$. Le premier décès parmi ses lignes propres
 (section~\ref{sec:controles-donnees}) est
-antérieur ou égal à $s$, donc à $B$~; aucune ligne conservée ne finit après lui,
+antérieur ou égal à $s$, donc à $t_B$~; aucune ligne conservée ne finit après lui,
 puisque \code{tete\_observee\_apres\_deces} l'aurait refusée ou écartée. Donc $s$
 est ce premier décès, et la plus grande fin de ses lignes conservées. Toutes ses lignes de fin
 $s$ sont dans une même composante fusionnée, la dernière~: (i)~si elle a une
@@ -18871,7 +18875,7 @@ contrats par tête, sous les stocks, sous le rachat et avec \code{par\_annee}.\p
 \catalogue{fonctions-exposition}{rangs\_tetes()} & interne & observations de l'étape \code{donnees}, unité tirée, lignes retenues & rang de la tête de chaque observation, par première apparition~; rang de l'observation si les contrats sont tirés (issue~\#643) \\
 \catalogue{fonctions-exposition}{denombrer\_unites()} & interne & contributions à l'exposition & nombre d'unités de la population tirée, et de celles qui ont plusieurs observations contributrices (section~\ref{sec:incertitude}~; issue~\#643) \\
 \catalogue{fonctions-exposition}{nombre\_cellules()} & interne & nombres d'âges par segment, nombre d'années~; libellé et nom du décompte, facultatifs & nombre de cellules de la table, en \code{integer}~; refus \code{trop\_de\_cellules} au-delà de \code{.Machine\$integer.max} (issue~\#37)~; appelée aussi, avant le décompte de présence des âges, sur le produit du nombre de segments par l'étendue des âges, avec son propre libellé et le décompte \code{couples\_presence} (issue~\#45) \\
-\catalogue{fonctions-exposition}{fenetres\_observations()} & interne & observations, début de la période, borne $B$, cause cible & fenêtres $[a, b)$, événements et sorties concurrentes (section~\ref{sec:troncature-censure})~; composantes des naissances, table calendaire \\
+\catalogue{fonctions-exposition}{fenetres\_observations()} & interne & observations, début de la période, borne $t_B$, cause cible & fenêtres $[a, b)$, événements et sorties concurrentes (section~\ref{sec:troncature-censure})~; composantes des naissances, table calendaire \\
 \catalogue{fonctions-exposition}{segments\_observations()} & interne & observations, segmentation & segment de chaque observation et table des clés, triées sans dépendre des niveaux d'un facteur ni du marquage d'encodage (ordre des octets UTF-8 de l'empreinte des données) \\
 \catalogue{fonctions-exposition}{position\_dans\_cellule()} & interne & table calendaire, composantes, jours, convention & cellule $x$ du jour, rang $j$ dans la cellule, longueur $L$ de la cellule, début de la suivante \\
 \catalogue{fonctions-exposition}{calculer\_exposition()} & interne & observations, valeurs validées \code{p}, segmentation, recette et convention validées, \code{par\_annee}, hypothèse d'entrée (stocks successifs), \code{refuser\_vide} (\code{TRUE} par défaut), paliers de montant (\code{NULL} par défaut, requis sous une pondération), \code{contributions} (\code{FALSE} par défaut) & fonction d'étape \code{exposition}, aiguillage sur la forme rendue au noyau par la recette (\code{seam})~: \code{exposition\_fenetres()} (\code{fenetres}) ou \code{exposition\_cellules()} (\code{cellules}), dont elle rend la valeur, contributions à l'exposition comprises si elles sont demandées sous \code{fenetres} (issue~\#643)~; refus \code{periode\_sans\_exposition} d'une table sans exposition strictement positive ni événement de la transition, sauf \code{refuser\_vide = FALSE} (issue~\#210)~; ne contrôle ni les paramètres, ni la recette, ni la convention, et ne les recalcule pas (issues~\#22 et~\#82) \\
@@ -19233,8 +19237,9 @@ plus 8~unités du dernier rang, écart relatif au plus $1{,}22 \cdot
     (spécification de \#16, A.1, point~3~; section~\ref{sec:constats-brut})~:
     pour $n$ têtes entrées à l'âge exact $x$, sans sortie concurrente,
     censurées par la période à la fraction $c$ de la cellule, sous la force
-    constante $\mu$, $D \sim \mathcal{B}(n, \pi_c)$ avec $\pi_c = 1 -
-    e^{-\mu c}$, et $D/E^i$ tend vers $\pi_c/\bigl(c(1 - \pi_c) +
+    constante $\mu$, $D \sim \mathcal{B}(n, \pi_c)$, où $\mathcal{B}(n, p)$ est
+    la loi binomiale, avec $\pi_c = 1 - e^{-\mu c}$, et $D/E^i$ tend vers
+    $\pi_c/\bigl(c(1 - \pi_c) +
     \pi_c\bigr)$ pour la définition «~cellule~» et vers $\pi_c/c$ pour la
     définition «~fenêtre~»~; avec $q = 0{,}182091641$ et $c = 183/365$, ces
     limites s'écartent de $q$ de $-4{,}13~\%$ et de $+5{,}01~\%$.
@@ -19445,7 +19450,8 @@ dans l'espace des paramètres, sans troncature à 0 ou à 1.
     événement en $b_i \in [x, x+1)$ (ni entrée ni censure dans la cellule,
     y compris à l'instant $x$), alors, avec $n$ le nombre de ces
     observations, $r_{j+1} = r_j - d_j$, d'où $\hat q^{\text{KM}}_x = D/n =
-    \hat q^{B}_x$ ($E^i = n$)~; par télescopage, $\Sigma_x = 1/(n - D) -
+    \hat q^{B}_x$ (estimateur binomial, section~\ref{sec:brut-binomial}~;
+    $E^i = n$)~; par télescopage, $\Sigma_x = 1/(n - D) -
     1/n$, d'où $\Sigma_x/\hat q_x^2 = 1/D + 1/(n - D)$~: les bornes
     asymptotiques sont celles du binomial.
   \item \textbf{Petit ensemble à risque}~: sous troncature, une cellule peut
@@ -20562,7 +20568,7 @@ avec $e^{-m/L}$, probabilités constantes dans la cellule. D'où, en
 Chaque test compare l'estimateur à sa cible exacte sous le modèle simulé,
 sauf en C2, où deux approximations de la cible sont faites et bornées
 (ci-dessous)~; l'écart de cette cible à la loi vraie est écrit à côté. Loi vraie des tests~:
-celle du simulateur (Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B = 2{,}5
+celle du simulateur (Gompertz-Makeham $A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5
 \cdot 10^{-5}$, $c = 1{,}1$, facteurs H 1 et F 0,6, plafond 1~; rachat
 constant 0,05), convention \code{plus\_fine}, délai nul, niveau 0,95.
 
@@ -20579,7 +20585,7 @@ l'encadré qui suit.
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{C1, cohortes d'âge exact}~: $n = 10^{5}$ têtes par cohorte,
     entrées le 2016-03-15 à l'âge exact $x$, période du 2016-03-15 au
-    2017-03-14, si bien que $B$ est l'anniversaire $x + 1$, que $L = 365$ et
+    2017-03-14, si bien que $t_B$ est l'anniversaire $x + 1$, que $L = 365$ et
     que la cellule $x$ est observée entière (sauf C1.6, censurée au
     2016-09-13, $c = 183/365$). \emph{Statistiques}~: binomial,
     $D \in [\text{qbinom}(\alpha_k/2, n, \pi), \text{qbinom}(1 - \alpha_k/2,
@@ -21475,8 +21481,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     d'hommes 0,5, entrée de 20 à 75~ans, période 2015--2024, facteurs~1
     pour \code{H} et~0,6 pour \code{F}, rachat constant de 5~\%), sous trois
     lois vraies~: \code{GM}, la loi de R15~; \code{PERKS}, de force
-    $\mu(x) = A + B c^x / (1 + B c^x / \psi)$, $A = 2 \cdot 10^{-4}$,
-    $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$, $\psi = 0{,}1$, intégrée
+    $\mu(x) = A + B_{GM} c^x / (1 + B_{GM} c^x / \psi)$, $A = 2 \cdot 10^{-4}$,
+    $B_{GM} = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$, $\psi = 0{,}1$, intégrée
     exactement sur l'année d'âge, à décélération marquée, \textbf{loi
     stylisée, non calibrée}, choisie pour que le biais attendu soit
     positif au bord supérieur (sous les autres lois essayées pour la
@@ -27424,9 +27430,9 @@ point~3.6). Sous une variante de méthode de ce type, les quatre clés
     $q_\omega$ est le littéral~1, jamais calculé.
   \item \textbf{Propriétés exactes} (C8~; résultats exacts en
     arithmétique exacte, constatés en double précision par les tests CK1
-    et CK2). \emph{Gompertz}~: si la force de cellule est $m_x = B
-    c^x$ (celle d'une loi de Gompertz est de cette forme, $B$ incluant le
-    facteur $(c - 1)/\ln c$), alors $k_{x_p} = \ln c$ et $s = 0$ pour
+    et CK2). \emph{Gompertz}~: si la force de cellule est $m_x = m_0\,
+    c^x$ (celle d'une loi de Gompertz est de cette forme, avec
+    $m_0 = B_{GM}\,(c - 1)/\ln c$), alors $k_{x_p} = \ln c$ et $s = 0$ pour
     \textbf{toute} fenêtre, et la table est reproduite si $m_{x_T}$ est sa
     valeur. \emph{$\ln m$ quadratique}~: si $\ln m_x = \alpha + \beta x +
     \gamma x^2$, alors $\ln(m_x / m_{x-1}) = \beta + \gamma(2x - 1)$, dont
@@ -30986,7 +30992,7 @@ maintenus par exception à E3.4 (décision M1274 du mainteneur, 30/12/2026).\par
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
   \sloppy
-  \item \textbf{Portefeuilles}~: décès de Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot
+  \item \textbf{Portefeuilles}~: décès de Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot
     10^{-5}$, $c = 1{,}1$), rachat constant de 5~\%, âges à l'entrée de 20 à 75~ans, entrées depuis le
     01/01/2005, observation de 2015 à 2024, ni sexe ni segment. Un \emph{jeu} est un portefeuille simulé.
   \item \textbf{Scénarios}, nombres de jeux fixés d'avance~: \emph{C1}, positionnement par SMR sur la
@@ -33096,7 +33102,7 @@ objet \code{table\_reference}, que le graphe des modules admettrait
     10^{-4}$, $b = 2{,}5 \cdot 10^{-5}$, $c = \ln 1{,}1$~: forme
     légèrement mal spécifiée pour Kannisto~;
   \item \emph{J3}~: la loi de Gompertz-Makeham du jeu de référence ($A = 2
-    \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$~;
+    \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$~;
     \code{table\_gompertz\_makeham()}), sans décélération~: forme fortement
     mal spécifiée. Sous J3, $\Delta H^v_x \ge 1$ aux âges 111 à~129
     (valeur calculée sur la loi, déterministe~; d'où la zone $Z_d$ de T77,
@@ -33185,7 +33191,7 @@ sous~K2, sur les décès attendus $D_x = E^c_x\, \Delta H^v_x$ (réels), avec
 l'exposition centrale $E^c_x$ de la réplication, lue dans
 \code{ajustement\_ages}, et le même départ et le même algorithme
 (\code{depart\_kannisto\_k2()}, \code{ajuster\_kannisto\_k2()}), si bien
-que $B$ est, sous~K2, conditionnel à l'exposition~; sous la procédure de
+que $B_x$ est, sous~K2, conditionnel à l'exposition~; sous la procédure de
 type Coale-Kisker (issue~\#433~; spécification, §~7), sur $q^v$ aux âges
 qu'elle lit, avec $x_r = x_p = 96$, la fenêtre $(-4, +3)$, soit $[92,
 99] \subset [70, 100]$, $x_T = 110$ et $m_{x_T} = \Delta H^v_{110}$, valeur
@@ -33196,7 +33202,7 @@ Le reste $r_x - B_x$
 est l'\emph{erreur d'estimation}, fonction de l'exposition~; sous~K1 et
 Denuit-Goderniaux, qui lisent la table construite, il comprend l'erreur
 du producteur (lissage). Sous J1, $\theta_v$ annule exactement le score
-de~K2 sur ces décès attendus (Fisher-cohérence)~: $B = 0$ en arithmétique
+de~K2 sur ces décès attendus (Fisher-cohérence)~: $B_x = 0$ en arithmétique
 exacte, et l'algorithme atteint $\theta_v$ (T73).\par}
 
 \begin{encadre}
@@ -33206,7 +33212,7 @@ l'aide~: exactes sur les valeurs calculées, évaluées par approximation
 numérique. Biais de forme de~K2 sous~J1~: résultat exact. Biais de forme
 de~K1 sous~J1, et de toute méthode sous une loi mal spécifiée~: calcul
 déterministe (approximation numérique), descriptif, sans tolérance~; sa
-valeur relevée est un constat de mesure. Distribution de $r - B$
+valeur relevée est un constat de mesure. Distribution de $r_x - B_x$
 (moyenne, écart type, quantiles)~: constat de simulation de l'erreur
 d'estimation, fonction de~$n$. Couvertures et somme des~$W$~: constats de
 simulation d'une propriété asymptotique~; régions exactes sous la loi
@@ -33404,11 +33410,11 @@ spécification, §~6).
     130\}$ (sous~K2, profil d'exposition de T73)~; réplications sous J1,
     J2, J3 à $n = 10^5$ têtes ($k = 1$, 2, 3) et J1m, J1 à $n = 10^4$
     (base modeste, $k = 5$), $\omega = 130$, les méthodes sur le même
-    jeu~; par loi, méthode et âge relevé, $B$, moyenne de $r$ et son
+    jeu~; par loi, méthode et âge relevé, $B_x$, moyenne de $r_x$ et son
     erreur Monte-Carlo, écart type, quantiles 0,05, 0,5 et 0,95, reste
-    moyen $r - B$ et son erreur Monte-Carlo, rapport
-    $\lvert B \rvert$/écart type («~sans\_objet~» si l'écart type est
-    nul~: sous la procédure de type Coale-Kisker, $r$ est déterministe aux
+    moyen $r_x - B_x$ et son erreur Monte-Carlo, rapport
+    $\lvert B_x \rvert$/écart type («~sans\_objet~» si l'écart type est
+    nul~: sous la procédure de type Coale-Kisker, $r_x$ est déterministe aux
     âges au moins égaux à $x_T$)~; résumés (I3), (I4), (I5),
     $C(\omega)$~; refus par motif~; sous~K2, en plus, $\hat\theta$ moyen,
     écart type empirique contre moyenne des erreurs types, couvertures
@@ -33463,8 +33469,8 @@ fermé, approximation numérique~; T80), de même sous J2~; sous J3, $r$ change 
 et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (calcul
 fermé, approximation numérique~; T82).
 (vi)~\emph{K1 sous J1}~: le biais de forme est négligeable
-($\lvert B \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
-$r - B$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
+($\lvert B_x \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
+$r_x - B_x$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
 l'attribution à l'erreur du producteur (lissage \code{wh\_poisson}) est
 une \emph{hypothèse}, non isolée.\par}
 
@@ -37942,7 +37948,7 @@ d'homogénéité} (issue~\#184~; spécification d'\code{actuary-approfondi},
 commentaire 6775962003 de l'issue~\#184, décision M398~; script
 \code{tests/mesures/constat\_puissance\_homogeneite.R}, commit
 \code{81c83da}~; graines $[20\,841\,200~;\ 21\,991\,199]$). Loi commune de
-Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$,
+Gompertz-Makeham ($A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$,
 $c = 1{,}1$), rachat de 5~\%~; un portefeuille simulé par segment, une
 tête par contrat~; plan du constat de taille (âges 20 à 90, tranches de
 bornes 20, 50 et 70, $B = 199$~réplications). Alternative~: force de mortalité d'un seul
@@ -38054,7 +38060,7 @@ d'aléa). \emph{Question}~: le sens de l'erreur de niveau du test global
 annoncé par la nature \code{tests\_segments} (statuts, cas (E1) à (E3),
 ci-dessus) se constate-t-il sur le simulateur du package, sous l'unité
 contrat sans \code{id\_tete}~? \emph{Modèle}~: décès de Gompertz-Makeham
-($A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$), sexe sans
+($A = 2 \cdot 10^{-4}$, $B_{GM} = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$), sexe sans
 effet, rachat nul~; portefeuille \code{uniforme\_multi} de 3\,000~têtes,
 entrée de 50 à 85~ans, origine le 01/01/2005, période 2015--2024~;
 colonne \code{segment} ajoutée après la simulation, fonction déterministe
@@ -47292,28 +47298,32 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{Gompertz-Makeham} (\code{table\_gompertz\_makeham()})~: intensité
-    $\mu(x) = A + B\,c^{x}$, avec $A \ge 0$, $B \ge 0$, $c > 1$ déclarés, sans
-    valeur par défaut, sur des âges entiers déclarés~; la probabilité annuelle
+    $\mu(x) = A + B_{GM}\,c^{x}$, avec $A \ge 0$, $B_{GM} \ge 0$, $c > 1$ déclarés, sans
+    valeur par défaut, sur des âges entiers déclarés. $B_{GM}$ est le paramètre $B$ de la loi
+    de Makeham des Lignes directrices mortalité (chap.~3, II.2, p.~23/40)~;
+    c'est l'argument \code{B} de la fonction, l'élément \code{B} de l'attribut
+    \code{parametres} et le \code{B} du texte de source de la table. L'indice le
+    distingue du nombre de réplications~$B$. La probabilité annuelle
     est l'intégrale exacte de $\mu$ sur $[x, x+1)$~:
     \[
-      q_x = 1 - \exp\Bigl(-A - B\,c^{x}\,\frac{c-1}{\ln c}\Bigr)~;
+      q_x = 1 - \exp\Bigl(-A - B_{GM}\,c^{x}\,\frac{c-1}{\ln c}\Bigr)~;
     \]
     elle est évaluée sous la forme $q_x = -\mathrm{expm1}(-H_x)$, où
-    $H_x = A + B\,c^{x}\,(c-1)/\ln c$ est le taux cumulé sur l'année, par
+    $H_x = A + B_{GM}\,c^{x}\,(c-1)/\ln c$ est le taux cumulé sur l'année, par
     \code{expm1()} et non par $1 - e^{-H_x}$, qui perd des chiffres par
     annulation quand $H_x$ est petit (issue~\#421~; même méthode que
     pour la table logistique ci-dessous). Le terme
-    $B\,c^{x}\,(c-1)/\ln c$ est évalué par l'expression directe, sauf aux
+    $B_{GM}\,c^{x}\,(c-1)/\ln c$ est évalué par l'expression directe, sauf aux
     âges où $c^{x}$ dépasse le plus
     grand double et vaut \code{Inf} ($x \ln c$ au-delà du logarithme du plus
     grand double, $\approx 709{,}78$, à l'arrondi de la puissance près), où le
-    terme $B\,c^{x}\,(c-1)/\ln c$ est calculé par $\exp\bigl(\ln B + x \ln c +
-    \ln\frac{c-1}{\ln c}\bigr)$ (issue~\#394). Pour $B > 0$, cette forme est
-    égale au terme en arithmétique réelle~; pour $B = 0$, $\ln B$ vaut $-\infty$
+    terme $B_{GM}\,c^{x}\,(c-1)/\ln c$ est calculé par $\exp\bigl(\ln B_{GM} + x \ln c +
+    \ln\frac{c-1}{\ln c}\bigr)$ (issue~\#394). Pour $B_{GM} > 0$, cette forme est
+    égale au terme en arithmétique réelle~; pour $B_{GM} = 0$, $\ln B_{GM}$ vaut $-\infty$
     en double (norme IEEE~754) et la forme vaut exactement~0, valeur du terme~:
     l'expression directe y formait $0 \times \infty$, de valeur \code{NaN}, et
     la table était refusée (\code{table\_qx\_non\_fini}, module \code{donnees}).
-    Pour un $B > 0$ assez petit pour que $B\,c^{x}$ soit représentable alors que
+    Pour un $B_{GM} > 0$ assez petit pour que $B_{GM}\,c^{x}$ soit représentable alors que
     $c^{x}$ ne l'est pas, elle donne $q_x$ arrondi en double, inférieur à~1 tant
     que $A$ plus le terme reste sous $54 \ln 2 \approx 37{,}4$, là où
     l'expression directe donnait $q_x = 1$ quel que soit le terme~; au-delà, et
@@ -47331,7 +47341,7 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     exacte, évaluation en double précision (approximation numérique)~;
     les issues~\#394 et~\#421 n'ajoutent aucun refus, et $c = 1$ reste refusé. La table est
     sans distinction de sexe (\code{ensemble}). Les tests
-    emploient $A = 2\cdot 10^{-4}$, $B = 2{,}5\cdot 10^{-5}$, $c = 1{,}1$, âges
+    emploient $A = 2\cdot 10^{-4}$, $B_{GM} = 2{,}5\cdot 10^{-5}$, $c = 1{,}1$, âges
     0 à 120 (\emph{choix de conception} de la spécification, sans prétention
     de réalisme), qui donnent $q_{60} = 0{,}008153179142$ et
     $q_{100} = 0{,}303486068312$, et des facteurs $f_H = 1$, $f_F = 0{,}6$~;
@@ -47375,7 +47385,7 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     $1 - e^{-(a+1)}$ ($0{,}632120558828558$ pour $a = 0$), puisque
     l'intensité tend vers $1 + a$~: la probabilité de décès tend vers une
     limite inférieure à~1, ce que la source attribue au modèle logistique
-    (p.~24/40). À mêmes $a = A$, $b = B$ et $c_{GM} = e^{c}$, l'intensité
+    (p.~24/40). À mêmes $a = A$, $b = B_{GM}$ et $c_{GM} = e^{c}$, l'intensité
     logistique est, à tout âge, strictement inférieure à celle de
     Gompertz-Makeham ($b\,e^{cx}/(1 + b\,e^{cx}) < b\,e^{cx}$), et
     $q_x$ aussi~; les deux lois ne diffèrent que par la décélération de la
@@ -47718,7 +47728,7 @@ de deux dates uniques, non manquantes, finies et entières, de la forme
 exacte des bornes de la période du plan (section~\ref{sec:plan})~: stockage
 \code{double} ou \code{integer}, seul attribut la classe \code{Date}
 exacte, sans noms ni autre attribut ni classe ajoutée (issue~\#58)~; la censure a lieu à l'instant
-$B = \text{fin} + 1$ (le simulateur n'a pas de délai de déclaration).
+$t_B = \text{fin} + 1$ (le simulateur n'a pas de délai de déclaration).
 
 \subsubsection*{Algorithme}
 
@@ -47732,7 +47742,7 @@ $B = \text{fin} + 1$ (le simulateur n'a pas de délai de déclaration).
     $E \sim \mathrm{Exp}(1)$, cherché par \code{findInterval()}
     (\code{temps\_latent()}).
   \item La sortie est le \textbf{minimum} des deux temps latents et de la
-    censure à $B$, comparés en temps continu~; une égalité, de probabilité
+    censure à $t_B$, comparés en temps continu~; une égalité, de probabilité
     nulle, est attribuée au décès.
   \item L'instant de l'événement, dans l'année d'âge $k$ à la fraction
     $\varphi$, est converti en jour~: $\operatorname{anniv}(k) +
@@ -47774,9 +47784,9 @@ décisions M131 et M135), le modèle distingue la tête et ses contrats~:
     spécification commune de l'issue~\#92~; constat de simulation sur le
     prototype, que la batterie ne rejoue pas, la variante n'étant pas codée
     dans le package)~;
-  \item \textbf{sortie}~: avec $B = \text{fin} + 1$ et $t_{r,k}$ l'instant de
-    rachat latent du contrat $k$, décès si $t_d \le t_{r,k}$ et $t_d < B$,
-    rachat si $t_{r,k} < t_d$ et $t_{r,k} < B$, en cours sinon~; à égalité,
+  \item \textbf{sortie}~: avec $t_B = \text{fin} + 1$ et $t_{r,k}$ l'instant de
+    rachat latent du contrat $k$, décès si $t_d \le t_{r,k}$ et $t_d < t_B$,
+    rachat si $t_{r,k} < t_d$ et $t_{r,k} < t_B$, en cours sinon~; à égalité,
     le décès l'emporte. Le décès est commun à la tête~: tous ses contrats en
     cours à cet instant sortent par \code{deces}, à la même date. Une
     assertion vérifie que la date de décès n'est antérieure à l'entrée
@@ -47839,17 +47849,17 @@ par les seuls paramètres~:
     $\lfloor \text{age\_min} \rfloor$ serait fausse, une naissance arrondie au
     jour pouvant donner l'âge révolu 20 à une tête entrée à 21 ans (erratum
     A.2, point~4). En mode âge exact, la borne basse est l'âge déclaré~;
-  \item \sloppy \textbf{borne haute}~: $\text{age\_max} + (B - \text{origine})/365{,}25 + 1$
-    en mode uniforme, et $\text{age} + (B - \text{date\_entree})/365{,}25 + 1$
+  \item \sloppy \textbf{borne haute}~: $\text{age\_max} + (t_B - \text{origine})/365{,}25 + 1$
+    en mode uniforme, et $\text{age} + (t_B - \text{date\_entree})/365{,}25 + 1$
     en mode âge exact. \emph{Preuve.} Soit $\operatorname{span}(y)$ le nombre de
     jours de la naissance à l'anniversaire $y$. Pour $y \le 130$ (âges des
     tables des tests), $\operatorname{span}(y) \ge 365{,}25\,y - 2{,}75$ et
     $\operatorname{span}(y) \le 365{,}25\,y + 0{,}75$~; une tête d'âge révolu
-    $y$ à $B$ vérifie $\operatorname{span}(y) \le B - n$, et, en mode uniforme,
-    $B - n \le (B - \text{origine}) + \text{age\_max} \times 365{,}25 + 0{,}5$~;
-    donc $y \le \text{age\_max} + (B - \text{origine})/365{,}25 + 3{,}25/365{,}25$,
+    $y$ à $t_B$ vérifie $\operatorname{span}(y) \le t_B - n$, et, en mode uniforme,
+    $t_B - n \le (t_B - \text{origine}) + \text{age\_max} \times 365{,}25 + 0{,}5$~;
+    donc $y \le \text{age\_max} + (t_B - \text{origine})/365{,}25 + 3{,}25/365{,}25$,
     strictement inférieur à la borne. En mode âge exact,
-    $B - n = (B - \text{date\_entree}) + \operatorname{span}(\text{age})$ et le
+    $t_B - n = (t_B - \text{date\_entree}) + \operatorname{span}(\text{age})$ et le
     même raisonnement donne une marge de $3{,}5/365{,}25$.
     \emph{Statut des deux encadrements de $\operatorname{span}$}~: ils sont
     établis par calcul exhaustif, toutes naissances du 1\textsuperscript{er}
@@ -47903,7 +47913,7 @@ ajouts \emph{en fin seulement}~: l'ordre des tirages est celui du mode~;
 \code{contrats\_non\_souscrits} ($N$ moins le nombre de lignes),
 \code{tetes\_decedees\_observees} (têtes qui ont au moins une ligne à
 décès) et \code{tetes\_decedees\_sans\_contrat} (têtes dont le décès latent
-précède $B$ sans qu'aucun de leurs contrats écrits ne soit en cours à cet
+précède $t_B$ sans qu'aucun de leurs contrats écrits ne soit en cours à cet
 instant, tous étant déjà rachetés~: leur décès n'apparaît sur aucune
 ligne)~; un champ final \code{contrats} porte la loi déclarée
 (\code{loi}, en \code{double}) et le nombre de têtes par nombre de contrats
@@ -47934,9 +47944,9 @@ puis projeté en cellules par
 sans appel au module \code{exposition}, ce qui garde la projection
 indépendante du code qu'elle sert à vérifier (ADR 0003, point~9~; graphe
 contrôlé par \code{graphe\_modules.R}). La fenêtre de chaque ligne est
-$[a, b)$, $a = \max(\text{entrée}, D)$, $b = \min(\text{sortie}, B)$.
+$[a, b)$, $a = \max(\text{entrée}, D)$, $b = \min(\text{sortie}, t_B)$.
 L'événement est la sortie de la cause comptée, de jour $s$ avec
-$D \le s < B$, rangée dans la cellule de ce jour. Les cellules dépendent de
+$D \le s < t_B$, rangée dans la cellule de ce jour. Les cellules dépendent de
 la convention~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
@@ -47996,8 +48006,8 @@ la convention~:
 Les lignes sont formées par
 sexe (ordre des octets), sur la plage contiguë des âges des cellules qui
 portent un morceau de fenêtre, un événement ou une autre sortie dans
-$[D, B)$, et, sous \code{par\_annee}, pour chaque âge, toutes les années
-civiles de $D$ à $B - 1$~; les cellules vides sont écrites avec des
+$[D, t_B)$, et, sous \code{par\_annee}, pour chaque âge, toutes les années
+civiles de $D$ à $t_B - 1$~; les cellules vides sont écrites avec des
 \textbf{zéros explicites}. Le résultat est un \code{data.frame} de colonnes
 aux noms des rôles (\code{sexe}, \code{age}, \code{annee} sous
 \code{par\_annee}, \code{exposition\_centrale}, \code{exposition\_initiale}
@@ -49353,7 +49363,7 @@ dont les sorties, par \code{construire\_table()}, sont ce qui est vérifié
 $n = 3 \cdot 10^{5}$ têtes, toutes des hommes, d'âge exact $x = 60$ à
 l'entrée, le 2016-03-15, période du 2016-03-15 au 2017-03-14~: l'année
 d'âge 60 est observée entière ($L = 365$ jours), sans censure avant
-$B = \operatorname{anniv}(61)$~; décès de la table de Gompertz-Makeham des
+$t_B = \operatorname{anniv}(61)$~; décès de la table de Gompertz-Makeham des
 tests, rachat constant $q^{r} = 0{,}30$, $\text{loi\_contrats} =
 (0{,}5~; 0{,}3~; 0{,}2)$, graine 20261025. Toutes les entrées ayant lieu le
 même jour, aucun contrat n'est non souscrit. Avec
@@ -49717,16 +49727,16 @@ synthétiques (valeurs de la spécification, et recoupement par
 \code{stats::integrate()}, que le simulateur n'emploie pas)~; pour
 la table de Gompertz-Makeham aux âges où $c^{x}$ déborde (issue~\#394),
 l'absence de refus et $q_x$ égal au bit à \code{-expm1(-A)} évalué en
-double pour $B = 0$, et
-$q_x = 0$ pour $A = B = 0$, jusqu'au plus grand âge admis, $q_x < 1$
-recoupé à $10^{-12}$ relatif près pour un $B$ infime, la continuité
-quand $B \to 0$ et quand $c \to 1^{+}$, l'identité au bit des $q_x$ à
+double pour $B_{GM} = 0$, et
+$q_x = 0$ pour $A = B_{GM} = 0$, jusqu'au plus grand âge admis, $q_x < 1$
+recoupé à $10^{-12}$ relatif près pour un $B_{GM}$ infime, la continuité
+quand $B_{GM} \to 0$ et quand $c \to 1^{+}$, l'identité au bit des $q_x$ à
 $-\mathrm{expm1}$ de $A$ plus l'expression directe du terme aux âges où
 $c^{x}$ est fini, l'accord des $q_x$ à 2~fois l'epsilon machine relatif
 près avec une série de Taylor de $1 - e^{-H}$, calculée dans le test, aux
 36~âges où $H_x < 10^{-3}$, avec le contrôle que $1 - e^{-H_x}$ s'en
 écarte de plus de $10^{-14}$ relatif (issue~\#421), et le maintien des
-refus \code{loi\_invalide} ($c = 1$, $B < 0$, âge négatif)~; les dates
+refus \code{loi\_invalide} ($c = 1$, $B_{GM} < 0$, âge négatif)~; les dates
 d'anniversaire, 29~février compris (recoupement par \code{as.Date()}~;
 comparaison à \code{age\_revolu()} du module \code{donnees}, écrite
 indépendamment~; l'accord des jours civils et des anniversaires du
@@ -49937,7 +49947,7 @@ année, et les événements identiques~: c'est, avec A3, le seul recoupement
 de l'exposition initiale par année, que le moteur ne restitue pas
 (section~\ref{sec:portefeuille-simule}, «~Sortie~»). En unité tête, la
 somme des événements est le nombre de têtes distinctes décédées dans
-$[D, B)$, et, en unité contrat, le nombre de lignes à décès, recomptés sur
+$[D, t_B)$, et, en unité contrat, le nombre de lignes à décès, recomptés sur
 le jeu propre. \emph{Identité exacte} (A6)~: les résultats de l'étape
 \code{brut} d'une construction sur les agrégats \code{age\_atteint\_annee}
 du simulateur et d'une construction en lignes sur le jeu propre sont
@@ -50055,7 +50065,7 @@ identique, attribut compris, dans un autre processus R.
 \catalogue{fonctions-simulation}{ORDRE\_TIRAGES\_DEFAUTS} & constante & --- & ordre des tirages des défauts, consigné dans l'attribut \code{defauts} \\
 \catalogue{fonctions-simulation}{DEFAUTS\_FORMES} & constante & --- & règles des défauts par forme, lues par le nom de forme (\code{lignes} pour \code{forme = NULL}, \code{agregats}, \code{stocks\_successifs})~: catalogue, combinaisons, domaine de \code{cible}, unités à cible requise, types exclusifs (stocks successifs~: \code{inventaire\_perdu}~; champ absent pour les autres formes), ordre des tirages et texte de validité consignés~; l'entrée \code{lignes} reprend à l'identique les trois constantes précédentes (tableaux~\ref{tab:catalogue-defauts}, \ref{tab:catalogue-defauts-agregats} et~\ref{tab:catalogue-defauts-stocks}) \\
 \catalogue{fonctions-simulation}{defaut\_ages\_synthetiques()} & interne & âges & \code{""} si les âges forment un vecteur numérique non vide d'entiers de 0 à \code{.Machine\$integer.max}, sinon le texte du défaut du premier âge fautif (manquant, non fini, non entier, négatif, supérieur au plus grand entier du moteur), valeur citée au format \code{\%.17g} et position, ou du vecteur vide ou non numérique~; règle unique des âges des trois tables synthétiques, aide de message (section~\ref{sec:loi-vraie}, «~Âges déclarés~»~; issue~\#234) \\
-\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B = 0$ (issue~\#394)~; $q_x$ par \code{expm1()} (issue~\#421)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
+\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B_{GM}$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B_{GM}\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B_{GM} + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B_{GM} = 0$ (issue~\#394)~; $q_x$ par \code{expm1()} (issue~\#421)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B_{GM}$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_logistique()} & interne & $a$, $b$, $c$, âges & table synthétique logistique (Kannisto si $a = 0$), de nom constant «~Logistique synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $a$, $b$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_constante()} & interne & $q$, âges, nom & table synthétique à $q_x$ constant, de nom déclaré par l'appelant, source marquée UTF-8 (issue~\#156)~; refus \code{loi\_invalide} ($q$, puis âges par l'aide ci-dessus)~; $q$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes, catalogue des tables embarquées (par défaut celui du package, injecté par les tests) & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), une table de statut \code{embarquee} au nom absent du catalogue («~absente~») ou différente de la table de même nom du catalogue, métadonnées ou valeurs, par la règle \code{ecarts\_table\_catalogue()} du module \code{donnees} («~discordante~»~; un refus de la construction de la table du catalogue remontant tel quel~; issue~\#393), puis la forme exacte des facteurs \\

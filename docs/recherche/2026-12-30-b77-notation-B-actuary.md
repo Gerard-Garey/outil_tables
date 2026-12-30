@@ -1,6 +1,6 @@
 # Avis de notation, issue #214 (étape (0′) de B77)
 
-> *Rédigé par l'agent actuary-approfondi (IA), le 30 décembre 2026, étape (0′) de B77.* **Décision du mainteneur du 30/12/2026** : lettres (a), $B$, $t_B$ et $B_{GM}$ ; issue créée pour les lettres $D$ et $A$.
+> *Rédigé par l'agent actuary-approfondi (IA), le 30 décembre 2026, étape (0′) de B77.* **Décision du mainteneur du 30/12/2026** : lettres (a), $B$, $t_B$ et $B_{GM}$ ; issue #655 créée pour les lettres $D$ et $A$.
 
 **Recommandation**
 
