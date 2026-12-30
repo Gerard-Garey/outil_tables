@@ -1464,7 +1464,9 @@ GRAINE_MONTE_CARLO_R12 <- 20261115L
 # M659, P-E ; R20 : admission a posteriori d'actuary du 03/12/2026, #447 : même
 # jeu, même plan hors l'étape fermeture, comparaisons T42, T70 et T79 ; R21 :
 # plan de R19, même jeu, même table construite lue par la validation, ADR 0022,
-# point 10.2) ; R16 et R17
+# point 10.2), de même que R25 et R26 (#530, #485 ; M941), R35 (#644 ; plan de
+# R18 avec l'étape incertitude) et R36 (#531 ; plan et graine de R35 ; ADR 0009,
+# annotation du 28/12/2026, (a)) ; R16 et R17
 # sont lues aussi par tests/mesures/tolerance_optimisation.R, qui a mesuré la
 # classe `optimisation` sur ces mêmes plans (#225 ; réemploi A1 consigné au
 # CSV).
