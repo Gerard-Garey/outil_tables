@@ -81,6 +81,9 @@
 #    prédicat lu par l'étape marge (#530 ; ADR 0024, point 6.2) ;
 #    usage_comprend_tarification() : prédicat lu par fiche_validite_usage()
 #    (#554) ;
+#  - USAGES_SUIVI, controler_declarations_suivi() et
+#    canoniser_declarations_suivi() : bloc `declarations` du plan de suivi
+#    (E2.18 ; ADR 0029, point 9.3 ; #658) ;
 #  - regle_comparaison_table() et designation_sexe_table() : propriétés
 #    déclarées au catalogue des tables embarquées, lues pour l'étape
 #    comparaison (ADR 0023, point 8.4 ; ADR 0018, annotation du 10/12/2026,
@@ -1914,6 +1917,101 @@ controler_validite_usage <- function(validite_usage) {
                      citer(date_iso(echeance)), citer(date_iso(certification))),
             list(date_certification = certification, echeance_validite = echeance))
   invisible(NULL)
+}
+
+# --- déclarations du plan de suivi (E2.18 ; ADR 0029, points 9.3 et 9.4 ; #658) ---
+
+# Usages déclarés du suivi : liste fermée, dans l'ordre canonique. C'est l'usage
+# du suivi, distinct de l'usage déclaré de la table (USAGES_DECLARES, E3.8).
+USAGES_SUIVI <- c("suivi_certification", "best_estimate")
+# Champs du bloc `declarations`, dans l'ordre canonique ; periode_construction
+# n'est admis (et requis) que sous l'origine « reference » de la table suivie.
+ELEMENTS_DECLARATIONS_SUIVI <- c("usage_suivi", "date_extraction", "date_certification", "echeance_validite",
+                                 "periode_construction", "statistiques_demandees", "changement_selection")
+DATES_DECLARATIONS_SUIVI <- c("date_extraction", "date_certification", "echeance_validite")
+
+# Contrôle du bloc `declarations` du plan de suivi, appelé par
+# valider_plan_suivi() (module construire_table) ; `avec_periode` : TRUE si
+# periode_construction est attendue. Dans cet ordre, premier défaut :
+#   - declarations_mal_formees : liste nue aux noms exactement attendus ;
+#   - usage_suivi_invalide : vecteur pris dans USAGES_SUIVI, sans doublon ;
+#   - date_extraction_invalide, date_certification_invalide,
+#     echeance_validite_invalide : date_declaree() faux ;
+#   - echeance_anterieure_certification : même règle que
+#     controler_validite_usage() ;
+#   - periode_construction_invalide : liste (debut, fin) de dates déclarées, le
+#     début au plus tard à la fin quand les deux le sont ;
+#   - statistiques_demandees_invalides (textes non vides, 0 à n) et
+#     changement_selection_invalide (0 ou 1).
+# Rien n'est calculé ni comparé à la date du jour. Rend NULL, invisible.
+controler_declarations_suivi <- function(declarations, avec_periode) {
+  attendus <- if (avec_periode) ELEMENTS_DECLARATIONS_SUIVI else setdiff(ELEMENTS_DECLARATIONS_SUIVI, "periode_construction")
+  if (!liste_aux_noms(declarations, attendus))
+    refuser("donnees", "declarations_mal_formees",
+            formuler(paste("Le champ « declarations » du plan de suivi doit être une liste nommée des éléments exactement",
+                           "%s, sans autre attribut que ses noms (vide explicite admis pour chaque élément, aucun défaut",
+                           "implicite) ; periode_construction n'est déclarée que pour une table suivie en objet",
+                           "table_reference() : une construction porte la sienne."),
+                     liste_guillemets(attendus)),
+            list(declarations = declarations))
+  usage <- declarations[["usage_suivi"]]
+  if (!forme_exacte(usage, "character") || anyNA(usage) || anyDuplicated(usage) || !all(usage %in% USAGES_SUIVI))
+    refuser("donnees", "usage_suivi_invalide",
+            formuler(paste("declarations : « usage_suivi » doit être un vecteur de chaînes sans attribut, sans NA ni",
+                           "doublon, pris dans la liste fermée %s ; character(0) pour un usage non déclaré. C'est l'usage",
+                           "du suivi, distinct de l'usage déclaré de la table."),
+                     liste_guillemets(USAGES_SUIVI)),
+            list(usage_suivi = usage))
+  for (champ in DATES_DECLARATIONS_SUIVI)
+    if (!date_declaree(declarations[[champ]]))
+      refuser("donnees", switch(champ, date_extraction = "date_extraction_invalide",
+                                date_certification = "date_certification_invalide",
+                                echeance_validite = "echeance_validite_invalide"),
+              formuler(paste("declarations : « %s » doit être une date unique non manquante (classe Date, sans autre",
+                             "attribut, en jours entiers) dans le domaine des dates [0001-01-01, 9999-12-31], ou une Date",
+                             "de longueur 0, as.Date(character(0)), pour une date non déclarée."), citer(champ)),
+              list(champ = champ, valeur = declarations[[champ]]))
+  certification <- declarations[["date_certification"]]
+  echeance <- declarations[["echeance_validite"]]
+  if (length(certification) && length(echeance) && unclass(echeance) < unclass(certification))
+    refuser("donnees", "echeance_anterieure_certification",
+            formuler("declarations : échéance de validité %s strictement antérieure à la date de certification %s.",
+                     citer(date_iso(echeance)), citer(date_iso(certification))),
+            list(date_certification = certification, echeance_validite = echeance))
+  if (avec_periode) {
+    pc <- declarations[["periode_construction"]]
+    if (!liste_aux_noms(pc, c("debut", "fin")) || !date_declaree(pc[["debut"]]) || !date_declaree(pc[["fin"]]) ||
+        (length(pc[["debut"]]) && length(pc[["fin"]]) && unclass(pc[["debut"]]) > unclass(pc[["fin"]])))
+      refuser("donnees", "periode_construction_invalide",
+              formuler(paste("declarations : « periode_construction » doit être une liste de deux éléments, debut et fin,",
+                             "chacun une date unique (classe Date) ou une Date de longueur 0 pour une date non déclarée,",
+                             "le début au plus tard à la fin.")),
+              list(periode_construction = pc))
+  }
+  textes <- function(x) forme_exacte(x, "character") && !anyNA(x) && all(nzchar(x))
+  if (!textes(declarations[["statistiques_demandees"]]))
+    refuser("donnees", "statistiques_demandees_invalides",
+            formuler(paste("declarations : « statistiques_demandees » doit être un vecteur de textes non vides, sans",
+                           "attribut ni NA ; character(0) si aucune n'est demandée.")),
+            list(statistiques_demandees = declarations[["statistiques_demandees"]]))
+  if (!textes(declarations[["changement_selection"]]) || length(declarations[["changement_selection"]]) > 1L)
+    refuser("donnees", "changement_selection_invalide",
+            formuler(paste("declarations : « changement_selection » doit être un texte unique non vide, sans attribut ni",
+                           "NA ; character(0) si rien n'est déclaré.")),
+            list(changement_selection = declarations[["changement_selection"]]))
+  invisible(NULL)
+}
+
+# Bloc `declarations` canonique : éléments et usages dans l'ordre des listes
+# ci-dessus, dates à stockage double. `d` : bloc contrôlé.
+canoniser_declarations_suivi <- function(d) {
+  date_double <- function(x) structure(as.double(unclass(x)), class = "Date")
+  d <- d[intersect(ELEMENTS_DECLARATIONS_SUIVI, names(d))]
+  d[["usage_suivi"]] <- USAGES_SUIVI[USAGES_SUIVI %in% d[["usage_suivi"]]]
+  d[DATES_DECLARATIONS_SUIVI] <- lapply(d[DATES_DECLARATIONS_SUIVI], date_double)
+  if ("periode_construction" %in% names(d))
+    d[["periode_construction"]] <- lapply(d[["periode_construction"]][c("debut", "fin")], date_double)
+  d
 }
 
 # --- définition du montant (E2.8 ; ADR 0027, point 5) ---------------------------

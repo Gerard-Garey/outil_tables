@@ -1380,9 +1380,9 @@ axe_annotation_ <- function(r, ga) {
   a <- any(grepl("::error title=Axe temporel hors de donnees.R::", r$sortie, fixed = TRUE, useBytes = TRUE))
   if (identical(ga, "true")) a else !a
 }
-verifier("axe temporel hors de donnees : passe sur R/ du dépôt (quatre occurrences, toutes couvertes par une exception nommée)", {
+verifier("axe temporel hors de donnees : passe sur R/ du dépôt (cinq occurrences, toutes couvertes par une exception nommée)", {
   r_ <- controle("axe_temporel_hors_donnees.R")
-  if (r_$statut == 0L && any(grepl("4 occurrence(s) relevée(s), dont 4 couverte(s) par une exception nommée ; 3 exception(s)",
+  if (r_$statut == 0L && any(grepl("5 occurrence(s) relevée(s), dont 5 couverte(s) par une exception nommée ; 4 exception(s)",
                                    r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
   else paste(r_$sortie, collapse = " | ")
 })

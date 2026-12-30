@@ -66,6 +66,10 @@
 #    chaine_replication() : chaîne de la table avant marge rejouée sous des
 #    poids de tirage, par executer_etape() (étape `incertitude` ; ADR 0028,
 #    points 2.1 et 3 ; #643) ;
+#  - suivre_experience() : point d'entrée du suivi d'expérience (E2.18 ; ADR
+#    0029 ; #658) : valider_plan_suivi() et controler_entrees_suivi(), étapes
+#    donnees et exposition par executer_etape(), calculer_suivi() (module
+#    validation), objet `suivi` et sa fiche (module rapport) ; exporté ;
 #  - rejouer_fiche() : rejeu outillé d'une fiche (E3.7 ; ADR 0012, point 3 ;
 #    #86) : contrôles de la fiche et des données, puis un seul appel de
 #    construire_table() sur les rôles, le plan et la provenance de la fiche,
@@ -2804,6 +2808,311 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   # Empreinte du résultat sur l'objet assemblé, avant execution, hors de son
   # périmètre (ADR 0011, point 11.1 ; #67).
   x$fiche$empreintes$resultat <- empreinte_resultat(x)
+  x$execution <- informations_execution(debut)
+  x
+}
+
+# --- suivi d'expérience (E2.18 ; ADR 0029 ; #658) --------------------------------
+#
+# Second point d'entrée, de même forme que construire_table(), qu'il n'appelle
+# pas et dont il ne change rien. Orchestration seule : le calcul est dans le module
+# validation, le contrôle de la construction suivie et la fiche dans le module
+# rapport, le contrôle du bloc `declarations` dans le module donnees.
+
+# Champs de premier niveau du plan de suivi, dans l'ordre canonique (ADR 0029,
+# point 9.1). CHAMPS_OBSERVATION_SUIVI : ceux d'un plan de construction, de mêmes
+# règles, passés tels quels à controler_plan_roles() (plan_observation()).
+# `inventaires` et `graine` sont conditionnels.
+CHAMPS_OBSERVATION_SUIVI <- c("transition", "periode", "delai_declaration", "inventaires", "segmentation", "etapes")
+CHAMPS_PLAN_SUIVI <- c(CHAMPS_OBSERVATION_SUIVI, "graine", "suivi", "declarations")
+CHAMPS_CONDITIONNELS_SUIVI <- c("inventaires", "graine")
+ETAPES_SUIVI <- c("donnees", "exposition")
+# Paramètres du bloc `suivi`, puis de son élément `table`, dans l'ordre
+# canonique ; `niveau`, `replications` et, dans `table`, tout sauf `origine` sont
+# conditionnels. Domaines : controler_parametres_suivi() (module validation).
+PARAMETRES_SUIVI <- c("table", "recouvrement", "niveau", "tranches_age", "replications")
+PARAMETRES_TABLE_SUIVIE <- c("origine", "cle", "avant_marge", "marge")
+# Paramètres du plan de suivi qui citent une clé de tables_reference (contrôle
+# 1.3 ; comme PARAMETRES_CLE_TABLE).
+PARAMETRES_CLE_TABLE_SUIVI <- c("suivi/table/cle", "suivi/table/avant_marge")
+# Transitions suivies, codes du catalogue TRANSITIONS (v1 : vivant -> décès).
+TRANSITIONS_SUIVIES <- "vivant_decede"
+
+# Noms d'une liste du plan de suivi : `requis` tous présents
+# (parametre_manquant), aucun hors d'`admis` (parametre_inconnu), aucun
+# d'`interdits` (parametre_inattendu, sans emploi pour la raison `sous`).
+# `lieu` : partie du plan, citée.
+controler_noms_suivi <- function(presents, lieu, admis, requis, interdits = character(0), sous = "") {
+  inconnus <- setdiff(presents, admis)
+  if (length(inconnus))
+    refuser("suivi", "parametre_inconnu",
+            formuler("Plan de suivi, %s : élément(s) inconnu(s) %s (admis : %s).",
+                     citer(lieu), liste_guillemets(inconnus), liste_guillemets(admis)),
+            list(lieu = lieu, parametre = inconnus))
+  inattendus <- intersect(interdits, presents)
+  if (length(inattendus))
+    refuser("suivi", "parametre_inattendu",
+            formuler("Plan de suivi, %s : élément(s) %s sans emploi %s ; un paramètre sans effet n'est pas admis.",
+                     citer(lieu), liste_guillemets(inattendus), citer(sous)),
+            list(lieu = lieu, parametre = inattendus))
+  manquants <- setdiff(requis, presents)
+  if (length(manquants))
+    refuser("suivi", "parametre_manquant",
+            formuler("Plan de suivi, %s : élément(s) requis absent(s) %s (aucun défaut implicite).",
+                     citer(lieu), liste_guillemets(manquants)),
+            list(lieu = lieu, parametre = manquants))
+  invisible(NULL)
+}
+
+# Partie « observation » du plan de suivi, mise en plan de construction réduit
+# (ADR 0029, point 9.1) : interne, jamais restitué. validite_usage, requis dans
+# tout plan de construction, y est vide.
+plan_observation <- function(plan) {
+  vide <- as.Date(character(0))
+  c(plan[intersect(CHAMPS_OBSERVATION_SUIVI, names(plan))],
+    list(validite_usage = list(date_certification = vide, echeance_validite = vide, usage_declare = character(0))))
+}
+
+# Valide ce qui est propre au plan de suivi, sans rien exécuter ; la partie
+# « observation » l'est ensuite par controler_plan_roles(). Ordre : forme et
+# champs ; étapes, exactement donnees et exposition (doublon, ordre et forme :
+# valider_plan()) ; bloc `suivi` : origine, éléments de `table` selon elle, marge,
+# recouvrement, niveau (requis si et seulement si le recouvrement est « aucun »,
+# seul cas où des bornes sont produites ; seconde annotation du 30/12/2026, (d)),
+# réplications selon les tests prévus (ADR 0029, point 12.1), puis valeurs ; graine ; déclarations ; textes. Rend le plan, invisible.
+valider_plan_suivi <- function(plan) {
+  if (!liste_nommee(plan) || !length(plan))
+    refuser("suivi", "plan_mal_forme",
+            formuler("Le plan de suivi doit être une liste nommée non vide, aux noms uniques, sans autre attribut que ses noms."))
+  controler_noms_suivi(names(plan), "champs du plan", CHAMPS_PLAN_SUIVI, setdiff(CHAMPS_PLAN_SUIVI, CHAMPS_CONDITIONNELS_SUIVI))
+  if (liste_noms_complets(plan[["etapes"]]))
+    controler_noms_suivi(names(plan[["etapes"]]), "etapes", ETAPES_SUIVI, ETAPES_SUIVI)
+  suivi <- plan[["suivi"]]
+  forme <- function(x, lieu)
+    if (!liste_nommee(x))
+      refuser("suivi", "parametres_mal_formes",
+              formuler("Plan de suivi : « %s » doit être une liste nommée, aux noms uniques, sans autre attribut que ses noms.",
+                       citer(lieu)),
+              list(lieu = lieu))
+  forme(suivi, "suivi")
+  controler_noms_suivi(names(suivi), "suivi", PARAMETRES_SUIVI, setdiff(PARAMETRES_SUIVI, c("niveau", "replications")))
+  table <- suivi[["table"]]
+  forme(table, "suivi/table")
+  controler_noms_suivi(names(table), "suivi/table", PARAMETRES_TABLE_SUIVIE, "origine")
+  controler_choix_suivi(table[["origine"]], "origine", ORIGINES_TABLE_SUIVIE, "origine_invalide")
+  propres <- setdiff(PARAMETRES_TABLE_SUIVIE, "origine")
+  if (identical(table[["origine"]], "reference")) {
+    controler_noms_suivi(names(table), "suivi/table", PARAMETRES_TABLE_SUIVIE, propres)
+    controler_choix_suivi(table[["marge"]], "marge", MARGES_TABLE_SUIVIE, "marge_invalide")
+  } else
+    controler_noms_suivi(names(table), "suivi/table", PARAMETRES_TABLE_SUIVIE, "origine", propres,
+                         "sous l'origine construction, où ils se lisent dans l'objet")
+  controler_choix_suivi(suivi[["recouvrement"]], "recouvrement", RECOUVREMENTS_SUIVI, "recouvrement_invalide")
+  bornes <- identical(suivi[["recouvrement"]], "aucun")
+  controler_noms_suivi(names(suivi), "suivi", PARAMETRES_SUIVI, if (bornes) "niveau" else character(0),
+                       if (bornes) character(0) else "niveau",
+                       "quand le recouvrement n'est pas « aucun » (aucune borne, aucun test)")
+  tests <- tests_prevus_suivi(suivi)
+  sans_test <- "quand aucun test n'est produit"
+  controler_noms_suivi(names(suivi), "suivi", PARAMETRES_SUIVI, if (tests) "replications" else character(0),
+                       if (tests) character(0) else "replications", sans_test)
+  controler_parametres_suivi(suivi)
+  presente <- "graine" %in% names(plan)
+  if (presente && !forme_graine(plan[["graine"]]))
+    refuser("suivi", "graine_invalide",
+            formuler(paste("La graine du plan de suivi doit être un nombre entier unique, fini, sans attribut, de valeur absolue",
+                           "au plus 2147483647.")),
+            list(graine = plan[["graine"]]))
+  if (presente && !tests)
+    refuser("suivi", "graine_inattendue",
+            formuler(paste("Le plan de suivi déclare une graine alors qu'aucun test n'est produit (recouvrement autre que",
+                           "« aucun », ou aucune table sans marge) : aucun tirage n'est fait.")),
+            list(graine = plan[["graine"]]))
+  if (!presente && tests)
+    refuser("suivi", "graine_manquante",
+            formuler("Le suivi produit des tests par simulation de Monte-Carlo : la graine est requise."))
+  controler_declarations_suivi(plan[["declarations"]], identical(table[["origine"]], "reference"))
+  controler_textes_plan(plan[c("suivi", "declarations")])
+  invisible(plan)
+}
+
+# Plan de suivi canonique : `observation`, plan canonique de la partie
+# « observation » (canoniser_plan()), puis les champs propres au suivi, éléments
+# dans l'ordre des constantes ; graine integer. Idempotent.
+canoniser_plan_suivi <- function(plan, observation) {
+  p <- observation[intersect(CHAMPS_OBSERVATION_SUIVI, names(observation))]
+  if ("graine" %in% names(plan)) p[["graine"]] <- as.integer(plan[["graine"]])
+  s <- plan[["suivi"]]
+  s[["table"]] <- s[["table"]][intersect(PARAMETRES_TABLE_SUIVIE, names(s[["table"]]))]
+  p[["suivi"]] <- s[intersect(PARAMETRES_SUIVI, names(s))]
+  p[["declarations"]] <- canoniser_declarations_suivi(plan[["declarations"]])
+  p[intersect(CHAMPS_PLAN_SUIVI, names(p))]
+}
+
+# Contrôle du recouvrement déclaré (ADR 0029, point 8.3 et seconde annotation du
+# 30/12/2026, (h), (j) et (k)), avant toute étape, sous « aucun » déclaré. Sous
+# l'origine « construction », `lus` porte la période (début, fin effective) et
+# l'empreinte des données de la construction ; sous « reference » (`lus` NULL), la
+# période est celle des déclarations : une seule borne déclarée compte pour un
+# jour, seul chevauchement qu'elle établit. `recette` : recette du suivi ;
+# `role_annee` : TRUE si le rôle annee est déclaré. Refus recouvrement_contredit,
+# même empreinte des données des deux côtés :
+#   - agrégats (seam « cellules »), qui ne portent pas de dates : sans rôle annee,
+#     quelles que soient les périodes ; avec lui, si elles ont une année civile
+#     commune (M1311) ;
+#   - autres recettes : si les périodes se chevauchent au jour (pour des agrégats,
+#     la règle précédente a déjà refusé).
+# Rend list(jour, annee), pour l'avertissement suivi_recouvrement_periodes :
+# `jour`, TRUE si les périodes se chevauchent au jour ; `annee`, lue seulement
+# sinon, année civile commune si un côté au moins est en agrégats (unité
+# non_determinee pour la construction), NA_integer_ à défaut ; deux périodes
+# disjointes en ont une au plus. Limite : l'empreinte porte sur les colonnes des rôles déclarés ; les mêmes
+# lignes sous d'autres rôles, ou une nouvelle extraction du même portefeuille, ne
+# sont pas reconnues.
+controler_recouvrement_suivi <- function(plan, p, empreinte, lus, recette, role_annee) {
+  rien <- list(jour = FALSE, annee = NA_integer_)
+  if (!identical(plan[["suivi"]][["recouvrement"]], "aucun")) return(rien)
+  pc <- plan[["declarations"]][["periode_construction"]]
+  bornes <- if (!is.null(lus)) c(lus[["fiche/plan/periode"]][["debut"]], lus[["fiche/fin_effective"]])
+            else c(pc[["debut"]], pc[["fin"]])
+  if (!length(bornes)) return(rien)
+  bornes <- as.numeric(bornes)[c(1L, length(bornes))]
+  annees <- function(debut, fin) seq(annee_du_jour(debut), annee_du_jour(fin))
+  communes <- as.integer(intersect(annees(bornes[1L], bornes[2L]), annees(p$debut, p$borne - 1)))
+  jour <- bornes[1L] < p$borne && bornes[2L] >= p$debut
+  agregats <- identical(recette$seam, "cellules")
+  meme_empreinte <- identical(lus[["fiche/empreintes/donnees"]], empreinte)
+  details <- list(empreinte = empreinte, periode_construction = structure(bornes, class = "Date"),
+                  periode_suivi = structure(c(p$debut, p$borne - 1), class = "Date"))
+  if (meme_empreinte && agregats && (!role_annee || length(communes)))
+    refuser("suivi", "recouvrement_contredit",
+            formuler(paste("Recouvrement déclaré « aucun », alors que les agrégats du suivi sont ceux de la construction (même",
+                           "empreinte) et que les mêmes décès y entrent (%s) : ils seraient comptés deux fois, et l'écart tiré",
+                           "vers zéro. Passer les agrégats de la seule période de suivi, ou déclarer « chevauchement »."),
+                     if (role_annee) formuler("année(s) commune(s) : %s", paste(formuler("%d", communes), collapse = ", "))
+                     else formuler("aucune année déclarée")),
+            c(details, list(annees = if (role_annee) communes)))
+  if (meme_empreinte && jour)
+    refuser("suivi", "recouvrement_contredit",
+            formuler(paste("Recouvrement déclaré « aucun », alors que les données du suivi sont celles de la construction (même",
+                           "empreinte) et que les deux périodes se chevauchent (construction du %s au %s, suivi du %s au %s) :",
+                           "des décès seraient comptés deux fois, et l'écart tiré vers zéro. Déclarer « chevauchement », ou",
+                           "suivre une période postérieure."),
+                     citer(date_iso(bornes[1L])), citer(date_iso(bornes[2L])), citer(date_iso(p$debut)),
+                     citer(date_iso(p$borne - 1))),
+            details)
+  un_agregat <- agregats || identical(lus[["fiche/unite_observation"]], "non_determinee")
+  list(jour = jour, annee = if (un_agregat && length(communes)) communes[1L] else NA_integer_)
+}
+
+# Contrôle des entrées du suivi, une fois, avant toute étape. Ordre : plan de
+# suivi ; transition suivie et rôle de pondération, avant la couche commune qui
+# les admettrait ou les refuserait pour une autre raison ; couche commune
+# controler_plan_roles() ; refus que la construction attache à l'étape
+# `validation`, absente du plan réduit (ADR 0029, point 9.2) : exposition
+# centrale (matrice des recettes, ligne `validation`) et convention d'âge ;
+# origine de la table et arguments ; tables de référence (contrôle 1.3) ou
+# construction ; clés de la table. Rend les valeurs de controler_plan_roles()
+# (dont `plan`, plan d'observation), plus plan_suivi (canonique), suivie (table
+# suivie), lus (valeurs lues dans la construction, ou NULL) et tables_fiche.
+controler_entrees_suivi <- function(donnees, roles, plan, provenance, tables_reference, construction) {
+  valider_plan_suivi(plan)
+  tr <- plan[["transition"]]
+  # Une transition mal formée ou hors catalogue est refusée par valider_plan().
+  code <- if (liste_aux_noms(tr, c("depart", "arrivee")) && all(vapply(tr, chaine_unique, NA))) ligne_transition(tr)$code
+  if (length(code) && !(code %in% TRANSITIONS_SUIVIES))
+    refuser("suivi", "transition_non_suivie",
+            formuler("Transition « %s » -> « %s » : le suivi d'expérience n'est produit que pour vivant -> deces dans cette version.",
+                     citer(tr[["depart"]]), citer(tr[["arrivee"]])),
+            list(transition = tr))
+  if (forme_exacte(roles, "character", "names") && !is.null(element_ponderation(roles, NULL)))
+    refuser("suivi", "montant_non_suivi",
+            formuler(paste("Un rôle de pondération par les montants est déclaré : le suivi compte des décès, et le suivi en",
+                           "montants n'est pas produit par cette version. Retirer ce rôle ; construire_table() rend le",
+                           "rapport des montants observés aux montants attendus sous une table du moment (étape validation,",
+                           "relation « independante »).")))
+  e <- controler_plan_roles(donnees, roles, plan_observation(plan), provenance)
+  m <- e$recette$matrice
+  m <- m[m$etape == "validation", ]
+  if (m$admis == "non" || (m$admis == "si_role" && !(m$role_requis %in% names(roles))))
+    refuser("suivi", "exposition_centrale_absente",
+            formuler(paste("Sous la recette « %s », les décès attendus exigent l'exposition centrale, et aucun rôle ne la porte :",
+                           "le suivi est refusé."), citer(e$recette$recette)),
+            list(recette = e$recette$recette, role = m$role_requis))
+  if (!(e$conv$retenue %in% CONVENTIONS_VALIDATION))
+    refuser("suivi", "convention_suivi_non_admise",
+            formuler("Suivi d'expérience : convention d'âge retenue « %s » non admise (admise : %s).",
+                     citer(e$conv$retenue), liste_guillemets(CONVENTIONS_VALIDATION)),
+            list(convention = e$conv$retenue, attendu = CONVENTIONS_VALIDATION))
+  ps <- canoniser_plan_suivi(plan, e$plan)
+  t <- ps[["suivi"]][["table"]]
+  origine <- t[["origine"]]
+  recu <- c(reference = longueur_lue(tables_reference) > 0L, construction = !is.null(construction))
+  argument <- c(reference = "tables_reference", construction = "construction")
+  if (!recu[[origine]])
+    refuser("suivi", "table_suivie_absente",
+            formuler("Sous l'origine « %s », la table suivie se passe par l'argument %s, qui est vide.",
+                     citer(origine), citer(argument[[origine]])),
+            list(origine = origine, argument = argument[[origine]]))
+  autre <- setdiff(names(recu), origine)
+  if (recu[[autre]])
+    refuser("suivi", "table_suivie_inattendue",
+            formuler("Sous l'origine « %s », l'argument %s doit valoir NULL : une seule table est suivie.",
+                     citer(origine), citer(argument[[autre]])),
+            list(origine = origine, argument = argument[[autre]]))
+  tables_fiche <- lus <- NULL
+  if (identical(origine, "reference")) {
+    tables_fiche <- controler_tables_reference(tables_reference, ps, PARAMETRES_CLE_TABLE_SUIVI)
+    avant <- t[["avant_marge"]]
+    suivie <- table_suivie_reference(table_citee(tables_reference, t[["cle"]]), t[["cle"]],
+                                     if (length(avant)) table_citee(tables_reference, avant), avant, t[["marge"]])
+  } else {
+    lus <- controler_construction_suivie(construction, e$p$transition$code, e$conv$retenue)
+    suivie <- table_suivie_construction(lus)
+  }
+  controler_cles_suivies(suivie$forme, ps[["segmentation"]])
+  c(e, list(plan_suivi = ps, suivie = suivie, lus = lus, tables_fiche = tables_fiche))
+}
+
+# Point d'entrée du suivi d'expérience (ADR 0029, point 1).
+#   donnees, roles, provenance : contrats de construire_table() ; ce sont les
+#                observations de la période de suivi ;
+#   plan       : plan de suivi, liste nommée (valider_plan_suivi()) ;
+#   tables_reference : liste nommée par clé d'objets table_reference, sous
+#                l'origine « reference » ; NULL sinon ;
+#   construction : objet rendu par construire_table() dont la table est suivie,
+#                sous l'origine « construction » ; NULL sinon.
+# Rend un objet de classe `suivi` : etapes (donnees, exposition), suivi
+# (parametres, resultat, diagnostics), avertissements, fiche, execution. Aucune
+# copie de la table suivie : ses valeurs sont dans les cellules, son identité dans
+# la fiche.
+suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_reference = NULL, construction = NULL) {
+  debut <- Sys.time()
+  entrees <- controler_entrees_suivi(donnees, roles, plan, provenance, tables_reference, construction)
+  plan <- entrees$plan_suivi
+  empreintes <- empreintes_construction(donnees, roles, provenance, REPRESENTATION_RESULTAT_SUIVI)
+  recouvrement <- controler_recouvrement_suivi(plan, entrees$p, empreintes$donnees, entrees$lus, entrees$recette,
+                                               "annee" %in% names(roles))
+
+  # Étapes d'observation : celles de la construction, par executer_etape().
+  etat <- c(list(donnees = donnees, roles = roles, plan = entrees$plan, entrees = entrees, ponderation_x = NULL), etat_vide())
+  for (nom in ETAPES_SUIVI) etat <- executer_etape(nom, etat)
+  etapes <- etat[["etapes"]]
+  pe <- etapes[["exposition"]][["parametres"]]
+  s <- calculer_suivi(etapes[["exposition"]][["resultat"]][["exposition"]], segmentation = plan[["segmentation"]],
+                      par_annee = pe[["par_annee"]], convention = pe[["convention"]][["retenue"]],
+                      unite = etapes[["donnees"]][["parametres"]][["unite_observation"]], p = entrees$p,
+                      suivie = entrees$suivie, suivi = plan[["suivi"]], recouvrement = recouvrement)
+  avertissements <- rbind(etat[["avertissements"]], s$avertissements)
+  rownames(avertissements) <- NULL
+
+  x <- structure(
+    list(etapes = etapes, suivi = s[c("parametres", "resultat", "diagnostics")], avertissements = avertissements,
+         fiche = assembler_fiche_suivi(roles, plan, entrees$plan, entrees$recette, etapes, avertissements, empreintes,
+                                       provenance, entrees$tables_fiche,
+                                       if (!is.null(entrees$lus)) identite_construction_suivie(entrees$lus))),
+    class = "suivi")
+  x$fiche$empreintes$resultat <- empreinte_resultat(x, "suivi")
   x$execution <- informations_execution(debut)
   x
 }

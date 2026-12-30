@@ -91,6 +91,8 @@ exception_lignes <- function(...) {
 EXCEPTIONS <- exception_lignes(
   c("construire_table.R", "table_construite", "\"annee\" %in% names(tab)",
     "table construite par le moteur (résultat d'une étape), non une table de référence : le contrat de la table construite refuse toute colonne annee"),
+  c("construire_table.R", "suivre_experience", "\"annee\" %in% names(roles)",
+    "rôle annee déclaré par l'appelant pour ses observations, non une colonne de table (ADR 0029, seconde annotation du 30/12/2026, (j))"),
   c("exposition.R", "exposition_cellules", "\"annee\" %in% names(observations)",
     "observations préparées par le moteur (colonne annee posée si le rôle annee est déclaré, observations_agregats()), non une table de référence"),
   c("fermeture.R", "structure_par_sexe", "\"annee\" %in% names(exposition)",

@@ -1969,6 +1969,11 @@ for (p in plans_reference()) {
   verifier(sprintf("%s : empreinte du résultat égale à celle de l'oracle d'avant #71 (écrivains des entiers et des dates par une chaîne par ligne)", id),
            grepl("^[0-9a-f]{32}$", x_ref$fiche$empreintes$resultat) &&
              identical(x_ref$fiche$empreintes$resultat, oracle_empreinte_resultat(x_ref)))
+  # Formes lues par le suivi d'expérience (#658 ; ADR 0029, points 2.5 et 15) :
+  # le relevé figé lui-même est dans tests/unitaires/test_suivi.R.
+  if (!is.null(x_ref$table))
+    verifier(sprintf("%s : chemins lus par suivre_experience() présents et de la forme attendue (lire_construction_suivie(), aucun refus)", id),
+             identical(names(tablexp:::lire_construction_suivie(x_ref)), names(tablexp:::CHEMINS_CONSTRUCTION_SUIVIE)))
   # Rejeu outillé de la fiche écrite puis relue (#86, critère 4 ; identité
   # exacte hors execution ; verdicts des témoins, valeur calculée à la main).
   # Ligne 16 (temoin_catalogue, #267) : « identique », statut « comparaison
