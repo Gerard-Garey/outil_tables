@@ -7390,7 +7390,8 @@ $0 < \text{niveau} \le 1 - 2^{-52}$ (section~\ref{sec:brut-etape}) \\
 \code{parametre\_lissage} (section~\ref{sec:lissage-etape}) \\
 \code{positionnement} & \code{calculer\_positionnement()} & \code{donnees},
 \code{exposition} &
-\code{methode}~: \code{smr}~; \code{table\_reference}~: clé de la
+\code{methode}~: \code{smr}, \code{brass} ou \code{glm\_reference}~;
+\code{table\_reference}~: clé de la
 table~; \code{plage\_ages}~: âges entiers~; \code{niveau}
 (section~\ref{sec:positionnement-etape}) \\
 \code{fermeture} & \code{calculer\_fermeture()} & \code{donnees},
@@ -14179,8 +14180,9 @@ supposent, elles, qu'une table d'expérience puisse être établie sur des monta
 des recommandations professionnelles, sans la force de l'article.
 
 \medskip
-La règle des rentes viagères (A132-18, neuvième alinéa) compare le tarif tiré des
-tables du~b) à celui des tables homologuées, sans distinguer selon la pondération~;
+La règle des rentes viagères (A132-18, neuvième alinéa) veut que le tarif tiré des
+tables du~b) ne soit pas inférieur à celui qui résulterait des tables homologuées
+appropriées, sans distinguer selon la pondération~;
 A223-8 et A932-3-11 font de même pour «~les tarifs et les provisions techniques~». La
 comparaison d'une table pondérée est donc restituée comme celle d'une autre table, sans
 verdict (section~\ref{sec:comparaison}). L'arrêté du 01/08/2006, art.~2, qui désigne TGF05
@@ -25893,8 +25895,10 @@ et~M1258).
   \item \emph{$X^2$, ddl du moteur}~: taux compatible avec le nominal sans
     cellule ajoutée~; au-dessous dès cinq cellules ajoutées, dans tous les
     scénarios, et presque nul à vingt, que les attendus soient nuls en double
-    ou infimes. \emph{Ddl écarté}~: taux proche du nominal quand les cellules
-    sont nulles en double, mais identique à celui du moteur quand elles sont
+    ou infimes. \emph{Ddl écarté}~: taux à moins d'un point du nominal
+    quand les cellules sont nulles en double (au-delà de trois erreurs dans
+    trois scénarios sur~24, tous à attendus modestes, dans les deux sens),
+    mais identique à celui du moteur quand elles sont
     infimes, et encore au-dessous à la frontière, où $k_0$ varie d'un jeu à
     l'autre.
   \item \emph{$G^2$}~: même lecture aux attendus grands~; aux attendus modestes,
@@ -31115,8 +31119,8 @@ Les mêmes portefeuilles servent au constat sur la marge (section~\ref{sec:marge
   \item \textbf{Lois vraies}. \emph{GM}~: la loi de Gompertz-Makeham ci-dessus. \emph{GM puis Kannisto}~:
     la même jusqu'à 80~ans, puis $\operatorname{logit} m_x$ linéaire en~$x$, raccordée en niveau et en pente.
     \emph{TH~00-02}, prolongée par $q_x = 1$ à partir de 110~ans, dont la bosse aux jeunes âges peut révéler un biais de
-    lissage. Deux lois en~F, parce qu'une fermeture qui freine la mortalité aux grands âges ne peut pas retrouver GM~: une seule
-    loi jugerait la loi choisie. À 110~ans, l'intensité vaut $0{,}94$ sous la première et $0{,}54$ sous la
+    lissage. Deux lois en~F, parce qu'une fermeture qui freine la mortalité aux grands âges ne peut pas retrouver GM~:
+    sous cette seule loi, le constat jugerait le choix de la loi vraie, non l'intervalle. À 110~ans, l'intensité vaut $0{,}94$ sous la première et $0{,}54$ sous la
     seconde~: la force terminale déclarée, $0{,}9$, est proche de l'une et loin de l'autre.
   \item \textbf{Mesure}~: celle du premier passage. La cible moyenne s'appelle ici \emph{moyenne de la méthode}~: c'est
     la moyenne des tables de tous les jeux acceptés, y compris ceux qui n'ont pas d'intervalle. Les âges \code{sans\_dispersion} (120~ans en F1 à F3 et F5 à F7,
@@ -31124,7 +31128,8 @@ Les mêmes portefeuilles servent au constat sur la marge (section~\ref{sec:marge
     donc à 109~ans et ne se compare pas à celle des autres.
   \item \textbf{Lecture}, fixée d'avance, EMC étant l'erreur Monte-Carlo affichée. Une part est \emph{sous le niveau} si elle lui reste
     inférieure une fois augmentée de trois EMC~; \emph{au-dessus} si elle lui reste supérieure une fois diminuée de trois fois
-    la plus grande de l'EMC affichée et de l'EMC au niveau, $\sqrt{95 \times 5 / n}$ en points pour $n$~jeux~; sinon
+    la plus grande de l'EMC affichée et de l'EMC au niveau, $\sqrt{N (100 - N) / n}$ en points pour un niveau de $N$~\% et
+    $n$~jeux ($N = 95$ ici~; 95 ou 75 pour la marge, section~\ref{sec:marge-quantile})~; sinon
     \emph{compatible avec le niveau}, ce qui ne veut pas dire que le niveau est atteint~: un écart de quelques points passe
     inaperçu. Chaque lecture ne vaut que \emph{dans son scénario}.
   \item \textbf{Règles d'arrêt}, contre un défaut du moteur, aucun arrêt anticipé, aucune relance.
@@ -31134,10 +31139,12 @@ Les mêmes portefeuilles servent au constat sur la marge (section~\ref{sec:marge
         moteur, avant le passage. \emph{Région}~: celle du premier passage, ou moins de 1\,000~jeux mesurés. \emph{Fausse
         alarme}~: au plus 1,1~\%, borne nominale asymptotique (loi normale et inégalité de l'union).
       \item \emph{R-b}, quarante-huit comparaisons~: F1 à F8 contre la moyenne de la méthode, pour chaque tranche au-delà de 85~ans et
-        pour les deux marges à $0{,}95$ de la rente viagère à 65~ans. \emph{Hypothèse nulle}~: la part est de 95~\%.
+        pour les deux marges à $0{,}95$ de la rente viagère à 65~ans. \emph{Hypothèse nulle}~: la part est d'au moins 95~\%.
         \emph{Région}~: $\hat c + 3\,\text{EMC} < 90$~\%, EMC étant la plus petite de l'EMC affichée et de l'EMC
-        au niveau, ou moins de 240~jeux mesurés. \emph{Fausse alarme}~: au plus 0,3~\%, de même nature. La règle ne détecte
-        qu'une part inférieure à 86~\% environ.
+        au niveau, ou moins de 240~jeux mesurés. \emph{Fausse alarme}~: au plus 0,3~\%, borne nominale
+        asymptotique, large~: c'est celle de $\hat c < 90$~\%, que la région implique (loi normale et inégalité de
+        l'union). Pour R-a comme pour R-b, la condition sur le nombre de jeux mesurés n'y est pas comptée. La règle R-b
+        ne détecte qu'une part inférieure à 86~\% environ.
     \end{itemize}
     \emph{Conditions}~: une graine par jeu et par usage, dans la plage déclarée 22562000 à 22569999. Les comparaisons
     à la loi vraie, en F et en~P, sont \textbf{descriptives}~: un écart y est un résultat, non un défaut du code.
@@ -32352,7 +32359,7 @@ sauf le premier, module \code{construire\_table}.}
         référence, en intensité. Si le rang $(U - 1)\,r + 1$ est entier, $k$ est le rapport du SMR d'une
         réplication à celui de l'estimation~; si l'étape \code{incertitude} est au niveau $2p - 1$, la
         table après marge est alors, âge par âge, l'une de ses deux bornes~: l'inférieure sous le risque de longévité, la
-        supérieure sous le risque de décès. Hors de ce cas, la table après marge n'est pas une borne âge par âge.
+        supérieure sous le risque de décès. Hors de ce cas, la table après marge n'est pas, en général, une borne âge par âge.
     \end{itemize}
   \item \textbf{Justification}. La rente est une fonction dérivable des $q_x$ de la table. Le cadre qui
     justifie les bornes de l'étape \code{incertitude} s'y applique donc, avec les mêmes conditions et les
@@ -32372,21 +32379,24 @@ sauf le premier, module \code{construire\_table}.}
         \emph{rapporté} de la spécification, §~2) et demande une fenêtre arbitraire.
     \end{itemize}
     Sur la construction de R36 (deux tables, 383~réplications utiles, niveau $0{,}95$), la première lecture
-    irait à contresens du risque de longévité à 60~\% des âges estimés de~F et à 20~\% de ceux de~H~; la deuxième porterait la rente
+    irait à contresens du risque de longévité à 60~\% des âges estimés de~F et à 20~\% de ceux de~H (parts
+    instables~: de 13 à 56~\% et de 9 à 42~\% aux trois rangs voisins de part et d'autre)~; la deuxième porterait la rente
     déclarée au-dessus d'environ 99~\% de ses valeurs répliquées (\emph{constats de mesure} sur un seul jeu
     simulé, R~4.3.3, hors plateforme de référence). Le facteur unique ne fait ni l'un ni l'autre, mais
     il n'est calé que sur la rente déclarée~: sur la même construction, pour quatre autres rentes au même taux (viagère à 45, 75
-    et 85~ans, temporaire de vingt~ans à 45~ans), la rente après marge ne dépasse que 71 à 97~\% des valeurs
-    répliquées, au lieu de 95~\%.
+    et 85~ans, temporaire de vingt~ans à 45~ans), la rente après marge dépasse 71 à 97~\% des valeurs
+    répliquées selon la rente et la table, et non 95~\%.
   \item \textbf{Choix de l'âge de la rente}. Le facteur s'applique à tous les âges de la table, mais il est
     calé sur les seuls âges que lit la rente déclarée. Une rente qui ne lit que des âges presque sans
     observation, au bord de la plage par exemple, peut donner un facteur très éloigné de~1, appliqué
     ensuite à toute la table. \textbf{L'outil ne le refuse pas et n'émet pas d'avertissement propre.}
     On lit ensemble le facteur, son erreur Monte-Carlo (\code{etapes/marge/resultat/quantile}), l'effet
     sur les espérances de vie (\code{etapes/marge/resultat/valeurs\_marge}) et les avertissements des
-    étapes \code{lissage} et \code{incertitude}. Une erreur Monte-Carlo du même ordre que le facteur
-    signifie que le nombre de réplications ne suffit pas à le déterminer~; en déclarer davantage réduit
-    cette erreur, non l'incertitude due au manque d'observations. \emph{Exemple}~: sur la même
+    étapes \code{lissage} et \code{incertitude}. Une erreur Monte-Carlo du même ordre que
+    l'écart du facteur à~1 signifie que le nombre de réplications ne suffit pas à déterminer l'ampleur de la
+    marge~; pour un facteur proche de~0, on la compare aussi au facteur lui-même. Déclarer davantage de
+    réplications réduit cette erreur, non l'incertitude due au manque d'observations~: une erreur Monte-Carlo
+    faible ne dit donc pas que le facteur est fiable. \emph{Exemple}~: sur la même
     construction, au même niveau, au même taux et sous le même risque, le facteur de la table~F vaut
     $0{,}955$ pour la rente viagère à 65~ans de R36, $0{,}892$ pour une rente temporaire de vingt~ans à
     45~ans, et $0{,}321$ pour une rente temporaire de cinq~ans à 20~ans, premier âge de la table (\emph{constats de mesure}, comme ci-dessus).
@@ -32409,7 +32419,10 @@ sauf le premier, module \code{construire\_table}.}
   \item \textbf{Références}~: celles de l'étape \code{incertitude} pour l'intervalle percentile
     (section~\ref{sec:incertitude}). \textbf{Aucune source publiée n'a été lue sur la marge elle-même},
     ni pour l'appuyer, ni pour la contredire~: sa définition est une décision du projet, dont les raisons sont
-    ci-dessus.
+    ci-dessus. Un article au sujet voisin est connu, mais \textbf{n'a pas été lu}~: S.\,J.~Richards,
+    \emph{Mis-estimation risk: measurement and impact}, \emph{British Actuarial Journal}, 21(3), 2016,
+    p.~429--457 (notice relevée par un moteur de recherche le 30/12/2026, page de la revue non ouverte). Rien n'en est
+    déduit ici~; il est à lire avant la livraison.
 \end{itemize}
 
 \subsubsection*{Restitution, statuts et neutralité}
@@ -32477,8 +32490,9 @@ Tous sont dénombrés par tables, et aucun ne refuse la construction.
     sous chacune des deux lois vraies simulées en~F.
     \textbf{L'absence de cet avertissement ne vaut pas niveau atteint}~: elle dit seulement que la rente ne
     lit aucun âge remplacé ou extrapolé. Les autres limites de l'encadré demeurent, dont le biais de
-    lissage, que l'outil ne sait pas mesurer sur des données réelles. Le constat ci-dessous en donne des exemples~: sur des tables
-    non fermées, donc sans cet avertissement, une marge à 95~\% y manque la rente de la loi vraie dans 11,3 à 38,3~\% des portefeuilles, selon le cas.
+    lissage, que l'outil ne sait pas mesurer sur des données réelles. Le constat ci-dessous en donne trois exemples, tous sous le
+    risque de décès~: sur des tables non fermées, donc sans cet avertissement, une marge à 95~\% y manque la rente de la
+    loi vraie dans 11,3, 22,7 et 38,3~\% des portefeuilles.
   \item \code{marge\_quantile\_sens\_contraire}, quand le facteur va contre le risque déclaré, $k > 1$ sous le
     risque de longévité ou $k < 1$ sous le risque de décès. Au moins la moitié des réplications donnent
     alors une rente plus petite (longévité) ou plus grande (décès) que la table estimée~: elles sont
@@ -32497,10 +32511,13 @@ Tous sont dénombrés par tables, et aucun ne refuse la construction.
 \subsubsection*{Emploi de la table après marge}
 
 {\sloppy\noindent
-\textbf{Règle des rentes viagères}. Le niveau déclaré ne dispense pas de la règle de A132-18, neuvième alinéa,
-qui compare le tarif tiré de la table à celui des tables homologuées et ne connaît pas ce niveau. L'étape
-\code{comparaison} la documente sur la table après marge, sans verdict (section~\ref{sec:comparaison}).
-\textbf{Suivi}. Un suivi des décès observés doit dire s'il les rapporte à la table avant ou après marge~: après une marge de
+\textbf{Règle des rentes viagères}. Le niveau déclaré ne dispense pas de la règle de A132-18, neuvième alinéa~: pour
+les contrats de rentes viagères, hors l'exception que cet alinéa prévoit, le tarif déterminé avec une table certifiée ne
+peut être inférieur à celui qui résulterait des tables homologuées appropriées. Cette règle ne connaît pas le niveau
+de la marge. L'étape \code{comparaison}, si le plan la déclare, en restitue une pièce de contrôle sur la table après
+marge, sans verdict~: l'appréciation reste au certificateur (section~\ref{sec:comparaison}).
+\textbf{Suivi}. Recommandation du projet, qui ne cite aucun texte~: un suivi des décès observés dit s'il les rapporte à
+la table avant ou après marge~; après une marge de
 facteur différent de~1, un rapport observés~/ attendus égal à~1 n'est plus la valeur attendue, même si la table avant marge
 est juste. Cela vaut aussi pour un facteur déclaré.\par}
 
@@ -32737,7 +32754,8 @@ M1* & 15,230 / 15,239 ($+0{,}1$~\%) & 5,013 / 5,015 (0,0~\%) & 16,125 / 16,124 (
     38,3~\% (2,8) des portefeuilles pour la rente temporaire de 45 à 64~ans à $\lambda = 10^{10}$ (P2)~; dans 22,7~\% (2,4) pour la rente
     viagère à 85~ans arrêtée à 90~ans, au même~$\lambda$~; dans 11,3~\% (1,8) pour la rente temporaire de 45 à 64~ans à $\lambda = 10^6$ (P1),
     lecture à moins d'un point de son seuil. L'écart vient ici de la méthode de lissage, non du tirage. Un écart de $+0{,}4$~\% sur la rente (P2,
-    45 à 64~ans, tableau~\ref{tab:marge-quantile-rentes}) y suffit.
+    45 à 64~ans, tableau~\ref{tab:marge-quantile-rentes}) y suffit, parce que l'erreur type de cette rente n'est que
+    d'environ 0,3~\% (déduite de la part observée, sous une loi normale, calcul).
   \item \textbf{Sens de l'écart}. Il suit celui des rentes du tableau~\ref{tab:marge-quantile-rentes}~: partout où la marge est sous le
     niveau contre la loi vraie, la rente moyenne de la méthode est trop basse en longévité, trop haute en décès~; partout où elle
     est au-dessus, c'est l'inverse. Une part au-dessus du niveau dit que le biais de la méthode va ici dans le sens de la prudence~;
@@ -32753,7 +32771,8 @@ M1* & 15,230 / 15,239 ($+0{,}1$~\%) & 5,013 / 5,015 (0,0~\%) & 16,125 / 16,124 (
 \small
 \textbf{Portée du constat.} Il ne vaut que pour les lois, les tailles, les réglages, les rentes et les deux niveaux simulés, à une seule
 table et 400~réplications. \textbf{Il ne classe pas les fermetures} et ne se transpose ni à un portefeuille réel, ni à R36, dont le
-plan ressemble à une ligne de F1 et de F5 sans en avoir ni le portefeuille ni la loi vraie. Il ne couvre ni la marge sous un~$\lambda$ choisi par la LAML, ni Brass, ni le GLM sur
+plan ressemble à une ligne de F1 et de F5 (viagère à 65~ans, longévité, sous le niveau dans les deux) sans en avoir ni
+le portefeuille ni la loi vraie~: le niveau qu'atteindrait cette marge dans les conditions de R36 n'a pas été mesuré. Il ne couvre ni la marge sous un~$\lambda$ choisi par la LAML, ni Brass, ni le GLM sur
 référence, ni la table unique, ni les stocks successifs. Ce qu'il montre est une limite~: \textbf{la marge par quantile ne corrige ni le biais de
 lissage, ni le choix de la loi de fermeture}, et sur des données réelles, où la loi vraie est inconnue, l'outil ne mesure pas cet écart.
 \end{encadre}
@@ -35266,7 +35285,7 @@ de vraisemblance sur ces cellules. Par grandeur~:\par}
     par l'événement $D_c \ge 1$, de probabilité au plus $A$~: à $D_c = 0$, le
     terme vaut $A$ dans $X^2$ et $2A$ dans $G^2$, presque rien. La p-valeur
     est donc plus grande que si la cellule était écartée, et le test décèle moins bien
-    un mauvais ajustement. Si $k_0$ cellules de ce type sont à $D_c = 0$,
+    un mauvais ajustement. Si $k_0$ cellules de ce type, d'attendus tendant vers~0, sont à $D_c = 0$,
     que les attendus des autres tendent vers l'infini et que $\nu = n - pS -
     k_0 \ge 1$, le taux de rejet au seuil~$\alpha$ tend vers $P(\chi^2_{\nu} >
     \chi^2_{\nu + k_0;\,1-\alpha})$, $\chi^2_{m;\,u}$ le quantile d'ordre~$u$
@@ -35481,27 +35500,32 @@ ADR 0017, annotation du 28/12/2026~; spécification d'\code{actuary-approfondi} 
     données ($g = \hat q$), on a, avec $m = D/E^c$, $A - D = E^c\,(2
     \operatorname{artanh}(m/2) - m) > 0$ dès que $D > 0$ (\emph{résultat exact})~:
     tous les résidus des cellules à décès sont infimes et négatifs, sans lien avec
-    l'adéquation de la table. Sur $n$ telles cellules, la p-valeur exacte des
-    signes vaut alors $2^{1 - n}$, et celle de Wilcoxon est petite aussi. L'interpolation exacte
+    l'adéquation de la table. Leur écart relatif vaut environ $m^2/12$~: le moteur
+    les compte négatifs dès que $m$ dépasse $3{,}5 \cdot 10^{-5}$ environ, et nuls
+    au-dessous (\code{TOLERANCE\_RESIDU\_NUL}). Sur $n$ cellules comptées négatives, la
+    p-valeur exacte des signes vaut alors $2^{1 - n}$, et celle de Wilcoxon est petite aussi. L'interpolation exacte
     en fait partie~: avant l'issue~\#241, seules les p-valeurs de $X^2$ et de $G^2$
     y étaient écartées.
   \item \textbf{Pourquoi~1}~: c'est une \textbf{convention de méthode}, non une
     tolérance numérique. Sous ce seuil, la table laisse aux données moins d'un
-    degré de liberté. À partir de~1, le défaut ci-dessus disparaît~: comme
-    $\varepsilon_j \le 1$, $X^2 \le \sum_j \varepsilon_j Z_j^2$, variable plus
-    petite que $\chi^2_\nu$ au sens de l'ordre convexe (\emph{résultat exact} dans
-    le modèle gaussien, sans biais de lissage). Cet ordre ne borne pas à lui seul
-    le niveau à un seuil donné~; un \emph{constat de simulation} le complète~: sur
-    60~configurations de valeurs propres tirées pour chacune de sept valeurs
-    de~$\nu$, de 1 à~5 (400\,000~tirages), aucun niveau réel ne dépasse le nominal
-    de plus que l'erreur de Monte-Carlo, aux seuils de 10, 5 et 1~\%.
+    degré de liberté. À partir de~1, le défaut ci-dessus n'est plus observé
+    (\emph{constat de simulation} dans ce modèle)~: sur 60~configurations de valeurs
+    propres tirées pour chacune de sept valeurs de~$\nu$, de 1 à~5
+    (400\,000~tirages), aucun niveau réel ne dépasse le nominal de plus que l'erreur
+    de Monte-Carlo, aux seuils de 10, 5 et 1~\%. Aucun résultat exact ne l'établit
+    ici. On sait seulement que, comme $\varepsilon_j \le 1$, $X^2 \le \sum_j
+    \varepsilon_j Z_j^2$, variable plus petite que $\chi^2_\nu$ au sens de l'ordre
+    convexe (\emph{résultat exact} dans le modèle gaussien, sans biais de
+    lissage)~; mais cet ordre vaut pour tout $\nu > 0$, y compris là où le test
+    rejette à tort~: il ne borne pas le niveau et ne justifie pas à lui seul le
+    seuil.
   \item \textbf{Prix et limites}. Entre 0,11 environ et~1, le test de $X^2$
     écarté est prudent, et près de~1 il reste utilisable~: avec une
     seule valeur propre, au seuil de 5~\%, son niveau réel est de 0,2~\% à $\nu =
     0{,}5$, 2,3~\% à~0,8 et 4,2~\% à~0,95 (\emph{approximation numérique}). C'est le prix
     d'un seuil simple. À $\nu = 1$ exactement, quand ce degré de liberté vient d'une
     cellule retenue de poids nul, prédite par les autres, le résidu varie plus
-    qu'une loi de Poisson ne le dit, et la justification ne couvre pas ce cas
+    qu'une loi de Poisson ne le dit, et le constat ci-dessus ne couvre pas ce cas
     (\emph{hypothèse}). Quand un seul segment compte $d_s + 1$ cellules pondérées et que
     les autres interpolent, $\nu$ tend vers~1 par valeurs inférieures quand $h$
     croît~: à $h$ très grand, l'arrondi peut décider de l'état, sans faux rejet, la loi
