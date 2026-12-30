@@ -5062,7 +5062,7 @@ sur la plateforme de référence (image \code{rocker/r-ver:4.3.3} épinglée
 par empreinte, BLAS et LAPACK de référence~3.10.0,
 \code{OPENBLAS\_NUM\_THREADS} et \code{OMP\_NUM\_THREADS} à~1,
 Ubuntu~22.04.5), fichiers repris sans modification de l'artefact
-(\code{MD5SUMS} vérifié), visa du mainteneur (M929)~: empreinte des
+(\code{MD5SUMS} vérifié), visa du mainteneur (M943)~: empreinte des
 données identique~; écarts de structure seulement (septième élément
 \code{marge} de \code{x\$table}, \code{NULL} dans ces plans~; gouvernant
 \code{effet\_structure} = \code{aucune} et son écho dans R21 et R22~;
@@ -5419,6 +5419,19 @@ vide, et aucune transition n'a été déclarée. R34 porte une \textbf{table fin
 deux créations le 27/12/2026 (décision M1249), sur avis favorable d'\code{actuary-approfondi}, sans
 attendre le constat de couverture (section~\ref{sec:incertitude}), qui n'a depuis révélé aucun
 défaut du moteur. Aucune autre table finale, aucun verdict, aucune valeur de table homologuée embarquée ne change.
+\textbf{Étape~(R1) de la branche des suites du bootstrap} (issue~\#605). R28 et R29 ont été
+\textbf{régénérées} le 29/12/2026, avec d'autres références (exécution 52493504927 du workflow, mode
+\code{regeneration}, treize plans, calcul sur \code{40de61c}, commit \code{ad58721}), sur la
+plateforme de référence (\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de référence~3.10.0, un thread),
+fichiers repris sans modification de l'artefact (MD5 des deux fichiers versés remesurés, égaux à
+ceux que cite le commit), avec le visa d'\code{actuary}. Textes seuls (décomptes remesurés par
+comparaison des fichiers d'avant et d'après, hors en-têtes)~: dans chacune, deux lignes, soit deux
+statuts de \code{etapes/positionnement/}\allowbreak\code{parametres/statuts/statut} et sept de
+\code{etapes/validation/}\allowbreak\code{resultat/statistiques/statut}, ceux qui disent le
+traitement d'une cellule retenue d'attendu nul en double
+(section~\ref{sec:validation-statistiques}). Aucune transition n'avait été déclarée~: la
+comparaison échouait sur ces plans jusqu'à la régénération (\emph{rapporté} par le commit du moteur).
+Aucun nombre, aucune table finale, aucun verdict, aucune valeur de table homologuée embarquée ne change.
 
 \begin{encadre}
 \small
@@ -23785,7 +23798,9 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     numérique}, d'erreur absolue au plus cette borne, là où
     la division $0/0$ rendait \code{NaN} (\code{khi2\_pearson}
     et \code{dispersion} \code{NaN} sur une table positionnée à l'état
-    \code{produite}, avant l'issue~\#597). Le lien n'étant pas canonique, l'information
+    \code{produite}, avant l'issue~\#597)~; le statut de \code{khi2\_pearson}
+    dit cette convention (\code{STATUT\_KHI2\_POSITIONNEMENT\_AJUSTE},
+    issue~\#605). Le lien n'étant pas canonique, l'information
     attendue diffère de l'information observée, à laquelle elle est
     asymptotiquement équivalente~: c'est un choix de l'outil, celui des
     erreurs types de \code{glm()}.
@@ -23845,7 +23860,10 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     z\, \widehat{\mathrm{se}}(\hat\eta_x)$. Les cellules
     portent en outre \code{taux\_positionne}, $\hat\mu_c = \ln(1 +
     e^{\hat\eta_c})$, sur toute la grille de la plage, et
-    \code{attendus\_positionnes}, $E^c_c \hat\mu_c$ (0 si $E^c_c = 0$),
+    \code{attendus\_positionnes}, $E^c_c \hat\mu_c$ (0 si $E^c_c = 0$~; peut
+    aussi être nul en double à $E^c_c > 0$ et $D_c = 0$, par
+    sous-dépassement, la cellule restant retenue, ce que dit son statut,
+    \code{STATUT\_ATTENDUS\_POSITIONNES}~; issue~\#605),
     égaux sur $C^{+}_s$ aux valeurs de l'ajustement~; l'étape
     \code{validation} les lit tels quels. Lien non canonique~: la somme des
     attendus $\sum_{C^{+}_s} \hat m_c$ diffère en général de $O_s$~;
@@ -24273,7 +24291,9 @@ constante sur l'année d'âge.
     vraisemblance de $q_x$ dans le modèle de forme imposée. Les cellules
     portent \code{taux\_positionne}, $\hat\mu_c = e^{\hat\eta_c}$, sur
     toute la grille de la plage, et \code{attendus\_positionnes}, $E^c_c
-    \hat\mu_c$ (0 si $E^c_c = 0$), égaux sur $C^{+}_s$ aux valeurs de
+    \hat\mu_c$ (0 si $E^c_c = 0$~; peut aussi être nul en double à $E^c_c >
+    0$ et $D_c = 0$, comme sous la méthode~2, même statut~; issue~\#605),
+    égaux sur $C^{+}_s$ aux valeurs de
     l'ajustement~; l'étape \code{validation} les lit tels quels~; leur
     somme sur $C^{+}_s$ vaut $O_s$ (équation du score ci-dessus).
   \item \textbf{Arrondi en double précision}. $q_{\mathrm{pos}}$ vaut~1 dès
@@ -24322,7 +24342,9 @@ constante sur l'année d'âge.
     $\hat\varphi = X^2/(n_s - 3)$, \code{NA} si $n_s = 3$, état
     \code{dispersion\_non\_definie}, \code{iterations} et \code{demi\_pas} de
     l'algorithme de Fisher, \code{algorithme}, toujours \code{fisher}, le
-    lien étant canonique), descriptives~; conditionnement et
+    lien étant canonique), descriptives, le statut de \code{khi2\_pearson}
+    étant celui de la méthode~2 (terme posé à~0 où $D = 0$ et $\hat m$ est nul
+    en double~; issue~\#605)~; conditionnement et
     facteur d'inflation de la variance, descriptifs, le premier par
     \code{svd()} en approximation numérique~; log-vraisemblances,
     statistique et ddl du rapport de vraisemblance, descriptifs, sa
@@ -24920,8 +24942,13 @@ $-745{,}2$, chacun éprouvé de $-2$ à $+2$ unités au dernier rang de sa
 valeur~; issue~\#593), les statuts
 (unicité, mention d'indépendance, aucune attribution d'auteur, bornes
 exactes «~sans objet~»), l'hypothèse nulle et les statuts de la
-validation sous \code{brass}, égaux aux mentions du rapport, et le
-contrôle de \code{methode\_positionnement} par \code{statuts\_validation()}~;
+validation sous \code{brass}, égaux aux mentions du rapport, le
+contrôle de \code{methode\_positionnement} par \code{statuts\_validation()},
+et les textes exacts des statuts d'une cellule retenue d'attendu nul en
+double (sept lignes de la validation, deux du positionnement, sous
+\code{brass} et \code{glm\_reference}, porteurs \code{tete} et
+\code{contrat}~; aucun sous les autres relations ni après la méthode
+\code{smr}~; issue~\#605)~;
 (B)~le socle~: convergence, score nul à l'optimum, second départ et
 départ à l'optimum redonnant les mêmes estimations, forme close sous le
 lien log sur une constante, déviance de départ non finie (motif
@@ -25076,7 +25103,14 @@ $E^c = 10^{4}$)~: $X^2$ et dispersion finis, et, à la validation
 \code{positionnee}, $X^2$ et sa p-valeur asymptotique finies, à l'état
 \code{produite}, résidus de Pearson nuls aux deux cellules retenues
 d'attendu nul, sous-groupe de la tranche 50--51 à l'état
-\code{non\_etabli\_sous\_positionnement}, SMR \code{NA}~; et le
+\code{non\_etabli\_sous\_positionnement}, SMR \code{NA}~; les règles
+gardées pour ces cellules (issue~\#605)~: sur ce jeu, ddl de $X^2$ et de
+$G^2$ égal à $3 = n - pS$, p-valeurs égales au bit près à celles de
+\code{pchisq()} à ce ddl, deux résidus nuls pour les signes et pour
+Wilcoxon~; les deux cellules ramenées à un attendu infime mais positif, même ddl
+(aucun saut) et deux résidus négatifs~; et, sur quatre cellules retenues
+dont deux d'attendu nul en double ($n - pS = 2$, égal au nombre de ces
+cellules), p-valeurs produites à 2~ddl~; et le
 jeu~1616 du corpus porté à l'étape ($X^2$ et dispersion finis)~; la
 colonne \code{algorithme} à l'étape (\code{newton\_observee} sur un jeu du
 corpus)~; l'invariance des estimations sous 20~permutations des lignes
@@ -25535,7 +25569,9 @@ tous les segments saturés (ddl nul), et une cellule retenue d'attendu
 positionné nul en double ($\tilde q = 10^{-97}$ à l'âge~50, $D = 0$~:
 $X^2$ et dispersion du positionnement finis, $X^2$ et sa p-valeur
 asymptotique de la validation finies, résidu de Pearson nul à cet âge~;
-issue~\#597)~;
+issue~\#597~; ddl $7 = n - pS$, un résidu nul, et, à $\tilde q = 10^{-60}$,
+attendu infime mais positif, même ddl, aucun résidu nul et un signe négatif
+de plus~; issue~\#605)~;
 (E)~deux constructions complètes, sur TD~88-90 embarquée (sans
 segmentation) et sur TH~00-02 embarquée (segment~H), plage 35 à 85~ans,
 sous la loi vraie $\ln\mu = -1 + 0{,}8 \ln\tilde\mu + 0{,}008\,x$, hors
@@ -25699,6 +25735,64 @@ dans les commentaires 7821592040, 7821930495 et 7835583735 de
 l'issue~\#589.
 
 \medskip
+\noindent
+\textbf{Constat de simulation hors CI~: cellules retenues d'attendu nul ou
+infime, méthodes~2 et~3} (fiche de vérification~; issue~\#605~;
+spécification d'\code{actuary-approfondi} du 28/12/2026~; décisions M1257
+et~M1258).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Script et exécution}~: \code{sim605.R}, versé en texte avec
+    son plan et ses sorties sous
+    \code{docs/recherche/}\allowbreak\code{2026-12-28-b76-specification-605-241-avis-231-actuary-scripts.md},
+    hors des batteries et sans seuil~; R~4.3.3, hors de la plateforme de
+    référence. Rejoué par \code{docwriter} sur le code de \code{1c31c4a}, aux
+    mêmes graines~: mêmes taux. Contrôle versé avec lui (\code{controle605.R}, 120~jeux
+    en huit scénarios), rejoué aussi~: les cinq p-valeurs du script et celles des
+    fonctions d'étape du positionnement et de la validation y diffèrent d'au
+    plus $2{,}3 \cdot 10^{-13}$.
+  \item \emph{Jeux}~: $D_c \sim \mathcal{P}(E^c_c \mu_c)$ indépendants, un
+    segment, loi vraie dans le modèle de la méthode, de pente~100 pour
+    rendre les attendus nuls atteignables~; 10 ou 40~cellules ordinaires,
+    d'attendus grands (100~par cellule) ou modestes (5 en moyenne)~; 0, 1, 5
+    ou 20~cellules ajoutées, nulles en double ($\eta$ vrai voisin de
+    $-3\,000$), infimes mais non nulles (voisin de $-40$) ou à la frontière
+    ($-745{,}13$)~: 52~scénarios. $R = 10\,000$ jeux par scénario, nombre
+    fixé avant le passage, sans prolongation~; graine $22\,550\,100 + s$ du
+    scénario~$s$.
+  \item \emph{Grandeurs}~: taux de rejet, la table étant juste, au seuil de
+    5~\%~: p asymptotiques de $X^2$ et de $G^2$, au ddl du moteur $n - p$ et
+    au ddl écarté $n - p - k_0$, $k_0$ le nombre de cellules d'attendu nul en
+    double~; p exactes des signes et des suites, p asymptotique de Wilcoxon,
+    ces cellules classées nulles (moteur) ou négatives (écarté). Erreur de
+    Monte-Carlo d'un taux~$t$~: $\sqrt{t(1 - t)/R}$, soit 0,22~point à 5~\%~;
+    elle est distincte de l'erreur d'estimation de chaque jeu. Un taux est dit au-dessus ou
+    au-dessous du nominal s'il s'en écarte de plus de trois de ces erreurs.
+  \item \emph{$X^2$, ddl du moteur}~: taux compatible avec le nominal sans
+    cellule ajoutée~; au-dessous dès cinq cellules ajoutées, dans tous les
+    scénarios, et presque nul à vingt, que les attendus soient nuls en double
+    ou infimes. \emph{Ddl écarté}~: taux proche du nominal quand les cellules
+    sont nulles en double, mais identique à celui du moteur quand elles sont
+    infimes, et encore au-dessous à la frontière, où $k_0$ varie d'un jeu à
+    l'autre.
+  \item \emph{$G^2$}~: même lecture aux attendus grands~; aux attendus modestes,
+    taux au-dessus du nominal sans aucune cellule ajoutée, effet des attendus
+    faibles ordinaires et non des cellules étudiées.
+  \item \emph{Signes et suites}~: avec vingt cellules nulles en double, aucun
+    taux au-dessus du nominal quand elles sont classées nulles~; classées
+    négatives, les deux tests rejettent à tort, le test des signes dans la
+    grande majorité des jeux. Vingt cellules infimes, que le moteur classe
+    négatives, donnent le même défaut (issue~\#650). \emph{Wilcoxon}~: aucun
+    taux au-dessus du nominal au classement du moteur, avec vingt cellules
+    nulles en double~; au classement négatif, le taux dépend du nombre de
+    cellules ordinaires.
+  \item \emph{Lecture et statut}~: \emph{constats de simulation}, propres à ces
+    lois et à ces effectifs, sans verdict~; aucune fausse alarme n'est
+    contrôlée sur l'ensemble des taux.
+\end{itemize}
+Les valeurs observées ne sont pas reproduites ici (E3.4)~; elles sont dans le
+fichier cité.
+
+\medskip
 {\sloppy\noindent
 \textbf{Contre-vérification hors CI des méthodes~2 et~3} (ADR 0002, sixième
 annotation du 17/12/2026, A18~; décision M1059). Le script
@@ -25766,6 +25860,8 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{STATUTS\_SMR\_PONDERE} & constante & --- & statuts des grandeurs de \code{smr\_pondere}, un texte commun aux deux bornes d'un intervalle (section~\ref{sec:positionnement-pondere}~; issue~\#632) \\
 \catalogue{fonctions-positionnement}{STATUTS\_TABLE\_POSITIONNEE\_PONDEREE} & constante & --- & statuts de la table positionnée pondérée~: \code{qx}, bornes au nom «~exacte~» non produites, bornes images des deux intervalles (section~\ref{sec:positionnement-pondere}~; issue~\#632) \\
 \catalogue{fonctions-positionnement}{statuts\_positionnement\_ponderes()} & interne & statuts de la méthode \code{smr}, montants d'une même tête sommés ou non & table des statuts sous une pondération par les montants~: lignes de \code{smr\_pondere} ajoutées, lignes de \code{table\_positionnee} remplacées sauf \code{qx\_reference}, compléments sans \code{id\_tete} (section~\ref{sec:positionnement-pondere}~; issue~\#632) \\
+\catalogue{fonctions-positionnement}{STATUT\_KHI2\_POSITIONNEMENT\_AJUSTE} & constante & --- & statut de \code{ajustement}/\code{khi2\_pearson}, commun aux méthodes \code{brass} et \code{glm\_reference}~: descriptif, somme sur $C^{+}_s$, terme posé à~0 où $D = 0$ et $\hat m$ est nul en double (sous-dépassement~; issue~\#605) \\
+\catalogue{fonctions-positionnement}{STATUT\_ATTENDUS\_POSITIONNES} & constante & --- & statut des attendus positionnés de la table \code{cellules}, commun aux méthodes \code{brass} et \code{glm\_reference}~: descriptif, 0 si $E^c = 0$, peut être nul en double à $E^c > 0$ et $D = 0$, la cellule restant retenue (issue~\#605) \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{brass} (coefficients, covariance, ajustement, table positionnée, colonnes propres des cellules, colonnes de \code{etendue\_ages}~; E2.20), mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{glm\_reference} (coefficients, covariance, ajustement, colinéarité, rapport de vraisemblance, table positionnée, colonnes propres des cellules, colonnes de \code{etendue\_ages}~; E2.20), mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{controler\_parametres\_positionnement()} & interne & méthode, clé, plage, niveau & \code{TRUE} invisible, ou le premier refus dans l'ordre du catalogue (module \code{positionnement})~; appelée par \code{valider\_plan()} seule \\
@@ -34128,7 +34224,7 @@ retenue à $D_c = 0$ peut avoir $A_c = 0$ en double (sous-dépassement de
 l'ajustement, section~\ref{sec:positionnement-etape}, «~Méthode~2~»~; la
 force positionnée y vaut par exemple~0 en double, état
 \code{qx\_arrondi\_zero} de la table positionnée)~; elle reste retenue
-et compte dans $n$ (issue~\#597). Pour ces cellules, les valeurs
+et compte dans $n$ (issues~\#597 et~\#605). Pour ces cellules, les valeurs
 publiées sont des conventions sur des valeurs exactes que le calcul en
 double rend nulles~: (a)~terme de $X^2$ nul, \emph{approximation
 numérique} (S2 ci-dessus~; valeur exacte positive, au plus $E^c_c\,
@@ -34142,13 +34238,30 @@ valeur exacte~0), état \code{non\_etabli\_sous\_positionnement}, jamais
 (S5 ci-dessous~; un segment saturé n'a aucune cellule à $D_c = 0$, la
 condition d'existence l'excluant, et un segment dont toutes les cellules
 retenues auraient $A_c = 0$ aurait $O_s = 0$, que le positionnement
-refuse)~; (d)~signes et suites (S6, S7)~: la règle du résidu nul,
+refuse)~; (d)~signes, suites et Wilcoxon (S6 à S8)~: la règle du résidu nul,
 $|D_c - A_c| \le 10^{-10} A_c$ (\code{TOLERANCE\_RESIDU\_NUL}), appliquée
 aux valeurs publiées, classe ces cellules parmi les résidus nuls ($0 \le
-0$), alors qu'en valeurs exactes leur résidu, $-A_c$, serait négatif
-(même ensemble de zéros pour les différences de Wilcoxon, S8)~;
-c'est la convention actuelle, dont le choix est renvoyé à une issue
-ultérieure. La
+0$), donc hors des trois tests, alors que leur résidu exact, opposé de
+l'attendu exact, est négatif. Ce classement est gardé (issue~\#605, décision
+M1258)~: une cellule où $P(D_c = 0)$ est voisin de~1 n'apprend rien, et la
+classer négative ajouterait un signe presque certain, donc des faux rejets
+(\emph{constat de simulation}, section~\ref{sec:positionnement-verifications},
+«~cellules retenues d'attendu nul ou infime~»). Ni le ddl
+ni ce classement ne testent donc «~$A_c$ vaut~0 en double~»~: leurs règles
+s'appliquent aux valeurs calculées, et les statuts le disent (statistique
+de $X^2$, ddl et p asymptotiques de $X^2$ et de $G^2$, nombres de résidus
+nuls des signes et de Wilcoxon~: sept lignes sous chacune des deux méthodes
+ajustées~; le résultat des suites n'a pas de ligne de résidus nuls).
+\emph{Limite}~: une cellule à $D_c = 0$ d'attendu infime mais non nul en
+double est, elle, classée négative~; quand ces cellules sont nombreuses, le
+test des signes rejette à tort une table juste (même constat~;
+issue~\#650). \emph{Portée}~: il faut $\hat\eta_c < \ln
+2^{-1075}$, environ $-745{,}13$, pour que la force soit nulle~; à constante
+nulle, cela demande sur TD~88-90, TV~88-90 et TH~00-02 une pente d'environ
+83 à~88 selon la table ($1075 \ln 2$ divisé par le plus grand
+$|\operatorname{logit}\tilde q_x|$ ou $|\ln\tilde\mu_x|$ de la table, calcul).
+Le cas suppose donc une table importée à taux infimes ou un ajustement
+presque séparé~; ni R28 ni R29 ne le portent. La
 statistique exhaustive de la méthode~1 n'existe plus~: \textbf{aucune loi
 exacte sous une hypothèse nulle n'est établie}, ni conditionnement qui
 rende les lois libres des paramètres. L'hypothèse nulle est~: $D_c \sim
@@ -34165,7 +34278,26 @@ de vraisemblance sur ces cellules. Par grandeur~:\par}
     variance exacte de $X^2$ non produite
     (\code{non\_etabli\_sous\_positionnement}). Si $n - pS = 0$, aucun
     test n'est défini~: état \code{contraint\_par\_positionnement}, qui
-    l'emporte.
+    l'emporte~; cela se lit sur $n - pS$ seul, jamais sur le nombre de
+    cellules d'attendu non nul en double.
+    \emph{Cellule retenue d'attendu voisin de~0} (nul en double compris~;
+    issue~\#605, décision M1257)~: elle compte pour un degré de liberté. Sous
+    $D_c \sim \mathcal{P}(A)$, $A > 0$, l'espérance de son terme de $X^2$
+    vaut~1 si petit que soit $A$ (\emph{résultat exact}), mais elle est portée
+    par l'événement $D_c \ge 1$, de probabilité au plus $A$~: à $D_c = 0$, le
+    terme vaut $A$ dans $X^2$ et $2A$ dans $G^2$, presque rien. La p-valeur
+    est donc plus grande que si la cellule était écartée, et le test décèle moins bien
+    un mauvais ajustement. Si $k_0$ cellules de ce type sont à $D_c = 0$,
+    que les attendus des autres tendent vers l'infini et que $\nu = n - pS -
+    k_0 \ge 1$, le taux de rejet au seuil~$\alpha$ tend vers $P(\chi^2_{\nu} >
+    \chi^2_{\nu + k_0;\,1-\alpha})$, $\chi^2_{m;\,u}$ le quantile d'ordre~$u$
+    de la loi à $m$~ddl, inférieur à~$\alpha$ (\emph{résultat
+    asymptotique}~; 0,43~\% au seuil de 5~\% pour $\nu = 8$ et $k_0 = 5$,
+    calcul). \emph{Écartés}~: le ddl $n - pS - k_0$, qui ne corrigerait
+    rien pour un attendu infime mais non nul, et sauterait d'une unité quand
+    un attendu franchit le plus petit double positif, donc selon la
+    plateforme~; une règle générale des attendus faibles, qui demanderait un
+    seuil et vaudrait pour toutes les relations.
   \item \textbf{S4, SMR global}~: $O$, $A$, SMR et $O - A$ descriptifs.
     Le lien n'étant pas canonique, aucune équation du score n'impose $O =
     A$~: l'équation du score de $\alpha$ donne exactement, à la
@@ -40081,12 +40213,12 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{ETATS\_CELLULE\_VALIDATION} & constante & --- & les cinq états d'une cellule (section~\ref{sec:validation-etape}) \\
 \catalogue{fonctions-validation}{ETATS\_GRANDEUR\_VALIDATION} & constante & --- & les états d'une grandeur, dont \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} (sections~\ref{sec:validation-statistiques} et~\ref{sec:validation-ponderee}) \\
 \catalogue{fonctions-validation}{ETATS\_SOUS\_GROUPES\_VALIDATION} & constante & --- & les états d'une ligne des sous-groupes~: \code{produite}, \code{ddl\_non\_etabli}, \code{aucune\_cellule\_}\allowbreak\code{retenue}, et, sous \code{positionnee}, \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{bornes\_non\_}\allowbreak\code{definies}, \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}, et, sous \code{lissee}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, sous \code{positionnee} après une méthode ajustée, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement}, et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} et \code{tests\_non\_calcules\_}\allowbreak\code{sous\_ponderation} \\
-\catalogue{fonctions-validation}{PHRASES\_ATTENDUS\_FAIBLES} & constante & --- & liste de trois phrases écrites une seule fois et lues par \code{STATUTS\_VALIDATION} et \code{STATUTS\_VALIDATION\_}\allowbreak\code{POSITIONNEE}~: \code{petits} (approximation non garantie aux attendus $A_c$ petits, statuts de \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique} et de \code{deviance}/\allowbreak\code{p\_asymptotique}), \code{fin\_x2} (niveau réel de la p asymptotique de $X^2$ non établi, au-dessus du niveau nominal dans les constats de simulation) et \code{g2} (espérance de la contribution d'une cellule à $G^2$)~; section~\ref{sec:validation-statistiques}, issues~\#179 et~\#200 \\
+\catalogue{fonctions-validation}{PHRASES\_ATTENDUS\_FAIBLES} & constante & --- & liste de trois phrases écrites une seule fois et lues par \code{STATUTS\_VALIDATION} et \code{STATUTS\_VALIDATION\_}\allowbreak\code{POSITIONNEE}, la première aussi par les statuts des méthodes ajustées (\code{brass}, \code{glm\_reference})~: \code{petits} (approximation non garantie aux attendus $A_c$ petits, statuts de \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique} et de \code{deviance}/\allowbreak\code{p\_asymptotique}), \code{fin\_x2} (niveau réel de la p asymptotique de $X^2$ non établi, au-dessus du niveau nominal dans les constats de simulation) et \code{g2} (espérance de la contribution d'une cellule à $G^2$)~; section~\ref{sec:validation-statistiques}, issues~\#179 et~\#200 \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{statistique}, \code{grandeur}, \code{sous\_h0}, \code{statut})~: une ligne par grandeur, dans l'ordre du résultat~; \code{sous\_h0} désigne les grandeurs non produites sous \code{ajustee\_hors\_outil} (tableau~\ref{tab:statistiques-validation}) \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, statuts remplacés sous \code{positionnee} (lois conditionnelles, ddl $n - S$, table positionnée~; décision M309)~; événements nommés par \code{vocabulaire\_transition()} (issue~\#460) \\
 \catalogue{fonctions-validation}{statuts\_validation\_lissee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de} (vocabulaire des événements~; exigé, sans défaut) & la même table, statuts remplacés sous \code{lissee} sur une copie (le jeu reste inchangé), événements nommés par \code{vocabulaire\_transition()} sous \code{etat\_de}, marquée UTF-8~; un test vérifie que, à \code{etat\_de} donné, la dérivation depuis l'élément \code{contrat} donne la même table que depuis l'élément \code{tete} (issues~\#403 et~\#460) \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, dont il est dérivé par la fonction de la ligne précédente sous cet \code{etat\_de}, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, table lissée)~; aucune ligne ne porte la mention d'indépendance~; les deux éléments ne diffèrent que par le vocabulaire des événements (20 lignes) \\
-\catalogue{fonctions-validation}{statuts\_validation\_positionnee\_ajustee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de}, méthode (\code{brass} ou \code{glm\_reference}~; autre valeur~: erreur de programmation) & la même table, statuts remplacés sur une copie sous \code{positionnee} après une méthode ajustée (grandeurs sous $H_0$ non établies, ddl $n - pS$, p asymptotiques de $X^2$ et $G^2$, SMR descriptif et son identité, segments saturés, table positionnée), marquée UTF-8 \\
+\catalogue{fonctions-validation}{statuts\_validation\_positionnee\_ajustee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de}, méthode (\code{brass} ou \code{glm\_reference}~; autre valeur~: erreur de programmation) & la même table, statuts remplacés sur une copie sous \code{positionnee} après une méthode ajustée (grandeurs sous $H_0$ non établies, ddl $n - pS$, p asymptotiques de $X^2$ et $G^2$, cellules retenues d'attendu nul en double (issue~\#605), SMR descriptif et son identité, segments saturés, table positionnée), marquée UTF-8 \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la fonction de la ligne précédente sous la méthode \code{brass} \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#589)~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la même fonction sous la méthode \code{glm\_reference}~: $p = 3$, SMR global contraint, sous-groupes formés de segments entiers ou saturés contraints \\
 \catalogue{fonctions-validation}{statuts\_validation()} & interne & relation, \code{etat\_de}, méthode du positionnement (obligatoire, \code{NULL} hors \code{positionnee}) & statuts de la relation (\code{switch} à quatre valeurs, erreur de programmation par défaut), sous \code{positionnee} selon la méthode (\code{smr}, \code{brass}, \code{glm\_reference}), puis élément du jeu sous \code{etat\_de} (sous \code{lissee}, vocabulaire des événements seul, issue~\#460)~; \code{etat\_de} absent ou hors de la forme admise~: erreur de programmation, contrôlée à l'entrée sous toute relation (issue~\#403) \\
