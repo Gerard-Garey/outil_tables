@@ -407,3 +407,65 @@ Issues : #658, #659, #660, #661, #662, #663. Décisions M1289 à M1294, M1299 à
 **(b) Points 5.2 et 16 : `ETAPES_TABLE` reste `positionnement`, `validation`.** `attendus_cellules()` est la seule brique du module que le suivi appelle ; elle seule admet `suivi`, par sa propre liste. `controler_cle_table()`, `controler_entrees_validation()` et `apparier_table()` gardent ainsi leur erreur de programmation sous `suivi`, au lieu d'un refus qui dirait « Positionnement ». Vaut aussi pour l'annotation du même jour de l'ADR 0007, (e).
 
 **Effet sur les résultats** : aucun.
+
+## Annotation du 30 décembre 2026 (seconde) — codes de refus, empreinte du code manquante, contrôle commun (points 2.3, 2.5, 7.4, 9.3) ; précisions de fond d'`actuary` (points 5.5, 6.3, 7.3, 7.5, 8.3, 9.2, 9.4, 12.1) ; refus du recouvrement étendu aux agrégats (point 8.3, M1311) (#658)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 30/12/2026, sur trois questions de `coder-approfondi` à l'étape (1b) de B78 (code non commité, sur `fc1ff21`), puis sur l'avis d'`actuary` sur ce code (*rapporté* par la session). (a) à (c) : précisions de forme ; (b) corrige l'annotation précédente, (a). (d) à (i), (k) et (l) : précisions de fond, qui complètent les points cités sans changer une décision M1304 à M1308. (j) étend un refus accepté : **décidé par le mainteneur le 30/12/2026 (M1311)**.*
+
+**(a) Point 7.4 : codes ajoutés.** Le point 9.2 prévoit le refus d'un paramètre « hors domaine » sans en donner les codes. La liste est complétée, selon l'usage du package (un code par paramètre, `<paramètre>_invalide`) :
+- `module = "suivi"`, codes nouveaux : `origine_invalide`, `marge_invalide`, `recouvrement_invalide` ;
+- `module = "suivi"`, codes repris de la construction (« motifs des contrôles réemployés ») : `plan_mal_forme`, `parametres_mal_formes`, `cle_table_invalide`, `niveau_invalide`, `tranches_age_invalides`, `replications_invalides` ;
+- `module = "donnees"`, bloc `declarations` (point 9.3) : `declarations_mal_formees`, `usage_suivi_invalide`, `date_extraction_invalide`, `periode_construction_invalide`, `statistiques_demandees_invalides`, `changement_selection_invalide`, nouveaux ; `date_certification_invalide`, `echeance_validite_invalide`, `echeance_anterieure_certification`, repris de `controler_validite_usage()`. Ils gardent le module `donnees`, où le point 5.2 place ce contrôle (point 1.3).
+
+*Écarté* : ramener ces refus à `parametre_inconnu`, qui désigne un **nom** inconnu, non une valeur ; ou à un code commun, qui obligerait à lire le message pour savoir quel paramètre corriger.
+
+**(b) Points 2.3 et 2.5 : `fiche/empreintes/code` peut être manquante.** L'annotation précédente exigeait une chaîne non manquante : à tort. Le moteur écrit lui-même `NA` quand les sources étaient introuvables à l'installation (ADR 0011, cinquième annotation du 20/10/2026) : c'est une forme normale de la fiche. Le rapport figé, l'export et le rejeu admettent un tel objet ; le rejeu rend « non déterminable », car ce témoin n'est jamais un motif de refus (ADR 0012, point 3.6) (*mesuré* : objet avec fermeture, empreinte du code mise à `NA` ; le suivi seul le refusait). Et cette valeur ne sert à aucun calcul ni à aucun refus. **Règle** : chaîne unique, sans attribut, d'encodage valide, ou `NA_character_`. `NA` est reportée telle quelle dans `fiche/construction_suivie`, sans avertissement ; le rapport du suivi (#661) l'écrit « non calculée, sources introuvables à l'installation ». Les autres chaînes de la liste restent non manquantes, `fiche/versions/tablexp` compris.
+
+**(c) Forme du contrôle commun : deux fonctions.** L'annotation précédente disait « une fonction ». Le point 2.4 place le contrôle de la représentation (3) entre la version (2) et l'empreinte (4), et ce contrôle n'existe que pour le suivi. Une fonction unique demanderait une option qui le saute, exclue ; l'ajouter au rapport et à l'export changerait leurs refus. Deux fonctions sont donc la bonne forme : classe et version, qui rend la fiche ; puis intégrité, qui la reçoit. L'ordre est ainsi porté par les arguments.
+
+**(d) Points 9.2 et 12.1 : `niveau` requis si et seulement si `recouvrement` vaut `aucun`.** Sinon, refus `parametre_inattendu`, et `suivi/parametres/niveau` vaut `NA_real_`. Motif : hors de `aucun`, ni borne ni test n'est produit (point 8.2), et un paramètre sans effet n'est pas admis. La règle n'est pas celle de `graine` et de `replications` : sous `aucun`, avec une table `avec_marge` sans table avant marge, aucun test n'est produit, mais les bornes du rapport le sont, et `niveau` reste requis.
+
+**(e) Point 7.3 : phrase corrigée.** « Le classement dépend de la table, non des décès : il ne biaise pas O/A » est faux pour `evenement_sans_exposition` : une cellule sans exposition n'y est classée que si elle porte un décès, et l'écarter **abaisse** O/A. L'état ne naît que sous la recette `agregats`. Pour les autres motifs, la phrase tient. Le classement ne change pas : ces décès sont comptés dans `non_compares` et cités par `suivi_ages_non_compares`.
+
+**(f) Point 6.3, `structure` : la comparaison à la construction porte sur l'exposition seule.**
+- Exposition centrale **reçue** des deux côtés, cellules non comparées comprises. L'objet `construction` ne porte pas d'attendus sous la table suivie.
+- La structure du suivi garde ses parts de E et de A ; A porte sur les cellules comparées.
+- Âges de la construction sous la première borne de `tranches_age` : une ligne « avant la première tranche ».
+- Modalité présente d'un seul côté : gardée, exposition nulle de l'autre. Clés communes seules, comme au point 6.3.
+- Construction sans exposition centrale : comparaison « non produite », avec son motif. Aucun repli sur l'exposition initiale.
+
+**(g) Points 7.5 et 9.4.** `suivi_annee_incomplete` ne naît que si `par_annee` est vrai : sinon aucune ligne par année n'est produite, et `suivi_duree_non_annuelle` signale déjà une période qui n'est pas un nombre entier d'années. La règle d'E3.8 vaut pour les déclarations du suivi : une échéance antérieure à la date de certification est refusée (`echeance_anterieure_certification`). Elle compare deux dates déclarées ; aucune échéance n'est calculée.
+
+**(h) Point 8.3 : période de construction déclarée en partie** (origine `reference`). Une seule borne déclarée compte pour un jour : c'est le seul chevauchement qu'elle établit.
+
+*Mention du rapport (#661), condition fixée par `actuary`*, sous l'origine `reference` et `aucun` déclaré : « La période de construction de la table n'est pas déclarée en entier : son chevauchement avec la période de suivi n'a pas pu être écarté. » Elle paraît dans trois cas : aucune borne déclarée ; début seul, antérieur au début du suivi ; fin seule, postérieure à la fin effective du suivi. Dans les autres cas, la borne déclarée écarte le chevauchement ou l'établit. Elle ne paraît jamais si `suivi_recouvrement_periodes` est né, (k) compris.
+- **Champ** : `fiche/declarations/mention_periode_construction`, logique unique, toujours présent (`FALSE` hors de ces cas et sous l'origine `construction`), à côté de `mention_best_estimate` (point 10.2). Il est évalué une fois, avec le contrôle du recouvrement ; le rapport le lit sans rien évaluer. Codé à l'étape (5) ; `VERSION_FICHE_SUIVI` reste 1 (point 10.1).
+
+**(i) Point 5.5 : sommes entre lignes.** La tolérance relative de 1e-12 vaut pour l'exposition et pour les attendus, non pour la somme des écarts O − A, qui peut être proche de zéro : son erreur se rapporte à A.
+
+**(j) Point 8.3, recette `agregats` : refus étendu (accepté le 30/12/2026, M1311).** Des agrégats ne portent pas de dates : hors du rôle `annee`, la période déclarée ne sélectionne aucune ligne. Deux périodes déclarées disjointes n'empêchent donc pas de compter les mêmes décès, et le contrôle accepté ne le voit pas. *Mesuré* : le même agrégat, passé à la construction puis au suivi sous deux périodes disjointes et `aucun`, donne O/A = 1 exactement (1 535 / 1 535, *rapporté* d'`actuary` ; 2 118 décès des deux côtés, essai d'`architect`), sans avertissement de recouvrement ; avec le rôle `annee`, deux périodes qui se partagent l'année 2019 la comptent en entier des deux côtés, sans avertissement non plus.
+- **Règle**, sous la recette `agregats`, `aucun` déclaré et même empreinte des données :
+  - sans rôle `annee` : refus `recouvrement_contredit`, quelles que soient les périodes ;
+  - avec le rôle `annee` : refus si les deux périodes effectives ont une année civile commune ; années disjointes admises.
+- Les autres recettes, qui lisent des dates, gardent la règle du point 8.3.
+- *Écartés par le mainteneur* : avertir seulement ; ne rien changer.
+
+**(k) Points 7.5 et 8.3 : `suivi_recouvrement_periodes` naît aussi sur une année civile commune, quand un côté est en agrégats** (précision de fond d'`actuary`, non une décision du mainteneur ; (j) n'est pas étendu). Un agrégat annuel ne se coupe pas au jour : deux périodes disjointes au jour peuvent partager une année. *Rapporté* d'`actuary` : 98 décès de 2019 comptés des deux côtés, sans avertissement. L'avertissement naît quand sont réunis :
+- `aucun` déclaré, et aucun refus `recouvrement_contredit` ;
+- pas de chevauchement au jour : sinon l'avertissement du point 8.3 naît seul, avec son texte ;
+- un côté au moins en agrégats : recette `agregats` pour le suivi ; `fiche/unite_observation` égale à `non_determinee` pour la construction (chemin déjà lu, point 2.3 ; seule la recette `agregats` écrit cette valeur). Sous l'origine `reference`, seul le côté du suivi est connu ;
+- une année civile commune aux deux périodes, bornes effectives comprises. Une borne unique ne compte que pour son année.
+
+Le rôle `annee` n'est pas une condition. Même code, un seul avertissement au plus ; le texte de ce cas dit que le chevauchement tient à l'année commune. Il est visé par `actuary`.
+
+**(l) Points 3.3, 7.4 et 7.5 : table avant marge égale à la table suivie** (constat de l'audit, précision de fond d'`actuary`). Origine `reference`, `marge` déclarée `avec_marge` :
+- **Même clé** pour `cle` et `avant_marge` : la déclaration se contredit. Refus `marge_incoherente`, jugé sur le plan seul.
+- **Clés distinctes** : les `qx` des deux tables sont comparés à l'identique, sans tolérance, par modalité de sexe. `suivi_table_avec_marge` naît toujours ; son texte dépend de l'écart :
+  - aucun taux ne diffère : admis, avec un texte propre (marge neutre, ou même table donnée deux fois : l'outil ne peut pas les distinguer) ;
+  - une seule modalité diffère : le texte ne cite qu'elle ;
+  - sinon : il cite la table.
+- `marge`, `table_testee` et le plafond `sans_objet` d'`intervalles` (point 6.3) suivent la déclaration : ils ne changent pas.
+- **Origine `construction` : inchangée.** Le facteur y est connu : une marge neutre partout se lit `sans_marge`, sans avertissement. La phrase du point 7.5, « ne naît pas d'une marge neutre partout », ne vaut que pour cette origine.
+- *Limite acceptée* : une table avant marge arrondie autrement diffère au dernier chiffre, et compte comme différente.
+
+**Effet sur les résultats** : aucun sur `construire_table()` et R1 à R36. Pour le suivi, non encore livré : (b) admet des constructions refusées par la première écriture du code ; (d) et (g) changent un refus et un avertissement ; (j) étend un refus ; (k) étend un avertissement ; (l) étend un refus et précise un texte.
