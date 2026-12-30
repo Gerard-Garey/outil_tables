@@ -13404,7 +13404,7 @@ Têtes multi-segments~: $26{,}32$~\% (erreur Monte-Carlo $0{,}03$~\%).
 Rapport apparié exclusion~/ référence~: $1{,}1567$ (écart-type $0{,}0202$,
 erreur Monte-Carlo $0{,}0014$). Tableau maintenu par exception à E3.4 (décision M622 du
 mainteneur, 29/11/2026, au titre de M616, 28/11/2026)~; les reprises de ses chiffres dans le texte
-sont lues comme couvertes par cette exception (lecture d'\code{actuary}, 30/12/2026).}
+sont couvertes par cette exception (décision M1295 du mainteneur, 30/12/2026).}
 \label{tab:biais-segment}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Configuration}} &
@@ -13564,16 +13564,21 @@ d'attestation, non une erreur établie, et a trois limites.\par}
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{Période prolongée au-delà des dates connues}
-(issue~\#620, décision M1174). Si la période déclarée finit après
-l'extraction de la base, les lignes \code{en\_cours} portent une exposition
-jusqu'à la fin effective, alors qu'aucune sortie n'a pu être enregistrée après
-l'extraction~: l'exposition est surestimée et les taux sont sous-estimés, ce
-qui n'est pas prudent pour un risque de décès. Déclarer une fin postérieure à
-l'extraction ne change pas le nombre de décès et augmente l'exposition dès
-qu'une ligne est en cours (\emph{résultat exact}, la base ne portant aucune date
-postérieure à l'extraction). Un jeu simulé l'illustre, pour une fin déclarée un
-an après l'extraction (\emph{constat de mesure}~; protocole et valeurs~:
-\code{docs/recherche/}\allowbreak\code{2026-12-30-b77-valeurs-retirees.md}, §~4). Sous
+(issue~\#620, décision M1174). Si la fin effective (fin déclarée
+moins délai de déclaration) est postérieure à l'extraction de la base, les
+lignes \code{en\_cours} portent une exposition jusqu'à cette fin effective,
+alors qu'aucune sortie n'a pu être enregistrée après l'extraction~:
+l'exposition est surestimée et les taux sont sous-estimés, ce qui n'est pas
+prudent pour un risque de décès. Entre deux fins effectives au moins égales à la
+date d'extraction, reculer la fin ne change pas le nombre d'événements et
+augmente l'exposition dès qu'une ligne retenue est en cours (\emph{résultat
+exact}, la base ne portant aucune date d'entrée ni de sortie postérieure à
+l'extraction). Si la première fin effective précède l'extraction, comme sous un
+délai de déclaration positif et une fin déclarée à l'extraction, le nombre
+d'événements peut aussi augmenter~: ceux que le délai écartait entrent dans la
+période. Un jeu simulé illustre le premier cas, pour un délai nul et une fin
+déclarée un an après l'extraction (\emph{constat de mesure}~; protocole et
+valeurs~: \code{docs/recherche/}\allowbreak\code{2026-12-30-b77-valeurs-retirees.md}, §~4). Sous
 la recette \code{lignes\_dates\_completes},
 \code{avertir\_periode\_apres\_donnees()} émet l'avertissement
 \code{periode\_depasse\_derniere\_date} quand le critère suivant est atteint. Il est calculé sur
@@ -22566,7 +22571,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     ($z = 4$, profil d'exposition d'emprunteur), $\hat q = 2{,}1 \cdot
     10^{-8}$ à 20~ans pour $q$ vrai $= 4{,}0 \cdot 10^{-4}$, sans avertissement du lissage avant l'issue~\#408 ni signal de la validation sur ces cellules (l'âge~20, exposé et sans décès, ouvre une suite de bord inférieur~: l'avertissement \code{lissage\_bord\_sans\_deces} s'y déclenche désormais)
     (constat de mesure de l'avis P-1 d'\code{actuary-approfondi},
-    commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré)~; sur
+    commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré~; chiffres
+    maintenus par exception à E3.4, décision M1296 du mainteneur, 30/12/2026)~; sur
     3\,000 ajustements simulés sous \code{laml} ($z = 2$ à~4~; cinq scénarios
     de profil et de volume d'exposition, 200~répliques chacun, sous une loi de
     Gompertz-Makeham), toutes les
@@ -22654,8 +22660,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \code{lissee} rejettent, sans désigner la cause. La limite vise des
     jeux dégénérés~; sur les 3\,000 ajustements simulés cités plus haut,
     aucune cellule à $\hat q < q\text{ vrai}/100$ hors d'une suite de bord
-    (constat de simulation, rapporté~; hypothèse au-delà de la loi et des
-    profils simulés). Une table lissée se lit donc, aux bords comme à
+    (constat de mesure sur des jeux simulés, rapporté~; hypothèse au-delà de
+    la loi et des profils simulés). Une table lissée se lit donc, aux bords comme à
     l'intérieur, avec ses colonnes \code{qx} et
     \code{borne\_sup\_credibilite}.
   \item \textbf{États et force}~: une ligne est \code{interpolee} si

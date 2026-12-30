@@ -1,6 +1,6 @@
 # Valeurs retirées de la documentation (lot 1 de #653, B77)
 
-> *Rédigé par l'agent docwriter (IA), le 30 décembre 2026.* Chiffres retirés de `docs/latex/doc_outil_tables.tex` (E3.4 ; M1286, M1288) et qui ne se lisaient dans aucun fichier du dépôt. Ils sont recopiés de leur source, relue le 30/12/2026, et non remesurés, sauf mention. Lignes du document à `4fdd41d`.
+> *Rédigé par l'agent docwriter (IA), le 30 décembre 2026.* Chiffres retirés de `docs/latex/doc_outil_tables.tex` (E3.4 ; M1286, M1288) et qui, sauf mention, ne se lisaient dans aucun fichier du dépôt. Ils sont recopiés de leur source, relue le 30/12/2026, et non remesurés, sauf mention. Lignes du document à `4fdd41d`.
 
 ## 1. Niveau réel du test d'homogénéité, constat m8 (l. 36437)
 
@@ -31,7 +31,7 @@ Protocole de la première ligne (20 000 têtes, base connue jusqu'au 31/12/2024)
 
 | Passage | Valeur | Commit |
 |---|---|---|
-| l. 13399, période déclarée au-delà des données | 20 000 têtes, graine 700001, base connue jusqu'au 31/12/2024 : fin déclarée au 31/12/2025, 1 175 décès inchangés, exposition de 43 014 778 à 47 803 943 jours (+11,1 %) | `86bedc2` |
+| l. 13399, période déclarée au-delà des données | 20 000 têtes, graine 700001, base connue jusqu'au 31/12/2024, délai de déclaration nul, unité tête : fin déclarée au 31/12/2025, 1 175 décès inchangés, exposition de 43 014 778 à 47 803 943 jours (+11,1 %) | `86bedc2` |
 | l. 30351, TU14 | 44 cellules à taux non nul sur 72 âges ; groupe non renseigné sans exposition à 46 âges | `265e255`, `c83e17f` |
 | l. 37069, résolution de θ₈₀ sur R11 et R12 | 16 itérations au plus (huit résolutions, 21/11/2026 ; plateforme non consignée) | `e62d17c` |
 | l. 43612, mentions du rapport sous `tete` | 93 mentions identiques depuis #479, sur 99 | `a396d32` pour 93 ; 99 : 93 et les six mentions que la documentation nomme encore |
