@@ -5521,7 +5521,7 @@ R35 y sont identiques aux fichiers versés, hors en-têtes (\emph{rapporté} par
 recopiées~; \code{SANS\_REFERENCE} redevient vide, et aucune transition n'a été déclarée. C'est une
 \textbf{table finale nouvelle}~: le mainteneur a visé la création le 29/12/2026 (décision M1273), sur
 avis favorable d'\code{actuary-approfondi}, sans attendre le constat de simulation sur la marge
-(issue~\#648). Aucune autre table finale, aucun verdict,
+(issue~\#648~; section~\ref{sec:marge-quantile}), qui n'a depuis révélé aucun défaut du moteur, à la précision de ses règles d'arrêt. Aucune autre table finale, aucun verdict,
 aucune valeur de table homologuée embarquée ne change.
 
 \begin{encadre}
@@ -5728,8 +5728,9 @@ aucune valeur de table homologuée embarquée ne change.
     table unique, une marge à facteur déclaré, le rachat, le tirage par contrats, les états
     \code{ln\_intensite\_infinie} et \code{non\_produite} et les refus de l'étape ne sont couverts
     que par les tests unitaires (\code{tests/unitaires/test\_incertitude.R}~;
-    section~\ref{sec:incertitude}). Aucune référence ne juge la couverture des intervalles~: c'est
-    l'objet du constat de simulation de la même section.
+    section~\ref{sec:incertitude}). Aucune référence ne juge la couverture des intervalles, ni le niveau atteint par
+    une marge par quantile~: c'est l'objet des constats de simulation des sections~\ref{sec:incertitude}
+    et~\ref{sec:marge-quantile}.
   \item R6 comprend une cellule définie à $\hat q_x = 1$ avec un seul exposé
     à risque~: la référence fige ce cas d'instabilité de l'estimateur
     produit-limite sous troncature (section~\ref{sec:brut-kaplan-meier}),
@@ -22320,7 +22321,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     Laplace), conditionnels au $\lambda$ retenu~; \textbf{ce ne sont pas des
     intervalles de confiance}, et leur couverture fréquentiste n'est pas
     établie~: aucun constat de simulation n'est versé
-    (section~\ref{sec:lissage-verifications}, constat de couverture).
+    (section~\ref{sec:lissage-verifications}, constat de couverture). Celui de la section~\ref{sec:incertitude}
+    porte sur les intervalles du bootstrap par têtes, non sur ceux-ci.
   \item \textbf{Conservation}~: l'équation du score, $P\mathbf{1} = 0$ et,
     pour $z \ge 2$, $P x = 0$, donne $\sum (\hat m - D) = 0$ et, pour
     $z \ge 2$, $\sum x (\hat m - D) = 0$, à la convergence de l'algorithme
@@ -30872,11 +30874,10 @@ de la couverture par simulation.}
 \textcolor{financeblue}{\textbf{Couverture mesurée par simulation}} \\
 \endhead
 \code{lissage} & \code{wh\_quadratique} (critère \code{declare})~; \code{wh\_poisson} sous \code{laml} & oui \\
-\code{lissage} & \code{wh\_poisson} sous \code{declare} & non. La mesure exploratoire «~$\lambda$ fixé~» de la spécification, §~3.2, garde dans les réplications un $\lambda$ choisi par la LAML sur la base observée~: ce n'est pas un paramètre déclaré \\
+\code{lissage} & \code{wh\_poisson} sous \code{declare} & oui, à $\lambda = 10^6$ et $\lambda = 10^{10}$ (issue~\#648) \\
 \code{positionnement} & \code{smr} & oui, sous une référence égale à la loi vraie \\
 \code{positionnement} & \code{brass}, \code{glm\_reference} & non \\
-\code{fermeture} & \code{denuit\_goderniaux}, \code{kannisto\_k1} & non par le moteur~; mesure exploratoire hors du moteur seulement (\emph{rapportée}, spécification, §~3.2) \\
-\code{fermeture} & \code{kannisto\_k2}, \code{coale\_kisker} & non \\
+\code{fermeture} & \code{denuit\_goderniaux}, \code{kannisto\_k1}, \code{kannisto\_k2}, \code{coale\_kisker} & oui, après le lissage quadratique, sous deux lois vraies (issue~\#648) \\
 \code{table\_unique} & \code{combinaison\_qx}, \code{combinaison\_lx}, \code{population\_regroupee} & non \\
 \end{longtable}
 }
@@ -30959,7 +30960,10 @@ table\_unique~».\par}
 
 \subsubsection*{Constat de couverture}
 
-{\sloppy\hbadness=10000 \textbf{Constat de simulation}, sans garantie de couverture. Sur des
+{\sloppy\hbadness=10000 \textbf{Constat de simulation}, sans garantie de couverture. Il compte deux
+passages~: les scénarios C1 à C5 (issue~\#644), décrits d'abord, puis F1 à F8, P1 à P3 et M1
+(issue~\#648), qui l'étendent aux fermetures et au lissage de Poisson à paramètre déclaré
+(«~Fermetures et lissage de Poisson à paramètre déclaré~», ci-dessous). Premier passage~: sur des
 portefeuilles simulés sous une loi de Gompertz-Makeham connue, à une seule table, au niveau
 $0{,}95$ et avec 400~réplications, on a mesuré la part des intervalles qui contiennent la loi
 vraie. L'erreur Monte-Carlo, entre parenthèses, est due au nombre de portefeuilles simulés~: elle
@@ -31091,14 +31095,213 @@ près~: un écart réel plus petit que le seuil a moins d'une chance sur deux en
     dépend de la loi du nombre de contrats, choisie pour ce scénario.
 \end{itemize}
 
+\medskip
+{\sloppy\hbadness=10000\noindent
+\textbf{Fermetures et lissage de Poisson à paramètre déclaré} (issue~\#648~; décision M1266).
+\textbf{Constat de simulation}, second passage, même script et même simulateur, au niveau $0{,}95$ et avec
+400~réplications. Scénarios, nombres de portefeuilles, règles d'arrêt et phrases de lecture ont été fixés avant
+le passage (\code{docs/recherche/}\allowbreak\code{2026-12-28-b76-specification-531-648-actuary.md},
+§~9)~; sortie brute, \code{docs/recherche/}\allowbreak\code{2026-12-29-b76-constat-couverture-releve.md}~; lecture
+d'\code{actuary-approfondi}, \code{docs/recherche/}\allowbreak\code{2026-12-29-b76-constat-couverture-actuary.md}.
+Les mêmes portefeuilles servent au constat sur la marge (section~\ref{sec:marge-quantile}).\par}
+
+\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \sloppy
+  \item \textbf{Scénarios} (tableau~\ref{tab:scenarios-fermetures}). F1 à F4 portent sur les mêmes portefeuilles et
+    les mêmes tirages, F5 à F8 aussi, sur d'autres~; P1, P2, P3 et M1 ont chacun les leurs. \emph{F}~: lissage
+    de C2, de 40 à 90~ans, puis fermeture, raccordement à 86~ans, ajustement de 75 à 90~ans, fin de table à 120~ans~; procédure
+    de type Coale-Kisker, âge terminal 110~ans, force terminale $0{,}9$, fenêtre de $-4$ à $+3$~ans. \emph{P}~: \code{wh\_poisson}, $z = 3$, de
+    20 à 90~ans, sans fermeture. \emph{M1}~: positionnement de C1.
+  \item \textbf{Lois vraies}. \emph{GM}~: la loi de Gompertz-Makeham ci-dessus. \emph{GM puis Kannisto}~:
+    la même jusqu'à 80~ans, puis $\operatorname{logit} m_x$ linéaire en~$x$, raccordée en niveau et en pente.
+    \emph{TH~00-02}, prolongée par $q_x = 1$ à partir de 110~ans, dont la bosse aux jeunes âges peut révéler un biais de
+    lissage. Deux lois en~F, parce qu'une fermeture qui freine la mortalité aux grands âges ne peut pas retrouver GM~: une seule
+    loi jugerait la loi choisie. À 110~ans, l'intensité vaut $0{,}94$ sous la première et $0{,}54$ sous la
+    seconde~: la force terminale déclarée, $0{,}9$, est proche de l'une et loin de l'autre.
+  \item \textbf{Mesure}~: celle du premier passage. La cible moyenne s'appelle ici \emph{moyenne de la méthode}~: c'est
+    la moyenne des tables de tous les jeux acceptés, y compris ceux qui n'ont pas d'intervalle. Les âges \code{sans\_dispersion} (120~ans en F1 à F3 et F5 à F7,
+    110 à 120~ans en F4 et F8) n'ont ni couverture ni lecture~: leur valeur est fixée par le plan. La dernière tranche de F4 et de F8 s'arrête
+    donc à 109~ans et ne se compare pas à celle des autres.
+  \item \textbf{Lecture}, fixée d'avance, EMC étant l'erreur Monte-Carlo affichée. Une part est \emph{sous le niveau} si elle lui reste
+    inférieure une fois augmentée de trois EMC~; \emph{au-dessus} si elle lui reste supérieure une fois diminuée de trois fois
+    la plus grande de l'EMC affichée et de l'EMC au niveau, $\sqrt{95 \times 5 / n}$ en points pour $n$~jeux~; sinon
+    \emph{compatible avec le niveau}, ce qui ne veut pas dire que le niveau est atteint~: un écart de quelques points passe
+    inaperçu. Chaque lecture ne vaut que \emph{dans son scénario}.
+  \item \textbf{Règles d'arrêt}, contre un défaut du moteur, aucun arrêt anticipé, aucune relance.
+    \begin{itemize}[leftmargin=*, itemsep=2pt]
+      \item \emph{R-a}, quatre comparaisons~: les marges de M1 contre la loi vraie, pour la rente viagère à
+        65~ans (section~\ref{sec:marge-quantile}). \emph{Hypothèse nulle}~: la part est celle que donne un calcul fait hors du
+        moteur, avant le passage. \emph{Région}~: celle du premier passage, ou moins de 1\,000~jeux mesurés. \emph{Fausse
+        alarme}~: au plus 1,1~\%, borne nominale asymptotique (loi normale et inégalité de l'union).
+      \item \emph{R-b}, quarante-huit comparaisons~: F1 à F8 contre la moyenne de la méthode, pour chaque tranche au-delà de 85~ans et
+        pour les deux marges à $0{,}95$ de la rente viagère à 65~ans. \emph{Hypothèse nulle}~: la part est de 95~\%.
+        \emph{Région}~: $\hat c + 3\,\text{EMC} < 90$~\%, EMC étant la plus petite de l'EMC affichée et de l'EMC
+        au niveau, ou moins de 240~jeux mesurés. \emph{Fausse alarme}~: au plus 0,3~\%, de même nature. La règle ne détecte
+        qu'une part inférieure à 86~\% environ.
+    \end{itemize}
+    \emph{Conditions}~: une graine par jeu et par usage, dans la plage déclarée 22562000 à 22569999. Les comparaisons
+    à la loi vraie, en F et en~P, sont \textbf{descriptives}~: un écart y est un résultat, non un défaut du code.
+\end{itemize}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{1.4cm}p{2.2cm}p{4.1cm}p{0.9cm}p{1.2cm}p{1.6cm}p{2.0cm}@{}}
+\caption{Scénarios du second passage. \emph{Jeux}~: portefeuilles simulés. \emph{Refusés}~: à la construction.
+\emph{Sans intervalle}~: plus d'un quart des réplications refusées. \emph{Événements}~: moyenne et
+étendue. \emph{Constats de simulation} (R~4.3.3, hors plateforme de référence, passage du 29/12/2026 sur le commit
+\code{d398de0}).}
+\label{tab:scenarios-fermetures}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Loi vraie}} &
+\textcolor{financeblue}{\textbf{Méthode}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Refusés}} &
+\textcolor{financeblue}{\textbf{Sans intervalle}} &
+\textcolor{financeblue}{\textbf{Événements}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Loi vraie}} &
+\textcolor{financeblue}{\textbf{Méthode}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Refusés}} &
+\textcolor{financeblue}{\textbf{Sans intervalle}} &
+\textcolor{financeblue}{\textbf{Événements}} \\
+\endhead
+F1 à~F4 & GM & quadratique, puis F1~Denuit-Goderniaux, F2~Kannisto~K1, F3~Kannisto~K2, F4~type Coale-Kisker & 300 & 2 & 7 sur 298 & 623 (557 à~700) \\
+F5 à~F8 & GM puis Kannisto & les mêmes, dans le même ordre & 300 & 2 & 10 sur 298 & 620 (550 à~693) \\
+P1 & TH~00-02 & \code{wh\_poisson}, $\lambda = 10^6$ & 300 & 0 & 0 & 809 (737 à~892) \\
+P2 & TH~00-02 & \code{wh\_poisson}, $\lambda = 10^{10}$ & 300 & 0 & 0 & 803 (730 à~873) \\
+P3 & GM & \code{wh\_poisson}, $\lambda = 10^6$ & 300 & 0 & 0 & 629 (551 à~683) \\
+M1 & GM & SMR sur la loi vraie, 2\,100~têtes & 1\,000 & 0 & 0 & 110 (81 à~142) \\
+\end{longtable}
+}
+
+{\sloppy\hbadness=10000\noindent
+Hors M1, 12\,000~têtes. En~F, la part de réplications refusées est de 3,3 à 3,4~\% en moyenne, et de 47,2~\% au plus~; elle est au plus
+de 4,5~\% en~P, nulle en M1. Tous les refus à la construction, et presque tous ceux des réplications en~F, ont pour motif
+\code{lissage\_taux\_hors\_domaine}.\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{2.0cm}p{2.2cm}p{1.3cm}p{3.4cm}p{4.2cm}@{}}
+\caption{Couverture, en~\%, des intervalles au niveau 95~\%, second passage. Entre parenthèses~: erreur
+Monte-Carlo, en points. Jeux~: ceux dont des intervalles sont rendus. $\downarrow$~: sous le niveau, dans ce scénario~; sans signe~: compatible avec
+le niveau, dans ce scénario~; aucune part n'est au-dessus. F1 à~F4, puis F5 à~F8, ont des résultats identiques de 40 à 85~ans, où
+la fermeture ne joue pas. Une erreur de~0,0 dit que les jeux donnent presque tous le même résultat, non que la part est
+certaine. \emph{Constats de simulation}, mêmes conditions que le tableau~\ref{tab:scenarios-fermetures}.}
+\label{tab:couverture-fermetures}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Âges}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Loi vraie}} &
+\textcolor{financeblue}{\textbf{Moyenne de la méthode}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Âges}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Loi vraie}} &
+\textcolor{financeblue}{\textbf{Moyenne de la méthode}} \\
+\endhead
+F1 à~F4 & 40 à~85 & 291 & 94,6 (0,6) & 94,9 (0,5) \\
+F1 & 86 à~90 & 291 & 0,1 (0,1)~$\downarrow$ & 95,9 (1,2) \\
+F1 & 91 à~95 & 291 & 0,0 (0,0)~$\downarrow$ & 95,9 (1,2) \\
+F1 & 96 à~105 & 291 & 0,0 (0,0)~$\downarrow$ & 95,9 (1,2) \\
+F1 & 106 à~119 & 291 & 0,0 (0,0)~$\downarrow$ & 95,9 (1,2) \\
+F2 & 86 à~90 & 291 & 89,2 (1,7)~$\downarrow$ & 94,8 (1,3) \\
+F2 & 91 à~95 & 291 & 82,2 (2,1)~$\downarrow$ & 94,4 (1,3) \\
+F2 & 96 à~105 & 291 & 49,8 (2,2)~$\downarrow$ & 93,8 (1,4) \\
+F2 & 106 à~119 & 291 & 0,7 (0,2)~$\downarrow$ & 93,9 (1,4) \\
+F3 & 86 à~90 & 291 & 95,4 (1,2) & 95,5 (1,2) \\
+F3 & 91 à~95 & 291 & 94,1 (1,3) & 94,7 (1,3) \\
+F3 & 96 à~105 & 291 & 83,6 (1,7)~$\downarrow$ & 94,2 (1,4) \\
+F3 & 106 à~119 & 291 & 9,8 (0,6)~$\downarrow$ & 93,6 (1,4) \\
+F4 & 86 à~90 & 291 & 89,4 (1,7)~$\downarrow$ & 94,8 (1,3) \\
+F4 & 91 à~95 & 291 & 84,1 (2,1)~$\downarrow$ & 94,2 (1,3) \\
+F4 & 96 à~105 & 291 & 78,5 (2,3)~$\downarrow$ & 93,4 (1,4) \\
+F4 & 106 à~109 & 291 & 40,0 (2,0)~$\downarrow$ & 92,8 (1,5) \\
+F5 à~F8 & 40 à~85 & 288 & 93,4 (0,6) & 94,0 (0,6) \\
+F5 & 86 à~90 & 288 & 0,1 (0,1)~$\downarrow$ & 92,4 (1,6) \\
+F5 & 91 à~95 & 288 & 0,0 (0,0)~$\downarrow$ & 92,4 (1,6) \\
+F5 & 96 à~105 & 288 & 0,0 (0,0)~$\downarrow$ & 92,3 (1,6) \\
+F5 & 106 à~119 & 288 & 0,0 (0,0)~$\downarrow$ & 92,0 (1,6) \\
+F6 & 86 à~90 & 288 & 90,2 (1,7) & 94,8 (1,3) \\
+F6 & 91 à~95 & 288 & 88,1 (1,9)~$\downarrow$ & 94,7 (1,3) \\
+F6 & 96 à~105 & 288 & 87,1 (2,0)~$\downarrow$ & 94,2 (1,4) \\
+F6 & 106 à~119 & 288 & 87,4 (1,9)~$\downarrow$ & 93,4 (1,4) \\
+F7 & 86 à~90 & 288 & 95,6 (1,1) & 96,0 (1,1) \\
+F7 & 91 à~95 & 288 & 95,7 (1,2) & 95,5 (1,2) \\
+F7 & 96 à~105 & 288 & 95,8 (1,2) & 95,6 (1,2) \\
+F7 & 106 à~119 & 288 & 95,7 (1,2) & 95,0 (1,3) \\
+F8 & 86 à~90 & 288 & 90,6 (1,6) & 94,8 (1,3) \\
+F8 & 91 à~95 & 288 & 91,4 (1,6) & 94,5 (1,3) \\
+F8 & 96 à~105 & 288 & 75,4 (1,2)~$\downarrow$ & 94,5 (1,3) \\
+F8 & 106 à~109 & 288 & 0,6 (0,2)~$\downarrow$ & 93,8 (1,4) \\
+P1 & 20 à~24 & 300 & 79,0 (2,2)~$\downarrow$ & 92,5 (1,5) \\
+P1 & 25 à~29 & 300 & 91,5 (1,4) & 93,7 (1,3) \\
+P1 & 30 à~39 & 300 & 90,0 (1,5)~$\downarrow$ & 94,4 (1,1) \\
+P1 & 40 à~64 & 300 & 91,3 (1,0)~$\downarrow$ & 93,4 (1,0) \\
+P1 & 65 à~84 & 300 & 93,2 (0,9) & 93,4 (0,9) \\
+P1 & 85 à~90 & 300 & 94,9 (1,1) & 95,2 (1,2) \\
+P2 & 20 à~24 & 300 & 88,0 (1,6)~$\downarrow$ & 94,3 (1,3) \\
+P2 & 25 à~29 & 300 & 92,6 (1,3) & 94,4 (1,3) \\
+P2 & 30 à~39 & 300 & 83,3 (2,0)~$\downarrow$ & 94,9 (1,2) \\
+P2 & 40 à~64 & 300 & 79,2 (1,4)~$\downarrow$ & 94,4 (1,0) \\
+P2 & 65 à~84 & 300 & 91,7 (0,9)~$\downarrow$ & 93,8 (0,9) \\
+P2 & 85 à~90 & 300 & 87,8 (1,8)~$\downarrow$ & 94,4 (1,3) \\
+P3 & 20 à~24 & 300 & 84,5 (2,1)~$\downarrow$ & 85,5 (2,0)~$\downarrow$ \\
+P3 & 25 à~29 & 300 & 87,3 (1,9)~$\downarrow$ & 88,5 (1,8)~$\downarrow$ \\
+P3 & 30 à~39 & 300 & 92,8 (1,2) & 92,9 (1,2) \\
+P3 & 40 à~64 & 300 & 93,0 (1,0) & 93,4 (1,0) \\
+P3 & 65 à~84 & 300 & 94,8 (0,8) & 95,0 (0,8) \\
+P3 & 85 à~90 & 300 & 96,6 (0,9) & 96,7 (0,9) \\
+M1 & 20 à~90 & 1\,000 & 93,8 (0,8) & 93,8 (0,8) \\
+\end{longtable}
+}
+
+{\sloppy\hbadness=10000\noindent
+\textbf{Résultat des règles}~: aucun arrêt, ni pour R-a, ni pour R-b. Aucun défaut du moteur n'est donc révélé, à la
+précision de ces règles.\par}
+
+\medskip
+\noindent
+\textbf{Lecture du second passage.}
+\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \sloppy
+  \item \textbf{Contre la moyenne de la méthode}. L'intervalle décrit la variabilité du tirage, non l'écart entre la méthode et la
+    loi vraie. Sa couverture de la moyenne de la méthode est compatible avec 95~\% dans toutes les tranches mesurées,
+    sauf deux~: sous \code{wh\_poisson} à $\lambda = 10^6$ et la loi GM (P3), 85,5~\% (2,0) de 20 à 24~ans et 88,5~\% (1,8)
+    de 25 à 29~ans, sur 300~jeux. L'intervalle n'y atteint pas son niveau, même contre la moyenne de la méthode, dans ce scénario.
+    Les décès sont rares à ces âges~; que ce soit la cause est une \emph{hypothèse}, non testée.
+  \item \textbf{Fermetures, contre la loi vraie}. La couverture dépend de la loi de fermeture et de la loi vraie. Avec
+    Denuit-Goderniaux, sous les deux lois simulées, l'intervalle ne contient presque jamais la loi vraie
+    au-delà de 85~ans~: 0,1~\% (0,1) de 86 à 90~ans, 0,0~\% ensuite. Il contient pourtant la moyenne de la méthode dans 95,9~\%
+    (1,2) des cas sous la première loi (291~jeux) et dans 92,0 à 92,4~\% (1,6) sous la seconde (288~jeux). Cette loi fermée n'a qu'un paramètre ajusté~:
+    ses quatre tranches ne sont pas quatre constats séparés. Avec Kannisto~K2, la couverture de la loi vraie de 96 à 105~ans est de 83,6~\% (1,7) sous la première loi et de
+    95,8~\% (1,2) sous la seconde. Partout où la loi vraie est manquée au-delà de 85~ans, la moyenne de la méthode est
+    couverte~: \textbf{l'écart vient de la méthode ou de la loi de fermeture, non du tirage}. La part du lissage et celle de la fermeture
+    ne sont pas séparées.
+  \item \textbf{Lissage de Poisson à paramètre déclaré, contre la loi vraie TH~00-02}. À $\lambda = 10^6$ (P1), trois tranches sur six
+    sont sous le niveau, dont 79,0~\% (2,2) de 20 à 24~ans. À $\lambda = 10^{10}$ (P2), cinq sur six, dont 79,2~\% (1,4) de 40 à 64~ans. La
+    moyenne de la méthode y est couverte~: \textbf{l'écart vient de la méthode de lissage, non du tirage}. P1 et P2 n'ont pas
+    les mêmes portefeuilles~; aucune comparaison entre eux n'était prévue.
+  \item \textbf{Aucun classement des fermetures ne s'en déduit}. Chaque ligne dépend des deux lois vraies simulées et des réglages
+    déclarés. Les lectures, dépendantes entre elles, ne sont pas corrigées de leur nombre~: une lecture proche de son seuil ne suffit pas à elle
+    seule. C'est le cas, à moins d'un point du seuil, de 86 à 90~ans en F2 et en F4, de 30 à 39 et de 40 à 64~ans en~P1, de 65 à 84~ans en~P2.
+\end{itemize}
+
 \begin{encadre}
 \small
-\textbf{Portée du constat.} Il ne couvre ni Brass, ni le GLM sur référence, ni le
-lissage de Poisson à paramètre déclaré, ni les fermetures, ni la table unique, ni les stocks successifs,
-ni le rachat. L'admission de ces cas sous l'étape repose sur l'équivalence avec la base où les têtes
+\textbf{Portée du constat.} Il ne couvre ni Brass, ni le GLM sur référence, ni la table unique, ni les
+stocks successifs, ni le rachat. L'admission de ces cas sous l'étape repose sur l'équivalence avec la base où les têtes
 tirées sont dupliquées, \textbf{non sur une couverture mesurée}. Il ne couvre pas non plus un autre
-niveau que $0{,}95$, un autre nombre de réplications que 400, plusieurs segments, une autre loi vraie,
-ni l'écart de forme d'une table de référence réelle, celle de C1 et de C4 étant la loi vraie elle-même.
+niveau que $0{,}95$, un autre nombre de réplications que 400, plusieurs segments, d'autres lois vraies que celles
+simulées, d'autres paramètres de lissage ou réglages de fermeture que ceux déclarés,
+ni l'écart de forme d'une table de référence réelle, celle de C1, de C4 et de M1 étant la loi vraie elle-même. Les
+fermetures n'y sont mesurées qu'après le lissage quadratique.
 C4 réunit les contrats de mêmes dates avant le tirage~: il n'éprouve pas le tirage d'un bloc de plusieurs
 observations, que vérifie un test unitaire (ci-dessous). Le seuil de 600~événements de l'avertissement
 \code{incertitude\_peu\_evenements} est une convention. La phrase que cet avertissement écrit sous la LAML repose
@@ -32270,10 +32473,12 @@ Tous sont dénombrés par tables, et aucun ne refuse la construction.
     fermée~: le quantile ne tient compte ni du choix de la loi de fermeture, ni de celui de ses âges et de
     ses paramètres déclarés. Constat de simulation, sous une loi vraie connue~: pour certaines des
     combinaisons essayées de loi de fermeture, de risque et de rente, une marge au niveau de 95~\% n'a pas
-    couvert la vraie valeur de la rente dans bien plus de 5~\% des portefeuilles.~»
+    couvert la vraie valeur de la rente dans bien plus de 5~\% des portefeuilles.~» Le constat ci-dessous le vérifie
+    sous chacune des deux lois vraies simulées en~F.
     \textbf{L'absence de cet avertissement ne vaut pas niveau atteint}~: elle dit seulement que la rente ne
     lit aucun âge remplacé ou extrapolé. Les autres limites de l'encadré demeurent, dont le biais de
-    lissage, que l'outil ne sait pas mesurer sur des données réelles.
+    lissage, que l'outil ne sait pas mesurer sur des données réelles. Le constat ci-dessous en donne des exemples~: sur des tables
+    non fermées, donc sans cet avertissement, une marge à 95~\% y manque la rente de la loi vraie dans 11,3 à 38,3~\% des portefeuilles, selon le cas.
   \item \code{marge\_quantile\_sens\_contraire}, quand le facteur va contre le risque déclaré, $k > 1$ sous le
     risque de longévité ou $k < 1$ sous le risque de décès. Au moins la moitié des réplications donnent
     alors une rente plus petite (longévité) ou plus grande (décès) que la table estimée~: elles sont
@@ -32341,7 +32546,217 @@ mentions ont donc un texte propre, de même clé suivie de \code{\_quantile} dan
 
 \subsubsection*{Constat de simulation de la marge par quantile}
 
-\emph{À rédiger (issue~\#648).}
+{\sloppy\hbadness=10000\noindent
+\textbf{Constat de simulation}, sans garantie de niveau (issue~\#648). \textbf{Question}~: sur des portefeuilles simulés sous une loi connue, dans quelle part la
+rente après marge atteint-elle sa cible~? Portefeuilles, lois vraies, méthodes, signes de lecture et règles d'arrêt sont
+ceux des scénarios F1 à F8, P1 à P3 et M1 de la section~\ref{sec:incertitude}
+(«~Fermetures et lissage de Poisson à paramètre déclaré~», tableau~\ref{tab:scenarios-fermetures}). Le facteur est
+celui que rend \code{calculer\_marge()}, fonction du moteur, sur la table et les réplications utiles de chaque portefeuille.\par}
+
+\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \sloppy
+  \item \textbf{Marges}~: niveaux $0{,}75$ et $0{,}95$, risques de longévité et de décès, trois rentes à échoir à
+    2~\%~: viagère à 65~ans, viagère à 85~ans, temporaire de 45 à 64~ans. En P et en M1, sans fermeture, les
+    rentes viagères sont \emph{arrêtées à 90~ans}, dernier âge de la table, des deux côtés de la comparaison~: elles ne se comparent pas à celles
+    de~F.
+  \item \textbf{Mesure}~: part des portefeuilles où la rente après marge est au moins égale à la cible (longévité), ou au plus
+    égale (décès). Deux cibles, à ne pas confondre~: la \emph{rente de la loi vraie}, que l'on voudrait connaître~; la
+    \emph{rente moyenne de la méthode}, moyenne des rentes avant marge des portefeuilles acceptés, seule visée par la
+    marge. Les portefeuilles sans intervalle, où la marge est refusée, sont hors du calcul~: chaque part vaut sous
+    condition que la table et la marge soient rendues.
+  \item \textbf{Règle R-a}, contre des références calculées hors du moteur sur 3\,999~portefeuilles, rente viagère à 65~ans, M1~: au
+    niveau $0{,}75$, 77,0~\% (0,7) en longévité et 75,0~\% (0,7) en décès~; au niveau $0{,}95$, 95,7~\% (0,3) et 94,6~\% (0,4). Écarts mesurés, dans le
+    même ordre~: $-2{,}5$, $-2{,}7$, $-1{,}5$ et $-0{,}5$~points, pour des seuils de 4,6, 4,7, 2,4 et 2,5~: aucun arrêt. Les
+    quatre écarts sont négatifs, sur les mêmes portefeuilles~; un écart réel plus petit que son seuil a moins d'une chance sur
+    deux environ d'être détecté.
+\end{itemize}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{1.4cm}p{1.5cm}p{0.9cm}p{2.4cm}p{2.1cm}p{2.4cm}p{2.1cm}@{}}
+\caption{Part, en~\%, des portefeuilles où la rente après une marge au niveau $0{,}95$ atteint sa cible~: rente de la loi vraie, ou rente
+moyenne de la méthode. Entre parenthèses~: erreur Monte-Carlo, en points. $\downarrow$, $\uparrow$~: sous le niveau, au-dessus du niveau, dans ce
+scénario~; sans signe~: compatible avec le niveau, dans ce scénario. *~: rente arrêtée à 90~ans. \emph{Constats de simulation}, mêmes
+conditions que le tableau~\ref{tab:scenarios-fermetures}.}
+\label{tab:marge-quantile-95}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Rente}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Longévité, loi vraie}} &
+\textcolor{financeblue}{\textbf{Longévité, moyenne}} &
+\textcolor{financeblue}{\textbf{Décès, loi vraie}} &
+\textcolor{financeblue}{\textbf{Décès, moyenne}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Rente}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Longévité, loi vraie}} &
+\textcolor{financeblue}{\textbf{Longévité, moyenne}} &
+\textcolor{financeblue}{\textbf{Décès, loi vraie}} &
+\textcolor{financeblue}{\textbf{Décès, moyenne}} \\
+\endhead
+F1 & 65~ans & 291 & 38,8 (2,9)~$\downarrow$ & 94,8 (1,3) & 100,0 (0,0)~$\uparrow$ & 95,5 (1,2) \\
+F2 & 65~ans & 291 & 97,3 (1,0) & 94,5 (1,3) & 89,7 (1,8) & 95,5 (1,2) \\
+F3 & 65~ans & 291 & 94,8 (1,3) & 93,1 (1,5) & 94,2 (1,4) & 95,9 (1,2) \\
+F4 & 65~ans & 291 & 96,2 (1,1) & 94,5 (1,3) & 92,8 (1,5) & 95,2 (1,3) \\
+F5 & 65~ans & 288 & 35,1 (2,8)~$\downarrow$ & 94,4 (1,4) & 100,0 (0,0)~$\uparrow$ & 95,5 (1,2) \\
+F6 & 65~ans & 288 & 96,5 (1,1) & 93,1 (1,5) & 89,2 (1,8)~$\downarrow$ & 95,5 (1,2) \\
+F7 & 65~ans & 288 & 95,8 (1,2) & 93,4 (1,5) & 95,8 (1,2) & 96,5 (1,1) \\
+F8 & 65~ans & 288 & 95,5 (1,2) & 93,8 (1,4) & 93,1 (1,5) & 96,5 (1,1) \\
+P1 & 65~ans* & 300 & 94,0 (1,4) & 94,7 (1,3) & 93,0 (1,5) & 92,7 (1,5) \\
+P2 & 65~ans* & 300 & 96,0 (1,1) & 96,0 (1,1) & 92,3 (1,5) & 92,7 (1,5) \\
+P3 & 65~ans* & 300 & 94,3 (1,3) & 94,3 (1,3) & 93,7 (1,4) & 94,3 (1,3) \\
+M1 & 65~ans* & 1\,000 & 94,2 (0,7) & 93,8 (0,8) & 94,1 (0,7) & 94,4 (0,7) \\
+F1 & 85~ans & 291 & 0,0 (0,0)~$\downarrow$ & 94,8 (1,3) & 100,0 (0,0)~$\uparrow$ & 95,9 (1,2) \\
+F2 & 85~ans & 291 & 99,7 (0,3)~$\uparrow$ & 93,8 (1,4) & 78,4 (2,4)~$\downarrow$ & 94,8 (1,3) \\
+F3 & 85~ans & 291 & 98,3 (0,8) & 91,8 (1,6) & 92,1 (1,6) & 95,9 (1,2) \\
+F4 & 85~ans & 291 & 99,3 (0,5)~$\uparrow$ & 94,5 (1,3) & 82,8 (2,2)~$\downarrow$ & 94,8 (1,3) \\
+F5 & 85~ans & 288 & 0,0 (0,0)~$\downarrow$ & 93,1 (1,5) & 100,0 (0,0)~$\uparrow$ & 94,4 (1,4) \\
+F6 & 85~ans & 288 & 98,6 (0,7) & 94,1 (1,4) & 83,0 (2,2)~$\downarrow$ & 95,1 (1,3) \\
+F7 & 85~ans & 288 & 97,6 (0,9) & 95,5 (1,2) & 94,4 (1,4) & 95,8 (1,2) \\
+F8 & 85~ans & 288 & 97,6 (0,9) & 93,8 (1,4) & 88,9 (1,9)~$\downarrow$ & 94,8 (1,3) \\
+P1 & 85~ans* & 300 & 94,7 (1,3) & 94,7 (1,3) & 94,7 (1,3) & 94,3 (1,3) \\
+P2 & 85~ans* & 300 & 99,3 (0,5)~$\uparrow$ & 93,3 (1,4) & 77,3 (2,4)~$\downarrow$ & 94,7 (1,3) \\
+P3 & 85~ans* & 300 & 96,3 (1,1) & 96,3 (1,1) & 97,3 (0,9) & 97,3 (0,9) \\
+M1 & 85~ans* & 1\,000 & 94,2 (0,7) & 94,2 (0,7) & 94,1 (0,7) & 94,2 (0,7) \\
+F1 à~F4 & 45 à~64 & 291 & 97,3 (1,0) & 97,3 (1,0) & 92,8 (1,5) & 92,8 (1,5) \\
+F5 à~F8 & 45 à~64 & 288 & 94,4 (1,4) & 94,4 (1,4) & 92,7 (1,5) & 92,0 (1,6) \\
+P1 & 45 à~64 & 300 & 98,3 (0,7) & 96,0 (1,1) & 88,7 (1,8)~$\downarrow$ & 93,3 (1,4) \\
+P2 & 45 à~64 & 300 & 99,3 (0,5)~$\uparrow$ & 94,7 (1,3) & 61,7 (2,8)~$\downarrow$ & 93,0 (1,5) \\
+P3 & 45 à~64 & 300 & 96,7 (1,0) & 96,3 (1,1) & 92,0 (1,6) & 93,3 (1,4) \\
+M1 & 45 à~64 & 1\,000 & 94,2 (0,7) & 94,3 (0,7) & 94,1 (0,7) & 94,0 (0,8) \\
+\end{longtable}
+}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{1.4cm}p{1.5cm}p{0.9cm}p{2.4cm}p{2.1cm}p{2.4cm}p{2.1cm}@{}}
+\caption{Même mesure, pour une marge au niveau $0{,}75$. Mêmes signes et mêmes conditions que le tableau~\ref{tab:marge-quantile-95}.}
+\label{tab:marge-quantile-75}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Rente}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Longévité, loi vraie}} &
+\textcolor{financeblue}{\textbf{Longévité, moyenne}} &
+\textcolor{financeblue}{\textbf{Décès, loi vraie}} &
+\textcolor{financeblue}{\textbf{Décès, moyenne}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Rente}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{Longévité, loi vraie}} &
+\textcolor{financeblue}{\textbf{Longévité, moyenne}} &
+\textcolor{financeblue}{\textbf{Décès, loi vraie}} &
+\textcolor{financeblue}{\textbf{Décès, moyenne}} \\
+\endhead
+F1 & 65~ans & 291 & 10,3 (1,8)~$\downarrow$ & 76,3 (2,5) & 99,3 (0,5)~$\uparrow$ & 74,2 (2,6) \\
+F2 & 65~ans & 291 & 86,6 (2,0)~$\uparrow$ & 71,5 (2,7) & 61,5 (2,9)~$\downarrow$ & 73,2 (2,6) \\
+F3 & 65~ans & 291 & 73,5 (2,6) & 71,8 (2,6) & 69,1 (2,7) & 73,9 (2,6) \\
+F4 & 65~ans & 291 & 82,8 (2,2)~$\uparrow$ & 71,1 (2,7) & 64,6 (2,8)~$\downarrow$ & 73,5 (2,6) \\
+F5 & 65~ans & 288 & 9,4 (1,7)~$\downarrow$ & 76,0 (2,5) & 99,7 (0,3)~$\uparrow$ & 73,6 (2,6) \\
+F6 & 65~ans & 288 & 84,4 (2,1)~$\uparrow$ & 76,4 (2,5) & 63,2 (2,8)~$\downarrow$ & 74,7 (2,6) \\
+F7 & 65~ans & 288 & 79,2 (2,4) & 74,7 (2,6) & 70,8 (2,7) & 75,0 (2,6) \\
+F8 & 65~ans & 288 & 82,6 (2,2) & 76,7 (2,5) & 68,4 (2,7) & 75,7 (2,5) \\
+P1 & 65~ans* & 300 & 72,0 (2,6) & 73,7 (2,5) & 76,0 (2,5) & 73,7 (2,5) \\
+P2 & 65~ans* & 300 & 72,3 (2,6) & 72,3 (2,6) & 74,3 (2,5) & 75,3 (2,5) \\
+P3 & 65~ans* & 300 & 78,0 (2,4) & 77,7 (2,4) & 74,3 (2,5) & 76,0 (2,5) \\
+M1 & 65~ans* & 1\,000 & 74,5 (1,4) & 73,8 (1,4) & 72,3 (1,4) & 73,2 (1,4) \\
+F1 & 85~ans & 291 & 0,0 (0,0)~$\downarrow$ & 72,5 (2,6) & 100,0 (0,0)~$\uparrow$ & 75,6 (2,5) \\
+F2 & 85~ans & 291 & 92,4 (1,6)~$\uparrow$ & 69,4 (2,7) & 44,0 (2,9)~$\downarrow$ & 77,7 (2,4) \\
+F3 & 85~ans & 291 & 78,7 (2,4) & 68,4 (2,7) & 66,0 (2,8)~$\downarrow$ & 77,3 (2,5) \\
+F4 & 85~ans & 291 & 90,0 (1,8)~$\uparrow$ & 69,8 (2,7) & 50,2 (2,9)~$\downarrow$ & 76,6 (2,5) \\
+F5 & 85~ans & 288 & 0,0 (0,0)~$\downarrow$ & 75,3 (2,5) & 100,0 (0,0)~$\uparrow$ & 75,0 (2,6) \\
+F6 & 85~ans & 288 & 87,8 (1,9)~$\uparrow$ & 74,3 (2,6) & 55,2 (2,9)~$\downarrow$ & 78,5 (2,4) \\
+F7 & 85~ans & 288 & 77,1 (2,5) & 72,9 (2,6) & 72,9 (2,6) & 79,2 (2,4) \\
+F8 & 85~ans & 288 & 84,4 (2,1)~$\uparrow$ & 75,3 (2,5) & 62,2 (2,9)~$\downarrow$ & 77,8 (2,5) \\
+P1 & 85~ans* & 300 & 75,7 (2,5) & 76,3 (2,5) & 74,3 (2,5) & 73,0 (2,6) \\
+P2 & 85~ans* & 300 & 91,7 (1,6)~$\uparrow$ & 72,7 (2,6) & 44,7 (2,9)~$\downarrow$ & 71,7 (2,6) \\
+P3 & 85~ans* & 300 & 75,7 (2,5) & 75,7 (2,5) & 75,0 (2,5) & 75,0 (2,5) \\
+M1 & 85~ans* & 1\,000 & 74,5 (1,4) & 74,2 (1,4) & 72,3 (1,4) & 72,7 (1,4) \\
+F1 à~F4 & 45 à~64 & 291 & 77,7 (2,4) & 77,0 (2,5) & 73,5 (2,6) & 74,6 (2,6) \\
+F5 à~F8 & 45 à~64 & 288 & 74,7 (2,6) & 75,3 (2,5) & 72,6 (2,6) & 71,5 (2,7) \\
+P1 & 45 à~64 & 300 & 85,7 (2,0)~$\uparrow$ & 72,7 (2,6) & 57,3 (2,9)~$\downarrow$ & 72,3 (2,6) \\
+P2 & 45 à~64 & 300 & 96,7 (1,0)~$\uparrow$ & 76,0 (2,5) & 25,7 (2,5)~$\downarrow$ & 74,0 (2,5) \\
+P3 & 45 à~64 & 300 & 77,0 (2,4) & 75,7 (2,5) & 71,7 (2,6) & 73,0 (2,6) \\
+M1 & 45 à~64 & 1\,000 & 74,5 (1,4) & 74,9 (1,4) & 72,3 (1,4) & 72,1 (1,4) \\
+\end{longtable}
+}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{1.4cm}p{4.3cm}p{4.3cm}p{4.3cm}@{}}
+\caption{Rentes avant marge~: loi vraie / moyenne de la méthode, et écart relatif de la seconde, calculé sur les valeurs
+imprimées. *~: rentes viagères arrêtées à 90~ans. \emph{Constats de simulation}, mêmes conditions.}
+\label{tab:marge-quantile-rentes}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Viagère à 65~ans}} &
+\textcolor{financeblue}{\textbf{Viagère à 85~ans}} &
+\textcolor{financeblue}{\textbf{Temporaire de 45 à 64~ans}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Viagère à 65~ans}} &
+\textcolor{financeblue}{\textbf{Viagère à 85~ans}} &
+\textcolor{financeblue}{\textbf{Temporaire de 45 à 64~ans}} \\
+\endhead
+F1 & 15,789 / 15,406 ($-2{,}4$~\%) & 6,754 / 5,673 ($-16{,}0$~\%) & 16,125 / 16,126 (0,0~\%) \\
+F2 & 15,789 / 15,898 ($+0{,}7$~\%) & 6,754 / 7,214 ($+6{,}8$~\%) & 16,125 / 16,126 (0,0~\%) \\
+F3 & 15,789 / 15,824 ($+0{,}2$~\%) & 6,754 / 6,982 ($+3{,}4$~\%) & 16,125 / 16,126 (0,0~\%) \\
+F4 & 15,789 / 15,852 ($+0{,}4$~\%) & 6,754 / 7,071 ($+4{,}7$~\%) & 16,125 / 16,126 (0,0~\%) \\
+F5 & 15,848 / 15,442 ($-2{,}6$~\%) & 6,932 / 5,698 ($-17{,}8$~\%) & 16,125 / 16,123 (0,0~\%) \\
+F6 & 15,848 / 15,948 ($+0{,}6$~\%) & 6,932 / 7,272 ($+4{,}9$~\%) & 16,125 / 16,123 (0,0~\%) \\
+F7 & 15,848 / 15,881 ($+0{,}2$~\%) & 6,932 / 7,063 ($+1{,}9$~\%) & 16,125 / 16,123 (0,0~\%) \\
+F8 & 15,848 / 15,900 ($+0{,}3$~\%) & 6,932 / 7,121 ($+2{,}7$~\%) & 16,125 / 16,123 (0,0~\%) \\
+P1* & 14,107 / 14,096 ($-0{,}1$~\%) & 4,541 / 4,536 ($-0{,}1$~\%) & 15,770 / 15,794 ($+0{,}2$~\%) \\
+P2* & 14,107 / 14,109 (0,0~\%) & 4,541 / 4,645 ($+2{,}3$~\%) & 15,770 / 15,834 ($+0{,}4$~\%) \\
+P3* & 15,230 / 15,238 ($+0{,}1$~\%) & 5,013 / 5,013 (0,0~\%) & 16,125 / 16,127 (0,0~\%) \\
+M1* & 15,230 / 15,239 ($+0{,}1$~\%) & 5,013 / 5,015 (0,0~\%) & 16,125 / 16,124 (0,0~\%) \\
+\end{longtable}
+}
+
+\noindent
+\textbf{Lecture.}
+\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \sloppy
+  \item \textbf{Contre la rente moyenne de la méthode}, la part est compatible avec le niveau pour toutes les marges de tous les
+    scénarios simulés~: la marge décrit le tirage, seul objet qu'elle vise.
+  \item \textbf{Contre la rente de la loi vraie, table fermée}, elle peut manquer son niveau de beaucoup, parce que la
+    loi de fermeture ou le lissage déplace la rente. \emph{Exemple}~: Denuit-Goderniaux sous la loi GM (F1), rente viagère à 65~ans,
+    longévité, $p = 0{,}95$~: la cible est atteinte dans 38,8~\% (2,9) des 291~portefeuilles mesurés~; à 85~ans, dans aucun. Parmi les
+    32~marges à $0{,}95$ dont la rente lit la zone fermée, neuf sont sous le niveau~; la cible y est manquée dans 10,8~\% (F6, 65~ans,
+    décès) à 100,0~\% des portefeuilles (F1 et F5, 85~ans, longévité). La moyenne de la méthode étant atteinte, l'écart vient de la méthode ou de la
+    loi de fermeture, non du tirage.
+  \item \textbf{Contre la rente de la loi vraie, sans fermeture}, elle peut le manquer aussi, \textbf{et aucun avertissement ne le signale}~:
+    \code{marge\_quantile\_zone\_fermee} ne se déclenche que si la rente lit la zone fermée. Seul le statut du facteur rappelle que la marge ne couvre pas le biais de lissage. Trois marges à $0{,}95$ sont
+    sous le niveau, toutes contre le risque de décès, sous TH~00-02, sur 300~portefeuilles chacune. La cible est manquée dans
+    38,3~\% (2,8) des portefeuilles pour la rente temporaire de 45 à 64~ans à $\lambda = 10^{10}$ (P2)~; dans 22,7~\% (2,4) pour la rente
+    viagère à 85~ans arrêtée à 90~ans, au même~$\lambda$~; dans 11,3~\% (1,8) pour la rente temporaire de 45 à 64~ans à $\lambda = 10^6$ (P1),
+    lecture à moins d'un point de son seuil. L'écart vient ici de la méthode de lissage, non du tirage. Un écart de $+0{,}4$~\% sur la rente (P2,
+    45 à 64~ans, tableau~\ref{tab:marge-quantile-rentes}) y suffit.
+  \item \textbf{Sens de l'écart}. Il suit celui des rentes du tableau~\ref{tab:marge-quantile-rentes}~: partout où la marge est sous le
+    niveau contre la loi vraie, la rente moyenne de la méthode est trop basse en longévité, trop haute en décès~; partout où elle
+    est au-dessus, c'est l'inverse. Une part au-dessus du niveau dit que le biais de la méthode va ici dans le sens de la prudence~;
+    \textbf{ce n'est pas une marge acquise}.
+  \item \textbf{Positionnement sur la loi vraie} (M1)~: toutes les parts sont compatibles avec le niveau. La table de référence y est la
+    loi vraie elle-même~: l'écart de forme, que la marge ne couvre pas, y est nul par construction.
+  \item \textbf{Lectures fragiles}, à moins d'un point de leur seuil, à ne pas retenir seules~: au niveau $0{,}95$, la viagère à
+    65~ans en décès (F6), la viagère à 85~ans en longévité (F2, F4, P2) et en décès (F8), la temporaire de 45 à 64~ans
+    en longévité (P2) et en décès (P1)~; au niveau $0{,}75$, la viagère à 65~ans en longévité (F4) et la viagère à 85~ans en décès (F3).
+\end{itemize}
+
+\begin{encadre}
+\small
+\textbf{Portée du constat.} Il ne vaut que pour les lois, les tailles, les réglages, les rentes et les deux niveaux simulés, à une seule
+table et 400~réplications. \textbf{Il ne classe pas les fermetures} et ne se transpose ni à un portefeuille réel, ni à R36, dont le
+plan ressemble à une ligne de F1 et de F5 sans en avoir ni le portefeuille ni la loi vraie. Il ne couvre ni la marge sous un~$\lambda$ choisi par la LAML, ni Brass, ni le GLM sur
+référence, ni la table unique, ni les stocks successifs. Ce qu'il montre est une limite~: \textbf{la marge par quantile ne corrige ni le biais de
+lissage, ni le choix de la loi de fermeture}, et sur des données réelles, où la loi vraie est inconnue, l'outil ne mesure pas cet écart.
+\end{encadre}
 
 \subsubsection*{Vérifications de la marge par quantile}
 
@@ -32364,7 +32779,7 @@ d'autre du seuil.
 \emph{Objet}~: résultat de l'étape \code{incertitude} identique avec et sans la marge~; matrice des réplications absente de l'objet, de la fiche et du
 rejeu~; statuts des étapes suivantes. \emph{Rapport figé et export}~: titre, mentions, élément
 \code{quantile}, jeton \code{NA}, et, dans \code{tests/unitaires/test\_export.R}, aller-retour de R36.
-La référence R36 fige l'ensemble (section~\ref{sec:non-regression}). Ces tests vérifient le \emph{calcul}~; aucun ne juge le niveau atteint.\par}
+La référence R36 fige l'ensemble (section~\ref{sec:non-regression}). Ces tests vérifient le \emph{calcul}~; aucun ne juge le niveau atteint, objet du constat de simulation ci-dessus.\par}
 
 \subsection{Vérifications}
 \label{sec:fermeture-verifications}
@@ -49728,9 +50143,9 @@ E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture~; tables du moment, sans évolution future de la mortalité, ce que disent le rapport figé et l'export (issue~\#628) (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; la méthode~4 du positionnement est reportée en v2, décision M1189~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche~; rapports en montants~: E2.8) & \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
-E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut~; bootstrap par têtes, sous graine et à nombre de réplications déclaré, des tables lissées et positionnées, fermées ou non, table unique construite par l'outil comprise (étape \code{incertitude}~: intervalles percentiles et erreurs types des $q_x$ avant marge, erreur Monte-Carlo à part, statut asymptotique sans couverture garantie, aucun intervalle au-delà d'un quart de réplications refusées~; contrats tirés, avec avertissement, sans identifiant de tête~; refusée sous des agrégats, sous le rôle \code{montant} et sous \code{par\_annee}~; issue~\#643~; restituée par le rapport figé, signalée par l'export, lue par la marge par quantile (E2.16), figée par R34 à R36, couverture mesurée par un constat de simulation hors CI pour trois méthodes~; issue~\#644) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8), \ref{sec:incertitude}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:non-regression} \\
+E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut~; bootstrap par têtes, sous graine et à nombre de réplications déclaré, des tables lissées et positionnées, fermées ou non, table unique construite par l'outil comprise (étape \code{incertitude}~: intervalles percentiles et erreurs types des $q_x$ avant marge, erreur Monte-Carlo à part, statut asymptotique sans couverture garantie, aucun intervalle au-delà d'un quart de réplications refusées~; contrats tirés, avec avertissement, sans identifiant de tête~; refusée sous des agrégats, sous le rôle \code{montant} et sous \code{par\_annee}~; issue~\#643~; restituée par le rapport figé, signalée par l'export, lue par la marge par quantile (E2.16), figée par R34 à R36, couverture mesurée par un constat de simulation hors CI pour les deux lissages, le SMR et les quatre fermetures~; issues~\#644 et~\#648) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8), \ref{sec:incertitude}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:non-regression} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; bornes et erreurs types par âge de la table finale avant marge quand l'étape \code{incertitude} les rend, la largeur elle-même n'étant pas calculée~; issue~\#644) & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:incertitude}, \ref{sec:rapport-fige} \\
-E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; marge par quantile de l'incertitude d'estimation, facteur calculé par table sur une rente déclarée d'après les réplications du bootstrap par têtes, au niveau et pour le risque déclarés, avec son erreur Monte-Carlo, échelle \code{intensite\_quantile}~; issue~\#531) & \ref{sec:marge}, \ref{sec:marge-quantile}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
+E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; marge par quantile de l'incertitude d'estimation, facteur calculé par table sur une rente déclarée d'après les réplications du bootstrap par têtes, au niveau et pour le risque déclarés, avec son erreur Monte-Carlo, échelle \code{intensite\_quantile}~; issue~\#531~; niveau atteint mesuré par un constat de simulation hors CI, issue~\#648) & \ref{sec:marge}, \ref{sec:marge-quantile}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts, pondérés compris (issue~\#627), et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:verifications-brut}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:incertitude} \\
