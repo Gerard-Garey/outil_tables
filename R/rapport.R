@@ -117,6 +117,9 @@ ALGORITHME_EMPREINTE <- "md5"
 # fiche$empreintes$representation_resultat : cinquième version du point 10
 # (ADR 0011, cinquième annotation du 20/10/2026, (a) ; #67).
 REPRESENTATION_RESULTAT <- "tablexp resultat 1"
+# Même rôle pour un objet de classe `suivi` (suivi d'expérience, ADR 0029,
+# point 6.5) : une construction et un suivi n'ont jamais la même empreinte.
+REPRESENTATION_RESULTAT_SUIVI <- "tablexp suivi 1"
 # Première ligne du texte empreinté d'une table de référence, consignée dans
 # fiche$tables_reference/<clé>/representation (ADR 0011, annotation du
 # 05/11/2026, (b) ; ADR 0015, point 2.2 ; #73).
@@ -931,7 +934,9 @@ CHEMINS_HORS_RESULTAT <- c("execution", "fiche/versions", "fiche/plateforme", "f
 # attribut hors de ceux de la grammaire, et toute valeur sans écriture dans le
 # texte, est une erreur de programmation : rien n'est ignoré en silence.
 # Statut : même machine seulement (point 11.2), témoin d'identité.
-empreinte_resultat <- function(x) {
+# `classe` : classe attendue de x, qui choisit la première ligne ; `suivi`
+# (ADR 0029, point 6.5) : REPRESENTATION_RESULTAT_SUIVI, même périmètre.
+empreinte_resultat <- function(x, classe = "construction") {
   # stop(simpleError()) et non stop(<chaîne>) : stop() traduit une chaîne
   # marquée UTF-8 vers la locale native (« <U+00C9> » sous C), et le message
   # d'un refus de texte_objet(), formé par formuler(), est marqué UTF-8 (#127,
@@ -939,8 +944,10 @@ empreinte_resultat <- function(x) {
   # controler_rapport() (objet_modifie).
   programmation <- function(message)
     stop(simpleError(sprintf("empreinte_resultat() : %s (erreur de programmation).", message)))
-  if (!is.list(x) || !identical(class(x), "construction"))
-    programmation(sprintf("objet de classe %s au lieu de construction", paste(class(x), collapse = "/")))
+  representation <- switch(classe, construction = REPRESENTATION_RESULTAT, suivi = REPRESENTATION_RESULTAT_SUIVI,
+                           programmation("classe attendue inconnue"))
+  if (!is.list(x) || !identical(class(x), classe))
+    programmation(sprintf("objet de classe %s au lieu de %s", paste(class(x), collapse = "/"), classe))
   # Une liste de classe ou de nom « bytes » est laissée telle quelle (#128) :
   # names() et [[ ]] lèveraient une erreur R ; texte_objet() la refuse ensuite
   # (serialisation_impossible), au lieu d'une erreur R brute.
@@ -953,7 +960,7 @@ empreinte_resultat <- function(x) {
   }
   x <- unclass(x)
   for (chemin in CHEMINS_HORS_RESULTAT) x <- retirer(x, strsplit(chemin, "/", fixed = TRUE)[[1L]])
-  octets <- tryCatch(texte_objet(x, REPRESENTATION_RESULTAT, character(0), "empreinte"),
+  octets <- tryCatch(texte_objet(x, representation, character(0), "empreinte"),
                      refus_tablexp = function(e) programmation(conditionMessage(e)))
   md5_octets(octets)
 }
@@ -3619,7 +3626,10 @@ valeur_message <- function(v) {
 # (ADR 0025, point 3 ; #437) : `livrable`, clé de LIVRABLES_CONTROLE, nomme
 # dans les messages le livrable qui appelle le contrôle ; sous "rapport"
 # (ecrire_rapport()), messages identiques à l'octet à ceux d'avant #437.
-controler_rapport <- function(x, livrable = "rapport") {
+# `classe` : classe attendue de x (contrôle 1) et de l'empreinte recalculée
+# (contrôle 3) (ADR 0029, points 6.5 et 11.2). Le reste (origine citée, version
+# de fiche, sections, textes de LIVRABLES_CONTROLE) est celui d'une construction.
+controler_rapport <- function(x, livrable = "rapport", classe = "construction") {
   refus <- function(motif, texte, details) refuser("rapport", motif, texte, details)
   nom <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]])
   restitue <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["restitue"]])
@@ -3629,13 +3639,14 @@ controler_rapport <- function(x, livrable = "rapport") {
   origine <- formuler(" (objet rendu par construire_table(), ou \u00e9l\u00e9ment construction du r\u00e9sultat de rejouer_fiche()).")
   if (!is.list(x))
     refus("rapport_objet_invalide",
-          formuler("%s : objet de type %s au lieu d'une liste de classe \u00ab construction \u00bb%s", nom, typeof(x), origine),
-          list(lu = class(x), attendu = "construction"))
-  if (!identical(class(x), "construction"))
+          formuler("%s : objet de type %s au lieu d'une liste de classe \u00ab %s \u00bb%s", nom, typeof(x),
+                   neutraliser_citation(classe), origine),
+          list(lu = class(x), attendu = classe))
+  if (!identical(class(x), classe))
     refus("rapport_objet_invalide",
-          formuler("%s : objet de classe \u00ab %s \u00bb au lieu de \u00ab construction \u00bb%s",
-                   nom, paste(neutraliser_citation(class(x)), collapse = "/"), origine),
-          list(lu = class(x), attendu = "construction"))
+          formuler("%s : objet de classe \u00ab %s \u00bb au lieu de \u00ab %s \u00bb%s",
+                   nom, paste(neutraliser_citation(class(x)), collapse = "/"), neutraliser_citation(classe), origine),
+          list(lu = class(x), attendu = classe))
   # Un nom d'encodage « bytes » au premier niveau de l'objet : x[["fiche"]]
   # lèverait une erreur R (#114) ; l'empreinte du résultat n'est pas
   # recalculable (refus 3, objet_modifie), pour une position quelconque du nom.
@@ -3658,8 +3669,8 @@ controler_rapport <- function(x, livrable = "rapport") {
   if (!is.list(f)) {
     d <- decrire_valeur(f)
     refus("rapport_objet_invalide",
-          formuler("%s : objet de classe \u00ab construction \u00bb dont la fiche est %s au lieu d'une liste.",
-                   nom, if (is.null(d)) "absente" else d),
+          formuler("%s : objet de classe \u00ab %s \u00bb dont la fiche est %s au lieu d'une liste.",
+                   nom, neutraliser_citation(classe), if (is.null(d)) "absente" else d),
           list(chemin = "fiche", lu = f, attendu = "list"))
   }
   nb <- noms_bytes(f)
@@ -3690,7 +3701,7 @@ controler_rapport <- function(x, livrable = "rapport") {
   #    modifié, non une erreur de programmation.
   em <- lire_champ(f, "empreintes")
   b <- if (is.list(em)) lire_champ(em, "resultat")
-  a <- tryCatch(empreinte_resultat(x), error = function(e) e)
+  a <- tryCatch(empreinte_resultat(x, classe), error = function(e) e)
   if (inherits(a, "error"))
     refus("objet_modifie",
           formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : empreinte du r\u00e9sultat non recalculable",

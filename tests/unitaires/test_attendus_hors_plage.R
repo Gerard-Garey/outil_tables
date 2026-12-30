@@ -193,6 +193,47 @@ verifier("attendus_cellules() : clé NULL (relation lissee, table construite) ->
        details = if (identical(r$details, list(cle = NULL, cellules = 1L, limite_inferieure = 1e-100,
                                                limite_superieure = 1e100))) TRUE else "details")
 })
+verifier("attendus_cellules() sous « suivi » (#658 ; ADR 0029, points 7.1 et 7.4) : attendus_hors_plage, module suivi et textes propres, avec et sans clé ; q~ = 1 exposé -> erreur de programmation, avec et sans clé, admis sans exposition ; même résultat que sous « validation » ; étape inconnue -> erreur de programmation", {
+  ac <- tablexp:::attendus_cellules
+  message_suivi <- function(table)
+    paste0("Suivi d'exp\u00e9rience : 1 cellule(s) expos\u00e9e(s) dont l'attendu A = E^c (-ln(1 - q_x)) (", table,
+           ") sort de la plage de calcul du moteur [1e-100, 1e+100] ; v\u00e9rifier l'exposition centrale et la table ; ",
+           "le suivi est refus\u00e9.")
+  hors_plage <- function(cle, table) {
+    e <- refus_de(ac(1e160, 1L, 0.01, cle, "suivi"))
+    ok <- controle(e, "suivi", "attendus_hors_plage")
+    if (!isTRUE(ok)) ok
+    else if (!identical(conditionMessage(e), message_suivi(table))) conditionMessage(e)
+    else if (!identical(e$details, list(cle = cle, cellules = 1L, limite_inferieure = 1e-100, limite_superieure = 1e100)))
+      "details" else TRUE
+  }
+  # Messages de stop() comparés sur leurs parties ASCII (locale C, ci-dessous).
+  programmation <- function(e, debut)
+    if (!is.null(e) && !inherits(e, "refus_tablexp") && startsWith(conditionMessage(e), debut) &&
+        endsWith(conditionMessage(e), "(erreur de programmation).")) TRUE
+    else if (is.null(e)) "aucune erreur" else conditionMessage(e)
+  cinq_etats <- function(etape) ac(c(10, 0, 0, 5, 5), c(1L, 0L, 2L, 0L, 1L), c(0.01, 1, 0.5, 0, 0), "t", etape)
+  tous(hors_plage = hors_plage("t", "table de cl\u00e9 \u00ab t \u00bb"),
+       hors_plage_sans_cle = hors_plage(NULL, "table de la construction suivie"),
+       egal_un = programmation(erreur_de(ac(1, 0L, 1, "t", "suivi")), "attendus_cellules() : taux de la table "),
+       egal_un_sans_cle = programmation(erreur_de(ac(1, 0L, 1, NULL, "suivi")), "attendus_cellules() : taux de la table "),
+       resultat = identical(cinq_etats("suivi"), cinq_etats("validation")),
+       inconnue = programmation(erreur_de(ac(1, 0L, 0.01, "t", "autre")), "attendus_cellules() : "))
+})
+verifier("ETAPES_ATTENDUS (#658 ; ADR 0029, annotation du 30/12/2026, (b)) : étapes d'ETAPES_TABLE et suivi ; controler_cle_table(), controler_entrees_validation() et apparier_table() -> erreur de programmation sous « suivi »", {
+  inconnue <- function(fonction, ...) {
+    e <- erreur_de(get(fonction, envir = asNamespace("tablexp"))(...))
+    if (!is.null(e) && !inherits(e, "refus_tablexp") && startsWith(conditionMessage(e), paste0(fonction, "() : ")) &&
+        endsWith(conditionMessage(e), "inconnue (erreur de programmation).")) TRUE
+    else if (is.null(e)) "aucune erreur" else conditionMessage(e)
+  }
+  table_ref <- table_q(rep(0.01, 121))
+  cellules <- data.frame(age = 60:61, evenements = c(1L, 0L), exposition_centrale = c(10, 10))
+  tous(constante = identical(tablexp:::ETAPES_ATTENDUS, c("positionnement", "validation", "suivi")),
+       cle = inconnue("controler_cle_table", "t", "suivi"),
+       entrees = inconnue("controler_entrees_validation", table_ref, "t", "dernier_anniversaire", character(0), c(60, 61), "suivi"),
+       appariement = inconnue("apparier_table", cellules, character(0), FALSE, table_ref, c(60, 61), "t", "suivi"))
+})
 
 # --- E. Comparateur 2 (constat d'exécution) ----------------------------------------------
 # Jeu T1 de test_importance_exclusions.R plus Z (sexe manquant, exclue, née

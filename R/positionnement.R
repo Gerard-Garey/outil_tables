@@ -73,6 +73,10 @@
 # Étapes qui lisent une table de référence par les briques de ce module
 # (F2) : chacune donne aux refus son module et le préfixe de leur message.
 ETAPES_TABLE <- c("positionnement", "validation")
+# Étapes admises par attendus_cellules() : celles d'ETAPES_TABLE et le suivi
+# d'expérience, qui n'appelle que cette brique du module (ADR 0029, annotation
+# du 30/12/2026, (b)).
+ETAPES_ATTENDUS <- c(ETAPES_TABLE, "suivi")
 
 # Forme de la clé de table (cle_table_invalide), sous le module de l'étape
 # `etape` (F2 ; extraite de controler_parametres_validation(), messages de
@@ -254,9 +258,13 @@ hors_plage_attendus <- function(Ec, qx) {
 # table_qx_hors_bornes), appariement (cellule_sans_valeur_table ; comparateur 2 :
 # cellules sans valeur écartées avant l'appel) et, sous lissee, contrat de la
 # table construite (table_construite()).
+# Sous l'étape `suivi` (ADR 0029, point 7.1), l'appelant écarte les cellules à
+# q~ = 1 et E^c > 0 avant l'appel : en recevoir une est une erreur de
+# programmation, non le refus taux_table_egal_un ; attendus_hors_plage y a ses
+# propres textes (clé NULL : table de la construction suivie).
 # Rend list(taux_table, attendus, etat).
 attendus_cellules <- function(Ec, D, qx, cle, etape) {
-  if (!(etape %in% ETAPES_TABLE)) stop("attendus_cellules() : étape inconnue (erreur de programmation).", call. = FALSE)
+  if (!(etape %in% ETAPES_ATTENDUS)) stop("attendus_cellules() : étape inconnue (erreur de programmation).", call. = FALSE)
   if (!all(is.finite(Ec)) || !all(is.finite(qx)))
     stop("attendus_cellules() : exposition centrale ou taux de la table non fini (erreur de programmation).", call. = FALSE)
   if (any(Ec < 0) || any(qx < 0 | qx > 1))
@@ -265,6 +273,9 @@ attendus_cellules <- function(Ec, D, qx, cle, etape) {
   if (!all(is.finite(D)) || any(D < 0) || any(D != round(D)))
     stop("attendus_cellules() : nombre d'événements non fini, négatif ou non entier (erreur de programmation).", call. = FALSE)
   un <- qx == 1 & Ec > 0
+  if (any(un) && identical(etape, "suivi"))
+    stop(paste("attendus_cellules() : taux de la table égal à 1 sur une cellule exposée sous l'étape suivi,",
+               "à écarter avant l'appel (erreur de programmation)."), call. = FALSE)
   if (any(un))
     refuser(etape, "taux_table_egal_un",
             formuler(paste("%s : %d cellule(s) exposée(s) où la table de clé « %s » donne q_x = 1 : l'attendu",
@@ -278,7 +289,17 @@ attendus_cellules <- function(Ec, D, qx, cle, etape) {
   hors <- hors_plage_attendus(Ec, qx)
   if (any(hors))
     refuser(etape, "attendus_hors_plage",
-            if (is.null(cle))
+            if (identical(etape, "suivi") && is.null(cle))
+              formuler(paste("%s : %d cellule(s) exposée(s) dont l'attendu A = E^c (-ln(1 - q_x)) (table de la",
+                             "construction suivie) sort de la plage de calcul du moteur [%g, %g] ; vérifier",
+                             "l'exposition centrale et la table ; le suivi est refusé."),
+                       formuler("Suivi d'expérience"), sum(hors), PLAGE_ATTENDUS[1L], PLAGE_ATTENDUS[2L])
+            else if (identical(etape, "suivi"))
+              formuler(paste("%s : %d cellule(s) exposée(s) dont l'attendu A = E^c (-ln(1 - q_x)) (table de clé",
+                             "« %s ») sort de la plage de calcul du moteur [%g, %g] ; vérifier l'exposition",
+                             "centrale et la table ; le suivi est refusé."),
+                       formuler("Suivi d'expérience"), sum(hors), citer(cle), PLAGE_ATTENDUS[1L], PLAGE_ATTENDUS[2L])
+            else if (is.null(cle))
               formuler(paste("%s : %d cellule(s) exposée(s) dont l'attendu A = E^c (-ln(1 - q_x)) (table construite)",
                              "sort de la plage de calcul du moteur [%g, %g] ; vérifier la colonne de l'exposition",
                              "centrale et la table ; la construction est refusée."),

@@ -308,6 +308,7 @@ code_champs <- function(x, sep) paste(sprintf("\\code{%s}", echapper(x)), collap
 fiche_temoin <- function(version = V_FICHE, version_catalogue = V_FICHE, champs = CHAMPS_FICHE,
                          blocs = BLOCS_FICHE, entete = numero("ENTETE_CANONIQUE"),
                          resultat = numero("REPRESENTATION_RESULTAT"),
+                         suivi = numero("REPRESENTATION_RESULTAT_SUIVI"),
                          plan = numero("PREMIERE_LIGNE_PLAN"), fiche = numero("PREMIERE_LIGNE_FICHE"),
                          ajout = "", phrase = character(0)) {
   c(sub("\\catalogue{fonctions-rapport}{VERSION\\_FICHE}",
@@ -320,16 +321,19 @@ fiche_temoin <- function(version = V_FICHE, version_catalogue = V_FICHE, champs 
     phrase,
     sprintf("(\\code{ENTETE\\_CANONIQUE}, \\code{\"tablexp canonique %s\"})", entete),
     sprintf("\\code{tablexp resultat %s} (\\code{REPRESENTATION\\_RESULTAT})", resultat),
+    sprintf("\\code{tablexp suivi %s} (\\code{REPRESENTATION\\_RESULTAT\\_SUIVI})", suivi),
     sprintf("\\code{tablexp plan %s} (\\code{PREMIERE\\_LIGNE\\_PLAN}) et \\code{tablexp fiche %s}", plan, fiche),
     paste0(paste(sprintf("\\emph{%s}~: %s", names(blocs), vapply(blocs, code_champs, "", sep = ", ")), collapse = "~; "), "."))
 }
 # Témoins à écarts, chacun avec les motifs que la sortie doit tous contenir.
 ecarts_fiche <- list(
-  list("six écarts de constantes (VERSION_FICHE dans la liste et dans le catalogue, quatre en-têtes)",
-       fiche_temoin(version = V_FICHE - 1L, version_catalogue = V_FICHE + 1L, entete = 9L, resultat = 9L, plan = 9L, fiche = 9L),
+  list("sept écarts de constantes (VERSION_FICHE dans la liste et dans le catalogue, cinq en-têtes)",
+       fiche_temoin(version = V_FICHE - 1L, version_catalogue = V_FICHE + 1L, entete = 9L, resultat = 9L, suivi = 9L,
+                    plan = 9L, fiche = 9L),
        c(sprintf("VERSION_FICHE citée avec sa valeur (%d)", V_FICHE),
          sprintf("le document cite %d, %d, le package %d", V_FICHE - 1L, V_FICHE + 1L, V_FICHE),
          "ENTETE_CANONIQUE citée avec sa valeur", "REPRESENTATION_RESULTAT citée avec sa valeur",
+         "REPRESENTATION_RESULTAT_SUIVI citée avec sa valeur",
          "PREMIERE_LIGNE_PLAN citée avec sa valeur", "PREMIERE_LIGNE_FICHE citée avec sa valeur")),
   list("VERSION_FICHE citée en prose (« La constante \\code{VERSION\\_FICHE} vaut N. »)",
        fiche_temoin(phrase = sprintf("La constante \\code{VERSION\\_FICHE} vaut %d.", V_FICHE - 1L)),

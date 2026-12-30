@@ -160,6 +160,29 @@ verifier("U6 : refus 1 b, fiche qui vaut \"a\" : rapport_objet_invalide, details
                  list(chemin = "fiche", lu = "a", attendu = "list"), "\"a\" (character)")
 })
 
+# Contrôle d'intégrité paramétré par la classe (#658 ; ADR 0029, points 6.5 et
+# 11.2) : objet x1 sous la classe suivi, seule la classe diffère d'une
+# construction ; l'objet suivi complet vient avec suivre_experience().
+verifier("controler_rapport(classe = \"suivi\") : objet suivi admis avec son empreinte, refusé objet_modifie avec celle d'une construction ; construction, type et fiche refusés, classe attendue citée ; objet suivi toujours refusé par ecrire_rapport()", {
+  controler <- function(x) refus_de(tablexp:::controler_rapport(x, classe = "suivi"))
+  s <- x1; class(s) <- "suivi"
+  admis <- s; admis$fiche$empreintes$resultat <- tablexp:::empreinte_resultat(s, "suivi")
+  sans_fiche <- s; sans_fiche$fiche <- NULL
+  r <- list(admis = if (is.null(controler(admis))) TRUE else "objet suivi refusé",
+            empreinte = controle_refus(controler(s), "objet_modifie", list(lu = x1$fiche$empreintes$resultat)),
+            classe = controle_refus(controler(x1), "rapport_objet_invalide", list(lu = "construction", attendu = "suivi"),
+                                    "objet de classe « construction » au lieu de « suivi »"),
+            type = controle_refus(controler(1), "rapport_objet_invalide", list(lu = "numeric", attendu = "suivi"),
+                                  "objet de type double au lieu d'une liste de classe « suivi »"),
+            fiche = controle_refus(controler(sans_fiche), "rapport_objet_invalide", list(chemin = "fiche", attendu = "list"),
+                                   "objet de classe « suivi » dont la fiche est absente"),
+            defaut = controle_refus(refus_de(ecrire_rapport(admis)), "rapport_objet_invalide",
+                                    list(lu = "suivi", attendu = "construction"),
+                                    "objet de classe « suivi » au lieu de « construction »"))
+  ko <- !vapply(r, isTRUE, NA)
+  if (any(ko)) paste(names(r)[ko], vapply(r[ko], paste, "", collapse = " ; "), sep = " : ") else TRUE
+})
+
 # Classes citées par neutraliser_citation() (reprise de #94) : refus 1 (classe
 # de l'objet) et refus 1 b (repli de decrire_valeur()) ; classe « a<VT>b »
 # citée <U+000B>, classe d'encodage bytes citée sous le repère (auparavant :
