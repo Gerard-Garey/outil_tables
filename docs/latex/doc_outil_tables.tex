@@ -4882,15 +4882,53 @@ Les empreintes du résultat de ces trois plans et celle du code changent
 en conséquence~; aucune grandeur numérique, aucune structure ne change~;
 R1 à R14 restent identiques, en comparaison réussie, sur la plateforme de
 référence (processeur Intel Xeon Platinum 8370C, consigné sans
-contrôle). Les régénérations suivantes ne sont pas détaillées ici~: R1 à
-R17 le 19/11/2026 (exécution 44586537589, calcul sur \code{b29caa5},
-commit \code{58ba7a1}~; issues~\#159 et~\#218) et le 20/11/2026
-(exécution 44698750703, calcul sur \code{c35eb9d}, commit
-\code{e6bbcad}~; issue~\#218), R11 et R12 le 21/11/2026 (exécution
-44894726135, commit \code{3cc2b71}~; issues~\#340 et~\#331) et le
-22/11/2026 (exécution 45021813451, commit \code{e04002c}~; issues~\#334
-et~\#333)~; celles du 20/11 et du 22/11/2026 sont décrites ci-dessus,
-«~Plans R11 et R12~». Les références R8, R9, R10, R16 et R17 ont été
+contrôle). Les références R1 à R17 ont été régénérées le 19/11/2026, en
+mode \code{regeneration} sur tous les plans (exécution 44586537589 du
+workflow, calcul sur \code{b29caa5}, commit \code{58ba7a1}, visa
+d'\code{actuary} du 19/11/2026~; issues~\#159 et~\#218), première
+régénération de la branche \code{claude/statuts-suffisance}, pour les
+seuls changements annoncés en transition par ces issues~: la mention
+d'indépendance des unités dans les statuts des taux bruts et leur copie
+dans la fiche (tous les plans), dans ceux des statistiques et des
+sous-groupes de la validation (R8 et R9) et dans ceux de l'étape
+\code{importance\_exclusions} (R8 à R10) (\#159~;
+sections~\ref{sec:brut-statuts} et~\ref{sec:validation-statistiques})~;
+dans R11 et R12, la table \code{ecart\_minimal} de l'étape
+\code{homogeneite}, ses trois paramètres (niveau, puissance, seuil) et
+ses lignes de statut (\#218~; section~\ref{sec:homogeneite}). Ce ne sont
+que des textes et des ajouts~: aucun résultat numérique existant ne
+change (processeur AMD EPYC 7763). Elles l'ont été de nouveau le
+20/11/2026, dans le même mode et sur les mêmes plans (exécution
+44698750703, calcul sur \code{c35eb9d}, commit \code{e6bbcad}, visa
+d'\code{actuary} du 20/11/2026~; issue~\#218, décision M551), pour la
+correction du calcul de $\theta_{80}$~: seuls R11 et R12 changent, par
+les deux statuts de \code{ecart\_minimal} et par des valeurs de
+$\theta_{80}$, sous la tolérance de leur classe~; le corps des autres
+références est identique (processeur Intel Xeon 6975P-C). R11 et R12
+seules ont ensuite été régénérées, en mode \code{regeneration}, le
+21/11/2026 (exécution 44894726135, calcul sur \code{0a29756}, commit
+\code{3cc2b71}, visa d'\code{actuary-approfondi} du 21/11/2026~;
+issues~\#340 et~\#331), sur la branche
+\code{claude/ecart-minimal-suites}, pour le seul texte des deux statuts
+de \code{ecart\_minimal} (motif de l'état
+\code{precision\_insuffisante}, \#340~; sens de l'erreur de la
+branche~$+$, \#331), puis le 22/11/2026 (exécution 45021813451, calcul
+sur \code{5aa23d7}, commit \code{e04002c}, visa d'\code{actuary} du
+22/11/2026~; issues~\#334 et~\#333), sur la branche
+\code{claude/homogeneite-score}, pour les statuts de
+\code{statistique}, de \code{p\_exacte} et de \code{z}, et les valeurs
+de $T$, de la p-valeur asymptotique et de $z$, sous la tolérance de leur
+classe (\#334), et pour les deux statuts de \code{ecart\_minimal}
+(\#333)~; les autres références, en comparaison réussie, n'ont pas été
+recopiées (processeur Intel Xeon 6975P-C aux deux exécutions). Les effets des
+régénérations du 20/11 et du 22/11/2026 sont détaillés ci-dessus, «~Plans R11 et
+R12~». Ces quatre régénérations ont été faites sur la plateforme de
+référence (image \code{rocker/r-ver:4.3.3}, R~4.3.3, BLAS et LAPACK de
+référence 3.10.0 monothread, Ubuntu 22.04.5 LTS, glibc 2.35~;
+processeurs consignés sans contrôle), les fichiers étant repris sans
+modification de l'artefact (\code{MD5SUMS} vérifié, \emph{rapporté} par
+les commits)~; aucune ne change de table finale, de verdict ni de valeur
+de table homologuée. Les références R8, R9, R10, R16 et R17 ont été
 régénérées le 23/11/2026, en mode \code{regeneration} sur ces cinq plans
 seulement (exécution 45258747737 du workflow, calcul sur \code{cac4b84},
 commit \code{df5a5cd}, visa d'\code{actuary} du 23/11/2026~; issues~\#330
@@ -5059,9 +5097,54 @@ R1 à R18 restant en comparaison réussie. Visa du mainteneur (M670),
 tables finales de R19 et R20 comprises~; aucune table finale existante ni
 aucun verdict ne change (ADR 0009, troisième annotation du 02/12/2026,
 dont ces données sont rapportées).
-Les quatre régénérations de R11, R12, R15 et R18 à R20 postérieures à
-cette création et antérieures à celle de R21 et R22 ne sont pas encore
-consignées dans ce paragraphe (issue~\#337). R21 et R22 ont été
+Quatre branches ont ensuite régénéré chacune une fois des références, en mode
+\code{regeneration} sur les seuls plans nommés, pour les seuls
+changements de texte annoncés en transition par leurs issues.
+\textbf{Branche \code{claude/fermeture-textes}} (issues~\#440
+et~\#443)~: R18, R19 et R20, le 03/12/2026 (exécution 47143128291 du
+workflow, calcul sur \code{1f81585}, commit \code{0e92d65}, visa
+d'\code{actuary} du 03/12/2026)~; changent, dans
+\code{etapes/fermeture/parametres}, les statuts de l'intervalle (R18 à
+R20) et des intervalles des paramètres (R19), dont les appellations
+d'auteur sont retirées (\#440) et dont ceux de l'intervalle prennent une
+réserve (\#443), la forme et la référence de méthode (R18 et R19) et les
+écarts à la source (R19) (\#443~;
+sections~\ref{sec:fermeture-denuit-goderniaux},
+\ref{sec:fermeture-kannisto} et~\ref{sec:fermeture-coale-kisker}).
+\textbf{Branche \code{claude/tete-segment-suites}} (issues~\#403
+et~\#452)~: R12 et R19, le 04/12/2026 (exécution 47351747147, calcul sur
+\code{5c6ad1c}, commit \code{6dc6bde}, visas d'\code{actuary} du
+04/12/2026)~; changent, dans R12, l'hypothèse nulle et des statuts de
+l'étape \code{homogeneite}, qui disent la cause propre au contrat (\#403~;
+section~\ref{sec:homogeneite}), et, dans R19, les statuts des lignes
+\code{intervalles\_parametres} et \code{intervalle\_force\_cellule} de la
+fermeture (\#452~; section~\ref{sec:fermeture-kannisto}).
+\textbf{Branche \code{claude/lissage-quadratique-statuts}}
+(issue~\#428)~: R15, R18, R19 et R20, le 04/12/2026 (exécution
+47447552132, calcul sur \code{e77bc22}, commit \code{0cf3a13})~; change,
+dans chacune, le seul statut du levier de la table lissée
+(section~\ref{sec:lissage-quadratique}). Le visa, accordé a priori par le
+mainteneur le 04/12/2026 à titre exceptionnel (décisions M716 et M717), a
+été validé a posteriori le 05/12/2026 (décision M720).
+\textbf{Branche \code{claude/textes-segments-contrat}} (issues~\#462
+et~\#460)~: R11 et R12, le 06/12/2026 (exécution 47657614345, calcul sur
+\code{b029724}, commit \code{f004d99}~; décision M750), avec le visa du
+mainteneur du 06/12/2026 sur les textes de l'issue~\#462 (décision M748)
+et celui d'\code{actuary} sur ceux de l'issue~\#460 (décision M749)~;
+changent l'hypothèse nulle et des statuts de l'étape \code{homogeneite},
+dont la mention d'indépendance admet désormais les deux sens d'erreur
+(R11 et R12~; \#462) et qui nomment les événements de la transition au lieu
+des décès (R12~; \#460) (section~\ref{sec:homogeneite}). Ces quatre
+régénérations ont été faites sur la plateforme de référence (image
+\code{rocker/r-ver:4.3.3}, R~4.3.3, BLAS et LAPACK de référence 3.10.0
+monothread, Ubuntu 22.04.5 LTS, glibc 2.35~; processeurs AMD EPYC 7763
+pour les deux premières, Intel Xeon 6975P-C pour les deux autres,
+consignés sans contrôle), fichiers repris sans modification de l'artefact
+(MD5 des fichiers versés remesurés, égaux à ceux que citent les
+commits)~; les autres références, en comparaison réussie, n'ont pas été
+recopiées (\emph{rapporté} par les commits). Chaque commit clôt les
+transitions de sa branche~; aucune valeur numérique, aucune table finale,
+aucun verdict, aucune valeur de table homologuée ne change. R21 et R22 ont été
 \textbf{créées} le 08/12/2026 en mode \code{creation} sur ces deux plans
 (exécution 48015338000 du workflow, calcul sur \code{7df2532}, commit
 \code{5f049f9}~; issues~\#450, \#491 et~\#484~; ADR 0022, points~10.2
@@ -5074,7 +5157,21 @@ finales nouvelles, visa du mainteneur du 08/12/2026~; R1 à R20 en
 comparaison réussie, identiques au bit près~; \code{SANS\_REFERENCE}
 redevient vide. Les classes des 50 clés \code{table\_unique/} ont été
 fixées avant la création (ADR 0009, annotation du 08/12/2026~;
-tableau~\ref{tab:tolerances}). Les références R1 à R22 ont été
+tableau~\ref{tab:tolerances}). R22 a été \textbf{régénérée} le même jour,
+sur la même branche \code{claude/table-unique} (exécution 48039901337 du
+workflow, mode \code{regeneration}, plan R22, calcul sur \code{b441df9},
+commit \code{6316290}, visa d'\code{actuary} du 08/12/2026~;
+issue~\#484), sur la plateforme de référence (processeur Intel Xeon
+Platinum 8573C, consigné sans contrôle), fichier repris sans modification
+de l'artefact (MD5 du fichier versé remesuré, égal à celui que cite le
+commit), pour les seuls textes annoncés en transition~: les statuts
+\code{informativite\_sexe} et \code{etat\_informativite} de l'étape
+\code{table\_unique}, complétés sous l'état
+\code{exposition\_centrale\_absente}
+(section~\ref{sec:table-unique})~; R1 à R21 en comparaison réussie, non
+recopiées (\emph{rapporté} par le commit)~; aucune valeur numérique,
+aucune table finale, aucun verdict ne change, et la transition est close
+dans le même commit. Les références R1 à R22 ont été
 \textbf{régénérées} le 11/12/2026 en fiche de version~7 (exécution
 48679237334 du workflow, mode \code{regeneration}, calcul sur
 \code{71c9c64}, commit \code{408f725}~; issues~\#523 et~\#524~; ADR 0009,
@@ -5365,6 +5462,46 @@ diffèrent des fichiers commités que par l'en-tête, non recopiés
 (\emph{rapporté} par le commit). La
 transition est close dans le même commit, ses contrôles propres retirés
 de la batterie, et \code{TRANSITIONS\_EN\_COURS} est vide.
+\textbf{Étape~(R) de la branche de l'arrêt des solveurs}
+(issues~\#603 et~\#604). Les transitions \code{\#603} (R16 et R17~; texte
+\code{etapes/lissage/parametres/hypothese}, règle d'arrêt après tout pas)
+et \code{\#604} (R16 et R17~; origine restituée du plafond de demi-pas,
+\code{etapes/lissage/}\allowbreak\code{parametres/constantes/origine})
+(section~\ref{sec:lissage-poisson}) ayant été déclarées, R16 et R17 ont
+été \textbf{régénérées} le 20/12/2026 (exécution 50605894810 du workflow,
+mode \code{regeneration}, plans R16 et R17, calcul sur \code{591270c},
+commit \code{e3e0bf0}), sur la plateforme de référence
+(\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de référence~3.10.0, un
+thread, Ubuntu~22.04.5), fichiers repris sans modification de l'artefact
+(\code{MD5SUMS} vérifié, \emph{rapporté} par le commit), avec les visas
+d'\code{actuary-approfondi} sur le texte de~\#603 et d'\code{actuary} sur
+celui de~\#604, dont la réserve a été levée par le choix de tournure du
+mainteneur du 19/12/2026. Ces deux chaînes changent seules~; aucune valeur
+numérique, aucune table finale, aucun verdict ne change, et aucun visa du
+mainteneur n'était requis. Les autres plans ne diffèrent des fichiers
+commités que par l'en-tête, non recopiés (\emph{rapporté} par le commit).
+Les deux transitions sont closes dans le même commit, et
+\code{TRANSITIONS\_EN\_COURS} est vide.
+\textbf{Étape~(R) de la branche des suites des solveurs} (issue~\#607).
+La transition \code{\#607} (R28 et R29~; origine restituée du seuil
+d'arrêt,
+\code{etapes/positionnement/}\allowbreak\code{parametres/constantes/origine},
+et statuts qui décrivent le solveur,
+\code{etapes/positionnement/}\allowbreak\code{parametres/statuts/statut}~:
+règle d'arrêt complète, section~\ref{sec:positionnement-etape}) ayant été
+déclarée, R28 et R29 ont été \textbf{régénérées} le 20/12/2026 (exécution
+50642298785 du workflow, mode \code{regeneration}, plans R28 et R29,
+calcul sur \code{97d3d9c}, commit \code{c02f633}), sur la plateforme de
+référence (\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de
+référence~3.10.0, un thread, Ubuntu~22.04.5), fichiers repris sans
+modification de l'artefact (\code{MD5SUMS} vérifié, \emph{rapporté} par le
+commit), avec le visa d'\code{actuary} sur des textes acceptés par le
+mainteneur le 20/12/2026 (décision M1132). Ces chaînes changent seules~;
+aucune valeur numérique, aucune table finale, aucun verdict ne change, et
+aucun visa du mainteneur n'était requis sur la régénération. Les autres
+plans ne diffèrent des fichiers commités que par l'en-tête, non recopiés
+(\emph{rapporté} par le commit). La transition est close dans le même
+commit, et \code{TRANSITIONS\_EN\_COURS} est vide.
 \textbf{Étape~(R) de la branche des suites des stocks successifs}
 (issue~\#190~; décisions M1153, M1160, M1163 et M1164). La transition
 \code{\#190} (R14, table \code{etapes/donnees/diagnostics/motifs}~:
@@ -5915,7 +6052,30 @@ ont été closes ensemble par la huitième, et pour les issues~\#199, \#200
 et~\#202, dont les transitions ont été closes ensemble par la neuvième,
 pour l'issue~\#215, dont la transition a été close par la dixième, et
 pour les issues~\#144, \#244, \#245 et~\#246, dont les transitions ont
-été closes ensemble par la onzième («~Références existantes~», ci-dessus)~: la liste est de nouveau vide. Chaque
+été closes ensemble par la onzième. Les transitions déclarées depuis ont
+été closes chacune par le commit de régénération suivant~:
+\#159 et~\#218 (\code{58ba7a1}), \#218 de nouveau (\code{e6bbcad}),
+\#340 et~\#331 (\code{3cc2b71}), \#334 et~\#333 (\code{e04002c}),
+\#330 et~\#329 (\code{df5a5cd}), \#359 et~\#361 (\code{1a1fb65}),
+\#360, et de nouveau \#359 et~\#361 (\code{c8caf94}), \#359 encore
+(\code{ad5105b}), \#242, \#247, \#248 et~\#249 (\code{c63e524}),
+\#374 (\code{c11f219}, puis \code{3f850bb}), \#389, \#386 et~\#388
+(\code{4a552d2}), \#432 (\code{0a653d7}), \#440 et~\#443
+(\code{0e92d65}), \#403 et~\#452 (\code{6dc6bde}), \#428
+(\code{0cf3a13}), \#462 et~\#460 (\code{f004d99}), \#484
+(\code{6316290}), \#523 et~\#524 (\code{408f725}), \#524 de nouveau
+(\code{68b56b2}), \#530, \#529 et~\#485 (\code{602e87a}), \#530 de
+nouveau (\code{cf9d6a9}), \#543, \#541 et~\#540 (\code{2ca56f6}),
+\#550 et~\#549 (\code{0368b87}), \#557 (\code{a498b8c}), \#597, qui
+portait aussi les textes de~\#593, et~\#592 (\code{f54686a}), \#591
+(\code{ddc0a2a}), \#603 et~\#604 (\code{e3e0bf0}), \#607
+(\code{c02f633}) et~\#190 (\code{bfddf7d}). Les autres régénérations
+n'ont clos aucune transition de cette liste, faute de déclaration~: la
+quatrième (\#77), la cinquième (\#107), et celles des commits
+\code{9625ac1} (\#414 et~\#408), \code{3ed6d6e} (\#430), \code{5357806}
+(\#622 et~\#626), \code{2856b86} (\#632) et \code{ad58721} (\#605
+et~\#241)~; leurs changements sont décrits en «~Références existantes~»,
+ci-dessus, comme ceux de toutes les régénérations. La liste est vide. Chaque
 nature, l'union et ses conflits, l'observation, la forme de la liste, le
 rattachement de l'échec attendu, les doubles restants et la garde sont
 exercés par des témoins de la batterie, sur des objets en mémoire et jamais
