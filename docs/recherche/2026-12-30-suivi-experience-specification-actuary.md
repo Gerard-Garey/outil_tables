@@ -335,3 +335,4 @@ Commande : `Rscript <dossier>/<script>`. Les scripts lisent une installation de 
 - Propriété de martingale : dérivée et confirmée par simulation. Andersen, Borgan, Gill et Keiding, déjà cités dans la documentation, n'ont pas été relus pour ce point.
 - Formules d'intervalle et de tests données sans attribution d'auteur, selon la règle du dépôt (M50, repli (b)).
 
+*Note du 30/12/2026.* Le § 3 est corrigé : les cellules des tests sont âge × **clés que porte la table**, et non âge × segment, car sous une table unique des tests par sexe rejettent une table juste (`docs/recherche/2026-12-30-suivi-experience-adr0029-avis-actuary.md`, C3). L'ADR 0029, point 5.4, l'emporte sur ce paragraphe.
