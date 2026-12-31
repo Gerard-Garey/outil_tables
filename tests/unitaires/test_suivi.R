@@ -13,6 +13,8 @@
 #  Jeux : agrégats écrits à la main ; un jeu en lignes simulé (graine 22710300).
 #  Tests du suivi (#660) : p recalculées sur le même flux, sous la graine du plan ;
 #  version courte du constat de niveau (graines : GRAINE_COURTE et suivantes).
+#  Contre-vérification (#662) : relevé de survival::pyears() et stats::poisson.test(),
+#  tests/contre_verification/valeurs_suivi_pyears.csv, lu sans employer survival.
 # -----------------------------------------------------------------------------
 
 D_ <- as.Date
@@ -390,6 +392,38 @@ verifier("bornes (contre-vérification, stats::poisson.test(), 1e-12) : rapport 
                                               c(t$estimate, t$conf.int) }, numeric(3L))
   tous(lignes = nrow(l) >= 8L, rapport = isTRUE(all.equal(l$rapport, b[1L, ], tolerance = 1e-12)),
        inf = isTRUE(all.equal(l$borne_inf, b[2L, ], tolerance = 1e-12)), sup = isTRUE(all.equal(l$borne_sup, b[3L, ], tolerance = 1e-12)))
+})
+# Relevé produit hors CI par tests/contre_verification/suivi_pyears.R (#662), sans
+# tablexp ; jeu fixé de 608 lignes, table à deux sexes de force f (2e-4 + 2,5e-5 x 1,1^x).
+FICHIER_PY <- file.path(RACINE, "tests", "contre_verification", "valeurs_suivi_pyears.csv")
+RELEVE_PY <- utils::read.csv(FICHIER_PY, comment.char = "#", stringsAsFactors = FALSE)
+JEU_PY <- utils::read.csv(file.path(RACINE, "tests", "contre_verification", "jeu_suivi_pyears.csv"), comment.char = "#", stringsAsFactors = FALSE)
+for (k in c("date_naissance", "date_entree", "date_sortie")) JEU_PY[[k]] <- D_(JEU_PY[[k]])
+JEU_PY$tete <- JEU_PY$id
+S_PY <- suivre_experience(JEU_PY, c(id_contrat = "id", id_tete = "tete", sexe = "sexe", date_naissance = "date_naissance",
+                                    date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie"),
+                          plan_suivi(debut = "2019-01-01", delai = 0, par_annee = TRUE), tables_reference = list(
+                            tv = table_(rep(0:120, 2L), c(q_ref(1), q_ref(0.6)), rep(c("H", "F"), each = 121L))))
+# Lignes du suivi dans l'ordre du relevé, pour une convention de durée d'année.
+releve_py <- function(convention) {
+  v <- RELEVE_PY[RELEVE_PY$convention == convention, ]
+  l <- S_PY$suivi$resultat$lignes
+  list(v = v, l = l[match(paste(v$regroupement, v$annee, v$sexe), paste(l$regroupement, l$annee, l$sexe)), ])
+}
+verifier("contre-vérification (relevé figé de survival::pyears() 3.5.8, R 4.3.3, et stats::poisson.test()) : exposition, attendus et bornes du global, des années, des sexes et des années x sexes, à 1e-12 en relatif ; décès égaux ; année d'âge de 365 ou 366 jours comptée 1", {
+  entete <- readLines(FICHIER_PY, n = 2L, encoding = "UTF-8")
+  r <- releve_py("anniversaires")
+  ecart <- function(k) max(abs(r$l[[k]] / r$v[[k]] - 1))
+  tous(entete = grepl("^# R : R version 4.3.3", entete[1L]) && identical(entete[2L], "# survival : 3.5.8"),
+       lignes = nrow(r$v) == 18L && !anyNA(r$l$observes), deces = all(r$l$observes == r$v$observes) && r$l$observes[1L] == 59L,
+       exposition = ecart("exposition_centrale") <= 1e-12, attendus = ecart("attendus") <= 1e-12,
+       inf = ecart("borne_inf") <= 1e-12, sup = ecart("borne_sup") <= 1e-12)
+})
+verifier("convention de durée d'année (même relevé) : l'année de 365,25 jours, usage de pyears(), n'est pas celle du moteur ; attendus différents, d'au plus 1,1e-3 en relatif par ligne et 1e-5 au global", {
+  r <- releve_py("jours_365.25")
+  ecart <- abs(r$l$attendus / r$v$attendus - 1)
+  tous(deces = all(r$l$observes == r$v$observes), distincte = min(ecart) > 1e-7, ligne = max(ecart) > 1e-3 && max(ecart) <= 1.1e-3,
+       global = ecart[1L] <= 1e-5)
 })
 S_LS <- suivre_experience(JEU_L, c(ROLES_L, segment = "groupe"), plan_suivi(segmentation = c("sexe", "segment"), par_annee = TRUE,
                           "suivi/tranches_age" = c(0, 60, 75)), tables_reference = list(tv = T_HF))
