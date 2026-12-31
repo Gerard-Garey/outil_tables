@@ -691,3 +691,32 @@ Hors du rapport, à viser aussi : l'entrée `rapport_suivi` de `LIVRABLES_CONTRO
 4. `graphe_modules.R` non modifié et vert.
 
 Pour le suivi, non encore livré, l'empreinte du résultat change : deux champs de plus dans la fiche. `VERSION_FICHE_SUIVI` reste 1 (point 10.1).
+
+**(ag) Textes de #661 : ce qu'ils changent à (u), (y), (ac) et (ad)** (31/12/2026, `architect-approfondi`, Opus, sur `4990690`, avant le code de (5)). Textes de `regulatory-approfondi` et d'`actuary-approfondi`, relus l'un par l'autre, sans divergence restante : 71 textes, dont `TEXTE_REJEU_FICHE_SUIVI`, plus les titres de section (*rapporté*). *Vérifié* : leurs conditions s'évaluent sans erreur sur les objets de R37 (32 affichés) et de R38 (42), drapeaux (h) et (n) non encore codés.
+- **(y), blocs de lecture** : `tables_reference` et `construction_suivie` passent de « rejeu » à « calculé », après `declarations`. Dans un suivi, la table est l'objet du calcul. Le reste de la partition est validé par `actuary`.
+- **(y), drapeau de plus** : `fiche/declarations/mention_certification`, juste après `mention_best_estimate`, évalué une fois par un prédicat de `donnees` sur `usage_suivi`. Les textes proposaient que le rapport cherche `suivi_certification` dans le plan ; or une mention d'usage se choisit sur un drapeau, comme `mention_best_estimate` (point 10.2), et les prédicats d'usage sont dans `donnees`. Le texte affiché est le même.
+- **(ac), clés ajoutées** :
+
+| Clé | Section | Condition |
+|---|---|---|
+| `best_estimate_sources` | `portee` | celle de `best_estimate` |
+| `certification`, `certification_sources` | `portee` | `fiche/declarations/mention_certification` |
+| `declarations_construction` | `declarations` | origine `construction` |
+| `recouvrement_controle_partiel` | `declarations` | `aucun`, origine `construction` |
+| `table_sans_sexe` | `table_suivie` | `sexe` absent de `suivi/parametres/cles_appariement` |
+
+- **(ac), clés retirées** : `recouvrement_aucun` (contenu dans `recouvrement_controle_partiel` ou `recouvrement_non_verifiable`, dont une seule paraît) ; `table_unique_par_sexe` (dans `table_sans_sexe`) ; `duree_adhesion` (dans `non_produit`) ; `lignes_produite` (elle énumérait les colonnes du tableau).
+- **(ac), exception nommée** à « état fermé → mention » : `lignes/etat` = `produite` n'a pas de mention. Le test porte cette exception, et elle seule.
+- **(ac), conditions** :
+  - `declarations_statistiques` : seulement si `fiche/plan/declarations/statistiques_demandees` n'est pas vide. La lecture se fait dans le plan, où un champ vide est de longueur nulle ;
+  - `unite_non_determinee` : condition inchangée, texte court.
+- **(ac), `rejeu_2`** : forme confirmée contre (z) : quatre arguments, contrôles avant l'appel unique, éléments `suivi` et `bilan`. L'argument `construction` n'existe pas encore dans le code (*vérifié*) : à relire au commit de (5).
+- **(aa)** : `rapport_suivi` porte en plus le texte du second refus du contrôle 4, racine absente.
+- **(ad)** : la liste compte **33 expressions**, et non 26 : N4 à N10 s'ajoutent (recouvrement « vérifié », table « homologuée », validité « dépassée », « déviation de la table », niveau « usuel » et degrés de liberté, A335-1, formes négatives). Toute mention retouchée repasse le contrôle.
+- **(u)** : X² réagit lui aussi au niveau général. Avec un facteur de 1,1 et 1 000 décès attendus, il rejette dans 36,4 % des cas, les suites dans 12,3 % (simulation d'`actuary`, *rapporté*). Le statut de `khi2_pearson/p_monte_carlo`, dans `GRANDEURS_TESTS_SUIVI`, reçoit la phrase que portent déjà les signes et les suites. À faire au commit de (5), avant R37 et R38.
+
+**Dépend de #662** : surtout la dernière phrase d'`intervalle_table_exacte` ; autres cas dans l'avis d'`actuary` sur les textes, § 6.
+
+**Demandé au mainteneur, non obtenu à ce jour** : la mention `certification`, qui cite des règles professionnelles de 2004 et 2015 (un refus retire ses deux clés et leur drapeau) ; le critère de #661 sur l'orientation 87 ; une ligne à #664 sur la table pondérée par les montants (point 14.3 (a)).
+
+**Effet sur les résultats** : aucune valeur ne change. L'empreinte du résultat d'un suivi change (statut du X², drapeaux), avant toute référence. Aucun effet sur `construire_table()` ni sur R1 à R36.
