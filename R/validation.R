@@ -89,8 +89,9 @@
 #    fermeture) ;
 #  - controler_parametres_suivi(), table_suivie_reference(),
 #    table_suivie_construction(), controler_cles_suivies(),
-#    etats_cellules_suivi(), calculer_suivi() : suivi d'expérience (E2.18 ;
-#    #658 ; ADR 0029), appelés par l'orchestration de suivre_experience().
+#    etats_cellules_suivi(), lignes_suivi(), intervalles_suivi(),
+#    structure_suivi(), lignes_exclues_suivi(), calculer_suivi() : suivi
+#    d'expérience (E2.18 ; #658, #659 ; ADR 0029), appelés par l'orchestration de suivre_experience().
 #
 #  Notations (M217) : D = evenements ; E^c = exposition_centrale ; q~ = q_x
 #  de la table ; mu~ = -log1p(-q~) ; A = E^c mu~ (A = 0 si E^c = 0, même pour
@@ -6883,8 +6884,10 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
 # période de suivi. Notations de l'en-tête du module. Appelée par la seule
 # orchestration de suivre_experience() ; construire_table() n'emploie rien de
 # cette section. La validation refuse une cellule qu'elle ne peut pas comparer ;
-# le suivi la compte, par table et par motif (ADR 0029, point 7). Grandeurs par
-# ligne (#659) et tests (#660) : à venir dans le même triplet.
+# le suivi la compte, par table et par motif (ADR 0029, point 7). Une fonction par
+# table du résultat (lignes_suivi(), intervalles_suivi(), structure_suivi(),
+# lignes_exclues_suivi() ; #659), assemblées par calculer_suivi(). Tests (#660) : à
+# venir dans le même triplet.
 
 # Listes fermées du bloc `suivi` du plan (ADR 0029, points 3.1 et 8.1).
 ORIGINES_TABLE_SUIVIE <- c("reference", "construction")
@@ -6908,10 +6911,11 @@ DEFINITION_ATTENDUS_SUIVI <- texte_moteur(paste(
 
 # Statuts des grandeurs produites (spécification, § 4.1 : descriptives, sans loi ;
 # textes d'actuary) ; la ligne de la table avant marge n'est restituée que si
-# cette table est connue.
+# cette table est connue, celle des bornes que si elles sont produites.
 STATUTS_SUIVI <- texte_moteur(data.frame(
   grandeur = c("cellules/exposition_centrale", "cellules/evenements", "cellules/attendus", "cellules/attendus_avant_marge",
-               "non_compares", "parametres/deces_construction"),
+               "non_compares", "parametres/deces_construction", "lignes", "lignes/bornes", "intervalles", "structure",
+               "lignes_exclues"),
   statut = c("descriptif : exposition centrale observée pendant la période de suivi",
              paste("descriptif : décompte exact des décès des lignes conservées, pendant la période de suivi, cellules non",
                    "comparées comprises"),
@@ -6919,8 +6923,33 @@ STATUTS_SUIVI <- texte_moteur(data.frame(
                        "supposée ; valeur manquante sans valeur de table ou sous q = 1 exposé"), 2L),
              "descriptif : décomptes exacts de cellules et d'événements ; exposition sommée en double précision",
              paste("descriptif : décès observés pendant la construction ; au plus ce nombre a servi à l'estimation ; valeur",
-                   "manquante si inconnu")),
+                   "manquante si inconnu"),
+             paste("descriptif : exposition, décès observés, décès attendus, écart (observés moins attendus) et rapport des décès",
+                   "observés aux décès attendus (SMR), sur les cellules comparées"),
+             paste("bornes du rapport et de l'écart : exactes et conservatrices si les décès observés suivent une loi de Poisson,",
+                   "unités d'observation indépendantes et exposition tenue pour fixe ; asymptotiques sous le modèle de survie. Si",
+                   "l'écart varie d'une cellule à l'autre, l'intervalle porte sur sa moyenne pondérée par les décès attendus. Il ne",
+                   "mesure que l'aléa des décès du suivi : il tient la table pour exacte et ne comprend pas l'incertitude de son",
+                   "estimation"),
+             paste("descriptif : décomptes des intervalles rendus. Plafond exact : nombre d'intervalles comptés multiplié par",
+                   "(1 − niveau) ; si la mortalité est celle de la table dans chaque cellule, le nombre moyen d'intervalles qui",
+                   "excluent 1 ne le dépasse pas, sous la loi de Poisson à exposition fixe. Des lignes se recoupent ou portent les",
+                   "mêmes cellules : leurs intervalles ne sont pas indépendants"),
+             paste("descriptif : exposition reçue, cellules non comparées comprises, pour le suivi et, si elle est connue, pour la",
+                   "construction ; décès attendus sous la table suivie, sur les cellules comparées"),
+             paste("descriptif : décès déclarés par les lignes exclues, non ajoutés aux décès observés ; une ligne individuelle",
+                   "compte pour un décès, un agrégat pour ses événements. Un décès porté par plusieurs lignes compte plusieurs",
+                   "fois ; une ligne à deux motifs compte sous chacun, une fois au total")),
   stringsAsFactors = FALSE))
+
+# États des âges de la table qui ont leur ligne, si elle porte une zone fermée
+# (spécification, § 5) ; fin_de_table (q = 1) n'est jamais comparé.
+ETATS_AGE_SUIVI <- c("estimee", "remplacee", "extrapolee")
+# États du plafond (intervalles_suivi()) et de la comparaison de structure
+# (structure_suivi()), listes fermées (ADR 0029, seconde annotation du 30/12/2026,
+# (q)) : en ajouter une valeur demande une annotation, avec sa mention au rapport.
+ETATS_PLAFOND_SUIVI <- c("produite", "sans_objet", "sans_intervalle")
+ETATS_STRUCTURE_SUIVI <- c("produite", "construction_inconnue", "exposition_centrale_absente", "cle_non_commune")
 
 # Tests prévus par le plan (ADR 0029, point 12.1), règle lue dans le plan seul :
 # recouvrement « aucun » et une table sans marge. Sous l'origine « construction »,
@@ -7007,8 +7036,11 @@ controler_parametres_suivi <- function(suivi) {
 #     table ; axe : « aucun » (« generation » avec #663) ; marge : valeur de
 #     MARGES_TABLE_SUIVIE ; avant_marge_connue.
 # Chaque adapter rend list(forme, cle, cle_avant, tables_marge (libellés cités des
-# tables sous marge), marge_sans_effet, deces_construction, unite (NULL si inconnue)) ; `cle` et
-# `cle_avant` : clés de tables_reference, NULL sous l'origine « construction ».
+# tables sous marge), marge_sans_effet, deces_construction, unite (NULL si
+# inconnue), structure) ; `cle` et `cle_avant` : clés de tables_reference, NULL sous
+# l'origine « construction » ; `structure` : list(etat, exposition), exposition
+# centrale reçue par la construction (clés de sa segmentation, age,
+# exposition_centrale), NULL si l'état n'est pas « produite ».
 
 # Adapter « référence » (point 2.2) : `table` et `avant` (NULL si inconnue) :
 # objets table_reference contrôlés (contrôle 1.3) ; `cle`, `cle_avant` : leurs
@@ -7058,14 +7090,15 @@ table_suivie_reference <- function(table, cle, avant, cle_avant, marge) {
   list(forme = list(valeurs = valeurs, cles = cles, axe = "aucun", marge = marge, avant_marge_connue = !is.null(avant)),
        cle = cle, cle_avant = if (!is.null(avant)) cle_avant,
        tables_marge = tables_marge, marge_sans_effet = !is.null(avant) && !length(modifiees),
-       deces_construction = NA_integer_, unite = NULL)
+       deces_construction = NA_integer_, unite = NULL, structure = list(etat = "construction_inconnue", exposition = NULL))
 }
 
 # Adapter « construction » (point 2.3) : `lus` : valeurs lues par
 # lire_construction_suivie() (module rapport), seules lues. La table principale
 # est la table après marge ; la table avant marge est alignée ligne à ligne sur
 # elle (erreur de programmation sinon). Une marge neutre partout est « sans
-# marge ». Seul calcul : décès observés pendant la construction.
+# marge ». Seul calcul : décès observés pendant la construction. Structure « non
+# produite » sans exposition centrale : aucun repli sur l'exposition initiale.
 table_suivie_construction <- function(lus) {
   cles <- setdiff(lus[["table/cles"]], "transition")
   v <- lus[["table/valeurs"]]
@@ -7078,6 +7111,8 @@ table_suivie_construction <- function(lus) {
                         qx_avant_marge = if (is.null(marge)) rep(NA_real_, nrow(v)) else avant$qx_avant,
                         etat_age = v$etat, stringsAsFactors = FALSE)
   rownames(valeurs) <- NULL
+  ex <- lus[["etapes/exposition/resultat/exposition"]]
+  centrale <- !is.null(ex$exposition_centrale) && any(ex$exposition_centrale > 0)
   sous_marge <- if (is.null(marge)) integer(0) else which(marge$facteur_marge != 1)
   list(forme = list(valeurs = valeurs, cles = cles, axe = "aucun",
                     marge = if (length(sous_marge)) "avec_marge" else "sans_marge", avant_marge_connue = !is.null(marge)),
@@ -7085,9 +7120,11 @@ table_suivie_construction <- function(lus) {
        tables_marge = vapply(sous_marge, function(i)
          libelle_segment_fermeture(vapply(cles, function(k) as.character(marge[[k]][i]), "")), ""),
        marge_sans_effet = FALSE,
-       deces_construction = denombrement_entier(sum(as.numeric(lus[["etapes/exposition/resultat/exposition"]]$evenements)),
+       deces_construction = denombrement_entier(sum(as.numeric(ex$evenements)),
                                                 "suivi", "deces_construction"),
-       unite = lus[["fiche/unite_observation"]])
+       unite = lus[["fiche/unite_observation"]],
+       structure = list(etat = if (centrale) "produite" else "exposition_centrale_absente",
+                        exposition = if (centrale) ex[c(lus[["fiche/plan/segmentation"]], "age", "exposition_centrale")]))
 }
 
 # Clés de la table suivie `forme` face à la segmentation du suivi (refus
@@ -7130,6 +7167,210 @@ modalites_citees_suivi <- function(cles, k)
   paste(formuler("(%s)", vapply(k, function(m) libelle_segment_fermeture(valeurs_table_marge(cles, m)), "",
                                 USE.NAMES = FALSE)), collapse = ", ")
 
+# Lignes du suivi sous une table (ADR 0029, points 5.5, 6.3 et 8.2 ;
+# spécification, § 2) : global, puis année, tranche, clés de segmentation et leurs
+# croisements, puis état de l'âge.
+#   table : « suivie » ou « avant_marge » ; cellules, segment : grille et indice de
+#   segment de chaque cellule (grille_plage()) ; tranches : bornes inférieures, la
+#   dernière tranche étant ouverte (tranche_fin NA) ; attendus, comparee : attendus
+#   de chaque cellule sous la table, et cellules comparées ; niveau : NULL hors du
+#   recouvrement « aucun », où aucune borne n'est produite.
+# Sommes sur les seules cellules comparées, dans l'ordre de la validation, pour des
+# valeurs identical() dans le cas commun : segment, année, âge pour le global
+# (statistiques_validation()), ordre de la grille ailleurs
+# (sous_groupes_validation()). Rapport et bornes : smr_poisson(), seule source ;
+# bornes de l'écart : bornes du rapport x A, moins A. Colonne `etat` : produite ;
+# recouvrement_declare ou recouvrement_inconnu, sans borne ;
+# aucune_cellule_comparee. Sous une segmentation par sexe et segment, une clé seule
+# réunit les modalités de l'autre, et sexe_segment est le segment de la validation.
+lignes_suivi <- function(table, cellules, segment, segmentation, par_annee, tranches, attendus, comparee,
+                         recouvrement, niveau) {
+  D <- as.numeric(cellules$evenements)
+  Ec <- cellules$exposition_centrale
+  toutes <- paste(segmentation, collapse = "_")
+  # Dimensions : indice de chaque cellule et colonnes de chaque modalité.
+  cles <- function(d) { d <- unique(d); rownames(d) <- NULL; d }
+  dimension <- function(indice, colonnes) list(indice = indice, colonnes = colonnes, n = nrow(colonnes))
+  dims <- list(tranche = dimension(findInterval(cellules$age, tranches),
+                                   data.frame(tranche_debut = as.integer(tranches),
+                                              tranche_fin = c(as.integer(tranches[-1L] - 1), NA_integer_))),
+               etat_age = dimension(match(cellules$etat_age, ETATS_AGE_SUIVI),
+                                    data.frame(etat_age = ETATS_AGE_SUIVI, stringsAsFactors = FALSE)))
+  if (par_annee) {
+    an <- sort(unique(cellules$annee))
+    dims$annee <- dimension(match(cellules$annee, an), data.frame(annee = an))
+  }
+  for (k in segmentation)
+    dims[[k]] <- dimension(match(cellules[[k]], unique(cellules[[k]])), cles(cellules[k]))
+  if (length(segmentation) > 1L)
+    dims[[toutes]] <- dimension(segment, cles(cellules[segmentation]))
+  fermee <- any(cellules$etat_age %in% setdiff(ETATS_AGE_SUIVI, "estimee"))
+  unites <- unique(c(segmentation, if (length(segmentation)) toutes))
+  regroupements <- c(list(character(0)), if (par_annee) list("annee"), list("tranche"), as.list(unites),
+                     if (par_annee) lapply(segmentation, function(k) c("annee", k)),
+                     lapply(unites, function(k) c(k, "tranche")),
+                     if (fermee) list("etat_age"))
+  grille <- which(comparee)
+  # which() garde l'ordre de la grille : segment, âge, année.
+  sequence <- grille[order(segment[grille], if (par_annee) cellules$annee[grille] else rep(0L, length(grille)),
+                           cellules$age[grille], method = "radix")]
+  absentes <- cellules[NA_integer_, segmentation, drop = FALSE]
+  modele <- data.frame(c(as.list(absentes), list(annee = NA_integer_, tranche_debut = NA_integer_, tranche_fin = NA_integer_,
+                                                 etat_age = NA_character_)), stringsAsFactors = FALSE)
+  bornes <- identical(recouvrement, "aucun")
+  d <- do.call(rbind, lapply(regroupements, function(r) {
+    n <- vapply(dims[r], `[[`, 0L, "n")
+    total <- prod(n)
+    rang <- if (length(r) == 2L) (dims[[r[1L]]]$indice - 1L) * n[2L] + dims[[r[2L]]]$indice
+            else if (length(r)) dims[[r]]$indice else rep(1L, nrow(cellules))
+    i <- if (length(r)) grille else sequence
+    membres <- split(i, factor(rang[i], seq_len(total)))
+    somme <- function(x) vapply(membres, function(m) sum(x[m]), 0, USE.NAMES = FALSE)
+    lignes <- modele[rep(1L, total), , drop = FALSE]
+    for (j in seq_along(r)) {
+      l <- if (j == 2L) rep(seq_len(n[2L]), times = n[1L]) else rep(seq_len(n[1L]), each = total / n[1L])
+      for (k in names(dims[[r[j]]]$colonnes)) lignes[[k]] <- dims[[r[j]]]$colonnes[[k]][l]
+    }
+    cbind(data.frame(table = table, regroupement = if (length(r)) paste(r, collapse = "_") else "global",
+                     stringsAsFactors = FALSE)[rep(1L, total), ],
+          lignes, exposition_centrale = somme(Ec), observes = somme(D), attendus = somme(attendus),
+          cellules = lengths(membres, use.names = FALSE))
+  }))
+  O <- d$observes; A <- d$attendus
+  s <- smr_poisson(O, A, if (bornes) niveau else NA_real_)
+  vide <- d$cellules == 0L
+  valeur <- function(x, produite = TRUE) { x[vide | !produite] <- NA_real_; x }
+  d$observes <- denombrement_entier(O, "suivi", "lignes/observes")
+  d$ecart <- valeur(O - A)
+  d$ecart_borne_inf <- valeur(s$borne_inf * A - A, bornes)
+  d$ecart_borne_sup <- valeur(s$borne_sup * A - A, bornes)
+  d$rapport <- valeur(s$smr)
+  d$borne_inf <- valeur(s$borne_inf, bornes)
+  d$borne_sup <- valeur(s$borne_sup, bornes)
+  d$etat <- ifelse(vide, "aucune_cellule_comparee",
+                   switch(recouvrement, aucun = "produite", chevauchement = "recouvrement_declare",
+                          inconnu = "recouvrement_inconnu",
+                          stop("lignes_suivi() : recouvrement inconnu (erreur de programmation).", call. = FALSE)))
+  rownames(d) <- NULL
+  d[c(setdiff(names(d), c("cellules", "etat")), "cellules", "etat")]
+}
+
+# Décompte des intervalles rendus par table (ADR 0029, point 6.3 ; spécification,
+# § 4.4). `marge` : marge de la table suivie ; `sexe_reuni` : TRUE si la table ne
+# distingue pas les sexes que les observations distinguent : 1 n'est pas la valeur
+# attendue des lignes par sexe, qui sont rendues mais non comptées. Le plafond,
+# nombre x (1 - niveau), est « sans_objet » pour la table suivie avec marge, dont 1
+# n'est pas la valeur attendue ; « sans_intervalle » si aucun n'est compté.
+intervalles_suivi <- function(lignes, marge, sexe_reuni, niveau) {
+  r <- do.call(rbind, lapply(unique(lignes$table), function(t) {
+    l <- lignes[lignes$table == t & lignes$etat == "produite", ]
+    non_comptes <- if (sexe_reuni) !is.na(l$sexe) else rep(FALSE, nrow(l))
+    l <- l[!non_comptes, ]
+    etat <- if (!nrow(l)) "sans_intervalle" else if (t == "suivie" && identical(marge, "avec_marge")) "sans_objet"
+            else "produite"
+    data.frame(table = t, intervalles = nrow(l), intervalles_non_comptes = sum(non_comptes),
+               excluent_un = sum(l$borne_inf > 1 | l$borne_sup < 1),
+               plafond = if (etat == "produite") nrow(l) * (1 - niveau) else NA_real_, etat_plafond = etat,
+               stringsAsFactors = FALSE)
+  }))
+  rownames(r) <- NULL
+  if (!all(r$etat_plafond %in% ETATS_PLAFOND_SUIVI))
+    stop("intervalles_suivi() : état hors de la liste fermée (erreur de programmation).", call. = FALSE)
+  r
+}
+
+# Structure du portefeuille suivi et de la construction (ADR 0029, point 6.3 et
+# seconde annotation du 30/12/2026, (f) ; XS9) : par tranche d'âges, puis par clé de
+# segmentation.
+#   exposition : table de l'étape `exposition` ; exposition centrale reçue, cellules
+#   non comparées comprises ; cellules, attendus, comparee : grille et attendus sous
+#   la table suivie, sur ses cellules comparées ; modalites : colonnes de clés de la
+#   table suivie ; construction : élément `structure` de la table suivie.
+# Une modalité présente d'un seul côté, ou dans la seule table, est gardée,
+# exposition nulle ailleurs. Âges de la construction sous la première tranche : une
+# ligne « avant_premiere_tranche ». Comparaison sur l'exposition seule et sur les
+# clés communes ; etat_construction (ETATS_STRUCTURE_SUIVI) dit pourquoi elle
+# n'est pas produite.
+structure_suivi <- function(exposition, segmentation, tranches, cellules, attendus, comparee, modalites, construction) {
+  # Totaux positifs : une cellule au moins est comparée, et la structure de la
+  # construction n'est produite que sous une exposition centrale non nulle.
+  part <- function(x) x / sum(x)
+  A <- ifelse(comparee, attendus, 0)
+  avant <- "avant_premiere_tranche"
+  nom_tranche <- function(age) c(avant, as.character(as.integer(tranches)))[findInterval(age, tranches) + 1L]
+  par_cle <- function(k) {
+    lire <- function(d) if (identical(k, "tranche")) nom_tranche(d$age) else as.character(d[[k]])
+    autre <- construction$exposition
+    etat <- if (!is.null(autre) && !(k %in% c("tranche", names(autre)))) "cle_non_commune" else construction$etat
+    if (!identical(etat, "produite")) autre <- NULL
+    somme <- function(x, cle, m) vapply(m, function(j) sum(x[cle == j]), 0, USE.NAMES = FALSE)
+    m <- if (identical(k, "tranche"))
+      c(if (!is.null(autre) && any(autre$exposition_centrale[autre$age < tranches[1L]] > 0)) avant,
+        as.character(as.integer(tranches)))
+      else sort(unique(enc2utf8(c(lire(exposition), as.character(modalites[[k]]), if (!is.null(autre)) lire(autre)))),
+                method = "radix")
+    debut <- if (identical(k, "tranche")) match(m, as.character(as.integer(tranches))) else rep(NA_integer_, length(m))
+    fin <- as.integer(c(tranches[-1L] - 1, NA))[debut]
+    if (identical(m[1L], avant) && identical(k, "tranche")) fin[1L] <- as.integer(tranches[1L] - 1)
+    E <- somme(exposition$exposition_centrale, lire(exposition), m)
+    At <- somme(A, lire(cellules), m)
+    Eb <- if (is.null(autre)) rep(NA_real_, length(m)) else somme(autre$exposition_centrale, lire(autre), m)
+    data.frame(regroupement = k, modalite = m, tranche_debut = as.integer(tranches)[debut], tranche_fin = fin,
+               exposition_centrale = E, part_exposition = part(E), attendus = At, part_attendus = part(At),
+               exposition_construction = Eb, part_exposition_construction = if (is.null(autre)) Eb else part(Eb),
+               etat_construction = etat, stringsAsFactors = FALSE)
+  }
+  r <- do.call(rbind, lapply(c("tranche", segmentation), par_cle))
+  rownames(r) <- NULL
+  if (!all(r$etat_construction %in% ETATS_STRUCTURE_SUIVI))
+    stop("structure_suivi() : état hors de la liste fermée (erreur de programmation).", call. = FALSE)
+  r
+}
+
+# Décès déclarés sur les lignes exclues (ADR 0029, point 6.3 ; spécification,
+# § 9.2 ; #459) : une ligne « total », lignes distinctes, puis une par règle
+# d'exclusion du plan. Rien n'est corrigé ni ajouté aux observés.
+#   exclues : numéros de lignes par motif (étape `donnees`) ; p : valeurs validées
+#   de la période ; seam : propriété de la recette ; role_annee : TRUE si le rôle
+#   annee est déclaré.
+# deces_periode : décès datés dans la période effective ; deces_sans_date : décès
+# sans date ; lignes_issue_inconnue : lignes dont on ne sait pas si elles portent un
+# décès (cause inconnue, sortie dans la période ou sans date ; nombre d'événements
+# illisible). Lignes : etats_evenements_exclus() ; une ligne d'inventaire ne porte
+# pas d'issue. Agrégats : le nombre d'événements, dans la période si l'année
+# déclarée en est, sans date si aucune année n'est lue.
+lignes_exclues_suivi <- function(donnees, roles, exclues, p, seam, role_annee) {
+  tout <- sort(unique(as.integer(unlist(exclues, use.names = FALSE))))
+  colonne <- function(role) .subset(lire_champ(donnees, roles[[role]]), tout)
+  if (identical(seam, "cellules")) {
+    n <- as.numeric(colonne("evenements"))
+    lue <- is.finite(n) & n >= 0 & n == trunc(n)
+    an <- if (role_annee) as.numeric(colonne("annee")) else rep(NA_real_, length(tout))
+    dans <- !is.na(an) & an >= annee_du_jour(p$debut) & an <= annee_du_jour(p$borne - 1)
+    periode <- ifelse(lue & dans, n, 0)
+    sans_date <- ifelse(lue & is.na(an), n, 0)
+    inconnue <- !lue & (dans | is.na(an))
+  } else {
+    etat <- etats_evenements_exclus(donnees, roles, tout, p$debut, p$borne, p$transition$arrivee)
+    if ("type_ligne" %in% names(roles)) {
+      type <- lire_champ(donnees, roles[["type_ligne"]])
+      type <- if (a_classe(type, "factor")) libelles_facteur(type, tout) else .subset(type, tout)
+      etat[type %in% "inventaire"] <- "sans_evenement_dans_fenetre"
+    }
+    periode <- as.numeric(etat == "evenement_dans_fenetre")
+    sans_date <- as.numeric(etat == "evenement_date_inconnue")
+    inconnue <- etat %in% c("cause_inconnue_sortie_dans_fenetre", "cause_et_sortie_inconnues")
+  }
+  ensembles <- c(list(total = tout), exclues)
+  compter <- function(x, grandeur) denombrement_entier(vapply(ensembles, function(l) sum(x[match(l, tout)]), 0,
+                                                              USE.NAMES = FALSE), "suivi", grandeur)
+  data.frame(motif = names(ensembles), lignes = lengths(ensembles, use.names = FALSE),
+             deces_periode = compter(periode, "lignes_exclues/deces_periode"),
+             deces_sans_date = compter(sans_date, "lignes_exclues/deces_sans_date"),
+             lignes_issue_inconnue = compter(as.numeric(inconnue), "lignes_exclues/lignes_issue_inconnue"),
+             stringsAsFactors = FALSE)
+}
+
 # Calcul du suivi (ADR 0029, points 5 à 7).
 #   exposition : table de l'étape `exposition` du suivi ; segmentation,
 #   par_annee, convention : ses paramètres ; unite : unité d'observation du suivi ;
@@ -7137,13 +7378,14 @@ modalites_citees_suivi <- function(cles, k)
 #   suivie : table suivie (table_suivie_reference() ou
 #   table_suivie_construction()), clés contrôlées ; suivi : bloc `suivi` du plan
 #   canonique ; recouvrement : list(jour, annee), rendue par
-#   controler_recouvrement_suivi() (module construire_table).
+#   controler_recouvrement_suivi() (module construire_table) ; exclues : table
+#   lignes_exclues_suivi().
 # Grille : grille_plage() sur l'étendue des âges de la table d'exposition ;
 # appariement sur la clé exacte (clés de la table, âge), sans déduction.
 # Refus : tranches_age_incompletes, table_modalite_absente, attendus_hors_plage,
 # aucune_cellule_comparable. Rend le triplet et les avertissements.
 calculer_suivi <- function(exposition, segmentation, par_annee, convention, unite, p, suivie, suivi,
-                           recouvrement) {
+                           recouvrement, exclues) {
   forme <- suivie$forme
   v <- forme$valeurs
   joindre <- function(d, colonnes) if (length(colonnes))
@@ -7162,10 +7404,13 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
     refuser("suivi", "table_modalite_absente",
             formuler(paste("Suivi d'expérience : la table suivie n'a aucune valeur pour %s, que portent les observations ;",
                            "l'appariement se fait sur la clé exacte, sans déduction. Suivre une table qui les couvre, ou",
-                           "retirer ces observations avant l'appel ; le suivi ne porte alors plus sur tout le portefeuille."), modalites_citees_suivi(forme$cles, absentes)),
+                           "retirer ces observations avant l'appel ; le suivi ne porte alors plus sur tout le portefeuille."),
+                     modalites_citees_suivi(forme$cles, absentes)),
             list(cles = forme$cles, modalites = absentes))
   # L'étape exposition a refusé une période sans exposition : table non vide.
-  cel <- grille_plage(exposition, segmentation, par_annee, range(exposition$age))$cellules
+  cel <- grille_plage(exposition, segmentation, par_annee, range(exposition$age))
+  segment <- cel$segment
+  cel <- cel$cellules
   k <- match(paste(joindre(cel, forme$cles), cel$age, sep = "\r"), paste(joindre(v, forme$cles), v$age, sep = "\r"))
   qx <- list(suivie = v$qx[k], avant_marge = if (forme$avant_marge_connue) v$qx_avant_marge[k])
   tables <- c("suivie", if (forme$avant_marge_connue) "avant_marge")
@@ -7308,7 +7553,16 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
                            "(par_annee = FALSE) : les lignes par année ne sont pas produites."), length(annees)),
             length(annees))
 
-  statuts <- STATUTS_SUIVI[forme$avant_marge_connue | STATUTS_SUIVI$grandeur != "cellules/attendus_avant_marge", ]
+  lignes <- do.call(rbind, lapply(tables, function(t)
+    lignes_suivi(t, cel, segment, segmentation, isTRUE(par_annee), suivi$tranches_age, par_table[[t]]$attendus,
+                 comparee[[t]], suivi$recouvrement, suivi$niveau)))
+  rownames(lignes) <- NULL
+  intervalles <- intervalles_suivi(lignes, forme$marge, "sexe" %in% segmentation && !("sexe" %in% forme$cles), suivi$niveau)
+  structure_ <- structure_suivi(exposition, segmentation, suivi$tranches_age, cel, par_table$suivie$attendus, comparee$suivie,
+                                v[forme$cles], suivie$structure)
+
+  statuts <- STATUTS_SUIVI[(forme$avant_marge_connue | STATUTS_SUIVI$grandeur != "cellules/attendus_avant_marge") &
+                             (identical(suivi$recouvrement, "aucun") | STATUTS_SUIVI$grandeur != "lignes/bornes"), ]
   rownames(statuts) <- NULL
   # Table qui porte les tests (point 3.3).
   testee <- if (!tests_prevus_suivi(suivi)) "aucune" else if (forme$marge == "avec_marge") "avant_marge" else "suivie"
@@ -7321,7 +7575,8 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
                          deces_construction = suivie$deces_construction, convention = convention,
                          cles_appariement = forme$cles, axe_table = forme$axe,
                          definition_attendus = DEFINITION_ATTENDUS_SUIVI, statuts = statuts),
-       resultat = list(cellules = cel, non_compares = non_compares),
+       resultat = list(cellules = cel, non_compares = non_compares, lignes = lignes, intervalles = intervalles,
+                       structure = structure_, lignes_exclues = exclues),
        diagnostics = list(identite = identite),
        avertissements = avert)
 }

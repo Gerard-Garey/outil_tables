@@ -277,9 +277,10 @@ verifier("paramètres (valeur calculée à la main) : sous « construction », m
          identical(suivre_c(X_NEU)$suivi$parametres[c("marge", "table_testee")], list(marge = "sans_marge", table_testee = "suivie")),
        statuts = identical(names(p$statuts), c("grandeur", "statut")) &&
          identical(p$statuts$grandeur, c("cellules/exposition_centrale", "cellules/evenements", "cellules/attendus",
-                                         "cellules/attendus_avant_marge", "non_compares", "parametres/deces_construction")),
-       statuts_sans_avant = identical(r$statuts$grandeur, p$statuts$grandeur[-4L]) &&
-         identical(attr(r$statuts, "row.names"), 1:5))
+                                         "cellules/attendus_avant_marge", "non_compares", "parametres/deces_construction", "lignes",
+                                         "lignes/bornes", "intervalles", "structure", "lignes_exclues")),
+       statuts_sans_avant = identical(r$statuts$grandeur, p$statuts$grandeur[-c(4L, 8L)]) &&
+         identical(attr(r$statuts, "row.names"), 1:9))
 })
 verifier("valeurs lues dans la construction (identité exacte) : table après marge en premier, table avant marge et états des âges à côté ; construction inchangée", {
   avant <- X_MAR
@@ -344,6 +345,268 @@ verifier("construction segmentée par un segment entier : même forme, même app
        retenues = sum(s$suivi$resultat$cellules$etat == "retenue") == 4L * length(40:90))
 })
 
+# --- B2. lignes, intervalles, structure, lignes exclues (#659 ; points 3.3, 5.5, 6.3 et 8.2) ---------
+
+# Exemple à la main : table 60 et 70 ans ; H à 59 ans hors de la table.
+JEU_4 <- data.frame(sexe = c("H", "H", "H", "F", "F"), age = c(59, 60, 70, 60, 70), exposition_centrale = c(10, 100, 50, 200, 80),
+                    evenements = c(1, 8, 10, 6, 0))
+T_4 <- table_(rep(60:70, 2L), c(0.1, rep(0.15, 9L), 0.2, 0.05, rep(0.07, 9L), 0.1), rep(c("H", "F"), each = 11L))
+S_4 <- suivre(plan_suivi("suivi/tranches_age" = c(0, 65)), JEU_4, tables = list(tv = T_4))
+lignes_de <- function(s, regroupement, table = "suivie") {
+  l <- s$suivi$resultat$lignes
+  l <- l[l$table == table & l$regroupement == regroupement, ]
+  rownames(l) <- NULL
+  l
+}
+VALEURS <- c("observes", "attendus", "rapport", "borne_inf", "borne_sup")
+
+verifier("lignes (valeurs calculées à la main) : ordre des regroupements, global en premier ; E, O, A, écart, rapport et cellules sur les cellules comparées seules ; tranches, la dernière ouverte ; ligne sans décès, borne inférieure nulle ; colonnes", {
+  l <- S_4$suivi$resultat$lignes
+  # A : 100 ln(1/0,9) ; 50 ln(1/0,8) ; 200 ln(1/0,95) ; 80 ln(1/0,9).
+  a <- c(10.5360515657826, 11.1571775657105, 10.2586588775101, 8.4288412526261)
+  g <- l[1L, ]
+  pres <- function(x, y) isTRUE(all.equal(x, y, tolerance = 1e-12))
+  tous(ordre = identical(l$regroupement, rep(c("global", "tranche", "sexe", "sexe_tranche"), c(1L, 2L, 2L, 4L))),
+       colonnes = identical(names(l), c("table", "regroupement", "sexe", "annee", "tranche_debut", "tranche_fin", "etat_age",
+                                        "exposition_centrale", "observes", "attendus", "ecart", "ecart_borne_inf", "ecart_borne_sup",
+                                        "rapport", "borne_inf", "borne_sup", "cellules", "etat")),
+       global = identical(c(g$exposition_centrale, g$observes, g$cellules), c(430, 24, 4)) && pres(g$attendus, sum(a)) &&
+         pres(g$ecart, 24 - sum(a)) && pres(g$rapport, 24 / sum(a)) && pres(g$ecart_borne_inf, g$borne_inf * sum(a) - sum(a)) &&
+         pres(g$ecart_borne_sup, g$borne_sup * sum(a) - sum(a)),
+       tranche = identical(l$observes[2:3], c(14L, 10L)) && identical(l$exposition_centrale[2:3], c(300, 130)) &&
+         identical(l$tranche_debut[2:3], c(0L, 65L)) && identical(l$tranche_fin[2:3], c(64L, NA)) && pres(l$attendus[2:3], c(a[1] + a[3], a[2] + a[4])),
+       sexe = identical(l$sexe[4:5], c("F", "H")) && identical(l$observes[4:5], c(6L, 18L)) && pres(l$attendus[4:5], c(a[3] + a[4], a[1] + a[2])),
+       croises = identical(l$sexe[6:9], c("F", "F", "H", "H")) && identical(l$tranche_debut[6:9], c(0L, 65L, 0L, 65L)) &&
+         pres(l$attendus[6:9], a[c(3L, 4L, 1L, 2L)]),
+       sans_deces = identical(l$observes[7L], 0L) && identical(l$borne_inf[7L], 0) && l$borne_sup[7L] > 0 && identical(l$rapport[7L], 0),
+       etats = all(l$etat == "produite"))
+})
+verifier("bornes (contre-vérification, stats::poisson.test(), 1e-12) : rapport et bornes de chaque ligne, au niveau déclaré 0,9", {
+  s <- suivre(plan_suivi("suivi/niveau" = 0.9), JEU_A, tables = list(tv = T_HF))
+  l <- s$suivi$resultat$lignes
+  l <- l[l$etat == "produite", ]
+  b <- vapply(seq_len(nrow(l)), function(i) { t <- stats::poisson.test(l$observes[i], l$attendus[i], conf.level = 0.9)
+                                              c(t$estimate, t$conf.int) }, numeric(3L))
+  tous(lignes = nrow(l) >= 8L, rapport = isTRUE(all.equal(l$rapport, b[1L, ], tolerance = 1e-12)),
+       inf = isTRUE(all.equal(l$borne_inf, b[2L, ], tolerance = 1e-12)), sup = isTRUE(all.equal(l$borne_sup, b[3L, ], tolerance = 1e-12)))
+})
+S_LS <- suivre_experience(JEU_L, c(ROLES_L, segment = "groupe"), plan_suivi(segmentation = c("sexe", "segment"), par_annee = TRUE,
+                          "suivi/tranches_age" = c(0, 60, 75)), tables_reference = list(tv = T_HF))
+verifier("cas commun (identité exacte, point 5.5), par année, sexe et segment : O, A, rapport et bornes du global, des années, des tranches, des segments et des segments x tranches identical() à ceux de la validation", {
+  p <- S_LS$fiche$plan
+  x <- construire_table(JEU_L, c(ROLES_L, segment = "groupe"), c(p[c("transition", "periode", "delai_declaration", "segmentation")], list(
+    graine = p$graine, validite_usage = list(date_certification = VIDE, echeance_validite = VIDE, usage_declare = character(0)),
+    etapes = c(p$etapes, list(validation = list(table_reference = "tv", relation_table = "independante", plage_ages = c(0, 120),
+                                                tranches_age = c(0, 60, 75), niveau = 0.95, replications = 9))))), tables_reference = list(tv = T_HF))
+  v <- x$etapes$validation$resultat
+  sg <- function(nom) v$sous_groupes[v$sous_groupes$regroupement == nom, c("observes", "attendus", "smr", "borne_inf_exacte", "borne_sup_exacte")]
+  egal <- function(a, b) identical(unname(lapply(a[VALEURS], identity)), unname(lapply(b, identity)))
+  st <- v$statistiques[v$statistiques$statistique == "smr", ]
+  g <- lignes_de(S_LS, "global")
+  tous(global = identical(as.numeric(unlist(g[c("observes", "attendus", "rapport", "ecart")])),
+                          st$valeur[match(c("observes", "attendus", "smr", "ecart"), st$grandeur)]) &&
+         identical(unname(unlist(g[c("borne_inf", "borne_sup")])), st$valeur[match(c("borne_inf_exacte", "borne_sup_exacte"), st$grandeur)]),
+       annee = egal(lignes_de(S_LS, "annee"), sg("annee")), tranche = egal(lignes_de(S_LS, "tranche"), sg("tranche")),
+       segment = egal(lignes_de(S_LS, "sexe_segment"), sg("segment")),
+       segment_tranche = egal(lignes_de(S_LS, "sexe_segment_tranche"), sg("segment_tranche")))
+})
+verifier("regroupements sous sexe et segment, par année ; sommes entre lignes : exactes sur les cellules et les décès, à 1e-12 près en relatif sur l'exposition et les attendus", {
+  l <- S_LS$suivi$resultat$lignes
+  g <- l[1L, ]
+  noms <- unique(l$regroupement)
+  sommes <- vapply(noms, function(r) {
+    m <- l[l$regroupement == r, ]
+    sum(m$observes) == g$observes && sum(m$cellules) == g$cellules &&
+      abs(sum(m$exposition_centrale) - g$exposition_centrale) <= 1e-12 * g$exposition_centrale &&
+      abs(sum(m$attendus) - g$attendus) <= 1e-12 * g$attendus
+  }, NA)
+  as_ <- lignes_de(S_LS, "annee_segment")
+  c_ <- S_LS$suivi$resultat$cellules
+  main <- vapply(seq_len(nrow(as_)), function(i) sum(c_$evenements[c_$annee == as_$annee[i] & c_$segment == as_$segment[i] & c_$etat == "retenue"]), 0L)
+  tous(noms = identical(noms, c("global", "annee", "tranche", "sexe", "segment", "sexe_segment", "annee_sexe", "annee_segment",
+                                "sexe_tranche", "segment_tranche", "sexe_segment_tranche")),
+       intervalles = identical(S_LS$suivi$resultat$intervalles$intervalles, sum(l$etat == "produite")) &&
+         any(l$etat == "produite" & l$regroupement == "sexe_tranche"),
+       sommes = if (all(sommes)) TRUE else noms[!sommes], annees = identical(lignes_de(S_LS, "annee")$annee, 2020:2023),
+       croise = identical(as_$observes, main) && nrow(as_) == 8L,
+       sans_segmentation = identical(unique(suivre(plan_suivi(segmentation = character(0)), JEU_A, tables =
+         list(tv = table_(40:95, 0.01, "ensemble")))$suivi$resultat$lignes$regroupement), c("global", "tranche")))
+})
+if (isTRUE(capabilities("long.double")))
+verifier("ordre des sommes du global (point 5.5 ; valeur calculée à la main) : segment, année, âge, et non l'ordre de la grille (segment, âge, année), sur quatre attendus dont la somme arrondie dépend de l'ordre", {
+  cel <- data.frame(age = c(60L, 60L, 61L, 61L), annee = c(2020L, 2021L, 2020L, 2021L), exposition_centrale = 1, evenements = 1L,
+                    etat_age = NA_character_)
+  a <- c(1, 2^64, 1, 2^11)
+  l <- tablexp:::lignes_suivi("suivie", cel, rep(1L, 4L), character(0), TRUE, 0, a, rep(TRUE, 4L), "inconnu", NULL)
+  tous(global = identical(l$attendus[1L], 2^64 + 2^12), grille = identical(l$attendus[l$regroupement == "tranche"], 2^64))
+})
+verifier("états des lignes (point 8.2) : hors de « aucun », E, O, A, écart et rapport inchangés, ni bornes ni intervalle, statut des bornes absent ; groupe sans cellule comparée -> aucune_cellule_comparee, grandeurs dérivées NA", {
+  s <- function(r) suivre(plan_suivi(recouvrement = r, "suivi/tranches_age" = c(0, 65, 80)), JEU_4, tables = list(tv = T_4))
+  a <- s("aucun")$suivi; ch <- s("chevauchement")$suivi; inc <- s("inconnu")$suivi
+  garde <- c("exposition_centrale", "observes", "attendus", "ecart", "rapport", "cellules")
+  bornes <- c("borne_inf", "borne_sup", "ecart_borne_inf", "ecart_borne_sup")
+  etats <- function(x, etat) identical(x$resultat$lignes$etat, ifelse(x$resultat$lignes$cellules == 0L, "aucune_cellule_comparee", etat))
+  v <- a$resultat$lignes[a$resultat$lignes$cellules == 0L, ]
+  tous(memes = identical(a$resultat$lignes[garde], ch$resultat$lignes[garde]) && identical(a$resultat$lignes[garde], inc$resultat$lignes[garde]),
+       sans_bornes = all(is.na(ch$resultat$lignes[bornes])) && all(is.na(inc$resultat$lignes[bornes])),
+       etats = etats(a, "produite") && etats(ch, "recouvrement_declare") && etats(inc, "recouvrement_inconnu"),
+       intervalles = identical(ch$resultat$intervalles, data.frame(table = "suivie", intervalles = 0L, intervalles_non_comptes = 0L,
+                                                                   excluent_un = 0L, plafond = NA_real_, etat_plafond = "sans_intervalle")),
+       statut = !("lignes/bornes" %in% ch$parametres$statuts$grandeur) && "lignes/bornes" %in% a$parametres$statuts$grandeur,
+       vides = nrow(v) == 3L && identical(v$observes, rep(0L, 3L)) && identical(v$attendus, rep(0, 3L)) &&
+         all(is.na(v[c("ecart", "rapport", bornes)])))
+})
+verifier("lignes par table (point 3.3) : table suivie puis avant marge, chacune sur ses cellules comparées ; q = 1 après marge comparé avant ; aucune cellule comparée avant marge", {
+  l <- S_M$suivi$resultat$lignes
+  g <- l[l$regroupement == "global", ]
+  t0 <- list(tv = table_(60:65, 0.1), av = table_(60:65, 0, nom = "avant"))
+  z <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), tables = t0)$suivi$resultat
+  tous(tables = identical(unique(l$table), c("suivie", "avant_marge")) && identical(g$observes, c(8L, 10L)) &&
+         identical(g$exposition_centrale, c(100, 105)) && identical(g$cellules, 1:2),
+       avant_vide = all(z$lignes$etat[z$lignes$table == "avant_marge"] == "aucune_cellule_comparee") &&
+         identical(z$intervalles$etat_plafond, c("sans_objet", "sans_intervalle")))
+})
+verifier("zone fermée (spécification, § 5) : une ligne par état de l'âge, somme égale au global, O et A égaux aux observations de l'étape fermeture (1e-12) ; aucune ligne sans zone fermée ni sous « reference »", {
+  # Mêmes agrégats, recouvrement déclaré : mêmes décès des deux côtés.
+  s <- suivre_c(X_FER, plan_suivi("construction", "chevauchement"), JEU_A)
+  l <- lignes_de(s, "etat_age")
+  g <- X_FER$etapes$fermeture$resultat$observations_groupes
+  par <- function(nom) c(sum(g$evenements[g$groupe == nom]), sum(g$attendus[g$groupe == nom]))
+  tous(etats = identical(l$etat_age, c("estimee", "remplacee", "extrapolee")),
+       remplacee = isTRUE(all.equal(c(l$observes[2L], l$attendus[2L]), par("remplacee"), tolerance = 1e-12)),
+       extrapolee = isTRUE(all.equal(c(l$observes[3L], l$attendus[3L]), par("extrapolee"), tolerance = 1e-12)),
+       somme = sum(l$observes) == lignes_de(s, "global")$observes, sans_zone = !nrow(lignes_de(suivre_c(X_POS), "etat_age")),
+       jusqu_a_90 = identical(lignes_de(suivre_c(X_FER, donnees = JEU_N[JEU_N$age <= 90, ]), "etat_age")$etat,
+                              c("produite", "produite", "aucune_cellule_comparee")),
+       reference = !nrow(lignes_de(S_4, "etat_age")))
+})
+verifier("intervalles (valeurs calculées à la main) : décompte des lignes produites, exclusion de 1 des deux côtés, plafond nombre x (1 - niveau)", {
+  i <- S_4$suivi$resultat$intervalles
+  l <- S_4$suivi$resultat$lignes
+  f <- function(inf, sup, marge = "sans_marge", ...) tablexp:::intervalles_suivi(
+    data.frame(table = "suivie", etat = "produite", borne_inf = inf, borne_sup = sup, sexe = NA_character_), marge, FALSE, 0.9)
+  tous(main = identical(i[c("table", "intervalles", "intervalles_non_comptes", "etat_plafond")],
+                        data.frame(table = "suivie", intervalles = 9L, intervalles_non_comptes = 0L, etat_plafond = "produite")),
+       plafond = isTRUE(all.equal(i$plafond, 0.45, tolerance = 1e-12)) && isTRUE(all.equal(f(1.1, 2)$plafond, 0.1, tolerance = 1e-12)),
+       excluent = identical(i$excluent_un, sum(vapply(seq_len(9L), function(k) stats::poisson.test(l$observes[k], l$attendus[k])$conf.int[1L] > 1 ||
+                                                        stats::poisson.test(l$observes[k], l$attendus[k])$conf.int[2L] < 1, NA))) && i$excluent_un > 0L,
+       deux_cotes = identical(f(c(1.1, 0.2, 0.5, 1, 0.3), c(2, 0.9, 1.5, 2, 1))$excluent_un, 2L))
+})
+verifier("intervalles : plafond sans_objet pour la table suivie avec marge, non pour la table avant marge ; marge neutre dans la construction et marge non déclarée comptées ; mêmes taux déclarés avec marge : sans_objet (seconde annotation, (l))", {
+  e <- function(s) s$suivi$resultat$intervalles$etat_plafond
+  i <- S_C$suivi$resultat$intervalles
+  memes <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), JEU_A, tables = list(tv = T_HF, av = T_HF))
+  tous(avec = identical(i$table, c("suivie", "avant_marge")) && identical(e(S_C), c("sans_objet", "produite")) &&
+         is.na(i$plafond[1L]) && isTRUE(all.equal(i$plafond[2L], i$intervalles[2L] * 0.05, tolerance = 1e-12)) && i$intervalles[1L] > 0L,
+       neutre = identical(e(suivre_c(X_NEU)), c("produite", "produite")),
+       non_declare = identical(e(suivre(plan_suivi(marge = "non_declare"))), "produite"),
+       memes = identical(e(memes), c("sans_objet", "produite")) && identical(is.na(memes$suivi$resultat$intervalles$plafond), c(TRUE, FALSE)) &&
+         memes$suivi$resultat$intervalles$intervalles[1L] == memes$suivi$resultat$intervalles$intervalles[2L])
+})
+verifier("intervalles sous une table qui ne distingue pas les sexes : lignes par sexe rendues avec leurs bornes, non comptées, dans les deux tables", {
+  s <- suivre(plan_suivi(), JEU_A, tables = list(tv = table_(40:95, 0.01, "ensemble")))$suivi$resultat
+  tous(non_comptees = identical(s$intervalles$intervalles, 3L) && identical(s$intervalles$intervalles_non_comptes, 6L - sum(s$lignes$cellules == 0L)),
+       rendues = all(!is.na(s$lignes$borne_sup[!is.na(s$lignes$sexe) & s$lignes$cellules > 0L])),
+       plafond = isTRUE(all.equal(s$intervalles$plafond, 0.15, tolerance = 1e-12)),
+       sans_sexe = identical(unlist(suivre(plan_suivi(segmentation = character(0)), JEU_A, tables = list(tv = table_(40:95, 0.01, "ensemble")))$
+                                      suivi$resultat$intervalles[c("intervalles", "intervalles_non_comptes")]),
+                             c(intervalles = 3L, intervalles_non_comptes = 0L)))
+})
+verifier("structure sous « reference » (valeurs calculées à la main) : exposition reçue, cellule non comparée comprise ; attendus sur les cellules comparées ; parts de somme 1 par axe ; modalité de la table sans observation gardée ; comparaison non produite", {
+  r <- S_4$suivi$resultat$structure
+  f <- suivre(plan_suivi("suivi/tranches_age" = c(0, 65)), JEU_4[1:3, ], tables = list(tv = T_4))$suivi$resultat$structure
+  l <- S_4$suivi$resultat$lignes
+  tous(axes = identical(r$regroupement, c("tranche", "tranche", "sexe", "sexe")) && identical(r$modalite, c("0", "65", "F", "H")),
+       tranches = identical(r$tranche_debut, c(0L, 65L, NA, NA)) && identical(r$tranche_fin, c(64L, NA, NA, NA)),
+       exposition = identical(r$exposition_centrale, c(310, 130, 280, 160)) &&
+         isTRUE(all.equal(r$part_exposition, c(310, 130, 280, 160) / 440, tolerance = 1e-12)),
+       attendus = isTRUE(all.equal(r$attendus, l$attendus[2:5], tolerance = 1e-12)) &&
+         isTRUE(all.equal(r$part_attendus, l$attendus[2:5] / l$attendus[1L], tolerance = 1e-12)),
+       construction = all(r$etat_construction == "construction_inconnue") && all(is.na(r$exposition_construction)) &&
+         all(is.na(r$part_exposition_construction)),
+       sans_observation = identical(f$modalite[3:4], c("F", "H")) && identical(f$exposition_centrale[3:4], c(0, 160)) &&
+         identical(f$part_exposition[3L], 0) && identical(f$attendus[3L], 0))
+})
+verifier("structure comparée à la construction (seconde annotation, (f) ; valeurs calculées à la main) : exposition reçue des deux côtés ; âges de la construction sous la première tranche, une ligne ; modalité d'un seul côté, exposition nulle de l'autre ; clé non commune ; sans exposition centrale, non produite avec son motif", {
+  st <- function(x, plan = plan_suivi("construction"), ...) suivre_c(x, plan, ...)$suivi$resultat$structure
+  vieux <- JEU_N[JEU_N$age >= 60 & JEU_N$sexe == "H", ]
+  r <- st(X_POS, plan_suivi("construction", "suivi/tranches_age" = c(60, 80)), vieux)
+  E <- function(...) sum(JEU_A$exposition_centrale[...])
+  attendu <- c(E(JEU_A$age < 60), E(JEU_A$age >= 60 & JEU_A$age < 80), E(JEU_A$age >= 80), E(JEU_A$sexe == "F"), E(JEU_A$sexe == "H"))
+  deux <- st(construire(donnees = JEU_A[JEU_A$sexe == "H", ]), donnees = JEU_N[JEU_N$sexe == "H", ])
+  seg <- cbind(JEU_N, segment = "a")
+  cle <- st(X_POS, plan_suivi("construction", segmentation = c("sexe", "segment")), seg, c(ROLES_A, segment = "segment"))
+  sans <- X_POS; sans$etapes$exposition$resultat$exposition$exposition_centrale <- NULL
+  nulle <- X_POS; nulle$etapes$exposition$resultat$exposition$exposition_centrale[] <- 0
+  zero <- X_POS
+  ex <- zero$etapes$exposition$resultat$exposition
+  zero$etapes$exposition$resultat$exposition$exposition_centrale[ex$age < 60] <- 0
+  absente <- function(x) { z <- st(refaire(x)); all(z$etat_construction == "exposition_centrale_absente") && all(is.na(z$exposition_construction)) &&
+                                                  all(z$regroupement != "tranche" | z$modalite %in% c("0", "50")) }
+  tous(modalites = identical(r$modalite, c("avant_premiere_tranche", "60", "80", "F", "H")),
+       bornes = identical(r$tranche_debut[1:3], c(NA, 60L, 80L)) && identical(r$tranche_fin[1:3], c(59L, 79L, NA)),
+       construction = isTRUE(all.equal(r$exposition_construction, attendu, tolerance = 1e-12)) &&
+         isTRUE(all.equal(r$part_exposition_construction, attendu / E(TRUE), tolerance = 1e-12)) && all(r$etat_construction == "produite"),
+       suivi = identical(r$exposition_centrale[c(1L, 4L)], c(0, 0)) && identical(r$attendus[c(1L, 4L)], c(0, 0)) &&
+         isTRUE(all.equal(r$exposition_centrale[5L], sum(vieux$exposition_centrale), tolerance = 1e-12)),
+       sans_ligne_avant = !("avant_premiere_tranche" %in% st(X_POS)$modalite) &&
+         !("avant_premiere_tranche" %in% st(X_POS, plan_suivi("construction", "suivi/tranches_age" = 40))$modalite),
+       avant_sans_exposition = !("avant_premiere_tranche" %in% st(refaire(zero), plan_suivi("construction", "suivi/tranches_age" = 60), vieux)$modalite),
+       construction_seule = identical(st(X_UNI, donnees = JEU_N[JEU_N$sexe == "H", ])$modalite[3:4], c("F", "H")),
+       un_sexe = identical(deux$modalite[deux$regroupement == "sexe"], "H"),
+       cle_non_commune = identical(unique(cle$etat_construction[cle$regroupement == "segment"]), "cle_non_commune") &&
+         all(is.na(cle$exposition_construction[cle$regroupement == "segment"])) && all(cle$etat_construction[cle$regroupement != "segment"] == "produite"),
+       absente = absente(sans), nulle = absente(nulle))
+})
+verifier("structure, modalité de segment de la seule construction : gardée, exposition nulle dans le suivi", {
+  roles <- c(ROLES_A, segment = "segment")
+  x <- construire(donnees = rbind(cbind(JEU_A, segment = "a"), cbind(JEU_A, segment = "b")), roles = roles, segmentation = c("sexe", "segment"))
+  r <- suivre_c(x, plan_suivi("construction", segmentation = c("sexe", "segment")), cbind(JEU_N, segment = "a"), roles)$suivi$resultat$structure
+  r <- r[r$regroupement == "segment", ]
+  tous(modalites = identical(r$modalite, c("a", "b")), suivi = identical(r$part_exposition, c(1, 0)),
+       construction = isTRUE(all.equal(r$part_exposition_construction, c(0.5, 0.5), tolerance = 1e-12)))
+})
+P_EX <- list(debut = as.numeric(D_("2020-01-01")), borne = as.numeric(D_("2021-01-01")), transition = list(arrivee = "deces"))
+exclues_ <- function(d, roles, exclues, seam = "fenetres", annee = FALSE) tablexp:::lignes_exclues_suivi(d, roles, exclues, P_EX, seam, annee)
+verifier("lignes exclues, lignes datées (valeurs calculées à la main) : décès dans la période, bornes effectives, sans date ; issue inconnue ; une ligne à deux motifs compte sous chacun, une fois au total ; autre cause et décès hors de la période non comptés", {
+  d <- data.frame(s = D_(c("2020-01-01", "2020-12-31", "2021-01-01", "2019-12-31", NA, NA, "2020-06-01", NA, "2020-06-01")),
+                  c = c("deces", "deces", "deces", "deces", "deces", "rachat", NA, NA, "rachat"))
+  r <- exclues_(d, c(date_sortie = "s", cause_sortie = "c"), list(m1 = c(1L, 2L, 3L, 5L), m2 = c(1L, 4L, 6L, 7L, 8L, 9L), m3 = integer(0)))
+  stocks <- exclues_(cbind(d, t = c(rep("evenement", 6L), "inventaire", "inventaire", NA)), c(date_sortie = "s", cause_sortie = "c", type_ligne = "t"),
+                     list(m = 5:9))
+  facteur <- exclues_(cbind(d, t = factor(c(rep("evenement", 6L), "inventaire", "inventaire", NA))),
+                      c(date_sortie = "s", cause_sortie = "c", type_ligne = "t"), list(m = 5:9))
+  # Type hors des modalités (motif type_ligne_hors_modalites) : décès daté compté.
+  autre_type <- exclues_(cbind(d, t = "autre"), c(date_sortie = "s", cause_sortie = "c", type_ligne = "t"), list(type_ligne_hors_modalites = 2L))
+  tous(autre_type = identical(autre_type$deces_periode, c(1L, 1L)),
+       lignes = identical(r, data.frame(motif = c("total", "m1", "m2", "m3"), lignes = c(9L, 4L, 6L, 0L), deces_periode = c(2L, 2L, 1L, 0L),
+                                        deces_sans_date = c(1L, 1L, 0L, 0L), lignes_issue_inconnue = c(2L, 0L, 2L, 0L))),
+       stocks = identical(stocks[1L, -1L], data.frame(lignes = 5L, deces_periode = 0L, deces_sans_date = 1L, lignes_issue_inconnue = 0L)),
+       facteur = identical(facteur, stocks))
+})
+verifier("lignes exclues, agrégats (valeurs calculées à la main) : somme des événements ; sans année, sans date ; année hors de la période non comptée ; nombre illisible", {
+  d <- data.frame(e = c(3, 4, 5, NA, 2.5, -1, 6, NA), a = c(2020L, 2019L, NA, 2020L, 2020L, NA, 2021L, 2021L))
+  a <- exclues_(d, c(evenements = "e", annee = "a"), list(m = 1:8), "cellules", TRUE)
+  s <- exclues_(d, c(evenements = "e"), list(m = 1:8), "cellules")
+  tous(annee = identical(a[1L, -1L], data.frame(lignes = 8L, deces_periode = 3L, deces_sans_date = 5L, lignes_issue_inconnue = 3L)),
+       sans_annee = identical(unlist(s[2L, -1L]), c(lignes = 8L, deces_periode = 0L, deces_sans_date = 18L, lignes_issue_inconnue = 4L)))
+})
+verifier("lignes exclues de bout en bout : aucune règle -> total nul seul ; dates de décès effacées, exclues et comptées, hors des observés ; agrégats", {
+  z <- S_4$suivi$resultat$lignes_exclues
+  j <- JEU_L
+  k <- which(j$cause_sortie == "deces")[1:3]
+  j$date_sortie[k] <- NA
+  s <- suivre_experience(j, ROLES_L, plan_suivi("etapes/donnees/exclusions" = "sortie_manquante"), tables_reference = list(tv = T_HF))
+  a <- suivre(plan_suivi("etapes/donnees/exclusions" = "age_manquant"), transform(JEU_A, age = replace(age, 56L, NA)), tables = list(tv = T_HF))
+  tous(aucune = identical(z, data.frame(motif = "total", lignes = 0L, deces_periode = 0L, deces_sans_date = 0L, lignes_issue_inconnue = 0L)),
+       lignes = identical(s$suivi$resultat$lignes_exclues, data.frame(motif = c("total", "sortie_manquante"), lignes = 3L, deces_periode = 0L,
+                                                                      deces_sans_date = 3L, lignes_issue_inconnue = 0L)),
+       agregats = identical(a$suivi$resultat$lignes_exclues$deces_sans_date, rep(as.integer(JEU_A$evenements[56L]), 2L)) &&
+         JEU_A$evenements[56L] > 0)
+})
+verifier("ordre des tables du résultat (point 6.3)", identical(names(S_4$suivi$resultat), c("cellules", "non_compares", "lignes", "intervalles",
+                                                                                          "structure", "lignes_exclues")))
+
 # --- C. refus du plan (points 3.3, 7.4, 9 et 12.1) ----------------------------------------
 
 rp <- function(..., tables = list(tv = T_M)) refus_de(suivre(plan_suivi(...), tables = tables))
@@ -370,6 +633,8 @@ verifier("valeurs du bloc suivi : origine, marge, recouvrement hors liste ; clé
        marge = controle(rp("suivi/table/marge" = NA_character_), "marge_invalide"),
        recouvrement = controle(rp("suivi/recouvrement" = "partiel"), "recouvrement_invalide"),
        cle = controle(rp("suivi/table/cle" = character(0)), "cle_table_invalide", fragment = "cle"),
+       meme_cle_encodages = controle(rp(marge = "avec_marge", "suivi/table/cle" = "\u00e9", avant_marge = iconv("\u00e9", "UTF-8", "latin1")),
+                                     "marge_incoherente", fragment = "à la fois comme table suivie"),
        avant = controle(rp("suivi/table/avant_marge" = NA_character_), "cle_table_invalide", fragment = "avant_marge"),
        par_sexe = controle(rp("suivi/table/cle" = c(H = "a", F = "b")), "table_par_sexe_non_produite"),
        avant_par_sexe = controle(rp(marge = "avec_marge", avant_marge = c(H = "a", F = "b")), "table_par_sexe_non_produite"),
@@ -546,7 +811,7 @@ forme_lue <- function(x, chemin) {
 RELEVE_FORMES <- list(
   "table/cles" = "character", "table/axes" = "character unique",
   "table/valeurs" = "data.frame sexe character, age integer, qx double, etat character",
-  "table/zone_fermee" = "data.frame ", "table/marge" = "data.frame sexe character, facteur_marge double",
+  "table/marge" = "data.frame sexe character, facteur_marge double",
   "table/ponderation" = "NULL",
   "etapes/marge/resultat/valeurs_marge" = "data.frame sexe character, age integer, qx_avant double",
   "fiche/plan/segmentation" = "character unique",
@@ -567,17 +832,16 @@ verifier("relevé figé des formes lues (point 2.5) : mêmes chemins que CHEMINS
     paste0("data.frame ", paste(m[sub(" .*", "", m) %in% lues], collapse = ", "))
   }
   formes <- lapply(stats::setNames(names(RELEVE_FORMES), names(RELEVE_FORMES)), function(k) forme_lue(X_MAR, k))
-  formes["table/zone_fermee"] <- substr(formes[["table/zone_fermee"]], 1L, 11L)
   formes <- lapply(formes, reduire)
   ecarts <- names(formes)[!mapply(identical, formes, RELEVE_FORMES)]
   tous(chemins = identical(names(tablexp:::CHEMINS_CONSTRUCTION_SUIVIE), names(RELEVE_FORMES)),
        formes = if (length(ecarts)) paste(ecarts, unlist(formes[ecarts])) else TRUE,
-       sans_marge = identical(vapply(c("table/zone_fermee", "table/marge", "etapes/marge/resultat/valeurs_marge"),
-                                     function(k) forme_lue(X_POS, k), "", USE.NAMES = FALSE), c("NULL", "NULL", "absent")),
+       sans_marge = identical(vapply(c("table/marge", "etapes/marge/resultat/valeurs_marge"),
+                                     function(k) forme_lue(X_POS, k), "", USE.NAMES = FALSE), c("NULL", "absent")),
        fiche = identical(X_MAR$fiche$version_fiche, 8L) &&
          identical(X_MAR$fiche$empreintes$representation_resultat, "tablexp resultat 1"))
 })
-verifier("construction_forme_non_admise : chaque chemin lu, retiré ou d'un autre type (empreinte refaite), est refusé en citant le chemin ; table/ponderation et table/zone_fermee absents ou NULL selon leur règle", {
+verifier("construction_forme_non_admise : chaque chemin lu, retiré ou d'un autre type (empreinte refaite), est refusé en citant le chemin ; table/ponderation absent admis ; table/zone_fermee, qui n'est pas lu, retiré ou d'un autre type admis (seconde annotation, (r))", {
   r <- function(chemin, x) {
     o <- refus_de(tablexp:::lire_construction_suivie(x))
     if (isTRUE(k <- controle(o, "construction_forme_non_admise", fragment = c(chemin, "importee")))) TRUE else paste(chemin, k)
@@ -587,6 +851,8 @@ verifier("construction_forme_non_admise : chaque chemin lu, retiré ou d'un autr
   types <- vapply(chemins, function(k) isTRUE(r(k, poser(X_MAR, k, TRUE))), NA)
   colonne <- function(chemin, col, valeur) r(chemin, poser(X_MAR, paste0(chemin, "/", col), valeur))
   tous(absents = if (all(absents)) TRUE else names(absents)[!absents], types = if (all(types)) TRUE else names(types)[!types],
+       zone_non_lue = is.null(refus_de(suivre_c(refaire(retirer(X_MAR, "table/zone_fermee"))))) &&
+         is.null(refus_de(suivre_c(refaire(poser(X_MAR, "table/zone_fermee", TRUE))))),
        colonne_type = colonne("table/valeurs", "age", as.double(X_MAR$table$valeurs$age)),
        colonne_absente = r("table/valeurs", retirer(X_MAR, "table/valeurs/etat")),
        cle = r("table/valeurs", retirer(X_MAR, "table/valeurs/sexe")),
@@ -720,6 +986,7 @@ verifier("suivi_modalite_sans_observation et suivi_unite_differente", {
   tous(modalite = identical(nombre(h, "suivi_modalite_sans_observation"), 1L),
        toutes = !("suivi_modalite_sans_observation" %in% codes(suivre_c(X_POS))),
        unite = grepl("agrégats", texte_code(u, "suivi_unite_differente"), fixed = TRUE),
+       suivi_seul_en_agregats = grepl("l'une n'est pas déterminée", texte_code(suivre_c(X_LIG), "suivi_unite_differente"), fixed = TRUE),
        deux_connues = grepl("nombre de contrats par tête", texte_code(suivre_c(X_LIG, donnees = JEU_L, roles = ROLES_L[names(ROLES_L) != "id_tete"]),
                                                                     "suivi_unite_differente"), fixed = TRUE),
        meme_unite = !("suivi_unite_differente" %in% codes(suivre_c(X_POS))))
@@ -743,6 +1010,8 @@ verifier("listes fermées : codes d'avertissement et de refus du suivi", {
   u <- tablexp:::ETATS_CELLULE_SUIVI
   tous(etats = identical(u, c("sans_exposition", "age_hors_table", "evenement_sans_exposition", "taux_table_egal_un",
                               "evenement_sous_taux_nul", "taux_table_nul", "retenue")),
+       plafond = identical(tablexp:::ETATS_PLAFOND_SUIVI, c("produite", "sans_objet", "sans_intervalle")),
+       structure = identical(tablexp:::ETATS_STRUCTURE_SUIVI, c("produite", "construction_inconnue", "exposition_centrale_absente", "cle_non_commune")),
        usages = identical(tablexp:::USAGES_SUIVI, c("suivi_certification", "best_estimate")),
        inconnue = !is.null(erreur_de(tablexp:::controler_replications(9, "autre"))))
 })

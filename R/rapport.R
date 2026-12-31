@@ -3861,7 +3861,6 @@ CHEMINS_CONSTRUCTION_SUIVIE <- list(
   "table/axes" = list(forme = "chaines", valeurs = "age"),
   "table/valeurs" = list(forme = "table", cles = "table/cles",
                          colonnes = c(age = "integer", qx = "double", etat = "character")),
-  "table/zone_fermee" = list(forme = "table", colonnes = character(0), nul = TRUE),
   "table/marge" = list(forme = "table", cles = "table/cles", colonnes = c(facteur_marge = "double"), nul = TRUE),
   "table/ponderation" = list(forme = "liste", nul = TRUE, absent = TRUE),
   "etapes/marge/resultat/valeurs_marge" = list(forme = "table", cles = "table/cles", si = "table/marge",

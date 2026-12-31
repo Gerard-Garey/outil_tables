@@ -2879,7 +2879,8 @@ plan_observation <- function(plan) {
 # valider_plan()) ; bloc `suivi` : origine, éléments de `table` selon elle, marge,
 # recouvrement, niveau (requis si et seulement si le recouvrement est « aucun »,
 # seul cas où des bornes sont produites ; seconde annotation du 30/12/2026, (d)),
-# réplications selon les tests prévus (ADR 0029, point 12.1), puis valeurs ; graine ; déclarations ; textes. Rend le plan, invisible.
+# réplications selon les tests prévus (ADR 0029, point 12.1), puis valeurs ;
+# graine ; déclarations ; textes. Rend le plan, invisible.
 valider_plan_suivi <- function(plan) {
   if (!liste_nommee(plan) || !length(plan))
     refuser("suivi", "plan_mal_forme",
@@ -2966,9 +2967,10 @@ canoniser_plan_suivi <- function(plan, observation) {
 # `jour`, TRUE si les périodes se chevauchent au jour ; `annee`, lue seulement
 # sinon, année civile commune si un côté au moins est en agrégats (unité
 # non_determinee pour la construction), NA_integer_ à défaut ; deux périodes
-# disjointes en ont une au plus. Limite : l'empreinte porte sur les colonnes des rôles déclarés ; les mêmes
-# lignes sous d'autres rôles, ou une nouvelle extraction du même portefeuille, ne
-# sont pas reconnues.
+# disjointes en ont une au plus. Limite : l'empreinte porte sur les colonnes des
+# rôles déclarés, et dépend de l'ordre des lignes et du type des colonnes ; le même
+# fichier retrié ou relu sous d'autres types, les mêmes lignes sous d'autres rôles,
+# ou une nouvelle extraction du même portefeuille ne sont pas reconnus.
 controler_recouvrement_suivi <- function(plan, p, empreinte, lus, recette, role_annee) {
   rien <- list(jour = FALSE, annee = NA_integer_)
   if (!identical(plan[["suivi"]][["recouvrement"]], "aucun")) return(rien)
@@ -3091,8 +3093,8 @@ suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_re
   entrees <- controler_entrees_suivi(donnees, roles, plan, provenance, tables_reference, construction)
   plan <- entrees$plan_suivi
   empreintes <- empreintes_construction(donnees, roles, provenance, REPRESENTATION_RESULTAT_SUIVI)
-  recouvrement <- controler_recouvrement_suivi(plan, entrees$p, empreintes$donnees, entrees$lus, entrees$recette,
-                                               "annee" %in% names(roles))
+  role_annee <- "annee" %in% names(roles)
+  recouvrement <- controler_recouvrement_suivi(plan, entrees$p, empreintes$donnees, entrees$lus, entrees$recette, role_annee)
 
   # Étapes d'observation : celles de la construction, par executer_etape().
   etat <- c(list(donnees = donnees, roles = roles, plan = entrees$plan, entrees = entrees, ponderation_x = NULL), etat_vide())
@@ -3102,7 +3104,9 @@ suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_re
   s <- calculer_suivi(etapes[["exposition"]][["resultat"]][["exposition"]], segmentation = plan[["segmentation"]],
                       par_annee = pe[["par_annee"]], convention = pe[["convention"]][["retenue"]],
                       unite = etapes[["donnees"]][["parametres"]][["unite_observation"]], p = entrees$p,
-                      suivie = entrees$suivie, suivi = plan[["suivi"]], recouvrement = recouvrement)
+                      suivie = entrees$suivie, suivi = plan[["suivi"]], recouvrement = recouvrement,
+                      exclues = lignes_exclues_suivi(donnees, roles, etapes[["donnees"]][["resultat"]][["lignes_exclues"]],
+                                                     entrees$p, entrees$recette$seam, role_annee))
   avertissements <- rbind(etat[["avertissements"]], s$avertissements)
   rownames(avertissements) <- NULL
 
