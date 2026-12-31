@@ -913,6 +913,61 @@ verifier("mêmes agrégats (M1311 ; seconde annotation, (j)) : sans rôle annee,
        annees_disjointes = recouvre(s("2019-12-31", "2020-01-01")),
        annee_declaree = recouvre(s("2019-06-30", "2019-07-01", "chevauchement")))
 })
+verifier("même contenu présenté autrement (M1312 ; seconde annotation, (m)) : agrégats sans année, fichier retrié, décès en integer, ou décès répartis sur un segment ajouté -> refus, avant tout autre refus du calcul ; autres décès, une ligne en moins, chevauchement ou inconnu, rôle annee, construction sans exposition centrale -> admis", {
+  r <- function(donnees, plan = plan_suivi("construction"), roles = ROLES_A, x = X_POS) refus_de(suivre_c(x, plan, donnees, roles))
+  message_ <- paste("ont les mêmes décès et la même exposition que ceux de la construction dans chacune des 112 cellules : les mêmes décès",
+                    "seraient comptés deux fois")
+  contenu <- function(...) controle(r(...), "recouvrement_contredit", fragment = message_)
+  retrie <- JEU_A[rev(seq_len(nrow(JEU_A))), ]
+  un <- floor(JEU_A$evenements / 2)
+  segmente <- rbind(transform(JEU_A, segment = "a", evenements = un, exposition_centrale = exposition_centrale * 0.25),
+                    transform(JEU_A, segment = "b", evenements = evenements - un, exposition_centrale = exposition_centrale * 0.75))
+  roles_s <- c(ROLES_A, segment = "segment")
+  # Construction par sexe de table sans sexe, suivi sans sexe : âge seul commun.
+  par_age <- stats::aggregate(cbind(evenements, exposition_centrale) ~ age, JEU_A, sum)
+  # Construction sur les agrégats mêmes que donne le suivi en lignes.
+  du_suivi <- suivre_experience(JEU_L, ROLES_L, plan_suivi(), tables_reference = list(tv = T_HF))$etapes$exposition$resultat$exposition
+  du_suivi <- du_suivi[c("sexe", "age", "evenements", "exposition_centrale")]
+  sans <- X_POS; sans$etapes$exposition$resultat$exposition$exposition_centrale <- NULL
+  roles_an <- c(ROLES_A, annee = "annee")
+  tous(retrie = contenu(retrie), entiers = contenu(transform(JEU_A, evenements = as.integer(evenements))),
+       segment = contenu(segmente, plan_suivi("construction", segmentation = c("sexe", "segment")), roles_s),
+       premier = contenu(retrie, plan_suivi("construction", "suivi/tranches_age" = 100)),
+       sans_sexe = controle(r(par_age, plan_suivi("construction", segmentation = character(0)), ROLES_A[-1L], X_UNI), "recouvrement_contredit",
+                            fragment = "chacune des 56 cellules"),
+       construction_lignes = is.null(r(X_LIG$etapes$exposition$resultat$exposition[c("sexe", "age", "evenements", "exposition_centrale")],
+                                       pc("2022-01-01"), x = X_LIG)),
+       autres_deces = is.null(r(JEU_N)), ligne_en_moins = is.null(r(retrie[-1L, ])),
+       chevauchement = is.null(r(retrie, plan_suivi("construction", "chevauchement"))), inconnu = is.null(r(retrie, plan_suivi("construction", "inconnu"))),
+       suivi_lignes = is.null(refus_de(suivre_c(construire(donnees = du_suivi), plan_suivi("construction"), JEU_L, ROLES_L))),
+       annee = is.null(r(cbind(retrie, annee = 2021L), roles = roles_an)), sans_centrale = is.null(r(retrie, x = refaire(sans))))
+})
+verifier("même contenu, cellule à décès sans exposition centrale (exposition initiale déclarée) : elle est comparée ; fichier retrié -> refus ; un décès de plus dans cette seule cellule -> admis", {
+  jeu <- transform(JEU_A, exposition_initiale = exposition_centrale + evenements + 1)
+  k <- nrow(jeu)
+  jeu$exposition_centrale[k] <- 0; jeu$evenements[k] <- 3
+  roles <- c(ROLES_A, exposition_initiale = "exposition_initiale")
+  x <- construire(donnees = jeu, roles = roles)
+  r <- function(d) refus_de(suivre_c(x, plan_suivi("construction"), d[rev(seq_len(k)), ], roles))
+  tous(retrie = controle(r(jeu), "recouvrement_contredit", fragment = "chacune des 112 cellules"),
+       un_deces = is.null(r(transform(jeu, evenements = evenements + (seq_len(k) == k)))))
+})
+verifier("même contenu, seuil sur l'exposition : max(1e-12 ; 8 n eps) en relatif, n lignes de la plus longue des deux tables ; juste au-dessous refusé, juste au-dessus admis ; cellules vides ignorées ; somme par cellule", {
+  t_ <- function(n, facteur = 1, parts = 1L) data.frame(age = rep(seq_len(n), each = parts), evenements = 1L, exposition_centrale = 3 * facteur / parts)
+  refuse <- function(a, b) !is.null(refus_de(tablexp:::controler_contenu_suivi(a, character(0), b)))
+  # n = 2 : seuil 1e-12 ; n = 2000 : 8 n eps = 3,55e-12.
+  court <- function(e) refuse(t_(2L, 1 + e), t_(2L))
+  long <- function(e) { b <- t_(1000L, parts = 2L); refuse(transform(t_(1000L, 1 + e), evenements = 2L), b) }
+  inverse <- function(e) { a <- t_(1000L, 1 + e, parts = 2L); refuse(a, transform(t_(1000L), evenements = 2L)) }
+  vide <- rbind(t_(2L), data.frame(age = 9L, evenements = 0L, exposition_centrale = 0))
+  rang <- transform(t_(3L), evenements = 1:3, exposition_centrale = c(5, 6, 7))
+  un_seul <- t_(2L); un_seul$exposition_centrale[2L] <- 3 * (1 + 1e-9)
+  tous(court = court(9e-13) && !court(1.1e-12) && court(-9e-13) && !court(-1.1e-12), long = long(3.3e-12) && !long(3.8e-12),
+       inverse = inverse(3.3e-12) && !inverse(3.8e-12), vide = refuse(vide, t_(2L)) && refuse(t_(2L), vide),
+       ordre = refuse(rang, rang[3:1, ]) && !refuse(rang, transform(rang, evenements = rev(evenements))),
+       une_cellule = !refuse(un_seul, t_(2L)), autre_age = !refuse(transform(t_(2L), age = age + 1L), t_(2L)),
+       absente = is.null(tablexp:::controler_contenu_suivi(t_(2L), character(0), NULL)))
+})
 verifier("année civile commune sans chevauchement au jour (seconde annotation, (k)) : avertissement propre si un côté au moins est en agrégats, une fois ; ni pour des années disjointes, ni sous un recouvrement déclaré ; texte du jour seul en cas de chevauchement au jour", {
   x <- construire(fin = "2020-06-30")
   reference <- function(debut, fin, r = "aucun", ...) suivre(plan_suivi(recouvrement = r, debut = "2020-07-01",

@@ -89,7 +89,7 @@
 #    fermeture) ;
 #  - controler_parametres_suivi(), table_suivie_reference(),
 #    table_suivie_construction(), controler_cles_suivies(),
-#    etats_cellules_suivi(), lignes_suivi(), intervalles_suivi(),
+#    controler_contenu_suivi(), etats_cellules_suivi(), lignes_suivi(), intervalles_suivi(),
 #    structure_suivi(), lignes_exclues_suivi(), calculer_suivi() : suivi
 #    d'expérience (E2.18 ; #658, #659 ; ADR 0029), appelés par l'orchestration de suivre_experience().
 #
@@ -7039,8 +7039,8 @@ controler_parametres_suivi <- function(suivi) {
 # tables sous marge), marge_sans_effet, deces_construction, unite (NULL si
 # inconnue), structure) ; `cle` et `cle_avant` : clés de tables_reference, NULL sous
 # l'origine « construction » ; `structure` : list(etat, exposition), exposition
-# centrale reçue par la construction (clés de sa segmentation, age,
-# exposition_centrale), NULL si l'état n'est pas « produite ».
+# centrale et événements reçus par la construction (clés de sa segmentation, age,
+# evenements, exposition_centrale), NULL si l'état n'est pas « produite ».
 
 # Adapter « référence » (point 2.2) : `table` et `avant` (NULL si inconnue) :
 # objets table_reference contrôlés (contrôle 1.3) ; `cle`, `cle_avant` : leurs
@@ -7124,7 +7124,7 @@ table_suivie_construction <- function(lus) {
                                                 "suivi", "deces_construction"),
        unite = lus[["fiche/unite_observation"]],
        structure = list(etat = if (centrale) "produite" else "exposition_centrale_absente",
-                        exposition = if (centrale) ex[c(lus[["fiche/plan/segmentation"]], "age", "exposition_centrale")]))
+                        exposition = if (centrale) ex[c(lus[["fiche/plan/segmentation"]], "age", "evenements", "exposition_centrale")]))
 }
 
 # Clés de la table suivie `forme` face à la segmentation du suivi (refus
@@ -7160,6 +7160,47 @@ etats_cellules_suivi <- function(Ec, D, qx, cle) {
   if (!all(etat %in% ETATS_CELLULE_SUIVI))
     stop("etats_cellules_suivi() : état hors de la liste fermée (erreur de programmation).", call. = FALSE)
   list(attendus = attendus, etat = etat)
+}
+
+# Agrégats du suivi de même contenu que ceux de la construction, sous « aucun »
+# déclaré et sans année (ADR 0029, seconde annotation du 30/12/2026, (m) ; M1312) :
+# refus recouvrement_contredit, quelles que soient les périodes. L'empreinte des
+# données, qui dépend de l'ordre des lignes, des types et des rôles, ne les
+# reconnaît pas (controler_recouvrement_suivi(), module construire_table, qui dit
+# aussi quand comparer).
+#   exposition, segmentation : table de l'étape `exposition` du suivi et ses clés ;
+#   construction : celle de la construction (élément `structure`), NULL sans
+#   exposition centrale : rien n'est alors comparé.
+# Événements et exposition centrale sont sommés par (clés communes, âge), sur les
+# cellules à exposition ou à événement : mêmes cellules, événements égaux
+# exactement, exposition égale à max(1e-12 ; 8·n·ε) près en relatif, n lignes
+# sommées dans la plus longue des deux tables. Limite : un fichier commun en partie
+# seulement, à exposition arrondie, ou dont les modalités sont renommées sous une
+# clé commune, n'est pas reconnu. Rend NULL, invisible.
+controler_contenu_suivi <- function(exposition, segmentation, construction) {
+  if (is.null(construction)) return(invisible(NULL))
+  cles <- c(intersect(segmentation, names(construction)), "age")
+  sommer <- function(d) {
+    d <- d[d$exposition_centrale > 0 | d$evenements > 0, ]
+    cle <- do.call(paste, c(unname(lapply(d[cles], as.character)), list(sep = "\r")))
+    noms <- unique(cle)
+    somme <- function(x) as.numeric(rowsum(as.numeric(x), match(cle, noms)))
+    list(noms = noms, evenements = somme(d$evenements), exposition = somme(d$exposition_centrale), n = nrow(d))
+  }
+  s <- sommer(exposition)
+  k <- sommer(construction)
+  if (length(s$noms) != length(k$noms)) return(invisible(NULL))
+  # Une cellule du suivi absente de la construction donne NA : événements différents.
+  i <- match(s$noms, k$noms)
+  seuil <- max(1e-12, 8 * max(s$n, k$n) * .Machine$double.eps)
+  if (identical(s$evenements, k$evenements[i]) && all(abs(s$exposition - k$exposition[i]) <= seuil * k$exposition[i]))
+    refuser("suivi", "recouvrement_contredit",
+            formuler(paste("Recouvrement déclaré « aucun », alors que les agrégats du suivi, sans année déclarée, ont les mêmes",
+                           "décès et la même exposition que ceux de la construction dans chacune des %d cellules : les mêmes",
+                           "décès seraient comptés deux fois, et l'écart tiré vers zéro. Passer les agrégats de la seule période",
+                           "de suivi, ou déclarer « chevauchement »."), length(s$noms)),
+            list(cellules = length(s$noms), cles = cles))
+  invisible(NULL)
 }
 
 # Modalités `k` des clés `cles` (valeurs jointes par "\r"), citées dans un message.
@@ -7377,15 +7418,17 @@ lignes_exclues_suivi <- function(donnees, roles, exclues, p, seam, role_annee) {
 #   p : valeurs validées de la période (debut, borne, delai_declaration) ;
 #   suivie : table suivie (table_suivie_reference() ou
 #   table_suivie_construction()), clés contrôlées ; suivi : bloc `suivi` du plan
-#   canonique ; recouvrement : list(jour, annee), rendue par
+#   canonique ; recouvrement : list(jour, annee, contenu), rendue par
 #   controler_recouvrement_suivi() (module construire_table) ; exclues : table
 #   lignes_exclues_suivi().
 # Grille : grille_plage() sur l'étendue des âges de la table d'exposition ;
 # appariement sur la clé exacte (clés de la table, âge), sans déduction.
-# Refus : tranches_age_incompletes, table_modalite_absente, attendus_hors_plage,
+# Refus : recouvrement_contredit (contenu des agrégats, avant tout autre calcul),
+# tranches_age_incompletes, table_modalite_absente, attendus_hors_plage,
 # aucune_cellule_comparable. Rend le triplet et les avertissements.
 calculer_suivi <- function(exposition, segmentation, par_annee, convention, unite, p, suivie, suivi,
                            recouvrement, exclues) {
+  if (recouvrement$contenu) controler_contenu_suivi(exposition, segmentation, suivie$structure$exposition)
   forme <- suivie$forme
   v <- forme$valeurs
   joindre <- function(d, colonnes) if (length(colonnes))

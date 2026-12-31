@@ -2963,16 +2963,20 @@ canoniser_plan_suivi <- function(plan, observation) {
 #     commune (M1311) ;
 #   - autres recettes : si les périodes se chevauchent au jour (pour des agrégats,
 #     la règle précédente a déjà refusé).
-# Rend list(jour, annee), pour l'avertissement suivi_recouvrement_periodes :
-# `jour`, TRUE si les périodes se chevauchent au jour ; `annee`, lue seulement
-# sinon, année civile commune si un côté au moins est en agrégats (unité
-# non_determinee pour la construction), NA_integer_ à défaut ; deux périodes
-# disjointes en ont une au plus. Limite : l'empreinte porte sur les colonnes des
-# rôles déclarés, et dépend de l'ordre des lignes et du type des colonnes ; le même
-# fichier retrié ou relu sous d'autres types, les mêmes lignes sous d'autres rôles,
-# ou une nouvelle extraction du même portefeuille ne sont pas reconnus.
+# Rend list(jour, annee, contenu) ; `contenu`, TRUE si le contenu des agrégats est
+# à comparer à celui de la construction après l'étape exposition (même annotation,
+# (m), M1312 : controler_contenu_suivi(), module validation) : construction et
+# suivi en agrégats, suivi sans rôle annee. Les deux autres, pour l'avertissement
+# suivi_recouvrement_periodes : `jour`, TRUE si les périodes se chevauchent au
+# jour ; `annee`, lue seulement sinon, année civile commune si un côté au moins est
+# en agrégats (unité non_determinee pour la construction), NA_integer_ à défaut ;
+# deux périodes disjointes en ont une au plus. Limites : un fichier commun en partie
+# seulement, à exposition arrondie ou aux modalités renommées n'est pas reconnu ;
+# pour des lignes, ou des agrégats avec rôle annee, l'empreinte seule juge : un
+# fichier retrié, relu sous d'autres types ou d'autres rôles, ou une nouvelle
+# extraction, n'est pas reconnu non plus.
 controler_recouvrement_suivi <- function(plan, p, empreinte, lus, recette, role_annee) {
-  rien <- list(jour = FALSE, annee = NA_integer_)
+  rien <- list(jour = FALSE, annee = NA_integer_, contenu = FALSE)
   if (!identical(plan[["suivi"]][["recouvrement"]], "aucun")) return(rien)
   pc <- plan[["declarations"]][["periode_construction"]]
   bornes <- if (!is.null(lus)) c(lus[["fiche/plan/periode"]][["debut"]], lus[["fiche/fin_effective"]])
@@ -3003,8 +3007,9 @@ controler_recouvrement_suivi <- function(plan, p, empreinte, lus, recette, role_
                      citer(date_iso(bornes[1L])), citer(date_iso(bornes[2L])), citer(date_iso(p$debut)),
                      citer(date_iso(p$borne - 1))),
             details)
-  un_agregat <- agregats || identical(lus[["fiche/unite_observation"]], "non_determinee")
-  list(jour = jour, annee = if (un_agregat && length(communes)) communes[1L] else NA_integer_)
+  construction_agregats <- identical(lus[["fiche/unite_observation"]], "non_determinee")
+  list(jour = jour, annee = if ((agregats || construction_agregats) && length(communes)) communes[1L] else NA_integer_,
+       contenu = agregats && construction_agregats && !role_annee)
 }
 
 # Contrôle des entrées du suivi, une fois, avant toute étape. Ordre : plan de
