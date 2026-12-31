@@ -2091,10 +2091,13 @@ codage natif non marqué, latin-1 et UTF-8, chacun levé par le module et
 sous le motif attendus de son entrée (un refus voisin du même module,
 autre garde et même citation, est signalé), avec trois refus de la
 lecture du texte du plan (première ligne inconnue, type inconnu, valeur
-illisible) et deux refus \code{type\_incompatible} sur un rôle date
+illisible), deux refus \code{type\_incompatible} sur un rôle date
 (colonne \code{character}, et classe formée d'une chaîne d'encodage
 \code{bytes} et de \code{Date}~; le libellé «~entières~» de
-\code{TYPES\_ADMIS} y est exigé en octets UTF-8), messages qui doivent en outre ne contenir aucun octet écrit
+\code{TYPES\_ADMIS} y est exigé en octets UTF-8) et un refus d'une fonction
+commune levé par \code{suivre\_experience()} (\code{par\_annee\_sans\_annee}),
+dont le message reformulé doit porter «~le suivi est refusé~» en octets UTF-8,
+messages qui doivent en outre ne contenir aucun octet écrit
 «~<xx>~» et garder la valeur citée en octets UTF-8 (issue~\#127~;
 section~\ref{sec:refus}, «~Règle de rédaction des messages~»)~; sur
 R15, construction à table finale, il lève de plus, pour le rapport figé
@@ -2127,8 +2130,10 @@ contrôle (la plateforme de référence en CI), sur ces trente-six plans et ces
 trois constructions, non une
 propriété démontrée~; il ne couvre ni une locale latin-1 (contrôle
 suivant), ni Windows (issue~\#49), ni des données de l'utilisateur à chaînes
-non ASCII, ni les plans de suivi R37 et R38, dont les textes sous la locale~C ne
-sont éprouvés que par la batterie unitaire (section~\ref{sec:suivi-verifications}).
+non ASCII, ni les plans de suivi R37 et R38, dont les textes (fiche, plan et
+rapport) sous la locale~C ne sont éprouvés que par la batterie unitaire
+(section~\ref{sec:suivi-verifications})~; du suivi, ce contrôle n'éprouve qu'un
+message de refus reformulé.
 
 \medskip
 \noindent
@@ -36036,7 +36041,7 @@ cellules croisant l'âge, deux années et deux segments, avec environ 150~décè
 $X^2$ rejette une table juste dans 8,4~\% des cas sur un portefeuille ordinaire et 29,7~\%
 sur des rentiers sous \code{independante}, 8,3 et 33,5~\% sous \code{positionnee}~; $G^2$,
 dans 6,3 et 12,7~\% sous \code{independante} (constat de simulation hors du moteur, 4\,000~jeux, erreur de Monte-Carlo d'au plus
-0,8~point). Sont concernées les relations \code{independante} et \code{positionnee} après la
+0,8~point~; chiffres maintenus par exception à E3.4, décision M1318 du mainteneur, 31/12/2026). Sont concernées les relations \code{independante} et \code{positionnee} après la
 méthode \code{smr}~; les autres ne rendent pas cette p. Les signes et les suites ne sont pas touchés. Wilcoxon,
 qui classe des écarts divisés par l'exposition, l'est aussi, bien plus faiblement que $X^2$, sur
 des rentiers et des cellules fines (constat de simulation~; issue~\#667). La cause,
@@ -42862,7 +42867,7 @@ deux, sauf sous les relations sans réplication, où seules les premières exist
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{3.9cm}p{1.5cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}@{}}
-\caption{Rejets d'une table juste au seuil de 5~\%, décès tirés dans la loi de Poisson, 60~âges (constat de simulation, 2\,000 jeux et 499~réplications par ligne~; erreur de Monte-Carlo de 0,5~point pour un taux de 5~\%, d'au plus 1,1~point). Lois usuelles~: une chance sur deux (signes), ordres équiprobables (suites), khi-deux ($X^2$)~; M.-C.~: Monte-Carlo.}
+\caption{Rejets d'une table juste au seuil de 5~\%, décès tirés dans la loi de Poisson, 60~âges (constat de simulation, 2\,000 jeux et 499~réplications par ligne~; erreur de Monte-Carlo de 0,5~point pour un taux de 5~\%, d'au plus 1,1~point). Lois usuelles~: une chance sur deux (signes), ordres équiprobables (suites), khi-deux ($X^2$)~; M.-C.~: Monte-Carlo. Chiffres maintenus par exception à E3.4 (décision M1318 du mainteneur, 31/12/2026), reprises comprises.}
 \label{tab:lois-usuelles-suivi}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Décès attendus}} &
@@ -42929,7 +42934,7 @@ suites ne divisent pas par $A_c$~: ils ne sont pas touchés.\par}
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{2.4cm}p{2.2cm}p{1.7cm}p{1.7cm}p{2.0cm}p{1.7cm}p{1.7cm}@{}}
-\caption{Rejets d'une table juste au seuil de 5~\%, sur le cumul par âge (constat de simulation hors du moteur, 499~réplications~; erreur de Monte-Carlo, due au nombre de jeux~: au plus 0,6~point).}
+\caption{Rejets d'une table juste au seuil de 5~\%, sur le cumul par âge (constat de simulation hors du moteur, 499~réplications~; erreur de Monte-Carlo, due au nombre de jeux~: au plus 0,6~point). Chiffres maintenus par exception à E3.4 (décision M1318 du mainteneur, 31/12/2026), reprises comprises.}
 \label{tab:khi2-niveau-suivi}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Portefeuille}} &
@@ -42963,7 +42968,7 @@ rentiers & 5\,004 & 3\,000 & 11,3~\% & 5,6~\% & 3,6~\% & 3,9~\% \\
 {\sloppy Par l'outil lui-même, sur 20\,000 portefeuilles ordinaires d'environ 150~décès, le
 $X^2$ rejette une table juste dans \textbf{6,4~\%} des cas, et dans \textbf{7,2~\%} avec une
 table par sexe, sur environ 126~décès (erreur de Monte-Carlo~: 0,2~point~;
-section~\ref{sec:suivi-constats}). L'excès dépend du portefeuille~: ces valeurs ne se
+section~\ref{sec:suivi-constats}~; exception à E3.4, M1318). L'excès dépend du portefeuille~: ces valeurs ne se
 transposent pas. \textbf{Conséquence}~: une petite valeur de p du $X^2$ se lit avec la
 table \code{ages}. Si un seul âge, à très faible attendu, fait l'essentiel de la
 statistique, elle peut ne tenir qu'à cet effet.\par}
@@ -42978,7 +42983,7 @@ validation, est prévue (issue~\#667).\par}
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{6.0cm}p{2.4cm}p{1.5cm}p{1.5cm}p{1.5cm}@{}}
-\caption{Rejets au seuil de 5~\% quand la mortalité n'est pas celle de la table, environ 500~décès attendus sous la table (même simulation, 2\,000 jeux~; erreur de Monte-Carlo d'au plus 1,1~point).}
+\caption{Rejets au seuil de 5~\% quand la mortalité n'est pas celle de la table, environ 500~décès attendus sous la table (même simulation, 2\,000 jeux~; erreur de Monte-Carlo d'au plus 1,1~point). Chiffres maintenus par exception à E3.4 (décision M1318 du mainteneur, 31/12/2026), reprises comprises.}
 \label{tab:puissance-suivi}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Mortalité réelle}} &
@@ -43019,7 +43024,7 @@ Force multipliée par 1,8 à partir de 88~ans & ordinaire & 31~\% & 5~\% & 6~\% 
     fixe (\emph{résultat exact}, inégalité de Boole). Sur des portefeuilles, le $X^2$ peut
     la porter au-delà~: avec environ 150~décès attendus et un seuil de 5~\%, elle vaut 11,6~\% sur
     le portefeuille ordinaire et 19,6~\% sur celui de rentiers (même simulation, 4\,000~jeux,
-    erreur de Monte-Carlo d'au plus 0,7~point).
+    erreur de Monte-Carlo d'au plus 0,7~point~; exception à E3.4, M1318).
   \item \textbf{Aucun seuil n'est proposé, aucun verdict rendu.} En unité contrat, les tests
     sont anti-conservateurs à attendus grands (section~\ref{sec:validation-statistiques}).
 \end{itemize}\par}
@@ -43046,7 +43051,8 @@ les p des signes et des suites manquent (\code{aucun\_residu\_non\_nul}).\par}
 (tableau~\ref{tab:exemple-ages-suivi}). $X^2 = 10{,}93$ pour une espérance de~4, dont 8,43
 pour les femmes de 70~ans~: $p = 0{,}03$, erreur de Monte-Carlo 0,017. Signes~: aucun
 positif, quatre négatifs, 1,84 positif attendu~; $p = 0{,}14$, erreur 0,051. Suites~: deux,
-une par sexe, le moins possible~; $p = 0{,}25$, erreur 0,043. Le rapport global valant
+une par sexe, le moins possible~; $p = 0{,}25$, erreur 0,043 (p et
+erreurs maintenues par exception à E3.4, M1318). Le rapport global valant
 0,594, ces p n'ajoutent guère à ce qu'il dit déjà.\par}
 
 {\footnotesize
@@ -43419,13 +43425,13 @@ raccourci.
 écart admis. Les décès observés sont, en moyenne par jeu, de 126 pour \code{sexe}, de 164 pour
 \code{facteur} et de 153 pour les autres cas.\par}
 
-% Taux simulés : exception à E3.4 à obtenir du mainteneur (CONVENTIONS.md, § 4), numéro M à citer en légende.
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{5.6cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}@{}}
 \caption{Suivi sur portefeuilles individuels, 20\,000~jeux par cas (constat de simulation).
 Proportions de jeux, en~\%, erreurs et bandes en points, sauf mention contraire~; rejets au
-seuil de 5~\%~; erreur~: erreur de Monte-Carlo, due au nombre de jeux.}
+seuil de 5~\%~; erreur~: erreur de Monte-Carlo, due au nombre de jeux.
+Chiffres maintenus par exception à E3.4 (décision M1318 du mainteneur, 31/12/2026), reprises comprises.}
 \label{tab:constat-suivi}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Cas et grandeur}} &
@@ -43510,7 +43516,8 @@ sur le seuil de 5~\%.\par}
 de 0,68, sous la marge de 1~point. Un recalcul indépendant, fait par \code{actuary} et rejoué pour la
 présente rédaction, porte sur 10\,100 des 20\,000~portefeuilles du passage, sans
 \code{suivre\_experience()} ni \code{construire\_table()}~: il prévoit 602~rejets, avec une
-erreur type de~8~; l'outil en rend 606.
+erreur type de~8~; l'outil en rend 606 (chiffres de ce paragraphe maintenus par exception à
+E3.4, M1318).
 L'écart ne vient donc pas du code~: il sépare deux échantillons de portefeuilles de même loi. Il
 vaut un peu plus de trois erreurs types, ce qui est peu fréquent. \emph{Réserve}~: pris ensemble,
 les cinq écarts du $X^2$ sont plus dispersés que ne le voudrait le hasard (khi-deux à
@@ -43711,7 +43718,7 @@ attendu~:
     cas de 60~âges~: 40 à 25~décès attendus et 20 à 0,001~; table unique, hommes et femmes
     réunis, 500~décès attendus. Version longue, hors batterie
     (\code{tests/mesures/constat\_niveau\_tests\_suivi.R}, 4\,000~jeux, 499~réplications)~:
-    3,2 à 5,8~\% de rejets, erreur de Monte-Carlo d'au plus 0,4~point. Ces deux constats ne
+    3,2 à 5,8~\% de rejets, erreur de Monte-Carlo d'au plus 0,4~point (exception à E3.4, M1318). Ces deux constats ne
     portent pas sur le modèle de survie, objet de la section~\ref{sec:suivi-constats}.
 \end{itemize}
 \code{tests/unitaires/}\allowbreak\code{test\_rapport\_suivi.R} vérifie la fiche, le rapport et
