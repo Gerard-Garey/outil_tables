@@ -35289,7 +35289,9 @@ p-valeurs asymptotiques (\code{STATUTS\_VALIDATION}, et
 \code{STATUTS\_VALIDATION\_POSITIONNEE}~; phrases écrites une seule fois,
 dans \code{PHRASES\_ATTENDUS\_FAIBLES}, issue~\#200) le disent, et
 rappellent que seule la p-valeur de Monte-Carlo a un niveau garanti sous
-$H_0$~(i). \textbf{Aucun seuil} sur les attendus n'est appliqué ni
+$H_0$~(i), à exposition fixe~; sous le modèle de survie, celui de $X^2$ et de $G^2$ peut
+être dépassé (section~\ref{sec:validation-monte-carlo}, «~Niveau réel de $X^2$~»).
+\textbf{Aucun seuil} sur les attendus n'est appliqué ni
 affiché~: la règle usuelle d'un attendu minimal par cellule n'a pas été
 lue à sa source dans le projet et n'est donc pas citée (décision M360)~;
 la variance exacte chiffre l'avertissement à sa place, à comparer à
@@ -35886,7 +35888,8 @@ en présence d'égalités, et, pour la p-valeur centrale, $P(p_{MC} \le
 \alpha) \le P(p_{\inf} \le \alpha/2) + P(p_{\sup} \le \alpha/2) \le \alpha$.
 \textbf{Statut}~: niveau exact au sens $P_{H_0}(p_{MC} \le \alpha) \le
 \alpha$, sous $H_0$~(i) avec $E^c$ tenue pour fixe~; asymptotique sous le
-modèle de survie (décision M260). Sous \code{positionnee}, le même
+modèle de survie (décision M260), au sens où l'attendu de \emph{chaque} cellule
+retenue devient grand («~Niveau réel de $X^2$~», ci-dessous). Sous \code{positionnee}, le même
 argument vaut conditionnellement aux $O_s$~: l'observé et les répliques
 sont, sachant les $O_s$, indépendants et de même loi multinomiale, libre
 de $\theta$~; le niveau est exact conditionnellement, donc aussi sans
@@ -35899,6 +35902,26 @@ fini de réplications et \textbf{distincte de l'erreur d'estimation}, qui
 tient à l'exposition (E2.20). Pour les signes, les suites et Wilcoxon, sans
 aucun résidu non nul observé, la p-valeur de Monte-Carlo et son erreur sont
 \code{NA}, état \code{aucun\_residu\_non\_nul}.
+
+\medskip
+{\sloppy\noindent
+\textbf{Niveau réel de $X^2$ sous le modèle de survie} (décision M1316~; issue~\#667).
+Les réplications tiennent l'exposition pour fixe, alors qu'un décès l'interrompt~: dans une
+cellule d'une ou deux têtes, il réduit l'attendu auquel il est comparé, et le terme
+$(D_c - A_c)^2/A_c$ devient très grand. La p de Monte-Carlo de $X^2$ rejette alors une
+table juste plus souvent que le seuil. L'effet croît avec le nombre de petites cellules,
+donc avec la finesse du découpage par année et par segment~: au seuil de 5~\%, sur des
+cellules croisant l'âge, deux années et deux segments, avec environ 150~décès attendus,
+$X^2$ rejette une table juste dans 8,4~\% des cas sur un portefeuille ordinaire et 29,7~\%
+sur des rentiers sous \code{independante}, 8,3 et 33,5~\% sous \code{positionnee}~; $G^2$,
+dans 6,3 et 12,7~\% sous \code{independante} (constat de simulation hors du moteur, 4\,000~jeux, erreur de Monte-Carlo d'au plus
+0,8~point). Sont concernées les relations \code{independante} et \code{positionnee} après la
+méthode \code{smr}~; les autres ne rendent pas cette p. Les signes et les suites ne sont pas touchés~; Wilcoxon n'a pas été mesuré. La cause,
+le protocole et les mesures sur le cumul par âge sont à la
+section~\ref{sec:suivi-khi2-niveau}. La statistique n'est pas corrigée dans cet état du
+code, et les statuts restitués par l'étape ne portent pas cette limite~: \textbf{une petite
+valeur de la p de Monte-Carlo de $X^2$ se lit avec les cellules}, dont les attendus et les
+résidus sont rendus.\par}
 
 \medskip
 {\sloppy\noindent
@@ -35949,7 +35972,7 @@ section~\ref{sec:validation-ponderee}).\par}
 \textcolor{financeblue}{\textbf{Statut}} \\
 \endhead
 S1 \code{residus} & décomptes au-delà de 2 et 3~; leurs espérances & --- & décomptes descriptifs~; espérances exactes sous $H_0$~(i), $E^c$ fixe (asymptotiques sous le modèle de survie), \code{ppois()} en approximation numérique \\
-S2 \code{khi2\_pearson} & $X^2$, ddl, variance exacte sous $H_0$, p asymptotique, p et erreur de Monte-Carlo & supérieure & $X^2$ descriptif~; variance exacte sous $H_0$~(i), $E^c$ fixe (moments de Poisson)~; p asymptotique ($\chi^2_{n-p}$, $A_c \to \infty$ dans chaque cellule retenue), non garantie aux attendus faibles~; Monte-Carlo de niveau exact \\
+S2 \code{khi2\_pearson} & $X^2$, ddl, variance exacte sous $H_0$, p asymptotique, p et erreur de Monte-Carlo & supérieure & $X^2$ descriptif~; variance exacte sous $H_0$~(i), $E^c$ fixe (moments de Poisson)~; p asymptotique ($\chi^2_{n-p}$, $A_c \to \infty$ dans chaque cellule retenue), non garantie aux attendus faibles~; Monte-Carlo de niveau exact à $E^c$ fixe, dépassé sous le modèle de survie quand des $A_c$ sont très faibles (section~\ref{sec:suivi-khi2-niveau}) \\
 S3 \code{deviance} & $G^2$, ddl, p asymptotique, p et erreur de Monte-Carlo & supérieure & comme S2, sans variance~; aux attendus faibles, erreur de la p asymptotique de sens variable selon les $A_c$ \\
 S4 \code{smr} & $O$, $A$, SMR, $O - A$, bornes exactes, p inférieure, supérieure, centrale, $z$ et p de la racine cubique & centrale (et unilatérales) & SMR~: résultat exact (maximum de vraisemblance)~; bornes exactes sous la loi supposée, couverture $\ge$ niveau, \code{qgamma()} en approximation numérique~; p exactes sous $H_0$~(i)~; racine cubique asymptotique \\
 S5 sous-groupes & $O$, $A$, SMR, bornes exactes, p-valeurs~; p-valeurs asymptotiques (sous \code{positionnee}, au-delà du plafond de convolution seulement) & centrale (et unilatérales) & comme S4, sans correction de multiplicité~; sous \code{ajustee\_hors\_outil}, bornes exactes et p-valeurs non produites (état \code{ddl\_non\_etabli}), statut propre à chaque relation (issue~\#200)~; p-valeurs asymptotiques~: approximation normale, résultat asymptotique (statuts dans les paramètres de l'étape) \\
@@ -42616,7 +42639,309 @@ Hommes, 65~ans et plus & 50 & 10 & 11,16 & $-1{,}16$ & 0,896 & 0,430 à 1,648 \\
 \subsection{Cumul par âge et tests}
 \label{sec:suivi-tests}
 
-\emph{À rédiger (issue~\#660).}
+{\sloppy Un rapport global proche de~1 peut réunir des écarts opposés d'un âge à
+l'autre. Le suivi rend donc une table par âge, \code{ages}, et trois tests qui portent
+sur elle, \code{tests}~: $X^2$, signes et suites. Leurs statistiques, leurs p et les
+bornes par âge viennent de la fonction de la validation,
+\code{statistiques\_validation()}, appelée une fois sous la relation \code{independante}
+(section~\ref{sec:validation-statistiques}).\par}
+
+\medskip
+{\sloppy \textbf{Cumul par âge.} Une \emph{cellule du cumul} croise l'âge et les
+\textbf{clés que porte la table}~: les années sont réunies, ainsi que les modalités que
+la table ne distingue pas. Les cellules non comparées sont écartées avant de réunir~: les
+sommes de \code{ages} sont celles de la ligne \code{global} de la même table. Chaque
+ligne donne $E^c$, les décès observés $D$, les attendus $A$, leur écart, leur rapport, le
+nombre de cellules réunies et l'état de l'âge dans la table, s'il est connu. Réunir les
+modalités est nécessaire~: sous une table unique pour les deux sexes, l'hypothèse testée
+serait fausse pour chaque sexe pris à part, même si la table est juste pour
+l'ensemble.\par}
+
+\medskip
+{\sloppy \textbf{Bornes de fluctuation.} Elles sont rendues pour la table testée, au
+niveau $1 - \alpha$ du plan~: ce sont les quantiles d'ordre $\alpha/2$ et $1 - \alpha/2$
+de la loi $\mathcal{P}(A)$. Elles portent sur le \textbf{nombre de décès observés} à cet
+âge, non sur le rapport. Sous l'hypothèse testée, $D$ est entre ses bornes, incluses,
+avec une probabilité au moins égale à $1 - \alpha$ (\emph{résultat exact} à exposition
+fixe). Cela vaut âge par âge~: sur $m$~âges, il en sort en moyenne au plus $m\,\alpha$
+sans que la table soit en cause.\par}
+
+\medskip
+{\sloppy \textbf{Table testée.} C'est la table suivie si elle est sans marge, ou de marge
+non déclarée~; sinon, la table avant marge, si elle est connue. Le paramètre
+\code{table\_testee} la nomme. Sous une marge non déclarée, une petite valeur de p peut
+venir de la marge.\par}
+
+\medskip
+{\sloppy \textbf{Hypothèse testée} (\code{suivi/parametres/hypothese\_nulle})~: dans
+chaque cellule $c$ du cumul, $D_c \sim \mathcal{P}(A_c)$, les $D_c$ étant indépendants,
+l'exposition et la table tenues pour fixes. Si la table ne distingue pas les sexes, elle
+suppose aussi que la répartition de l'exposition entre sexes, à chaque âge, est celle que
+la table représente~; le texte rendu le dit alors.\par}
+
+\medskip
+{\sloppy \textbf{Les trois tests.}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{$X^2$} (\code{khi2\_pearson})~: $X^2 = \sum_c (D_c - A_c)^2 / A_c$~; p
+    est petite quand $X^2$ est grand. Sous l'hypothèse testée, son espérance est le
+    nombre de cellules (\emph{résultat exact} à exposition fixe). Il ne regarde pas le
+    sens des écarts.
+  \item \textbf{Signes} (\code{signes})~: nombres de cellules où $D_c > A_c$ et où $D_c <
+    A_c$, les écarts nuls étant retirés~; p est petite quand l'un des deux nombres est
+    trop grand pour cette hypothèse. L'espérance du nombre de signes positifs, $\sum_c P(D_c > A_c)$, est
+    rendue à côté.
+  \item \textbf{Suites} (\code{runs})~: nombre de suites de signes égaux, par âge
+    croissant, dans chaque séquence, une par modalité que la table distingue~; p est
+    petite quand les suites sont peu nombreuses, c'est-à-dire quand des écarts de même
+    sens se suivent.
+\end{itemize}\par}
+
+\medskip
+{\sloppy \textbf{Les p viennent d'une simulation de Monte-Carlo.} $B$ jeux de décès
+(\code{suivi/replications}) sont tirés sous l'hypothèse testée, avec la graine du plan~;
+$p$ est la proportion, observation comprise, des jeux au moins aussi extrêmes que
+l'observation (section~\ref{sec:validation-monte-carlo}). Un seul ensemble de jeux sert
+aux trois tests.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Niveau.} Sous l'hypothèse testée, $P(p \le \alpha) \le \alpha$, quels que
+    soient les attendus (\emph{résultat exact} à exposition fixe). Sous le modèle de
+    survie, où l'exposition est aléatoire, l'énoncé est \emph{asymptotique} pour les
+    signes et les suites~; pour le $X^2$, voir ci-dessous.
+  \item \emph{Plus petite valeur possible}~: $1/(B + 1)$ pour le $X^2$ et les suites,
+    $2/(B + 1)$ pour les signes, dont la p est le double de la plus petite de deux
+    proportions. Un $B$ trop petit rend un seuil inatteignable.
+  \item \emph{Erreur de Monte-Carlo}, due au seul nombre de réplications~: $\sqrt{B\,p\,(1
+    - p)}/(B + 1)$ pour le $X^2$ et les suites~; $\sqrt{B\,p\,(2 - p)}/(B + 1)$ pour les
+    signes, car l'erreur d'un double est le double de l'erreur. Cette dernière est
+    surestimée quand $p$ est voisine de~1. L'étape \code{validation} donne encore pour
+    les signes la première formule, trop petite d'un facteur $\sqrt{(2 - p)/(1 - p)}$, au
+    moins $\sqrt 2$ (issue~\#666)~: la p est la même.
+\end{itemize}\par}
+
+\medskip
+{\sloppy \textbf{Pourquoi ne pas employer les lois usuelles.} Lue par la loi «~une chance
+sur deux~», la p des signes suppose qu'un écart est aussi souvent positif que négatif. C'est
+faux aux âges où très peu de décès sont attendus~: avec 0,1~décès attendu, on en observe
+zéro neuf fois sur dix, et l'écart est alors négatif. Le
+tableau~\ref{tab:lois-usuelles-suivi} compare les lois usuelles aux p de Monte-Carlo sous
+une table juste. Le suivi ne rend que les secondes~; l'étape \code{validation} rend les
+deux, sauf sous les relations sans réplication, où seules les premières existent
+(issue~\#650).\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{3.9cm}p{1.5cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}@{}}
+\caption{Rejets d'une table juste au seuil de 5~\%, décès tirés dans la loi de Poisson, 60~âges (constat de simulation, 2\,000 jeux et 499~réplications par ligne~; erreur de Monte-Carlo de 0,5~point pour un taux de 5~\%, d'au plus 1,1~point). Lois usuelles~: une chance sur deux (signes), ordres équiprobables (suites), khi-deux ($X^2$)~; M.-C.~: Monte-Carlo.}
+\label{tab:lois-usuelles-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Décès attendus}} &
+\textcolor{financeblue}{\textbf{Signes, usuelle}} &
+\textcolor{financeblue}{\textbf{Signes, \mbox{M.-C.}}} &
+\textcolor{financeblue}{\textbf{Suites, usuelle}} &
+\textcolor{financeblue}{\textbf{Suites, \mbox{M.-C.}}} &
+\textcolor{financeblue}{\textbf{$X^2$, usuelle}} &
+\textcolor{financeblue}{\textbf{$X^2$, \mbox{M.-C.}}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Décès attendus}} &
+\textcolor{financeblue}{\textbf{Signes, usuelle}} &
+\textcolor{financeblue}{\textbf{Signes, \mbox{M.-C.}}} &
+\textcolor{financeblue}{\textbf{Suites, usuelle}} &
+\textcolor{financeblue}{\textbf{Suites, \mbox{M.-C.}}} &
+\textcolor{financeblue}{\textbf{$X^2$, usuelle}} &
+\textcolor{financeblue}{\textbf{$X^2$, \mbox{M.-C.}}} \\
+\endhead
+50 & 63,1~\% & 3,4~\% & 22,7~\% & 4,0~\% & 16,4~\% & 5,4~\% \\
+500 & 8,1~\% & 3,7~\% & 5,8~\% & 3,7~\% & 7,5~\% & 5,4~\% \\
+5\,000 & 2,6~\% & 3,3~\% & 3,7~\% & 3,4~\% & 6,0~\% & 5,2~\% \\
+1\,000~: 40~âges à 25, 20~âges à 0,001 & 80,4~\% & 4,6~\% & 47,3~\% & 3,8~\% & 1,8~\% & 5,0~\% \\
+\end{longtable}
+}
+
+\subsubsection*{Niveau réel du $X^2$ sous le modèle de survie}
+\label{sec:suivi-khi2-niveau}
+
+{\sloppy \textbf{Le $X^2$ rejette trop souvent une table juste quand des âges ont très peu
+de décès attendus} (décision M1316). Les réplications tirent des décès en gardant
+l'exposition fixe. Dans un portefeuille, un décès \textbf{arrête} l'exposition~: dans une
+cellule d'une ou deux têtes, l'attendu $A_c$ est petit \emph{parce que} $D_c = 1$, et le
+terme $(D_c - A_c)^2/A_c$, voisin de $1/A_c$, devient très grand. Le calcul se fait pour
+une cellule d'une seule tête, si la table est juste.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item Le décès survient avant que l'attendu atteigne $a$ avec la probabilité
+    $1 - e^{-a}$, celle-là même que donnent les réplications. Prise seule, la cellule est
+    donc bien jugée.
+  \item Avec $m$~cellules de ce type, l'une d'elles est dans ce cas avec une probabilité
+    proche de $m\,a$ pour $a$ petit. Les réplications laissent aux autres l'attendu plus
+    grand qu'elles ont atteint~: elles ne voient que $a$. \textbf{L'excès vient du nombre
+    de petites cellules.}
+  \item L'espérance du terme contient $\int_0 (1 - a)^2 e^{-a}\,\mathrm{d}a/a$, qui
+    diverge en~0. En temps continu, l'espérance de $X^2$ n'est donc pas le nombre de
+    cellules~: elle est infinie dès qu'une cellule peut n'avoir qu'une seule tête
+    (\emph{résultat exact}).
+\end{itemize}
+Le niveau n'est asymptotique que si l'attendu de \textbf{chaque} cellule devient grand. Un
+portefeuille plus grand ne le garantit pas~: il atteint des âges plus élevés, où il reste
+toujours une ou deux têtes.\par}
+
+\medskip
+{\sloppy \textbf{Ampleur} (tableau~\ref{tab:khi2-niveau-suivi}). Les têtes sont simulées une
+à une, en temps continu, sous la table même qu'on teste, et suivies deux ans. Le
+portefeuille \emph{ordinaire} a des entrées de 40 à 80~ans, des rachats, et 92~ans au plus
+à la fin~; celui de \emph{rentiers} est une population stationnaire de 60~ans et plus, sans
+rachat. La colonne «~témoin~» garde les mêmes expositions, mais tire les décès dans la
+loi de Poisson~: le niveau y est respecté, ce qui désigne la cause. Les signes et les
+suites ne divisent pas par $A_c$~: ils ne sont pas touchés.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{2.4cm}p{2.2cm}p{1.7cm}p{1.7cm}p{2.0cm}p{1.7cm}p{1.7cm}@{}}
+\caption{Rejets d'une table juste au seuil de 5~\%, sur le cumul par âge (constat de simulation hors du moteur, 499~réplications~; erreur de Monte-Carlo, due au nombre de jeux~: au plus 0,6~point).}
+\label{tab:khi2-niveau-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Portefeuille}} &
+\textcolor{financeblue}{\textbf{Décès attendus}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{$X^2$}} &
+\textcolor{financeblue}{\textbf{$X^2$, témoin}} &
+\textcolor{financeblue}{\textbf{Signes}} &
+\textcolor{financeblue}{\textbf{Suites}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Portefeuille}} &
+\textcolor{financeblue}{\textbf{Décès attendus}} &
+\textcolor{financeblue}{\textbf{Jeux}} &
+\textcolor{financeblue}{\textbf{$X^2$}} &
+\textcolor{financeblue}{\textbf{$X^2$, témoin}} &
+\textcolor{financeblue}{\textbf{Signes}} &
+\textcolor{financeblue}{\textbf{Suites}} \\
+\endhead
+ordinaire & 153 & 20\,000 & 6,2~\% & 4,8~\% & 3,4~\% & 3,5~\% \\
+ordinaire & 510 & 10\,000 & 6,0~\% & 5,5~\% & 3,4~\% & 4,1~\% \\
+ordinaire & 1\,020 & 6\,000 & 5,7~\% & 5,2~\% & 3,3~\% & 3,1~\% \\
+ordinaire & 5\,109 & 2\,000 & 4,2~\% & 5,6~\% & 2,9~\% & 4,0~\% \\
+rentiers & 147 & 20\,000 & 14,9~\% & 4,9~\% & 4,1~\% & 3,5~\% \\
+rentiers & 501 & 10\,000 & 13,8~\% & 5,3~\% & 3,8~\% & 3,4~\% \\
+rentiers & 1\,001 & 6\,077 & 13,1~\% & 5,3~\% & 3,8~\% & 3,7~\% \\
+rentiers & 5\,004 & 3\,000 & 11,3~\% & 5,6~\% & 3,6~\% & 3,9~\% \\
+\end{longtable}
+}
+
+{\sloppy Par l'outil lui-même, sur 20\,000 portefeuilles ordinaires d'environ 150~décès, le
+$X^2$ rejette une table juste dans \textbf{6,4~\%} des cas, et dans \textbf{7,2~\%} avec une
+table par sexe, sur environ 126~décès (erreur de Monte-Carlo~: 0,2~point~;
+section~\ref{sec:suivi-constats}). L'excès dépend du portefeuille~: ces valeurs ne se
+transposent pas. \textbf{Conséquence}~: une petite valeur de p du $X^2$ se lit avec la
+table \code{ages}. Si un seul âge, à très faible attendu, fait l'essentiel de la
+statistique, elle peut ne tenir qu'à cet effet.\par}
+
+\medskip
+{\sloppy \textbf{Pourquoi le garder.} C'est le seul des trois tests qui voit bien des
+écarts qui se compensent (tableau~\ref{tab:puissance-suivi})~; chez les rentiers, une part
+de ses rejets vient toutefois de l'excès ci-dessus. Sa correction, commune à la
+validation, est prévue (issue~\#667).\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{6.0cm}p{2.4cm}p{1.5cm}p{1.5cm}p{1.5cm}@{}}
+\caption{Rejets au seuil de 5~\% quand la mortalité n'est pas celle de la table, environ 500~décès attendus sous la table (même simulation, 2\,000 jeux~; erreur de Monte-Carlo d'au plus 1,1~point).}
+\label{tab:puissance-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Mortalité réelle}} &
+\textcolor{financeblue}{\textbf{Portefeuille}} &
+\textcolor{financeblue}{\textbf{$X^2$}} &
+\textcolor{financeblue}{\textbf{Signes}} &
+\textcolor{financeblue}{\textbf{Suites}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Mortalité réelle}} &
+\textcolor{financeblue}{\textbf{Portefeuille}} &
+\textcolor{financeblue}{\textbf{$X^2$}} &
+\textcolor{financeblue}{\textbf{Signes}} &
+\textcolor{financeblue}{\textbf{Suites}} \\
+\endhead
+Force multipliée par 1,1 à tous les âges & ordinaire & 21~\% & 29~\% & 7~\% \\
+Force qui s'écarte de 2~\% de plus par an d'âge, égale à celle de la table à 65~ans & ordinaire & 94~\% & 30~\% & 60~\% \\
+Écarts qui se compensent~: force multipliée, puis divisée, par 1,2, en alternant tous les cinq ans d'âge & ordinaire & 38~\% & 2~\% & 15~\% \\
+Les mêmes écarts & rentiers & 54~\% & 3~\% & 15~\% \\
+Force multipliée par 1,8 à partir de 88~ans & ordinaire & 31~\% & 5~\% & 6~\% \\
+\end{longtable}
+}
+
+\subsubsection*{Lecture des tests}
+
+{\sloppy
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Une grande valeur de p n'établit pas que la table est juste.} Le test des
+    suites, surtout, est peu puissant~: dans le tableau~\ref{tab:puissance-suivi}, il ne signale une mortalité supérieure de
+    10~\% à celle de la table que dans 7~\% des jeux, et des écarts alternés de 20~\% que dans
+    15~\%.
+  \item \textbf{Les trois tests réagissent aussi au niveau général.} Si le rapport global
+    s'éloigne nettement de~1, les écarts ont presque tous le même signe~: une petite valeur
+    de p ne dit alors rien de plus que le rapport.
+  \item \textbf{Trois tests, un même jeu de décès.} Ils ne sont pas indépendants. Si chacun
+    est lu au seuil $\alpha$, la probabilité qu'un au moins donne $p \le \alpha$ peut
+    dépasser $\alpha$~; elle ne dépasse pas $3\alpha$ sous l'hypothèse testée, à exposition
+    fixe (\emph{résultat exact}, inégalité de Boole). Sur des portefeuilles, le $X^2$ peut
+    la porter au-delà~: avec environ 150~décès attendus et un seuil de 5~\%, elle vaut 11,6~\% sur
+    le portefeuille ordinaire et 19,6~\% sur celui de rentiers (même simulation, 4\,000~jeux,
+    erreur de Monte-Carlo d'au plus 0,7~point).
+  \item \textbf{Aucun seuil n'est proposé, aucun verdict rendu.} En unité contrat, les tests
+    sont anti-conservateurs à attendus grands (section~\ref{sec:validation-statistiques}).
+\end{itemize}\par}
+
+\medskip
+{\sloppy \textbf{Quand les tests ne sont pas produits.} Ce n'est pas un refus~: la table
+\code{tests} garde ses treize lignes, sans valeur, et un seul état en dit la raison, prise
+dans cet ordre~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{recouvrement\_declare} ou \code{recouvrement\_inconnu}
+    (section~\ref{sec:suivi-recouvrement})~;
+  \item \code{table\_avec\_marge}~: la table suivie porte une marge, et la table avant marge
+    n'est pas connue~;
+  \item \code{aucune\_cellule\_comparee}~: la table avant marge, seule testée, n'en a pas.
+\end{itemize}
+Rien n'est alors tiré (\code{suivi/diagnostics/tirages} vaut~0), et \code{ages} est rendue
+sans bornes de fluctuation (état \code{table\_non\_testee}, qui est aussi celui de la table
+non testée quand des tests sont produits). Si aucune cellule n'a d'écart non nul, seules
+les p des signes et des suites manquent (\code{aucun\_residu\_non\_nul}).\par}
+
+\medskip
+{\sloppy \textbf{Exemple calculé} (suite du tableau~\ref{tab:exemple-lignes-suivi}~; $B =
+99$). Le cumul a quatre cellules, et leurs écarts sont tous négatifs
+(tableau~\ref{tab:exemple-ages-suivi}). $X^2 = 10{,}93$ pour une espérance de~4, dont 8,43
+pour les femmes de 70~ans~: $p = 0{,}03$, erreur de Monte-Carlo 0,017. Signes~: aucun
+positif, quatre négatifs, 1,84 positif attendu~; $p = 0{,}14$, erreur 0,051. Suites~: deux,
+une par sexe, le moins possible~; $p = 0{,}25$, erreur 0,043. Le rapport global valant
+0,594, ces p n'ajoutent guère à ce qu'il dit déjà.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{3.4cm}p{1.4cm}p{1.2cm}p{1.6cm}p{1.6cm}p{3.0cm}@{}}
+\caption{Exemple de cumul par âge, bornes de fluctuation au niveau 0,95.}
+\label{tab:exemple-ages-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Cellule du cumul}} &
+\textcolor{financeblue}{\textbf{$E^c$}} &
+\textcolor{financeblue}{\textbf{$D$}} &
+\textcolor{financeblue}{\textbf{$A$}} &
+\textcolor{financeblue}{\textbf{$D/A$}} &
+\textcolor{financeblue}{\textbf{Bornes pour $D$}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Cellule du cumul}} &
+\textcolor{financeblue}{\textbf{$E^c$}} &
+\textcolor{financeblue}{\textbf{$D$}} &
+\textcolor{financeblue}{\textbf{$A$}} &
+\textcolor{financeblue}{\textbf{$D/A$}} &
+\textcolor{financeblue}{\textbf{Bornes pour $D$}} \\
+\endhead
+Femmes, 60~ans & 200 & 6 & 10,26 & 0,585 & 5 à 17 \\
+Femmes, 70~ans & 80 & 0 & 8,43 & 0 & 3 à 15 (hors bornes) \\
+Hommes, 60~ans & 100 & 8 & 10,54 & 0,759 & 5 à 17 \\
+Hommes, 70~ans & 50 & 10 & 11,16 & 0,896 & 5 à 18 \\
+\end{longtable}
+}
 
 \subsection{Fiche de suivi, rapport figé et rejeu}
 \label{sec:suivi-rapport}
@@ -42638,7 +42963,8 @@ motif~: partie «~observation~» du plan, rôles et données
 (section~\ref{sec:controles-donnees}), tables de référence reçues
 (section~\ref{sec:tables-reference-recues}). Le tableau suit l'ordre des contrôles
 par bloc~; seuls ceux du dernier bloc, et le contrôle du contenu des agrégats,
-attendent l'étape \code{exposition}.\par}
+attendent l'étape \code{exposition}. L'absence de tests n'est jamais un refus~: la table
+\code{tests} en dit la raison (section~\ref{sec:suivi-tests}).\par}
 
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
@@ -42724,7 +43050,8 @@ attendent l'étape \code{exposition}.\par}
 
 {\sloppy\hbadness=10000 \code{tests/unitaires/test\_suivi.R} vérifie l'entrée de la
 table, les cellules et le recouvrement (issue~\#658), les rapports, les intervalles, la
-structure et les lignes exclues (issue~\#659), chaque test nommant la nature de son
+structure et les lignes exclues (issue~\#659), le cumul par âge et les tests
+(issue~\#660), chaque test nommant la nature de son
 attendu~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{valeurs calculées à la main}~: chaque état, les décomptes par table
@@ -42757,8 +43084,25 @@ attendu~:
     calculés à la main~; observés et attendus par état de l'âge égaux à ceux de l'étape
     \code{fermeture} à $10^{-12}$ près en relatif~; parts de l'exposition des deux côtés,
     modalité présente d'un seul côté comprise~; décès des lignes exclues, par motif et au
-    total, lignes datées et agrégats.
-\end{itemize}\par}
+    total, lignes datées et agrégats~;
+  \item \textbf{cumul par âge et tests}~: sur le cas du
+    tableau~\ref{tab:exemple-ages-suivi}, statistiques et bornes calculées par le test, p et
+    erreurs refaites par lui sur le même flux de tirages~; statistiques, p et bornes
+    \code{identical()} à celles de l'étape \code{validation} sur des agrégats sans année, de
+    même que les erreurs de Monte-Carlo du $X^2$ et des suites~; sommes du cumul égales à la
+    ligne \code{global}~; table testée et bornes sous une marge~; sexes réunis sous une table
+    unique~; chaque état sans test, sans aucun tirage~; générateur de l'appelant intact, et
+    résultat \code{identical()} sous la même graine~;
+  \item \textbf{niveau des trois tests} (constat de simulation, décès tirés dans la loi de
+    Poisson, donc à exposition fixe)~: 200~jeux d'une table juste, au plus 23~rejets au seuil de 5~\%
+    pour chaque test, quantile d'ordre $1 - 10^{-4}$ de la loi $\mathcal{B}(200~; 0{,}05)$. Deux
+    cas de 60~âges~: 40 à 25~décès attendus et 20 à 0,001~; table unique, hommes et femmes
+    réunis, 500~décès attendus. Version longue, hors batterie
+    (\code{tests/mesures/constat\_niveau\_tests\_suivi.R}, 4\,000~jeux, 499~réplications)~:
+    3,2 à 5,8~\% de rejets, erreur de Monte-Carlo d'au plus 0,4~point.
+\end{itemize}
+Aucun de ces constats de niveau ne porte sur le modèle de survie~: c'est l'objet de la
+section~\ref{sec:suivi-constats}.\par}
 
 
 % =============================================================================
