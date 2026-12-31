@@ -431,8 +431,9 @@ exclusions~; comparaison de la table finale à des tables de comparaison
 observés~/ attendus, leurs bornes et tests sur le cumul des années
 (issues~\#658 à~\#660)
 (section~\ref{sec:validation}) & présent \\
-\code{R/rapport.R} & quantités des rapports, fiche de construction, empreintes,
-texte du plan et de la fiche, rapport figé en octets HTML et export de la
+\code{R/rapport.R} & quantités des rapports, fiche de construction et fiche de
+suivi, empreintes, texte du plan et de la fiche, rapports figés d'une construction
+et d'un suivi (issue~\#661) en octets HTML, et export de la
 table finale en octets CSV, sans calcul (section~\ref{sec:rapport}) & présent \\
 \code{R/simulation.R} & simulateur (section~\ref{sec:simulation})~; hors de la
 chaîne du moteur & présent \\
@@ -1817,12 +1818,15 @@ références de non-régression (section~\ref{sec:non-regression}) et contrôle
 l'effet d'une permutation des lignes de l'entrée de référence
 (section~\ref{sec:empreinte}, «~Représentation canonique~»~; issue~\#39), puis
 l'aller-retour du texte du plan et de la fiche et le rejeu à partir de ce
-texte pour chacun des plans de référence (trente-six, R1 à R36~: fonction \code{plans\_reference} de
+texte pour chacun des plans de référence de construction (trente-six, R1 à R36~: fonction \code{plans\_reference} de
 \code{tests/reference/outils\_reference.R}~; section~\ref{sec:serialisation}),
 le rejeu de R23, de R24 et de R27 recevant leurs seules tables importées, et
 celui de R28 et de R29 aucune table, leurs
 tables embarquées étant relues dans le package (fonction
 \code{tables\_du\_rejeu} du même fichier~; issues~\#524, \#529, \#588 et~\#589).
+Les deux plans de suivi, R37 et R38 (fonction \code{plans\_suivi\_reference} du même
+fichier~; issue~\#661), y sont comparés de même, et leur fiche, écrite puis relue, est
+rejouée par \code{rejouer\_fiche()}.
 \textbf{\code{tests/concordance\_doc\_moteur.R}} confronte le présent document
 au code installé~: toute fonction citée existe~; toute fonction exportée est
 citée, ou inscrite dans la liste d'attente \code{tests/concordance\_attente.csv}
@@ -2116,7 +2120,8 @@ contrôle (la plateforme de référence en CI), sur ces trente-six plans et ces
 trois constructions, non une
 propriété démontrée~; il ne couvre ni une locale latin-1 (contrôle
 suivant), ni Windows (issue~\#49), ni des données de l'utilisateur à chaînes
-non ASCII.
+non ASCII, ni les plans de suivi R37 et R38, dont les textes sous la locale~C ne
+sont éprouvés que par la batterie unitaire (section~\ref{sec:suivi-verifications}).
 
 \medskip
 \noindent
@@ -2491,6 +2496,10 @@ fichiers en ligne de commande).
     comparés~: une montée de version de \code{tablexp} n'est pas un
     changement de résultat. \code{fiche\$version\_fiche}, le plan et les
     rôles sont comparés~: le plan de référence est lui-même une grandeur.
+    Pour un plan de suivi, l'objet \code{suivi} est figé de la même façon~; la
+    version de \code{tablexp} de la construction suivie
+    (\code{fiche/construction\_suivie/}\allowbreak\code{version\_tablexp}) est écartée
+    pour la même raison (ADR 0009, annotation du 31/12/2026, (b)~; issue~\#661).
   \item \sloppy \textbf{Les empreintes du résultat et du code}
     (\code{fiche/empreintes/resultat} et \code{fiche/empreintes/code}),
     \textbf{comparées par leur forme} (ADR 0009, seconde annotation du
@@ -2501,7 +2510,9 @@ fichiers en ligne de commande).
     seconde demanderait une régénération à chaque commit \code{moteur:}.
     L'aplatissement (\code{tests/reference/outils\_reference.R}) remplace
     donc la valeur de ces deux
-    chemins, et d'eux seuls (\code{CHEMINS\_JETON\_MD5}), par le jeton
+    chemins, et, dans une fiche de suivi, des deux mêmes empreintes de la construction
+    suivie (\code{fiche/construction\_suivie/}\allowbreak\code{empreintes/}~;
+    issue~\#661), et d'eux seuls (\code{CHEMINS\_JETON\_MD5}), par le jeton
     \code{"<md5>"} (\code{JETON\_MD5}), \textbf{si et seulement si} c'est
     une chaîne de longueur~1 de la forme \verb|^[0-9a-f]{32}$|~; toute autre
     valeur (\code{NA}, majuscules, autre longueur, autre type) est gardée
@@ -2511,7 +2522,7 @@ fichiers en ligne de commande).
     l'aplatissement, commun au producteur et à la batterie, et jamais par
     une règle générique sur la forme hexadécimale, qui masquerait deux
     grandeurs exactes et portables~: \code{fiche/empreintes/donnees}, comparée
-    en premier, et les lignes \code{@empreinte} des tables résumées.
+    en premier (celle de la construction suivie l'est aussi en valeur), et les lignes \code{@empreinte} des tables résumées.
     \code{statut\_resultat\_code}, \code{representation\_resultat} et les
     autres champs de \code{fiche/empreintes} restent comparés exactement. Les
     valeurs réelles sont écrites dans l'en-tête, hors comparaison
@@ -2609,8 +2620,8 @@ portant deux motifs.
 {\small
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{0.6cm}p{2.8cm}p{1.4cm}p{0.9cm}p{3.2cm}p{1.2cm}p{2.6cm}@{}}
-\caption{Plans de référence (\code{plans\_reference} de
-\code{tests/reference/outils\_reference.R}~; tous sur la période de l'entrée~;
+\caption{Plans de référence (\code{plans\_reference} et, pour les plans de suivi R37 et
+R38, \code{plans\_suivi\_reference}, de \code{tests/reference/outils\_reference.R}~; tous sur la période de l'entrée~;
 exclusions déclarées et étapes postérieures à \code{brut} dites dans le
 texte qui suit~; un identifiant n'est jamais réemployé, R18 seule ayant
 été étendue sous le sien, «~Plan R18~», ci-dessous).}
@@ -2669,6 +2680,8 @@ R33 & R32 avec positionnement par SMR pondéré, fermeture, cohérence et valida
 R34 & étape \code{incertitude} (200~réplications, niveau 0,90) d'une table positionnée par SMR, stocks de R30 à plusieurs contrats par tête (issue~\#644) & \code{sexe} & 0 & \code{plus\_fine} & non & Poisson~; 0,95 \\
 R35 & R18 avec l'étape \code{incertitude} (400~réplications, niveau 0,95), une partie des réplications refusée (issue~\#644) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
 R36 & R35 avec une marge par quantile du bootstrap (niveau 0,95, risque de longévité, rente viagère à 65~ans à 2~\%), usage déclaré tarification et best estimate (issue~\#531) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
+R37 & suivi d'expérience de la table importée de R8, sans marge, déclarations vides (issue~\#661) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & oui & aucun taux estimé~; 0,95 \\
+R38 & suivi d'expérience de la table finale de R25, mêmes observations que R37, deux usages du suivi déclarés (issue~\#661) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & oui & aucun taux estimé~; 0,95 \\
 \end{longtable}
 }
 
@@ -3210,6 +3223,22 @@ objets construits~: étapes de R35 \code{identical()}, hors l'étape \code{marge
 refusées~; table avant marge égale à celle de R35~; facteurs inférieurs à~1~; rente après marge égale
 à son quantile à $10^{-12}$ près en relatif.\par}
 
+{\sloppy\hbadness=10000\textbf{Plans R37 et R38} (issue~\#661~; ADR 0009, annotations du 30/12/2026 et du
+31/12/2026~; ADR 0029, point~13). Ce sont des plans de \emph{suivi}
+(section~\ref{sec:suivi})~: la batterie et le producteur les exécutent par
+\code{suivre\_experience()}. Ils partagent une entrée, \code{suivi\_reference}~: loi,
+portefeuille et rôles de l'entrée \code{reference}, sous la période du 01/01/2025 au
+31/12/2027, postérieure à la sienne, et la graine 22710800 (constante
+\code{GRAINE\_SUIVI\_REFERENCE}). Leur plan est le même, à la table, à la graine des tests et
+aux déclarations près~: lignes sans sexe ou sans date d'entrée exclues, exposition par année, recouvrement
+\code{aucun}, niveau 0,95, tranches d'âges de bornes 20, 50 et~70, 999~réplications.
+\emph{R37} suit la table importée de R8, sans marge, sous la graine 22710801, sans aucune
+déclaration~; elle fige les âges que la table n'a pas et les tests sur la table suivie.
+\emph{R38} suit l'objet construit par le plan R25, sous la graine 22710802, avec les deux
+usages du suivi, trois dates et une statistique demandée~; elle fige la marge et la table
+avant marge, les lignes par état de l'âge, les tests sur la table avant marge, la
+structure comparée et l'identité de la construction suivie.\par}
+
 \subsubsection*{Format des fichiers}
 
 Un fichier texte par plan, \code{tests/reference/<id>.tsv}, en UTF-8, lignes
@@ -3433,7 +3462,7 @@ avec R15 à R17, la portent à 191, et les cinq clés de l'écart minimal
 détectable (issue~\#218) à 196, et les 33 clés de la table finale et de
 l'étape \code{fermeture} (issue~\#430) à 229, les 21 clés de Kannisto~K2
 (issue~\#431) à 250, les 24 de la sensibilité (issue~\#432) à 274 et les
-17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. \textbf{Clés de la branche de la marge} (issues~\#530, \#529 et~\#485~; ADR 0009, annotation du 13/12/2026, (c) à~(f)). Six clés \code{table\_unique/resultat/effet\_structure\_attendus/} et \code{\_ages/} (\code{attendus\_unique}, \code{attendus\_par\_sexe}, \code{rapport\_attendus}), posées en classe \code{optimisation} à titre provisoire avec l'effet de structure, ont d'abord porté le décompte à 374 (76 \code{optimisation})~; soixante-neuf clés nouvelles, aucune retirée, et sept reclassements le portent à \textbf{443}~: 157 exactes, 41 à $10^{-14}$, 147 à $10^{-12}$, 21 à $10^{-10}$ et 77 \code{optimisation}~; vingt-trois clés nouvelles des méthodes~2 et~3 du positionnement (issues~\#588 et~\#589, références R28 et R29~; plan d'\code{actuary-approfondi}, points P3 et~P4 acceptés par le mainteneur le 17/12/2026), aucune retirée, et deux reclassements le portent ensuite à \textbf{466}~: 161 exactes, 41 à $10^{-14}$, 158 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation} (paragraphe «~Classes des méthodes~2 et~3 du positionnement~» ci-dessous)~; vingt-trois clés nouvelles des grandeurs pondérées par les montants (issue~\#627, référence R32), aucune retirée ni reclassée, le portent à \textbf{489}~: 161 exactes, 41 à $10^{-14}$, 181 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation}~; soixante et onze clés nouvelles du positionnement, de la fermeture et de la validation pondérés (issues~\#632 et~\#633, référence R33), aucune retirée ni reclassée, le portent à \textbf{560}~: 161 exactes, 41 à $10^{-14}$, 240 à $10^{-12}$, 33 à $10^{-10}$ et 85 \code{optimisation} (paragraphe «~Classes des grandeurs pondérées par les montants~» ci-dessous)~; dix-huit clés nouvelles de l'étape \code{incertitude} (issue~\#644, références R34 et R35), aucune retirée ni reclassée, le portent à \textbf{578}~: 165 exactes, 45 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 94 \code{optimisation} (paragraphe «~Classes des grandeurs de l'étape \code{incertitude}~» ci-dessous)~; vingt et une clés nouvelles de la marge par quantile (issue~\#531, référence R36), aucune retirée, et deux reclassements le portent enfin à \textbf{599}~: 175 exactes, 47 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 103 \code{optimisation} (paragraphe «~Classes des grandeurs de la marge par quantile~» ci-dessous). Les soixante-neuf, classées a priori par famille d'opérations sur l'avis d'\code{actuary}, puis confirmées par la règle des dix fois (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: vingt-trois permutations des lignes de l'entrée de R21 et des plans de R25 à R27, et perturbations à un ulp des effectifs déclarés, des facteurs~$k$ et des $q$ imprimés~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; mode rejoué par \code{docwriter} le 13/12/2026 sur \code{f72f53b}, R~4.3.3, LAPACK 3.12.0~: 0~échec, plus petite marge des clés mesurées 14,4, pour \code{marge/}\allowbreak\code{resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{esperance\_vie\_abregee\_avant}), sont~: 31 exactes (paramètres déclarés et leurs échos dans la fiche et dans les paramètres restitués, dont, sous \code{structure\_declaree}, les quatre échos \code{table\_unique/}\allowbreak\code{parametres/}\allowbreak\code{structure\_*} ajoutés par l'écho des paramètres effectifs~; effectifs et taux recopiés ou sommés~; facteur de marge recopié, dans \code{x\$table} et dans l'étape, deux clés passées depuis en \code{optimisation}, issue~\#531~; force terminale et $q$ imprimé recopiés de la fermeture d'une table de comparaison), 1 à $10^{-14}$ (part déclarée des hommes, quotient d'effectifs déclarés), 28 à $10^{-12}$ (facteurs de rente, valeurs pondérées, rapports et survies au dernier âge de l'effet de structure~; paramètres ajustés en forme close de Kannisto~K1, $q$ de raccordement, discontinuité et survie de la loi des fermetures de comparaison~; espérances et facteurs avant la marge, facteurs après, rapports, survies au dernier âge et écarts après~$-$~avant de la marge), 2 à $10^{-10}$ (espérances de vie après la marge) et 7 \code{optimisation} (part implicite des hommes de l'effet de structure, $q$ avant et après la marge, et survies de la zone fermée et jusqu'au premier âge porté à~1, qui gardent la classe de leur source). Les sept reclassements~: les six clés des attendus de l'effet de structure, de \code{optimisation} à $10^{-10}$ (fonctions des $q$ de la table unique et des tables par sexe~; marge d'au moins 203 à $10^{-10}$, de 2,03 seulement à $10^{-12}$, même mesure)~; et \code{comparaison/}\allowbreak\code{resultat/}\allowbreak\code{qx/}\allowbreak\code{qx\_comparaison}, d'exacte à $10^{-12}$ (question Q-A1 de l'audit structurel, avis d'\code{actuary}), parce que, sous la lecture fermée, elle porte des $q$ calculés par la loi de fermeture~; ses lignes recopiées (état \code{imprimee} sous les deux lectures, et lignes de conjonction, extremum recopié de sa ligne source) restent exactes par une \textbf{garde de structure}, \code{garde\_qx\_imprimes} (\code{tests/reference/outils\_reference.R}), exercée sur R23, R24 et R27 par \code{tests/test\_reproductibilite.R} et sur deux témoins unitaires~: quand un même chemin mêle recopies et calculs, la classe suit les calculs et l'exactitude des recopies est gardée par un test, jamais par la classe (forme posée en précédent par l'annotation, (c)). \textbf{Conditions de remesure de la marge} (même annotation, (e)). Les classes des deux espérances après la marge ($10^{-10}$) et des trois écarts après~$-$~avant ($10^{-12}$, jugés par la règle absolue depuis l'issue~\#542, ci-dessous) sont des constats de mesure sur les plans R21 et R25 à R27, non des bornes~; un plan est remesuré par le mode \code{b59} avant la création de sa référence si l'une de ses tables a un $k \ne 1$ hors des couples (échelle, $k$) mesurés, (\code{qx}, $1{,}2$) et (\code{intensite}, $0{,}9$), et de leurs voisins à un ulp (un $k$ égal à~1 à quelques ulp près n'est pas mesuré), ou si, à un âge où $q' \ne q$, $q' < 1$ et $1 - q' < 2{,}9 \cdot 10^{-3}$, seuil qui majore le plus petit écart à~1 de ces âges dans R25 ($2{,}87 \cdot 10^{-3}$, table~F~; dans R26, au moins 0,50~; \emph{constat de mesure}, \code{construire\_table()} sur les deux plans, R~4.3.3, hors plateforme de référence)~; les tables à $k = 1$ en sont exemptes, $q' = q$ au bit près par construction (\code{appliquer\_marge()}). R36 remplit les deux conditions (facteurs calculés~; plus petit écart à~1 de $1{,}95 \cdot 10^{-3}$, table~H, 124~ans)~: ses clés ont été remesurées avant sa création, par le mode \code{b76} (paragraphe «~Classes des grandeurs de la marge par quantile~»). \textbf{Piste close par l'issue~\#542} (décision B3~(a) du mainteneur, M960~; ADR 0009, troisième annotation du 13/12/2026)~: la règle absolue n'était pas déclarable pour les trois écarts de la marge, leur échelle sœur valant~0 au dernier âge d'une table fermée, ce que l'invariant~(viii) de la fonction \code{echelle\_de} de \code{tests/reference/outils\_reference.R} interdisait (annotation du 13/12/2026, (f))~; une échelle nulle y est désormais admise ligne par ligne, là seulement où la valeur de référence est nulle, et les trois clés sont jugées par la règle absolue en classe \code{abs\_1e-12}, leur classe relative $10^{-12}$ restant dans \code{TOLERANCES} pour la complétude (tableau~\ref{tab:echelles-absolues} et paragraphe «~Écarts de la marge~» qui le suit). Une troisième condition de remesure s'y ajoute~: tout plan où $|\text{après}| / |\text{avant}|$ dépasse~10 à un âge pour l'une des trois grandeurs, l'échelle \code{*\_avant} supposant les deux du même ordre (réserve d'\code{actuary}, même annotation, (c))~; depuis l'issue~\#553, elle est contrôlée par la batterie de reproductibilité sur chaque référence lue (paragraphe «~Écarts de la marge~» qui suit le tableau~\ref{tab:echelles-absolues}). Restent en \code{double}~: l'exposition, même en jours
+17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. \textbf{Clés de la branche de la marge} (issues~\#530, \#529 et~\#485~; ADR 0009, annotation du 13/12/2026, (c) à~(f)). Six clés \code{table\_unique/resultat/effet\_structure\_attendus/} et \code{\_ages/} (\code{attendus\_unique}, \code{attendus\_par\_sexe}, \code{rapport\_attendus}), posées en classe \code{optimisation} à titre provisoire avec l'effet de structure, ont d'abord porté le décompte à 374 (76 \code{optimisation})~; soixante-neuf clés nouvelles, aucune retirée, et sept reclassements le portent à \textbf{443}~: 157 exactes, 41 à $10^{-14}$, 147 à $10^{-12}$, 21 à $10^{-10}$ et 77 \code{optimisation}~; vingt-trois clés nouvelles des méthodes~2 et~3 du positionnement (issues~\#588 et~\#589, références R28 et R29~; plan d'\code{actuary-approfondi}, points P3 et~P4 acceptés par le mainteneur le 17/12/2026), aucune retirée, et deux reclassements le portent ensuite à \textbf{466}~: 161 exactes, 41 à $10^{-14}$, 158 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation} (paragraphe «~Classes des méthodes~2 et~3 du positionnement~» ci-dessous)~; vingt-trois clés nouvelles des grandeurs pondérées par les montants (issue~\#627, référence R32), aucune retirée ni reclassée, le portent à \textbf{489}~: 161 exactes, 41 à $10^{-14}$, 181 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation}~; soixante et onze clés nouvelles du positionnement, de la fermeture et de la validation pondérés (issues~\#632 et~\#633, référence R33), aucune retirée ni reclassée, le portent à \textbf{560}~: 161 exactes, 41 à $10^{-14}$, 240 à $10^{-12}$, 33 à $10^{-10}$ et 85 \code{optimisation} (paragraphe «~Classes des grandeurs pondérées par les montants~» ci-dessous)~; dix-huit clés nouvelles de l'étape \code{incertitude} (issue~\#644, références R34 et R35), aucune retirée ni reclassée, le portent à \textbf{578}~: 165 exactes, 45 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 94 \code{optimisation} (paragraphe «~Classes des grandeurs de l'étape \code{incertitude}~» ci-dessous)~; vingt et une clés nouvelles de la marge par quantile (issue~\#531, référence R36), aucune retirée, et deux reclassements le portent ensuite à \textbf{599}~: 175 exactes, 47 à $10^{-14}$, 241 à $10^{-12}$, 33 à $10^{-10}$ et 103 \code{optimisation} (paragraphe «~Classes des grandeurs de la marge par quantile~» ci-dessous)~; trente-neuf clés nouvelles du suivi d'expérience (issue~\#661, références R37 et R38), aucune retirée ni reclassée, le portent enfin à \textbf{638}~: 183 exactes, 49 à $10^{-14}$, 253 à $10^{-12}$, 50 à $10^{-10}$ et 103 \code{optimisation} (paragraphe «~Classes des grandeurs du suivi d'expérience~» ci-dessous). Les soixante-neuf, classées a priori par famille d'opérations sur l'avis d'\code{actuary}, puis confirmées par la règle des dix fois (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: vingt-trois permutations des lignes de l'entrée de R21 et des plans de R25 à R27, et perturbations à un ulp des effectifs déclarés, des facteurs~$k$ et des $q$ imprimés~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; mode rejoué par \code{docwriter} le 13/12/2026 sur \code{f72f53b}, R~4.3.3, LAPACK 3.12.0~: 0~échec, plus petite marge des clés mesurées 14,4, pour \code{marge/}\allowbreak\code{resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{esperance\_vie\_abregee\_avant}), sont~: 31 exactes (paramètres déclarés et leurs échos dans la fiche et dans les paramètres restitués, dont, sous \code{structure\_declaree}, les quatre échos \code{table\_unique/}\allowbreak\code{parametres/}\allowbreak\code{structure\_*} ajoutés par l'écho des paramètres effectifs~; effectifs et taux recopiés ou sommés~; facteur de marge recopié, dans \code{x\$table} et dans l'étape, deux clés passées depuis en \code{optimisation}, issue~\#531~; force terminale et $q$ imprimé recopiés de la fermeture d'une table de comparaison), 1 à $10^{-14}$ (part déclarée des hommes, quotient d'effectifs déclarés), 28 à $10^{-12}$ (facteurs de rente, valeurs pondérées, rapports et survies au dernier âge de l'effet de structure~; paramètres ajustés en forme close de Kannisto~K1, $q$ de raccordement, discontinuité et survie de la loi des fermetures de comparaison~; espérances et facteurs avant la marge, facteurs après, rapports, survies au dernier âge et écarts après~$-$~avant de la marge), 2 à $10^{-10}$ (espérances de vie après la marge) et 7 \code{optimisation} (part implicite des hommes de l'effet de structure, $q$ avant et après la marge, et survies de la zone fermée et jusqu'au premier âge porté à~1, qui gardent la classe de leur source). Les sept reclassements~: les six clés des attendus de l'effet de structure, de \code{optimisation} à $10^{-10}$ (fonctions des $q$ de la table unique et des tables par sexe~; marge d'au moins 203 à $10^{-10}$, de 2,03 seulement à $10^{-12}$, même mesure)~; et \code{comparaison/}\allowbreak\code{resultat/}\allowbreak\code{qx/}\allowbreak\code{qx\_comparaison}, d'exacte à $10^{-12}$ (question Q-A1 de l'audit structurel, avis d'\code{actuary}), parce que, sous la lecture fermée, elle porte des $q$ calculés par la loi de fermeture~; ses lignes recopiées (état \code{imprimee} sous les deux lectures, et lignes de conjonction, extremum recopié de sa ligne source) restent exactes par une \textbf{garde de structure}, \code{garde\_qx\_imprimes} (\code{tests/reference/outils\_reference.R}), exercée sur R23, R24 et R27 par \code{tests/test\_reproductibilite.R} et sur deux témoins unitaires~: quand un même chemin mêle recopies et calculs, la classe suit les calculs et l'exactitude des recopies est gardée par un test, jamais par la classe (forme posée en précédent par l'annotation, (c)). \textbf{Conditions de remesure de la marge} (même annotation, (e)). Les classes des deux espérances après la marge ($10^{-10}$) et des trois écarts après~$-$~avant ($10^{-12}$, jugés par la règle absolue depuis l'issue~\#542, ci-dessous) sont des constats de mesure sur les plans R21 et R25 à R27, non des bornes~; un plan est remesuré par le mode \code{b59} avant la création de sa référence si l'une de ses tables a un $k \ne 1$ hors des couples (échelle, $k$) mesurés, (\code{qx}, $1{,}2$) et (\code{intensite}, $0{,}9$), et de leurs voisins à un ulp (un $k$ égal à~1 à quelques ulp près n'est pas mesuré), ou si, à un âge où $q' \ne q$, $q' < 1$ et $1 - q' < 2{,}9 \cdot 10^{-3}$, seuil qui majore le plus petit écart à~1 de ces âges dans R25 ($2{,}87 \cdot 10^{-3}$, table~F~; dans R26, au moins 0,50~; \emph{constat de mesure}, \code{construire\_table()} sur les deux plans, R~4.3.3, hors plateforme de référence)~; les tables à $k = 1$ en sont exemptes, $q' = q$ au bit près par construction (\code{appliquer\_marge()}). R36 remplit les deux conditions (facteurs calculés~; plus petit écart à~1 de $1{,}95 \cdot 10^{-3}$, table~H, 124~ans)~: ses clés ont été remesurées avant sa création, par le mode \code{b76} (paragraphe «~Classes des grandeurs de la marge par quantile~»). \textbf{Piste close par l'issue~\#542} (décision B3~(a) du mainteneur, M960~; ADR 0009, troisième annotation du 13/12/2026)~: la règle absolue n'était pas déclarable pour les trois écarts de la marge, leur échelle sœur valant~0 au dernier âge d'une table fermée, ce que l'invariant~(viii) de la fonction \code{echelle\_de} de \code{tests/reference/outils\_reference.R} interdisait (annotation du 13/12/2026, (f))~; une échelle nulle y est désormais admise ligne par ligne, là seulement où la valeur de référence est nulle, et les trois clés sont jugées par la règle absolue en classe \code{abs\_1e-12}, leur classe relative $10^{-12}$ restant dans \code{TOLERANCES} pour la complétude (tableau~\ref{tab:echelles-absolues} et paragraphe «~Écarts de la marge~» qui le suit). Une troisième condition de remesure s'y ajoute~: tout plan où $|\text{après}| / |\text{avant}|$ dépasse~10 à un âge pour l'une des trois grandeurs, l'échelle \code{*\_avant} supposant les deux du même ordre (réserve d'\code{actuary}, même annotation, (c))~; depuis l'issue~\#553, elle est contrôlée par la batterie de reproductibilité sur chaque référence lue (paragraphe «~Écarts de la marge~» qui suit le tableau~\ref{tab:echelles-absolues}). Restent en \code{double}~: l'exposition, même en jours
 entiers~; les attendus et leurs bornes~; les bornes de fluctuation
 exactes, quantiles à valeurs entières~; la colonne hétérogène
 \code{validation/resultat/statistiques/valeur}~; les échos de paramètres,
@@ -3482,7 +3511,8 @@ par \code{<e>/}~; (c)~tout double de la fiche hors de
 chaque double a exactement une clé et que la règle du suffixe le plus long
 ne départage plus aucun cas~; (e)~tout double de la table finale (chemin
 sous \code{table/}) n'est classé que par des clés qui commencent par
-\code{table/} (issue~\#430). S'y ajoute un invariant de la table
+\code{table/} (issue~\#430)~; (f)~tout double du suivi (chemin sous \code{suivi/}) n'est
+classé que par des clés qui commencent par \code{suivi/} (issue~\#661). S'y ajoute un invariant de la table
 elle-même~: toute tolérance de \code{TOLERANCES} est une classe de
 \code{CLASSES\_TOLERANCE}, et l'impression donne une ligne par classe. Pour (b) et~(c), toutes les clés qui classent
 un chemin sont examinées, même celles que la plus longue écarte. Des
@@ -3777,8 +3807,28 @@ R36 n'exerce ni les survies au dernier âge à valeur, nulles pour une table fer
 jusqu'au premier âge porté à~1, faute d'un tel âge, ni \code{quantile\_duree}, vide pour une rente
 viagère.\par}
 
+{\sloppy\hbadness=10000 \textbf{Classes des grandeurs du suivi d'expérience}
+(issue~\#661, R37 et R38~; ADR 0009, annotation du 31/12/2026, (d)). Trente-neuf clés, trente-six
+sous \code{suivi/} et trois sous \code{fiche/plan/suivi/}, visées par \code{actuary} avant
+la création des références~: 8 exactes, les trois paramètres déclarés, leurs échos dans la
+fiche et les deux bornes de fluctuation par âge, quantiles à valeurs entières~; 2 à
+$10^{-14}$, le plafond des intervalles et l'erreur Monte-Carlo des tests, fonctions
+élémentaires de décomptes~; 12 à $10^{-12}$, les expositions, leurs parts et l'identité des
+expositions, sommes d'un grand nombre de termes~; 17 à $10^{-10}$, les taux de la table
+suivie et ce qui en dérive (attendus, rapports, bornes, statistiques des tests), comme les
+grandeurs homologues de l'étape \code{validation}. Quatre de ces dix-sept clés, les écarts
+$O - A$ et leurs bornes, sont jugées par la règle absolue
+(tableau~\ref{tab:echelles-absolues}, quatre dernières lignes).
+\emph{Mesure}, mode \code{b78} du script hors CI
+\code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: sur vingt-trois
+permutations des lignes du suivi et, pour R38, de l'entrée de R25, dont la construction est
+alors refaite, chaque clé garde une marge d'au moins~10 à sa classe et aucune clé exacte ne
+change (\emph{constat de mesure}, non une borne, hors plateforme de référence~; mode rejoué
+par \code{docwriter} le 31/12/2026, R~4.3.3, LAPACK 3.12.0).\par}
+
 \textbf{Décompte des clés avant l'étape \code{table\_unique}} (le
-décompte courant, 599 clés, est donné plus haut, ainsi que ceux de 578
+décompte courant, 638 clés, est donné plus haut, ainsi que ceux de 599
+clés, qui précède le suivi d'expérience, de 578
 clés, qui précède la marge par quantile, de 560
 clés, qui précède l'étape \code{incertitude}, de 489
 clés, qui précède les étapes pondérées de R33, de 466
@@ -3800,7 +3850,7 @@ elle, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et
 11 \code{optimisation}, et de 63, 42, 75, 5 et~11 avant l'issue~\#243, de
 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les
 étapes du lissage, dont 41, 33, 71 et~3.
-Les seize chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert.
+Les vingt chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert.
 
 {\small
 \rowcolors{2}{tablerow}{white}
@@ -3832,6 +3882,7 @@ $10^{-12}$ (suite) & grandeurs pondérées par les montants (issue~\#627, R32)~:
 $10^{-10}$ & \code{positionnement/resultat/}~: \code{table\_positionnee/} \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique} (de $10^{-12}$ à $10^{-10}$ à l'étape~(R) de la branche des méthodes~2 et~3, point~P4 accepté par le mainteneur le 17/12/2026~; règle des dix fois sur R29, marges 6,95 et 6,79 à $10^{-12}$~; relâche aussi R10 et R13) et, sous les méthodes~2 et~3, \code{coefficients/erreur\_type}, \code{covariance/covariance} (inverse de l'information de Fisher), \code{colinearite/} \code{conditionnement} et \code{vif\_z\_x}, \code{rapport\_vraisemblance/} \code{statistique} et \code{p\_asymptotique} (différence de log-vraisemblances voisines)~; \code{homogeneite/resultat/}~: \code{tests/} \code{statistique}, \code{p\_asymptotique} et \code{p\_exacte} (issue~\#509), \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243)~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table} et \code{attendus}, \code{statistiques/valeur} (sa ligne \code{smr}/\code{ecart} seule jugée par la règle absolue, classe \code{abs\_1e-10}~; issues~\#385 et~\#509)~; \code{lissage/resultat/segments/fidelite} (sous~(a) seule, jamais itérée~; issue~\#509)~; \code{table\_unique/resultat/}~: \code{effet\_structure\_attendus/} et \code{effet\_structure\_attendus\_ages/} \code{attendus\_unique}, \code{attendus\_par\_sexe} et \code{rapport\_attendus} (sommes d'exposition centrale pondérées par les intensités de la table unique et des tables par sexe, et leur rapport~; issue~\#485, R21 et R26)~; \code{marge/resultat/valeurs\_marge/} \code{esperance\_vie\_abregee\_apres} et \code{esperance\_vie\_complete\_apres} (issue~\#530, R25 à R27) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de mesure}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)). Pour les cinq clés reclassées de $10^{-12}$ par l'issue~\#509~: marges de 5,87 à~9,23 seulement à $10^{-12}$ sous vingt-trois permutations des lignes de l'entrée des sept plans du mode \code{497} (\emph{constat de mesure} hors plateforme de référence), d'où $10^{-10}$ par la règle des dix fois (paragraphe qui précède le tableau)~; pour \code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$, la différence $O - A$ n'intervenant que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026~; réexamen~: ADR 0009, troisième annotation du 09/12/2026, (i))~; $10^{-10}$ et non \code{optimisation} pour les chemins de la validation, par décision du mainteneur (M856 pour \code{cellules/} \code{taux\_table} et \code{attendus}~; M857 et M858 pour \code{statistiques/valeur}~; ADR 0009, troisième annotation du 09/12/2026, (b) et~(c)). Pour les six clés des attendus de l'effet de structure et les deux espérances de vie après la marge~: classe fixée par la règle des dix fois sur les constats de mesure du mode \code{b59} (paragraphe qui précède le tableau~; ADR 0009, annotation du 13/12/2026, (d) et~(e)), sommes en double de grandeurs calculées sur des $q$ eux-mêmes en classe \code{optimisation}, marge insuffisante à $10^{-12}$ \\
 $10^{-10}$ (suite) & \code{validation/resultat/sous\_groupes\_ponderes/}, bornes de Fay-Feuer et log-normales du rapport d'une partie d'un segment (issue~\#633, R33) & quantiles bêta (\code{qbeta})~; marge insuffisante à $10^{-12}$~; paragraphe «~Classes des grandeurs pondérées par les montants~» \\
 \code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10})~; \code{table/}~: \code{valeurs/qx} (classe la plus large des producteurs, par décision~: M652, R5), \code{valeurs/intensite} (jamais plus stricte que \code{qx}), \code{zone\_fermee/l\_fin\_sur\_l\_raccordement}~; \code{fermeture/resultat/}~: \code{segments/} \code{c\_estime}, \code{r2\_centre}, \code{q\_raccordement}, \code{q\_avant\_raccordement}, \code{discontinuite}, \code{ages\_fermes/qx}, \code{remplacement/} \code{qx\_construite}, \code{qx\_fermee}, \code{rapport}, \code{observations\_ages/} \code{attendus}, \code{rapport\_oa}, \code{observations\_groupes/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf}, \code{borne\_sup} (grandeurs calculées sur la table construite, lissée sous R18~; issue~\#430)~; Kannisto~K2 (issue~\#431, R19~; \code{c\_estime}, ci-dessus, porte aussi K2 et~K1)~: \code{table/intensite\_analytique/valeur} (jamais plus stricte que \code{ln\_b\_estime} et \code{c\_estime}), \code{fermeture/resultat/segments/} \code{ln\_b\_estime}, \code{erreur\_type\_ln\_b}, \code{erreur\_type\_c}, \code{covariance\_ln\_b\_c}, les quatre bornes des intervalles normaux des paramètres, \code{deviance}, \code{survie\_loi\_fin\_sur\_raccordement}, \code{fermeture/resultat/ajustement\_ages/} \code{force\_cellule} et ses deux bornes, \code{attendus}, \code{residu\_pearson}, \code{residu\_deviance} (grandeurs issues du Newton-Raphson de~K2)~; sensibilité (issue~\#432, R18 et R19)~: \code{fermeture/resultat/sensibilite\_variantes/} \code{c\_estime}, \code{ln\_b\_estime}, \code{l\_fin\_sur\_l\_raccordement}, \code{majorant\_reste\_relatif}, \code{fermeture/resultat/sensibilite/} \code{valeur}, \code{part\_zone\_fermee}, \code{valeur\_table\_finale}, \code{ecart\_relatif} et \code{ecart} (ce dernier~: classe de complétude, ses éléments étant jugés par la règle absolue, classe \code{abs\_1e-12}) (grandeurs calculées sur la table lissée et sur la fermeture ajustée)~; procédure de type Coale-Kisker (issue~\#433, R20)~: \code{fermeture/resultat/segments/} \code{force\_ancrage}, \code{force\_debut\_fenetre\_pente}, \code{force\_fin\_fenetre\_pente}, \code{pente\_pivot} et \code{courbure}, \code{fermeture/resultat/sensibilite\_variantes/} \code{pente\_pivot} et \code{courbure} (forces lues sur la table lissée et grandeurs qui en dérivent~; classe relative fragile pour \code{courbure} près de~0, cas quasi gompertzien, réserve de la spécification)~; table unique (issue~\#450, R21)~: \code{table\_unique/resultat/valeurs\_combinees/} \code{qx}, \code{qx\_sans\_arrondi}, \code{lx}, \code{lx\_avant\_arrondi} et \code{part\_hommes}, \code{table\_unique/resultat/tables\_par\_sexe/qx} (fonctions des $q$ de la table lissée et fermée~; les recopies de $q$ prennent la classe de leur source), \code{table\_unique/}\allowbreak\code{resultat/}\allowbreak\code{effet\_structure\_valeur\_ages/}\allowbreak\code{part\_hommes\_implicite} ($\pi_x$, fonction des mêmes $q$~; issue~\#485, R26)~; marge (issue~\#530, R25 à R27)~: \code{marge/resultat/valeurs\_marge/} \code{qx\_avant} (recopie de la table avant marge) et \code{qx\_apres}, \code{marge/resultat/tables/} \code{survie\_zone\_avant}, \code{survie\_zone\_apres}, \code{survie\_porte\_a\_un\_avant} et \code{survie\_porte\_a\_un\_apres} (produits de $1 - q$ sur la zone fermée ou jusqu'au premier âge porté à~1, qui gardent la classe de leur source), \code{table/marge/facteur\_marge} et \code{marge/resultat/tables/facteur\_marge} (facteur déclaré ou calculé, recopié par table~; issue~\#531), \code{marge/resultat/quantile/} \code{grandeur\_avant}, \code{ecart\_type\_grandeur}, \code{grandeur\_quantile}, \code{emc\_grandeur}, \code{grandeur\_apres}, \code{facteur\_marge} et \code{emc\_facteur} (rentes des tables, facteur calculé et erreurs Monte-Carlo~; issue~\#531, R36)~; comparaison (issue~\#524, R23 et R24)~: \code{comparaison/resultat/qx/} \code{qx\_experience} (recopie de \code{table/valeurs/qx}) et \code{ecart} (jugé par la règle absolue, tableau~\ref{tab:echelles-absolues})~; incertitude (issue~\#644, R34 et R35)~: \code{incertitude/resultat/valeurs/} \code{qx} (recopie de la table avant marge), \code{borne\_inf}, \code{borne\_sup}, \code{erreur\_type\_qx}, \code{erreur\_type\_ln\_intensite} et leurs erreurs Monte-Carlo \code{emc\_\ldots} (fonctions des $q$ des tables refaites, même chaîne) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
+suivi (R37 et R38~; issue~\#661) & \emph{exacte}~: \code{suivi/parametres/} et \code{fiche/plan/suivi/} \code{niveau}, \code{tranches\_age} et \code{replications}~; \code{suivi/resultat/ages/} \code{observes\_fluctuation\_inf} et \code{observes\_fluctuation\_sup}. $10^{-14}$~: \code{suivi/resultat/} \code{intervalles/plafond} et \code{tests/erreur\_monte\_carlo}. $10^{-12}$~: \code{exposition\_centrale} des tables \code{cellules}, \code{non\_compares}, \code{lignes}, \code{ages} et \code{structure}, \code{non\_compares/}\allowbreak\code{exposition\_autre\_table}, \code{structure/} \code{part\_exposition}, \code{exposition\_construction} et \code{part\_exposition\_}\allowbreak\code{construction}~; \code{suivi/diagnostics/identite/} \code{recus}, \code{compares} et \code{non\_compares}. $10^{-10}$~: \code{cellules/} \code{qx\_table}, \code{attendus}, \code{qx\_avant\_marge} et \code{attendus\_avant\_marge}~; \code{lignes/} \code{attendus}, \code{rapport}, \code{borne\_inf}, \code{borne\_sup}, \code{ecart}, \code{ecart\_borne\_inf} et \code{ecart\_borne\_sup}~; \code{ages/} \code{attendus}, \code{rapport} et \code{ecart}~; \code{tests/valeur}~; \code{structure/} \code{attendus} et \code{part\_attendus} & paragraphe «~Classes des grandeurs du suivi d'expérience~»~; les quatre écarts sont jugés par la règle absolue \\
 \code{optimi}\allowbreak\code{sation} (suite) & \code{fermeture/resultat/} \code{observations\_ages\_ponderees/} \code{attendus\_ponderes} et \code{rapport\_oa}, \code{observations\_groupes\_ponderees/} \code{attendus\_ponderes}, \code{rapport\_oa} et leurs quatre bornes (issue~\#632, R33) & classe de leurs homologues en nombres, fonctions de \code{table/valeurs/qx} \\
 \end{longtable}
 }
@@ -3942,13 +3993,15 @@ $-2{,}48 \cdot 10^{-7}$ dans R16 et $-1{,}65 \cdot 10^{-9}$ dans R17).
 \emph{Déclaration}~: la table \code{ECHELLES\_ABSOLUES}
 (\code{tests/reference/outils\_reference.R}), de six colonnes
 (\code{cle}, \code{selection}, \code{echelle}, \code{facteur},
-\code{classe}, \code{echelle\_nulle}) et seize lignes
+\code{classe}, \code{echelle\_nulle}) et vingt lignes
 (tableau~\ref{tab:echelles-absolues}~; six
 de l'annotation du 26/11/2026, quatre de l'annotation du 29/11/2026,
 issue~\#385, une de la troisième annotation du 02/12/2026,
 issue~\#432, deux de l'annotation du 11/12/2026, (d), issue~\#524,
 ajoutées au commit de création de R23 et R24, \code{ca65006}, trois de
-la troisième annotation du 13/12/2026, issue~\#542, \code{cd56357}), et les
+la troisième annotation du 13/12/2026, issue~\#542, \code{cd56357}, quatre de
+l'annotation du 31/12/2026, (d), issue~\#661, ajoutées au commit de création de R37
+et R38, \code{0bffbad}), et les
 deux classes absolues de \code{CLASSES\_ABSOLUES}, \code{abs\_1e-10}
 ($\tau = 10^{-10}$) et \code{abs\_1e-12} ($\tau = 10^{-12}$), distinctes
 des classes relatives de même valeur, que le nom d'une classe relative,
@@ -3982,7 +4035,7 @@ d'\code{actuary-approfondi}, commentaire 7677419694 de l'issue~\#542).\par}
 26/11/2026, (b)~2 et (c)~1, pour les six premières lignes, et annotation
 du 29/11/2026, (b) et (c), pour les quatre suivantes~; troisième
 annotation du 02/12/2026, (c), et décision M671, pour la onzième~;
-annotation du 11/12/2026, (d), pour les douzième et treizième~; troisième annotation du 13/12/2026, issue~\#542, pour les trois dernières, seules à porter \code{echelle\_nulle} vraie~; annotation du 29/12/2026, (c), et décision M1271, pour l'échelle de la quatorzième). La clé est qualifiée par l'étape~; «~tous~»~:
+annotation du 11/12/2026, (d), pour les douzième et treizième~; troisième annotation du 13/12/2026, issue~\#542, pour les quatorzième à seizième, seules à porter \code{echelle\_nulle} vraie~; annotation du 29/12/2026, (c), et décision M1271, pour l'échelle de la quatorzième~; annotation du 31/12/2026, (d), pour les quatre dernières). La clé est qualifiée par l'étape~; «~tous~»~:
 sélection vide, échelle lue dans la colonne sœur nommée, à la même
 ligne.}
 \label{tab:echelles-absolues}\\
@@ -4016,6 +4069,10 @@ ligne.}
 \code{marge/resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{ecart\_esperance\_}\allowbreak\code{vie\_abregee} & tous & \code{esperance\_vie\_}\allowbreak\code{complete\_avant} ($\mathring e_x$ avant marge, même table et âge~; issue~\#531)~; échelle nulle admise & 2 & \code{abs\_1e-12} \\
 \code{marge/resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{ecart\_esperance\_}\allowbreak\code{vie\_complete} & tous & \code{esperance\_vie\_}\allowbreak\code{complete\_avant} ($\mathring e_x$ avant marge)~; échelle nulle admise & 2 & \code{abs\_1e-12} \\
 \code{marge/resultat/}\allowbreak\code{facteurs/ecart} & tous & \code{facteur\_avant} (facteur avant marge, même table, âge et taux)~; échelle nulle admise & 2 & \code{abs\_1e-12} \\
+\code{suivi/resultat/}\allowbreak\code{lignes/ecart} & tous & \code{attendus} ($A$ de la ligne) & 1 & \code{abs\_1e-10} \\
+\code{suivi/resultat/}\allowbreak\code{lignes/}\allowbreak\code{ecart\_borne\_inf} & tous & \code{attendus} & 1 & \code{abs\_1e-10} \\
+\code{suivi/resultat/}\allowbreak\code{lignes/}\allowbreak\code{ecart\_borne\_sup} & tous & \code{attendus} & 1 & \code{abs\_1e-10} \\
+\code{suivi/resultat/}\allowbreak\code{ages/ecart} & tous & \code{attendus} ($A$ de l'âge) & 1 & \code{abs\_1e-10} \\
 \end{longtable}
 }
 
@@ -4040,11 +4097,12 @@ est une clé de \code{TOLERANCES}~; (ii)~toute classe est une classe de
 positif~; (iv)~aucun couple (clé, sélection) n'est répété, et sélection
 et échelle respectent la grammaire~; (v)~chaque ligne couvre au moins un
 chemin d'au moins un fichier de \code{tests/reference/} (aucune
-déclaration morte)~; (vi)~les seize lignes, leurs clés, leurs facteurs,
-leurs classes et leur admission de l'échelle nulle (vraie pour les trois
+déclaration morte)~; (vi)~les vingt lignes, leurs clés, leurs facteurs,
+leurs classes, leurs échelles et leur admission de l'échelle nulle (vraie pour les trois
 écarts de la marge seuls), et les deux classes absolues, sont fixés par
 un test, avec un témoin qui le fait échouer si \code{echelle\_nulle} est
-vraie hors de la marge ou fausse sur l'une de ses trois clés. \emph{Invariants
+vraie hors de la marge ou fausse sur l'une de ses trois clés, ou si l'échelle d'un écart
+du suivi est changée. \emph{Invariants
 de l'échelle}, contrôlés à chaque comparaison, du côté de la référence
 (propriétés du fichier commité, donc les mêmes sur toute plateforme)~:
 (vii)~la colonne sœur existe, de type \code{double} ou \code{integer}, de
@@ -4241,6 +4299,17 @@ au commit de création de R23 et R24 (\code{ca65006}, exécution
 48684220799), non à celui des plans, selon le précédent de la création
 de R19 et R20 (\code{a65b850})~; les deux clés gardent leur classe
 relative pour la complétude.\par}
+
+\medskip
+\noindent
+{\sloppy\emph{Écarts du suivi} (quatre dernières lignes~; issue~\#661~; ADR 0009,
+annotation du 31/12/2026, (d)). Comme \code{residu\_reponse}, l'écart $O - A$ d'un suivi
+s'annule quand les décès observés égalent les attendus. $O$ étant un entier exact, son
+erreur est celle de~$A$~: d'où l'échelle $A$ de la même ligne et le facteur~1. Ses bornes, celles du
+rapport multipliées par~$A$ et diminuées de~$A$, suivent la même déclaration. L'échelle nulle n'y est
+pas admise~: une ligne sans cellule comparée a des attendus nuls, et rendrait la
+déclaration invalide. R37 et R38 n'en ont aucune~; un plan qui en porterait demanderait
+d'abord une annotation de l'ADR 0009.\par}
 
 \medskip
 \noindent
@@ -4555,8 +4624,8 @@ fichiers.
 est tirée une fois (\code{entrees\_des\_plans}, qui refuse un plan dont le
 champ \code{entree} est absent ou n'est pas une chaîne), chaque plan de
 référence est exécuté sur son entrée, avec les tables de référence que lit
-son plan (\code{tables\_du\_plan}, \code{NULL} pour un plan sans table),
-aplati, écrit puis relu
+son plan (\code{tables\_du\_plan}, \code{NULL} pour un plan sans table), et, pour R38, sur
+l'objet que le plan R25 vient de construire, aplati, écrit puis relu
 (aller-retour \code{identical()}), et comparé à son fichier~; un plan sans
 fichier est un échec attendu renvoyant à l'issue de création tant qu'il
 figure dans la liste \code{SANS\_REFERENCE}, vecteur nommé dont chaque nom
@@ -4650,7 +4719,8 @@ seule, sans secret, dans le même conteneur épinglé que les jobs R de
 référence et le script de plateforme en mode strict avant toute production
 (invariants contrôlés par \code{tests/controles/identite\_batteries.R},
 contrôle~4). Le script \code{produire\_references.R} produit et compare
-toujours tous les plans~; le \textbf{mode} fixe ce qui est admis~:
+toujours tous les plans, constructions puis suivis (un plan de suivi n'est pas produit si
+la construction qu'il suit ne l'est pas)~; le \textbf{mode} fixe ce qui est admis~:
 \code{creation} (aucun fichier existant pour les plans visés, comparaison
 réussie pour les autres), \code{regeneration} (écarts admis sur les seuls
 plans visés), \code{bascule} (écarts admis sur tous, l'identifiant de
@@ -5680,6 +5750,20 @@ recopiées~; \code{SANS\_REFERENCE} redevient vide, et aucune transition n'a ét
 avis favorable d'\code{actuary-approfondi}, sans attendre le constat de simulation sur la marge
 (issue~\#648~; section~\ref{sec:marge-quantile}), qui n'a depuis révélé aucun défaut du moteur, à la précision de ses règles d'arrêt. Aucune autre table finale, aucun verdict,
 aucune valeur de table homologuée embarquée ne change.
+\textbf{Étape~(R) de la branche du suivi d'expérience} (issue~\#661). R37 et R38 («~Plans R37 et
+R38~», ci-dessus), qui figuraient dans \code{SANS\_REFERENCE}, ont été \textbf{créées} le 31/12/2026
+(exécution 53001681600 du workflow, mode \code{creation}, plans R37 et R38, calcul sur \code{e99c22f},
+commit \code{0bffbad}), sur la plateforme de référence (\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de
+référence~3.10.0, un thread, Ubuntu~22.04.5), fichiers repris sans modification de l'artefact (MD5 des
+fichiers versés remesurés, égaux à ceux de \code{MD5SUMS} que cite le commit). Elles comptent 315 et
+318~grandeurs (décomptes remesurés). Produites deux fois avant le visa, elles sont identiques, hors en-têtes, à celles
+de la seconde exécution (53001684413, autre processeur), et R1 à R36 y sont identiques aux fichiers
+versés, hors en-têtes, et ne sont pas recopiées (\emph{rapporté} par le commit)~;
+\code{SANS\_REFERENCE} redevient vide, et aucune transition n'a été déclarée. Le mainteneur a visé la
+création le 31/12/2026 (décision M1317), sur avis favorable d'\code{actuary-approfondi}. Aucune table
+finale, aucun verdict, aucune valeur de table homologuée embarquée ne change. \emph{Limite connue}~: les
+p du $X^2$ qu'elles figent sont celles de la méthode actuelle, dont la correction (issue~\#667~;
+section~\ref{sec:suivi-khi2-niveau}) obligera à les régénérer.
 
 \begin{encadre}
 \small
@@ -5888,6 +5972,13 @@ aucune valeur de table homologuée embarquée ne change.
     section~\ref{sec:incertitude}). Aucune référence ne juge la couverture des intervalles, ni le niveau atteint par
     une marge par quantile~: c'est l'objet des constats de simulation des sections~\ref{sec:incertitude}
     et~\ref{sec:marge-quantile}.
+  \item Le suivi d'expérience n'est figé que par R37 et R38~: observations en lignes, une tête
+    par contrat, segmentation \code{sexe}, exposition par année, recouvrement \code{aucun}, période
+    de trois années entières. Les autres recouvrements, une table de référence avec marge ou qui ne
+    distingue pas les sexes, une table embarquée, un segment, l'unité contrat, des observations en
+    agrégats, les lignes et tables sans cellule comparée et les refus ne sont couverts que par les
+    tests unitaires (section~\ref{sec:suivi-verifications}). Aucune référence ne fige les octets
+    d'un rapport.
   \item R6 comprend une cellule définie à $\hat q_x = 1$ avec un seul exposé
     à risque~: la référence fige ce cas d'instabilité de l'estimateur
     produit-limite sous troncature (section~\ref{sec:brut-kaplan-meier}),
@@ -8854,7 +8945,7 @@ des données~; il en vérifie l'empreinte de table (reçue, ou relue dans le
 package pour une table embarquée), puis exécute
 \code{construire\_table(donnees, fiche\$roles, fiche\$plan, fiche\$provenance, tables\_reference)}.
 Le \emph{rejeu outillé},
-fonction exportée \code{rejouer\_fiche(donnees, fiche, tables\_reference = NULL)} de
+fonction exportée \code{rejouer\_fiche(donnees, fiche, tables\_reference = NULL, construction = NULL)} de
 \code{R/construire\_table.R} (issue~\#86~; ADR 0012, point~3, précisé par sa
 seconde annotation du 24/10/2026), outille les temps (1), (2) et~(4) ---
 pour le temps~(2), la relecture du texte de la fiche reste à l'appelant,
@@ -8862,6 +8953,15 @@ par \code{lire\_fiche()} ---, et le cas «~même machine~» du temps~(3) par le
 seul témoin de l'empreinte du résultat, qui ne localise pas un écart~; la
 comparaison à tolérance par classes sur une autre machine reste hors de
 l'outil (ci-dessous, «~Limites~»).
+
+\medskip
+\noindent
+\textbf{Fiche de suivi} (issue~\#661~; ADR 0029, point~10.4). La même fonction
+rejoue la fiche d'un suivi d'expérience, par un appel de
+\code{suivre\_experience()} au lieu de \code{construire\_table()}. Le quatrième
+argument, \code{construction}, ne sert qu'à elle. La présente section décrit le rejeu
+d'une construction~; ce qui change pour un suivi est à la
+section~\ref{sec:suivi-rapport} (tableau~\ref{tab:rejeu-suivi}).
 
 \medskip
 \noindent
@@ -8902,7 +9002,9 @@ le sont par l'appel de \code{construire\_table()} de l'étape~8, avant
 qu'elle n'exécute aucune étape du plan (issue~\#82, décision M291)~:
 \begin{enumerate}[leftmargin=*, itemsep=2pt]
   \item \textbf{nature des arguments}, la fiche d'abord~: un objet
-    \code{construction} ou \code{rejeu} reçu à la place de la fiche, une
+    \code{construction}, \code{suivi} ou \code{rejeu} reçu à la place de la fiche, une
+    fiche qui porte à la fois \code{version\_fiche} et
+    \code{version\_fiche\_suivi} (issue~\#661), une
     liste dont un nom de premier niveau, à toute position, est d'encodage
     \code{bytes} (\code{noms\_bytes()}~; section~\ref{sec:refus}, «~Noms
     d'encodage \code{bytes}~»~; issue~\#114), ou une
@@ -8950,6 +9052,9 @@ qu'elle n'exécute aucune étape du plan (issue~\#82, décision M291)~:
     \code{VERSIONS\_FICHE\_REJEU}, sinon refus
     \code{version\_fiche\_non\_admise}. Le contrôle précède ceux du contenu,
     parce que la version donne le sens des autres champs~;
+  \item[3~bis.] \textbf{argument \code{construction}} (issue~\#661)~: il n'est reçu que
+    pour le suivi de la table d'une construction~; avec une fiche de construction, il est
+    refusé sous \code{construction\_inattendue}~;
   \item \textbf{algorithme de l'empreinte des données}~:
     \code{empreintes\$algorithme} égal à \code{ALGORITHME\_EMPREINTE}, sinon
     \code{algorithme\_empreinte\_inconnu}~;
@@ -9161,8 +9266,9 @@ test~D2 de \code{tests/unitaires/test\_validite\_usage.R}).
 
 \medskip
 \noindent
-\textbf{Textes des refus.} Les huit motifs propres au rejeu, dont
-\code{decalages\_embarques\_discordants} de l'étape~7~ter (issue~\#524), sont levés sous
+\textbf{Textes des refus.} Les onze motifs propres au rejeu, dont
+\code{decalages\_embarques\_discordants} de l'étape~7~ter (issue~\#524) et les trois de
+l'argument \code{construction} (issue~\#661), sont levés sous
 le module \code{construire\_table}, comme les refus de \code{valider\_plan()}
 (tableau~\ref{tab:refus-rejeu})~; à l'étape~7~bis s'y ajoutent trois
 motifs partagés avec le contrôle des tables reçues de la construction
@@ -9236,11 +9342,15 @@ Dans le tableau, un crochet désigne une valeur insérée.
 \textcolor{financeblue}{\textbf{\code{details}}} \\
 \endhead
 \code{fiche\_non\_conforme}, étape~1 (objet \code{construction}) & «~Rejeu~: objet \code{`construction`} reçu à la place de sa fiche~; passer \code{x\$fiche}, ou la fiche relue de son texte par \code{lire\_fiche()}.~» & \code{champ} «~(fiche)~», \code{lu} «~construction~», \code{attendu} «~liste nommée~» \\
-\code{fiche\_non\_conforme}, étape~1 (objet \code{rejeu}) & «~Rejeu~: objet \code{`rejeu`} reçu à la place d'une fiche~; passer \code{r\$construction\$fiche}.~» & idem, \code{lu} «~rejeu~» \\
+\code{fiche\_non\_conforme}, étape~1 (objet \code{rejeu}) & «~Rejeu~: objet \code{`rejeu`} reçu à la place d'une fiche~; passer \code{r\$construction\$fiche}.~»~; pour le rejeu d'un suivi, «~\ldots{} passer \code{r\$suivi\$fiche}.~» (issue~\#661) & idem, \code{lu} «~rejeu~» \\
+\code{fiche\_non\_conforme}, étape~1 (objet \code{suivi}~; issue~\#661) & «~Rejeu~: objet \code{`suivi`} reçu à la place de sa fiche~; passer \code{x\$fiche}, ou la fiche relue de son texte par \code{lire\_fiche()}.~» & idem, \code{lu} «~suivi~» \\
+\code{fiche\_non\_conforme}, étape~1 (deux versions~; issue~\#661) & «~Rejeu~: la fiche porte à la fois version\_fiche et version\_fiche\_suivi~; une fiche est celle d'une construction ou celle d'un suivi, jamais les deux.~» & \code{champ} les deux noms, \code{lu} «~deux champs de version~», \code{attendu} «~un seul champ de version~» \\
 \code{fiche\_non\_conforme}, étape~1 (nom d'encodage \code{bytes}) & «~Rejeu~: la fiche porte un nom de champ d'encodage «~bytes~» (champ n\textsuperscript{o} [position du premier] : [nom cité]), non convertible en UTF-8 sans deviner~; aucun champ du premier niveau n'est lu par nom. Une fiche produite par le moteur ou relue par \code{lire\_fiche()} n'en porte pas.~» & \code{champ} «~(fiche)~», \code{lu} les noms \code{bytes} bruts, \code{attendu} «~noms de champ sans encodage bytes~» \\
 \code{fiche\_non\_conforme}, étape~1 (autre objet) & «~Rejeu~: la fiche doit être une liste nommée aux noms uniques, sans autre attribut que ses noms~; reçu~: objet de classe [classes] (type [type]). Le rejeu ne lit aucun fichier~: relire la fiche de ses octets par \code{lire\_fiche(readBin(fichier, "raw", file.size(fichier)))}, ou passer \code{x\$fiche}.~» & idem, \code{lu} les classes \\
 \code{fiche\_non\_conforme}, étape~2 & «~Fiche non conforme au rejeu~: «~[champ]~»~: [forme lue] au lieu de [forme attendue]~; \ldots{} Le rejeu ne lit que ces champs avant \code{construire\_table()}~; aucun n'est complété ni converti.~» Formes attendues~: «~integer de longueur 1, non NA, sans attribut~» (\code{version\_fiche})~; «~liste nommée aux noms uniques, sans autre attribut que ses noms~» (\code{empreintes})~; «~chaîne unique, non vide, non NA, sans attribut~» (ses trois éléments)~; «~champ présent~» (\code{roles}, \code{plan})~; «~champ présent (NULL admis)~» (\code{provenance})~; «~NULL, ou liste nommée non vide aux noms uniques, par clé triée par octets, d'éléments aux sept champs nom, statut, source, forme\_origine, parametres, representation, empreinte (dans cet ordre)~; nom, representation, empreinte~: chaînes uniques~; statut~: synthetique, embarquee ou importee~» (\code{tables\_reference})~; pour ce champ, la forme lue est «~champ absent~», la forme de la liste, «~clés [clés] hors de l'ordre par octets [clés triées]~», ou celle du premier élément en défaut («~élément «~[clé]~»~: [forme], champs [noms]~», «~élément «~[clé]~», champ «~[champ]~»~: [forme]~») & \code{champ}, \code{lu}, \code{attendu}~: un élément par champ en défaut, dans l'ordre de l'étape \\
 \code{version\_fiche\_non\_admise}, étape~3 & «~Version de fiche non admise au rejeu~: version\_fiche [version lue] lue, version(s) admise(s) par ce code~: [\code{VERSIONS\_FICHE\_REJEU}]. Fiche produite par tablexp [version de la fiche], empreinte du code [empreinte du code de la fiche]~; code installé~: tablexp [version installée], empreinte du code [\code{EMPREINTE\_CODE}]. Aucune conversion de fiche n'est faite~: rejouer cette fiche avec le code dont l'empreinte est celle de la fiche.~» La version de la fiche est «~absente~» si \code{versions} manque ou est une liste sans élément \code{tablexp} & \code{lu}, \code{admises}, \code{tablexp}, \code{code}, \code{code\_installe} \\
+\code{construction\_inattendue}, étape 3~bis (issue~\#661) & «~Rejeu~: un objet construction est reçu, alors que la fiche n'en demande pas (fiche de construction, ou suivi d'une table de l'argument tables\_reference). Laisser l'argument construction à NULL.~» & \code{champ}, \code{lu} (classes), \code{attendu} «~NULL~» \\
+\code{construction\_suivie\_absente}, étape 3~bis (fiche de suivi) & «~Rejeu~: la fiche décrit le suivi de la table d'un objet construction, et l'argument construction est vide. Passer l'objet construction conservé lors du suivi, dont l'empreinte du résultat est [empreinte].~» & \code{champ}, \code{lu} «~NULL~», \code{attendu} \\
 \code{algorithme\_empreinte\_inconnu}, étape~4 & «~Algorithme d'empreinte «~[lu]~» lu dans la fiche, «~[\code{ALGORITHME\_EMPREINTE}]~» attendu~: ce code ne calcule l'empreinte des données que par cet algorithme~; aucune comparaison n'est possible.~» & \code{lu}, \code{attendu} \\
 \code{representation\_non\_admise}, étape~5 & «~Représentation canonique «~[lue]~» lue dans la fiche, «~[\code{ENTETE\_CANONIQUE}]~» attendue~: ce code calcule l'empreinte des données sous cette seule définition, et une empreinte d'une autre définition ne lui est jamais égale~; aucune conversion n'est faite.~» & \code{lu}, \code{attendu} \\
 \code{empreinte\_donnees\_discordante}, étape~7 & «~Empreinte des données discordante~: [empreinte de la fiche] lue dans la fiche, [empreinte recalculée] recalculée sur les données reçues ([nombre] lignes). L'empreinte porte sur la représentation «~[\code{ENTETE\_CANONIQUE}]~» des colonnes des rôles de la fiche ([colonnes, entre guillemets]), lignes dans l'ordre reçu~: un autre ordre des lignes, une valeur ou un type de colonne différents suffisent à la changer~; les colonnes hors rôles n'y entrent pas.~», [nombre] lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354), comme \code{details\$lignes} & \code{lu}, \code{attendu}, \code{lignes}, \code{colonnes} \\
@@ -9251,6 +9361,7 @@ Dans le tableau, un crochet désigne une valeur insérée.
 \code{empreinte\_table\_discordante}, étape 7~bis, point 2~(c) & «~Empreinte de la table de clé «~[clé]~» discordante~: [empreinte de la fiche] lue dans fiche/tables\_reference (nom «~[nom]~», statut «~[statut]~»), [empreinte recalculée] recalculée sur la table [reçue, ou relue dans le package]. L'empreinte porte sur la représentation «~[\code{REPRESENTATION\_TABLE}]~» du contenu de la table (âge, sexe, année si présente, q\_x~; lignes dans l'ordre canonique)~: une seule valeur de q\_x différente au dernier bit suffit à la changer. La table est une entrée de la construction~: l'effet d'une autre table se mesure par construire\_table(), non par le rejeu.~», suivi, pour une table embarquée, de «~Le package installé a pu corriger cette table depuis la construction (tableau avant~/ après et visa, ADR 0006)~; rejouer avec le package de la fiche (empreinte du code [empreinte]).~», pour une table synthétique, de «~Une table synthétique calculée sur une autre plateforme peut différer au dernier bit (fonctions de la libm)~; ses paramètres sont dans fiche/tables\_reference/[clé]/parametres.~» & \code{cle}, \code{nom}, \code{statut}, \code{lu}, \code{attendu}, \code{origine} \\
 \code{decalages\_embarques\_}\allowbreak\code{discordants}, étape 7~ter (ensembles de noms) & «~Rejeu~: décalages d'âge de la fiche discordants avec son plan (nommés par le plan, absents de fiche\$decalages\_age~: [noms, ou «~aucun~»]~; présents dans fiche\$decalages\_age, non nommés par le plan~: [noms, ou «~aucun~»])~; fiche\$decalages\_age est formé par construire\_table() à partir des décalages nommés par etapes/comparaison/decalages. Rejouer la fiche telle que construire\_table() l'a rendue (empreinte du code [empreinte]).~» & \code{champ}, \code{manquants}, \code{en\_trop}, \code{lu}, \code{attendu} \\
 \code{decalages\_embarques\_}\allowbreak\code{discordants}, étape 7~ter (relecture) & «~Rejeu~: décalages d'âge «~[nom]~» de la fiche [absents du catalogue des décalages embarqués (décalages embarqués~: [noms, ou «~aucun~»]), ou différents de ceux du package installé (champ(s) [champs])]~; le rejeu relit les décalages dans le package installé et ne reçoit aucun décalage. Rejouer avec le package de la fiche (empreinte du code [empreinte]).~» & \code{nom}, \code{champ}, \code{lu}, \code{attendu} \\
+\code{construction\_suivie\_}\allowbreak\code{discordante}, étape 7~ter (fiche de suivi~; issue~\#661) & «~Rejeu~: l'objet construction reçu n'est pas celui du suivi (empreintes/[champ]~: [valeur de la fiche] dans la fiche, [valeur de l'objet] dans l'objet). Le rejeu demande le même objet, bit pour bit~; une construction refaite sur une autre machine peut différer au dernier chiffre. Passer l'objet conservé lors du suivi.~» & \code{champ}, \code{lu}, \code{attendu} \\
 \end{longtable}
 }
 
@@ -10424,8 +10535,8 @@ avec les étapes qui la lisent, \code{validation}, par
 \medskip
 {\sloppy \textbf{Rejeu outillé} (section~\ref{sec:rejeu}~; issue~\#86).
 \code{tests/unitaires/test\_rejeu.R} vérifie le contrat (fonction
-exportée, arguments \code{donnees}, \code{fiche} et
-\code{tables\_reference}, ce dernier \code{NULL} par défaut,
+exportée, arguments \code{donnees}, \code{fiche}, \code{tables\_reference} et
+\code{construction}, ces deux derniers \code{NULL} par défaut,
 \code{VERSIONS\_FICHE\_REJEU} \code{identical()} à \code{VERSION\_FICHE})~;
 la structure d'un rejeu réussi (classe, colonnes, lignes, libellés et
 valeurs du bilan~; objet rendu \code{identical()} hors \code{execution} à
@@ -42946,7 +43057,280 @@ Hommes, 70~ans & 50 & 10 & 11,16 & 0,896 & 5 à 18 \\
 \subsection{Fiche de suivi, rapport figé et rejeu}
 \label{sec:suivi-rapport}
 
-\emph{À rédiger (issue~\#661).}
+{\sloppy Un suivi a, comme une construction, une \emph{fiche}, qui dit ce qui a été fait,
+et un \emph{rapport figé}, qui en restitue les valeurs~; il se \emph{rejoue} à partir de
+sa fiche, des données et de la table suivie (E3.5, E3.7~;
+ADR 0029, points~10 et~11~; issue~\#661). Fiche, rapport et rejeu suivent les règles de la fiche, du
+rapport et du rejeu d'une construction (sections~\ref{sec:fiche},
+\ref{sec:serialisation}, \ref{sec:rapport-fige} et~\ref{sec:rejeu}), par les mêmes
+fonctions exportées~: \code{ecrire\_fiche()}, \code{lire\_fiche()},
+\code{ecrire\_rapport()} et \code{rejouer\_fiche()}. La présente section ne dit que ce
+qui est propre au suivi.\par}
+
+\subsubsection*{Fiche de suivi}
+
+{\sloppy La fiche de suivi porte les champs du tableau~\ref{tab:fiche-suivi}. Un champ de
+même nom que dans la fiche de construction a le même sens. Trois lui sont propres~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{version\_fiche\_suivi}, version de la structure de cette fiche, distincte
+    de celle d'une fiche de construction~: une fiche porte l'un ou l'autre champ de
+    version, et c'est ce qui dit sa nature~;
+  \item \code{construction\_suivie}, sous l'origine \code{construction} (\code{NULL}
+    sinon)~: identité de la construction dont la table est suivie, soit la version de sa
+    fiche et celle de \code{tablexp}, ses empreintes (données, résultat, code), sa
+    transition, sa période, sa fin effective et ses champs déclarés de validité et
+    d'usage. La version de \code{tablexp} et l'empreinte du code sont reportées sans
+    vérification~;
+  \item \code{declarations}~: les déclarations du plan, «~non déclaré~» pour un champ
+    vide, puis quatre \emph{drapeaux}, toujours présents, \code{TRUE} ou \code{FALSE},
+    qui commandent chacun une ou deux mentions du rapport.
+\end{itemize}
+Les drapeaux sont \code{mention\_best\_estimate} et \code{mention\_certification}, lus sur
+l'usage du \emph{suivi}, jamais sur celui de la table~;
+\code{mention\_periode\_construction}, vrai sous l'origine \code{reference} et le
+recouvrement \code{aucun}, quand la période de construction n'est pas déclarée en entier
+et que les bornes connues ne suffisent pas à écarter un chevauchement~; et
+\code{mention\_agregats\_sans\_annee}, vrai sous le recouvrement \code{aucun}, pour des
+agrégats sans le rôle \code{annee}. La fiche dit aussi si la graine a servi~: aucun test prévu, graine du
+plan employée, ou graine non employée faute de cellule comparée.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{2.4cm}p{12.2cm}@{}}
+\caption{Champs de la fiche de suivi, par bloc de lecture
+(\code{BLOCS\_LECTURE\_FICHE\_SUIVI}).}
+\label{tab:fiche-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Bloc}} &
+\textcolor{financeblue}{\textbf{Champs}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Bloc}} &
+\textcolor{financeblue}{\textbf{Champs}} \\
+\endhead
+calculé & \code{plan}, \code{declarations}, \code{tables\_reference}, \code{construction\_suivie}, \code{transition\_code}, \code{fin\_effective}, \code{unite\_observation}, \code{recette}, \code{convention}, \code{unite\_exposition}, \code{par\_annee} \\
+hypothèses & \code{exclusions}, \code{nombre\_lignes\_exclues}, \code{avertissement\_unite}, \code{hypothese\_censure}, \code{hypotheses\_recette} (sous les recettes qui en portent), \code{avertissements} \\
+rejeu & \code{version\_fiche\_suivi}, \code{versions}, \code{plateforme}, \code{roles}, \code{provenance}, \code{provenance\_mention}, \code{empreintes}, \code{graine}, \code{graine\_mention}, \code{generateur} \\
+\end{longtable}
+}
+
+{\sloppy L'identité de la table suivie, \code{tables\_reference} ou
+\code{construction\_suivie}, est rangée sous «~calculé~», alors que les tables de
+référence d'une construction le sont sous «~rejeu~»~: dans un suivi, la table est l'objet
+du calcul. Le texte de la fiche garde la grammaire~1
+(section~\ref{sec:serialisation})~; seul son en-tête diffère, par la version, les blocs de
+lecture et la ligne \code{\# rejeu}, qui nomme \code{suivre\_experience()}. Un objet
+\code{suivi}, ou le rejeu d'un suivi, passé à \code{ecrire\_fiche()} à la place de sa
+fiche est refusé, et le message nomme l'élément à passer.\par}
+
+\subsubsection*{Rapport figé du suivi}
+
+{\sloppy \code{ecrire\_rapport()} rend, pour un objet de classe \code{suivi}, un document
+HTML autonome qui a ses propres sections (tableau~\ref{tab:sections-rapport-suivi}) et ses
+propres textes. Il suit les règles du rapport d'une construction
+(section~\ref{sec:rapport-fige})~: aucune valeur n'y est calculée, arrondie, triée ni
+filtrée~; rien d'\code{execution} n'y est restitué, ni aucune date de production~; deux suivis identiques
+hors \code{execution} donnent les mêmes octets (\emph{constat} des tests).\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{3.1cm}p{4.8cm}p{6.7cm}@{}}
+\caption{Sections du rapport figé du suivi (\code{SECTIONS\_RAPPORT\_SUIVI}), dans l'ordre.}
+\label{tab:sections-rapport-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Identifiant}} &
+\textcolor{financeblue}{\textbf{Titre}} &
+\textcolor{financeblue}{\textbf{Éléments de l'objet restitués}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Identifiant}} &
+\textcolor{financeblue}{\textbf{Titre}} &
+\textcolor{financeblue}{\textbf{Éléments de l'objet restitués}} \\
+\endhead
+\code{portee} & Portée du document & textes seuls \\
+\code{lecture} & Lecture du document & textes seuls, dont les conventions d'écriture (\code{CONVENTIONS\_TEXTE}) et l'empreinte du code qui écrit le rapport \\
+\code{table\_suivie} & Table suivie & \code{fiche/}~: \code{tables\_reference}, \code{construction\_suivie} \\
+\code{declarations} & Déclarations et recouvrement & \code{fiche/declarations} \\
+\code{donnees\_recues} & Rôles, provenance, recette et unité d'observation & \code{fiche/}~: \code{roles}, \code{provenance}, \code{provenance\_mention}, \code{recette}, \code{unite\_observation}, \code{avertissement\_unite} \\
+\code{plan} & Plan de suivi (plan canonique), transition, fin effective de la période et graine & \code{fiche/}~: \code{plan}, \code{transition\_code}, \code{fin\_effective}, \code{graine}, \code{graine\_mention}, \code{generateur} \\
+\code{fiche\_hypotheses} & Paramètres retenus et hypothèses consignés dans la fiche & \code{fiche/}~: \code{convention}, \code{unite\_exposition}, \code{par\_annee}, \code{exclusions}, \code{nombre\_lignes\_exclues}, \code{hypothese\_censure}, \code{hypotheses\_recette}, \code{avertissements} \\
+\code{etape\_donnees} & Étape donnees~: exclusions, unité d'observation et relevés & \code{etapes/donnees}~; tables de lignes en structure seule \\
+\code{etape\_exposition} & Étape exposition~: convention d'âge, exposition et événements par cellule & \code{etapes/exposition} \\
+\code{avertissements} & Avertissements & \code{avertissements} \\
+\code{parametres\_suivi} & Paramètres du suivi et statuts des grandeurs & \code{suivi/parametres}, dont le statut de chaque grandeur \\
+\code{comparaison} & Décès observés et décès attendus~: total, années, sous-groupes et intervalles & \code{suivi/resultat/}~: \code{lignes}, \code{intervalles} (section~\ref{sec:suivi-rapports}) \\
+\code{non\_compares} & Cellules non comparées et lignes exclues & \code{suivi/resultat/}~: \code{non\_compares}, \code{lignes\_exclues}~; \code{suivi/diagnostics/identite} (section~\ref{sec:suivi-cellules}) \\
+\code{tests} & Tests sur le cumul des années et table par âge & \code{suivi/resultat/}~: \code{tests}, \code{ages}~; \code{suivi/diagnostics/tirages} (section~\ref{sec:suivi-tests}) \\
+\code{structure} & Structure du portefeuille suivi & \code{suivi/resultat/structure} (section~\ref{sec:suivi-rapports}) \\
+\code{cellules} & Cellules~: exposition, décès, taux de la table et décès attendus & \code{suivi/resultat/cellules} \\
+\code{limites} & Limites~: ce que ce document ne dit pas & textes seuls \\
+\code{identification} & Identification~: empreintes, versions et plateforme & \code{fiche/}~: \code{version\_fiche\_suivi}, \code{empreintes}, \code{versions}, \code{plateforme} \\
+\code{rejeu} & Rejeu & textes seuls \\
+\end{longtable}
+}
+
+{\sloppy Deux choix de forme se lisent dans ce tableau. Les cellules sont restituées en
+entier~: l'objet ne garde pas de copie de la table suivie, et c'est le seul endroit où ses
+taux se lisent~; la taille de ce tableau dépend des âges, des années et des segments, non
+du nombre de lignes reçues. La zone fermée de la table n'a pas de section~: ses lignes
+sont dans le tableau \code{lignes}, sous le regroupement \code{etat\_age}, et les en
+extraire serait un filtre.\par}
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Contrôles avant l'écriture.} Ce sont les sept contrôles du rapport d'une
+construction, dans le même ordre (section~\ref{sec:rapport-fige},
+tableau~\ref{tab:refus-rapport}). Trois points diffèrent~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item la classe attendue est \code{suivi}, la version admise est la version courante de
+    la fiche de suivi, seule, et l'empreinte du résultat est recalculée sous la classe
+    \code{suivi}~;
+  \item la couverture descend jusqu'aux éléments de \code{suivi/resultat} et de
+    \code{suivi/diagnostics}, et vaut \textbf{dans les deux sens}~: un élément qu'aucune
+    section ne restitue est refusé, et un élément attendu mais absent l'est aussi, sauf
+    \code{fiche/hypotheses\_recette}, champ conditionnel. Sans ce second refus, une
+    mention choisie d'après cet élément disparaîtrait sans bruit~;
+  \item pour la même raison, un drapeau de \code{fiche/declarations}, ou
+    \code{suivi/parametres/avant\_marge\_connue}, qui ne vaut pas exactement \code{TRUE}
+    ou \code{FALSE} est refusé.
+\end{itemize}\par}
+
+\subsubsection*{Mentions du rapport}
+
+{\sloppy Une \emph{mention} est un texte fixe du document. Aucune n'est composée au rendu~:
+chacune est choisie par lecture de l'objet, et renvoie au chemin de la valeur au lieu de
+la citer. Deux encadrent une valeur lue~: la déclaration de changement de sélection et
+l'empreinte du code qui écrit le rapport. Deux autres textes sont lus dans l'objet
+lui-même, la définition des décès attendus et l'hypothèse testée. Le
+tableau~\ref{tab:mentions-suivi} donne les mentions par famille, avec leur condition
+d'affichage~; leur texte entier est dans le rapport. Les sections absentes du tableau n'en
+ont pas~; celle de l'identification reprend les textes du rapport d'une construction.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{2.7cm}p{4.8cm}p{7.1cm}@{}}
+\caption{Mentions du rapport figé du suivi, par section et par famille
+(\code{MENTIONS\_RAPPORT\_SUIVI}).}
+\label{tab:mentions-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Section}} &
+\textcolor{financeblue}{\textbf{Toujours}} &
+\textcolor{financeblue}{\textbf{Sous condition}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Section}} &
+\textcolor{financeblue}{\textbf{Toujours}} &
+\textcolor{financeblue}{\textbf{Sous condition}} \\
+\endhead
+\code{portee} & ce que le document compare et ne compare pas~; définition des décès attendus~; l'effet financier d'un écart dépend de la garantie & meilleure estimation, et ses sources~: usage du suivi \code{best\_estimate}~; suivi d'une table certifiée, et ses sources~: usage \code{suivi\_certification} \\
+\code{lecture} & nature du document, absence de calcul et de date, conventions d'écriture, statuts des grandeurs & --- \\
+\code{table\_suivie} & une mention par origine~; une mention par marge (sans, avec, non déclarée) & statut de chaque table reçue (importée, embarquée, synthétique)~; empreinte du code de la construction non calculée~; table avant marge inconnue sous une marge~; marge neutre~; table qui ne distingue pas les sexes \\
+\code{declarations} & déclarations reportées telles quelles, aucune échéance calculée~; changement de sélection déclaré~; une mention, et une seule, sur le recouvrement déclaré & deux jeux de dates de validité~: origine \code{construction}~; statistiques demandées~: s'il y en a~; période de construction déclarée en partie, agrégats sans année~: leurs drapeaux \\
+\code{donnees\_recues} & --- & unité contrat, ou unité non déterminée, si la fiche en porte l'avertissement~: effet sur les intervalles et sur chaque test \\
+\code{comparaison} & sens du rapport, sans qualifier l'écart & raison de l'absence d'intervalle ou de rapport, par état de ligne présent~; lignes par état de l'âge, s'il y en a~; plafond des intervalles, par état présent~; incertitude de la table non couverte, et suivis répétés~: recouvrement \code{aucun} \\
+\code{non\_compares} & sens de chaque motif et effet sur le rapport~; lignes exclues et décès déclarés tard & deux tables qui peuvent ne pas comparer les mêmes cellules~: table avant marge connue \\
+\code{tests} & --- & hypothèse testée, si des tests sont produits~; lecture des trois tests, ou raison de leur absence, par état présent~; table avant marge testée~; portée des bornes par âge, par état présent \\
+\code{structure} & --- & ce que la comparaison de structure dit, ou pourquoi elle manque, par état présent \\
+\code{limites} & jugements laissés à l'actuaire chargé du suivi et à l'entreprise~; ce que le document ne donne pas & --- \\
+\code{rejeu} & ligne de rejeu de la fiche, rejeu outillé, bilan absent du rapport & --- \\
+\end{longtable}
+}
+
+{\sloppy\hbadness=10000 \textbf{Un état, une mention.} Pour les lignes, les plafonds, les tests, les
+bornes par âge et la structure, chaque état de la liste fermée a sa mention, affichée si
+et seulement si l'état est présent dans l'objet. Seule exception, l'état \code{produite} des
+lignes, qui n'appelle aucune explication (\code{ETATS\_SANS\_MENTION\_SUIVI}). Un état
+sans texte arrête le rendu sur une erreur de programmation.
+
+\medskip
+\textbf{Recouvrement.} Les quatre mentions possibles disent sur quoi repose la comparaison.
+Sous \code{aucun}, elles disent que l'absence de recouvrement est une déclaration de
+l'utilisateur, que l'outil ne contrôle qu'en partie si la construction est connue, et pas
+du tout sinon. Sous \code{chevauchement}, l'écart est annoncé comme tiré vers zéro, donc
+la table comme plus proche des observations en apparence qu'en réalité. Sous
+\code{inconnu}, le même effet est dit possible. Dans ces deux derniers cas, ni intervalle ni test ne
+sont produits (section~\ref{sec:suivi-recouvrement}).
+
+\medskip
+\textbf{Textes réglementaires et professionnels.} Aucun texte lu ne prescrit le contenu de
+ce rapport. Deux mentions en citent, chacune sous le seul usage qu'elle concerne, et toutes
+deux disent à qui revient le jugement~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{meilleure estimation}~: la comparaison avec les données tirées de
+    l'expérience revient à l'entreprise et à sa fonction actuarielle (directive
+    2009/138/CE, art.~48, §~1, d), et~83~; règlement délégué (UE) 2015/35, art.~264
+    et~272~; orientation~87 de l'EIOPA, reprise par la notice de l'ACPR du
+    17~décembre~2015, §~161 et~162). Le rapport ne dit pas qu'il répond à
+    l'orientation~87~: il ne porte ni sur l'écart entre exposition observée et exposition
+    prévue, ni sur les montants, et n'établit aucune cause~;
+  \item \textbf{table certifiée}~: les statistiques à préparer sont celles que le
+    certificateur a définies, et l'actuaire chargé du suivi se prononce sur le maintien de
+    la certification (Institut des actuaires, cahier des règles professionnelles, 2004,
+    section~3, 1.4 et~1.5~; rapport 2015 de la Commission d'agrément, partie~2, e). L'outil
+    ne vérifie pas que la table est certifiée, et ne dit pas si ses éléments couvrent les
+    statistiques demandées, ni si des règles postérieures existent.
+\end{itemize}
+Les pièces sont citées par lien, avec leur empreinte et leurs pages
+(section~\ref{sec:references}).
+
+\medskip
+\textbf{Expressions proscrites.} Le rapport ne valide ni ne rejette une table, ne la dit ni
+prudente ni conforme, ne qualifie pas un écart de significatif ou de systématique, ne
+prête aucun seuil à un texte et ne dit pas qu'une exigence est satisfaite. Une liste fermée
+de trente-trois expressions, établie par \code{actuary} et \code{regulatory}, traduit ces
+interdits. La batterie unitaire vérifie qu'aucune ne figure ni dans un texte fixe du
+suivi, ni dans les rapports rendus par ses cas, dont les déclarations sont neutres.
+\textbf{Limite}~: une telle liste ne reconnaît pas une paraphrase, et ne porte pas sur les
+textes de l'utilisateur, noms et déclarations, reportés tels quels.\par}
+
+\subsubsection*{Rejeu d'un suivi}
+
+{\sloppy \code{rejouer\_fiche()} reconnaît une fiche de suivi à son champ de version. Elle fait
+les contrôles du rejeu d'une construction, dans le même ordre (section~\ref{sec:rejeu}),
+puis appelle \code{suivre\_experience()} une seule fois, sur les rôles, le plan et la
+provenance de la fiche. Son quatrième argument, \code{construction}, reçoit l'objet dont
+la table était suivie~; il vaut \code{NULL} pour une fiche de construction, ou pour le
+suivi d'une table de référence. Le tableau~\ref{tab:rejeu-suivi} dit ce qui change.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{3.4cm}p{11.2cm}@{}}
+\caption{Rejeu d'une fiche de suivi~: contrôles qui diffèrent de ceux d'une construction.}
+\label{tab:rejeu-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Étape}} &
+\textcolor{financeblue}{\textbf{Contrôle}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Étape}} &
+\textcolor{financeblue}{\textbf{Contrôle}} \\
+\endhead
+2, forme des champs & \code{version\_fiche\_suivi} au lieu de \code{version\_fiche}~; \code{construction\_suivie} au lieu de \code{decalages\_age}~: champ présent, \code{NULL}, ou liste qui porte l'empreinte du résultat et sa représentation \\
+3, version & version courante de la fiche de suivi, seule admise (\code{VERSIONS\_FICHE\_SUIVI\_REJEU}) \\
+3~bis, argument \code{construction} & reçu si et seulement si la fiche porte \code{construction\_suivie}~; sinon \code{construction\_inattendue} ou \code{construction\_suivie\_absente} \\
+6, entrées & première couche des contrôles du suivi (\code{controler\_plan\_roles\_suivi()}) \\
+7~ter, construction suivie & l'objet reçu porte la représentation et l'empreinte du résultat que la fiche consigne, sinon \code{construction\_suivie\_discordante}~; sa classe et la version de sa fiche sont contrôlées d'abord \\
+8, exécution & \code{suivre\_experience()}, qui recalcule l'empreinte du résultat de la construction~: un objet altéré qui garde son empreinte consignée y est refusé (\code{objet\_modifie}), avant toute étape \\
+\end{longtable}
+}
+
+{\sloppy L'objet rendu, de classe \code{rejeu}, a pour éléments \code{suivi} et \code{bilan}.
+Le bilan garde ses seize lignes et leur ordre (tableau~\ref{tab:bilan-rejeu})~; trois
+changent de nom~: \code{version\_fiche\_suivi}, \code{entrees\_suivi} et, à la neuvième,
+\code{construction\_suivie}, «~sans objet~» quand la table suivie est une table de
+référence. Le suivi rejoué est \code{identical()} à l'original, hors \code{execution}, sur
+la même machine (\emph{constat} des batteries). Son rapport s'écrit en passant l'élément
+\code{suivi} à \code{ecrire\_rapport()}.\par}
+
+\begin{encadre}
+\small
+{\sloppy\textbf{Limite~: conserver l'objet \code{construction}.} Le rejeu demande l'objet même
+qui a été suivi, bit pour bit. Une construction refaite sur une autre machine peut en
+différer au dernier chiffre~; son empreinte du résultat change alors, et le rejeu la
+refuse. Qui veut pouvoir rejouer un suivi conserve donc, avec les données et la fiche,
+l'objet \code{construction}, par exemple par \code{saveRDS()}. Une table reçue en objet
+\code{table\_reference} se conserve de même~; une table embarquée est relue dans le
+package.\par}
+\end{encadre}
 
 \subsection{Constat de simulation et contre-vérification}
 \label{sec:suivi-constats}
@@ -42964,7 +43348,8 @@ motif~: partie «~observation~» du plan, rôles et données
 (section~\ref{sec:tables-reference-recues}). Le tableau suit l'ordre des contrôles
 par bloc~; seuls ceux du dernier bloc, et le contrôle du contenu des agrégats,
 attendent l'étape \code{exposition}. L'absence de tests n'est jamais un refus~: la table
-\code{tests} en dit la raison (section~\ref{sec:suivi-tests}).\par}
+\code{tests} en dit la raison (section~\ref{sec:suivi-tests}). Les refus du rapport figé et
+du rejeu d'un suivi sont aux tableaux~\ref{tab:refus-rapport} et~\ref{tab:refus-rejeu}.\par}
 
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
@@ -43101,7 +43486,29 @@ attendu~:
     (\code{tests/mesures/constat\_niveau\_tests\_suivi.R}, 4\,000~jeux, 499~réplications)~:
     3,2 à 5,8~\% de rejets, erreur de Monte-Carlo d'au plus 0,4~point.
 \end{itemize}
-Aucun de ces constats de niveau ne porte sur le modèle de survie~: c'est l'objet de la
+\code{tests/unitaires/}\allowbreak\code{test\_rapport\_suivi.R} vérifie la fiche, le rapport et
+le rejeu (issue~\#661), sur des suivis des deux origines, en lignes et en agrégats~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{fiche}~: les quatre drapeaux, dont la période de construction jugée au jour
+    près~; blocs de lecture qui partitionnent les champs~; texte relu \code{identical()} et réécrit
+    aux mêmes octets~;
+  \item \textbf{document}~: sections, titres et ordre~; chaque élément de l'objet dans une section
+    et une seule~; tableaux comparés à l'objet, cellule par cellule~; mêmes octets pour deux
+    suivis identiques hors \code{execution}, après relecture par \code{readRDS()}, sous la
+    locale~C et sous d'autres options~;
+  \item \textbf{mentions}~: liste attendue par section, écrite à la main~; chaque mention paraît
+    dans un cas au moins, une fois au plus par document~; chaque état a la sienne, à l'exception
+    nommée près~; les mots «~orientation~87~», «~ACPR~» et «~EIOPA~» n'apparaissent que sous l'usage
+    \code{best\_estimate}~; expressions proscrites, sous les locales C et UTF-8~;
+  \item \textbf{refus du rapport}~: objet altéré, élément ajouté ou retiré à chaque niveau, drapeau
+    absent, \code{NA}, de longueur~2, d'un autre type ou nommé~;
+  \item \textbf{rejeu}~: suivi rejoué \code{identical()} hors \code{execution}, pour une table reçue,
+    une table embarquée et une construction~; un seul appel de \code{suivre\_experience()}, aucun de
+    \code{construire\_table()}~; bilan~; chaque refus, et leur ordre.
+\end{itemize}
+La batterie de reproductibilité refait le rejeu et le rapport de R37 et de R38
+(section~\ref{sec:non-regression}).
+Aucun des constats de niveau ci-dessus ne porte sur le modèle de survie~: c'est l'objet de la
 section~\ref{sec:suivi-constats}.\par}
 
 
@@ -43119,7 +43526,9 @@ M108)~: la fiche de construction, les empreintes des données reçues
 (section~\ref{sec:empreinte-resultat}~; issue~\#67), le texte du plan et
 de la fiche (section~\ref{sec:serialisation}~; ADR 0011, qui remplace le
 point~12 de l'ADR 0007) et le rapport figé, écrit en octets HTML sans
-calcul (section~\ref{sec:rapport-fige}~; ADR 0012, points~1 et~2). Il
+calcul (section~\ref{sec:rapport-fige}~; ADR 0012, points~1 et~2). La fiche et le
+rapport figé d'un suivi d'expérience y sont aussi, et sont décrits avec le suivi
+(section~\ref{sec:suivi-rapport}~; issue~\#661). Il
 porte aussi l'état du catalogue des tables embarquées
 (\code{tables\_embarquees()}, exportée), qui rend l'empreinte de table de
 chacune, que le module \code{donnees} ne peut pas calculer
@@ -43680,8 +44089,8 @@ sans étape \code{exposition}) valent \code{NULL} ou \code{NA}. \textbf{Rejeu}~:
 redonne un objet \code{identical()} hors \code{execution}, \code{tables\_reference}
 portant les tables que la fiche identifie (\code{NULL} sans table)~; c'est un test de
 la batterie de reproductibilité, aussi à partir du texte de la fiche, pour
-chacun des plans de référence, avec les tables que lit son plan (\code{NULL} pour un plan qui n'en lit aucune). Le
-rejeu outillé, \code{rejouer\_fiche(donnees, fiche, tables\_reference)}, fait cet appel après
+chacun des plans de référence de construction, avec les tables que lit son plan (\code{NULL} pour un plan qui n'en lit aucune). Le
+rejeu outillé, \code{rejouer\_fiche()}, fait cet appel après
 avoir contrôlé la fiche et les données, et refuse en particulier une fiche
 dont \code{version\_fiche} n'est pas une version admise, la version
 courante seule (\code{VERSIONS\_FICHE\_REJEU}~; section~\ref{sec:rejeu}). La
@@ -44730,7 +45139,8 @@ version portée par le texte.
     doubles, dates, chaînes, délais, codage). La fiche y ajoute
     \code{version\_fiche}, la représentation canonique de l'empreinte des
     données, les blocs de lecture (\code{\# lecture}) et la procédure de rejeu
-    (\code{\# rejeu}), décrits plus bas~;
+    (\code{\# rejeu}), décrits plus bas~; une fiche de suivi a les siens
+    (section~\ref{sec:suivi-rapport}~; issue~\#661)~;
   \item \textbf{corps}~: une ligne par feuille,
     \code{chemin<TAB>type<TAB>longueur<TAB>valeurs}, dans l'ordre de l'objet
     (parcours en profondeur), jamais trié~; le chemin joint les segments par
@@ -44868,7 +45278,7 @@ champ de la ligne citée, la colonne ou son \code{@noms})~; à l'écriture, chem
 \code{texte\_chemin\_inattendu} & chemin autre que celui qu'attend la structure~: élément manquant ou en trop, ligne après la fin de l'objet, corps qui ne commence ni par \code{@noms} ni par \code{@longueur} \\
 \code{texte\_valeur\_invalide} & valeur hors de l'écriture de son type~: chaîne sans guillemets droits ou à échappement inconnu~; double qui n'est ni un décimal lu en un double fini ni un jeton~; entier non canonique ou hors de l'étendue des entiers~; logique autre que \code{TRUE}, \code{FALSE}, \code{NA}~; date hors de la forme AAAA-MM-JJ, inexistante, hors du domaine ou non canonique \\
 \code{texte\_double\_sous\_depassement} & décimal non nul relu~0 \\
-\code{serialisation\_impossible} & à l'écriture~: racine qui n'est pas une liste~; facteur (en forme «~empreinte~» du texte empreinté du résultat, seulement un facteur de classe ou d'attribut non admis, section~\ref{sec:empreinte-resultat})~; classe ou attribut hors de la grammaire~; \code{data.frame} classé ou aux noms de lignes non automatiques~; colonne non atomique~; \code{Date} de stockage autre que \code{double} ou \code{integer}~; vecteur atomique nommé de longueur~0~; profondeur au-delà de \code{PROFONDEUR\_MAX\_TEXTE}~; objet \code{construction} entier passé à \code{ecrire\_fiche()} au lieu de sa fiche \\
+\code{serialisation\_impossible} & à l'écriture~: racine qui n'est pas une liste~; facteur (en forme «~empreinte~» du texte empreinté du résultat, seulement un facteur de classe ou d'attribut non admis, section~\ref{sec:empreinte-resultat})~; classe ou attribut hors de la grammaire~; \code{data.frame} classé ou aux noms de lignes non automatiques~; colonne non atomique~; \code{Date} de stockage autre que \code{double} ou \code{integer}~; vecteur atomique nommé de longueur~0~; profondeur au-delà de \code{PROFONDEUR\_MAX\_TEXTE}~; objet \code{construction} ou \code{suivi} entier, ou rejeu d'un suivi, passé à \code{ecrire\_fiche()} au lieu de sa fiche \\
 \end{longtable}
 \end{center}
 
@@ -44998,12 +45408,16 @@ Le \emph{rapport figé} est le document HTML autonome qui restitue une
 construction telle que le moteur l'a retournée, sans recalcul (E3.5,
 E3.6). Il est écrit par la fonction exportée \code{ecrire\_rapport(x)}
 (issue~\#87~; ADR 0012, point~2, précisé par sa seconde annotation du
-24/10/2026), qui reçoit l'objet \code{construction} et rend un vecteur
+24/10/2026), qui reçoit l'objet \code{construction}, ou l'objet \code{suivi} d'un suivi
+d'expérience (issue~\#661), et rend un vecteur
 \code{raw}~: les octets UTF-8 du document, lignes terminées par LF, LF
 final, sans CR ni marque d'ordre des octets, comme le texte de la fiche
 (section~\ref{sec:serialisation}). L'appelant écrit le fichier
 (\code{writeBin(ecrire\_rapport(x), "rapport.html")})~; le package n'en
-ouvre aucun. La fonction n'a pas d'option~: le rapport a une seule forme.
+ouvre aucun. La fonction n'a pas d'option~: le rapport a une seule forme par classe
+d'objet. La présente section décrit celui d'une construction~; le rapport d'un suivi, de
+mêmes règles, a ses sections et ses textes, décrits à la
+section~\ref{sec:suivi-rapport}.
 Le rapport d'un rejeu s'écrit en lui passant l'élément \code{construction}
 du résultat de \code{rejouer\_fiche()} (section~\ref{sec:rejeu})~; le bilan
 de rejeu, hors de l'objet, n'y figure pas.
@@ -45030,11 +45444,12 @@ métier et vont dans le package (E4.3), et le document n'a aucune dépendance
 second, l'export de la table finale (section~\ref{sec:export-table-finale}),
 qui partage avec le rapport le contrôle d'intégrité, le choix des mentions
 par l'état de départ et l'écrivain, et vit donc dans le même module~; un
-module \code{rendu} ne serait rouvert que pour un rendu qui ne partagerait
-ni ce contrôle ni ces mentions (rapport du suivi d'expérience, construit
-sur un autre objet), ou pour un rendu xlsx dans le package (ADR 0012,
-point~1.4, et son annotation du 16/12/2026~; ADR 0025, point~2.4~; note
-de lecture d'E4.1 du 16/12/2026, décision M1014).
+module \code{rendu} ne serait rouvert que pour un rendu qui ne lirait pas un
+objet par ce contrôle, ou pour un rendu xlsx dans le package (ADR 0012,
+point~1.4, et ses annotations du 16/12/2026 et du 30/12/2026~; ADR 0025,
+point~2.4~; ADR 0029, point~11.2~; note de lecture d'E4.1 du 16/12/2026,
+décision M1014). Le rapport figé du suivi, construit sur un autre objet,
+passe par ce contrôle et vit dans le même module.
 
 \medskip
 \noindent
@@ -45255,7 +45670,8 @@ module \code{rapport} (tableau~\ref{tab:refus-rapport}). Les mêmes
 contrôles, dans le même ordre, précèdent l'export de la table finale~:
 \code{controler\_rapport()} reçoit le nom du livrable qui l'appelle
 (argument \code{livrable}, clé de \code{LIVRABLES\_CONTROLE}~:
-\code{"rapport"} par défaut, \code{"export"} pour l'export), qui ne
+\code{"rapport"} par défaut, \code{"export"} pour l'export,
+\code{"rapport\_suivi"} pour le rapport d'un suivi, issue~\#661), qui ne
 change que les textes des messages~; sous \code{"rapport"}, ce sont ceux
 du tableau~\ref{tab:refus-rapport}, inchangés par l'issue~\#437
 (\emph{constat} des tests du rapport, inchangés, et de ceux de l'export,
@@ -45783,10 +46199,16 @@ rend \code{construire\_table()}, ne déclenche aucun dispatch~;
 \code{objet\_modifie}, contrôle~6 (colonne de rôle manquante) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) ne porte pas la ou les colonne(s) [colonnes, entre guillemets], déclarée(s) par fiche/roles. Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{colonnes} \\
 \code{objet\_modifie}, contrôle~6 (absence) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) est absente, alors que etapes/donnees/resultat/numeros\_conserves établit [longueur] ligne(s) conservée(s). Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{lu} «~absente~», \code{attendu} «~data.frame~» \\
 \code{rapport\_objet\_invalide}, contrôle~7 (état de départ) & «~Rapport figé~: fiche/\allowbreak{}transition\_code vaut [valeur décrite, ou «~absente~»] au lieu d'un code de transition du catalogue ([codes de \code{TRANSITIONS}, entre guillemets])~: l'état de départ, qui choisit les mentions du rapport, n'est pas déterminé.~» & \code{chemin} «~fiche/\allowbreak{}transition\_code~», \code{lu}, \code{attendu} (codes) \\
+\multicolumn{3}{@{}l}{\textbf{Suivi d'expérience} (issue~\#661)} \\
+\code{rapport\_objet\_invalide}, avant le contrôle~1 (classe \code{suivi} non exacte, ou rejeu d'un suivi) & «~Rapport figé~: objet de classe «~[classes]~» au lieu de «~construction~» ou «~suivi~» (objet rendu par construire\_table() ou suivre\_experience(), ou élément construction ou suivi du résultat de rejouer\_fiche()).~» & \code{lu} (classes), \code{attendu} (les deux classes) \\
+\code{rapport\_objet\_invalide}, contrôle~4 (élément absent) & «~Rapport figé du suivi d'expérience~: élément «~[chemin]~» absent de l'objet~; un objet de cette version de fiche de suivi le porte, et le rapport ne passe aucune absence sous silence.~» & \code{chemin} \\
+\code{rapport\_objet\_invalide}, après le contrôle~7 (drapeau) & «~Rapport figé du suivi d'expérience~: [chemin] vaut [valeur] au lieu de TRUE ou FALSE~: les mentions du rapport qui en dépendent ne sont pas déterminées.~» & \code{chemin}, \code{lu}, \code{attendu} \\
 \end{longtable}
 }
 
 \noindent
+Pour un suivi, les autres refus sont ceux d'une construction, au nom du livrable («~Rapport
+figé du suivi d'expérience~», \code{suivre\_experience()}, «~modifié après sa production~»).
 Une valeur lue y est «~décrite~» par \code{decrire\_valeur()}~: un atomique
 de longueur~1 sans attribut, de type \code{double}, \code{integer},
 \code{logical} ou \code{character}, s'écrit par l'écrivain suivi de son
@@ -48037,7 +48459,7 @@ texte vide, répétitions, ordre inverse, $10^5$ indices)~; pour les dates,
 \code{NA}, \code{NaN}, stockage \code{integer}, valeurs répétées et $10^5$
 jours du domaine, dans les deux formes. \code{tests/test\_reproductibilite.R}
 vérifie en outre que l'empreinte du résultat de chacun des plans de
-référence est égale à celle que donne un oracle, \code{empreinte\_resultat()}
+référence de construction est égale à celle que donne un oracle, \code{empreinte\_resultat()}
 réévaluée avec les écrivains antérieurs des entiers et des dates~; l'oracle
 remplace une valeur figée, l'empreinte du résultat ne valant que sur une
 même machine (section~\ref{sec:empreinte-resultat}). Les plans de référence
@@ -48221,7 +48643,7 @@ contrôle statique des noms interdits, sur un témoin et sur
 statuts, légende binomiale selon les estimateurs retenus). Les tables de
 colonnes y sont comparées, cellule par cellule et en-têtes compris, à
 l'écriture échappée des colonnes de l'objet. \code{tests/test\_reproductibilite.R}
-refait sur chacun des plans de référence l'ordre des sections, l'écriture des
+refait sur chacun des plans de référence de construction l'ordre des sections, l'écriture des
 décimaux, les textes fixes et les légendes (pour un plan qui demande l'étape
 \code{validation}, comme R8~: absence du paragraphe «~non demandée par le
 plan~», légendes des tables \code{cellules} et \code{statistiques} de la
@@ -48229,8 +48651,9 @@ validation et \code{retraits} de l'importance des exclusions), et vérifie que l
 \code{\# rejeu} de la fiche écrite est \code{TEXTE\_REJEU\_FICHE}~; elle
 refait les mêmes contrôles du document sur le plan de R10 lu sur TV~88-90
 embarquée (issue~\#303~; section~\ref{sec:verifications-construction}).
-\code{tests/controles/locale\_c.R} compare les octets du rapport de chacun des plans de référence sous
-les deux locales. \code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rapport.R}
+\code{tests/controles/locale\_c.R} compare les octets du rapport de chacun de ces plans sous
+les deux locales. Le rapport d'un suivi a ses propres tests
+(section~\ref{sec:suivi-verifications}). \code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rapport.R}
 (issue~\#479) vérifie les deux éléments de
 \code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}~: élément \code{tete} identique
 au bit aux 99~mentions d'avant l'issue (MD5 calculé sur la version
@@ -51800,18 +52223,18 @@ E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts, pondérés compris (issue~\#627), et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:verifications-brut}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:incertitude} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268, et règlement
-délégué (UE) 2015/35, art.~19 et~29 (JO L~12 du 17/01/2015, p.~L~12/31 et~L~12/35)~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
+délégué (UE) 2015/35, art.~19 et~29 (JO L~12 du 17/01/2015, p.~L~12/31 et~L~12/35)~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; notice de l'ACPR du 17/12/2015, orientations de l'EIOPA et cahier des règles professionnelles de l'Institut des actuaires, que citent les mentions du rapport du suivi, cités par lien de même (issue~\#661)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige}, \ref{sec:suivi-rapport} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
 E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale (sur les tables finales par sexe sous la voie~A de la table unique, la table unique étant évaluée à part~; (3)~(f))~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4))~; sous la voie~A de la table unique, table finale à clés sans le sexe, zone fermée par table finale par sexe, états de la combinaison ((2), amendée) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
 E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-coale-kisker}, \ref{sec:table-unique}, \ref{sec:incertitude}, \ref{sec:marge}, \ref{sec:marge-quantile}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
 E3.4 & aucun chiffre issu d'une exécution, hors catégories admises et exceptions signalées & Objet du document \\
-E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025)~; le rapport figé et l'export disent d'une table finale de mortalité qu'elle est une table du moment (issue~\#628) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
-E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523)~; comparaisons de la table finale, section \emph{etape\_comparaison} (issue~\#524)~; intervalles de la table finale avant marge, section \emph{etape\_incertitude} (issue~\#644) (en partie~: largeur des intervalles non calculée, E2.15) & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
-E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu} \\
-E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide), le rapport figé et l'export de la table finale~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541), reprise par l'export sous le même drapeau (décision M1013)~; déclarations propres au plan de suivi, sans effet sur le résultat (issue~\#658) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:suivi-plan} \\
-E4.1 & R 4.3.3, package \code{tablexp}, point d'entrée unique, modules~; rapport figé écrit par le module \code{rapport} (note de lecture du 24/10/2026)~; export de la table finale écrit par le même module, aucun module \code{rendu} (note de lecture du 16/12/2026) & \ref{sec:fichiers-package}, \ref{sec:construction}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
+E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025)~; le rapport figé et l'export disent d'une table finale de mortalité qu'elle est une table du moment (issue~\#628)~; rapport figé et fiche propres au suivi d'expérience (issue~\#661) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:suivi-rapport} \\
+E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523)~; comparaisons de la table finale, section \emph{etape\_comparaison} (issue~\#524)~; intervalles de la table finale avant marge, section \emph{etape\_incertitude} (issue~\#644)~; de même pour un suivi d'expérience (issue~\#661) (en partie~: largeur des intervalles non calculée, E2.15) & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige}, \ref{sec:suivi-rapport} \\
+E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026)~; fiche et rejeu d'un suivi d'expérience, sur la table ou l'objet \code{construction} suivis, identifiés par leur empreinte (issue~\#661) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu}, \ref{sec:suivi-rapport} \\
+E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide), le rapport figé et l'export de la table finale~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541), reprise par l'export sous le même drapeau (décision M1013)~; déclarations propres au plan de suivi, sans effet sur le résultat (issue~\#658), reportées par la fiche et le rapport du suivi (issue~\#661) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:suivi-plan}, \ref{sec:suivi-rapport} \\
+E4.1 & R 4.3.3, package \code{tablexp}, point d'entrée unique, modules~; rapport figé écrit par le module \code{rapport} (note de lecture du 24/10/2026)~; export de la table finale (note de lecture du 16/12/2026) et rapport figé du suivi (issue~\#661) écrits par le même module, aucun module \code{rendu} & \ref{sec:fichiers-package}, \ref{sec:construction}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E4.2 & packages de priorité \code{base}~; aucune dépendance à Java & \ref{sec:scripts-controle}, \ref{sec:absence-java} \\
 E4.3 & frontière calcul / affichage~; contrôles de saisie dans le package & \ref{sec:separation}, \ref{sec:plan} \\
 E4.4 & le moteur reçoit un \code{data.frame} et des rôles, refuse un type incompatible~; une table de référence entre en objet \code{table\_reference}, une table embarquée a son contenu dans une constante du package, lue à l'installation, l'objet étant construit à l'appel (note de lecture du 06/11/2026~; ADR 0018, point~1)~; la table suivie entre en objet \code{table\_reference} ou \code{construction}, contrôlé avant lecture (issue~\#658) & \ref{sec:separation}, \ref{sec:catalogue-roles}, \ref{sec:tables-reference-recues}, \ref{sec:table-reference}, \ref{sec:suivi-table} \\
@@ -51828,6 +52251,13 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
 \label{sec:references}
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
+  \item {\sloppy ACPR, notice \emph{Solvabilité~II, Provisions techniques (y compris mesures
+    «~branches longues~»)}, version du 17/12/2015
+    (\url{https://acpr.banque-france.fr/system/files/import/acpr/media/2020/08/07/9._notice-solvabilite2-provisions-techniques.pdf}~;
+    SHA-256 \code{cdc88bcaf29ab2c4b1af3c62dae3082f}\allowbreak\code{876a153c4eb5b853574628c6a1fde524}),
+    section~6, §~161 et~162, p.~36 (orientation~87), lus sur l'image par \code{regulatory} le
+    31/12/2026~; non relus pour la présente rédaction, l'hôte ayant refusé le
+    téléchargement~; section~\ref{sec:suivi-rapport}.\par}
   \item J.\,H.~Ahrens, U.~Dieter, \emph{Computer methods for sampling from
     the exponential and normal distributions}, \emph{Communications of the
     ACM}, 15, 1972, p.~873--882 (cité par l'en-tête de la routine C
@@ -51838,6 +52268,13 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     \emph{Statistical Models Based on Counting Processes}, Springer, 1993
     (sections~II.5 et V.1~: intitulés lus dans la table des matières,
     contenu non vérifié)~; section~\ref{sec:constats-simulation}, famille~B.
+  \item {\sloppy EIOPA, \emph{Orientations sur la valorisation des provisions techniques},
+    EIOPA-BoS-14/166, version française
+    (\url{https://www.eiopa.europa.eu/document/download/d362668c-e692-4059-b07f-2660d29a3ba9_fr}~;
+    SHA-256 \code{23db927489d3006ff95a21455c36b112}\allowbreak\code{aa3c9e79c2b49c222d682cf98e518a69}),
+    orientation~87, §~1.145 et~1.146, p.~31, lus sur l'image par \code{regulatory} le
+    31/12/2026~; non relus pour la présente rédaction, l'hôte ayant refusé le
+    téléchargement~; section~\ref{sec:suivi-rapport}.\par}
   \item {\sloppy M.\,P.~Fay, \code{asht}~: \emph{Applied Statistical Hypothesis
     Tests}, package R, version 1.0.3, CRAN, archive du 20/08/2025
     (\url{https://cloud.r-project.org/src/contrib/asht_1.0.3.tar.gz}~; SHA-256
@@ -51903,6 +52340,13 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     méthode citée par \code{tests/mesures/}\allowbreak\code{outils\_niveau\_homogeneite.R}
     et recoupée par le test NH7 avec la convolution et la forme close)~;
     section~\ref{sec:homogeneite}, constat de l'issue~\#402.
+  \item {\sloppy Institut des actuaires, \emph{Cahier des règles professionnelles}, version~1,
+    novembre 2004
+    (\url{https://www.institutdesactuaires.com/docs/1122740094ReglesProfv1.pdf}~;
+    SHA-256 \code{f04562d060ecf24fd8dde4ac2a5dbd92}\allowbreak\code{5311cc21bcb4ebc045d0d5afb83dd7ba},
+    remesuré le 31/12/2026), section~3, 1.4 «~Rapport de certification~» (p.~98) et 1.5
+    «~Rapport de suivi~» (p.~99), relus le 31/12/2026 sur le texte extrait~;
+    section~\ref{sec:suivi-rapport}.\par}
   \item {\sloppy Institut des actuaires, Commission d'agrément, \emph{Lignes
     directrices mortalité}, version approuvée, insérée en tant que
     recommandation dans les règles professionnelles de l'Institut des
@@ -51956,7 +52400,9 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     certificateur doit, dans son rapport final de certification, «~définir précisément les conditions d'application
     et de validité des éléments certifiés~»~; page relue sur son image
     par \code{regulatory} le 02/12/2026, texte extrait du même PDF relu le
-    03/12/2026)~; section~\ref{sec:rapport-fige}.\par}
+    03/12/2026)~; section~\ref{sec:rapport-fige}~; même partie, rubrique «~Rapport de
+    suivi~», p.~17 et~18, relues le 31/12/2026 sur le texte extrait du même PDF (SHA-256
+    remesuré)~; section~\ref{sec:suivi-rapport}.\par}
   \item M.~Matsumoto, T.~Nishimura, \emph{Mersenne Twister: a
     623-dimensionally equidistributed uniform pseudo-random number generator},
     \emph{ACM Transactions on Modeling and Computer Simulation}, 8, 1998,
