@@ -19,7 +19,8 @@
 #  3.8) : plans R1 à R36 sur l'entrée de chaque plan (jeu_reference(),
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14, stocks_multi_reference() pour R30 et R34,
-#  multi_reference() pour R31, montants_reference() pour R32 et R33), aplatis,
+#  multi_reference() pour R31, montants_reference() pour R32 et R33) et plans
+#  de suivi R37 et R38 sur la leur (suivi_reference, #661), aplatis,
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
@@ -398,7 +399,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, plans de suivi R37 et R38 (entrée suivi_reference), aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -1590,6 +1591,11 @@ CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", 
                              "suivi/resultat/ages/ecart")
 FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1)
 CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 6L), rep("abs_1e-10", 4L))
+# Échelles attendues, écrites en dur dans l'ordre de CLES_ECHELLES_ATTENDUES (#661).
+ECHELLES_ATTENDUES <- c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
+                        "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale",
+                        "facteur_experience", "qx_experience", "esperance_vie_complete_avant",
+                        "esperance_vie_complete_avant", "facteur_avant", "attendus", "attendus", "attendus", "attendus")
 # Échelle nulle admise (annotation du 13/12/2026, B3 (a) ; #542) : les trois écarts de la marge, seuls.
 NULLES_ECHELLES_ATTENDUES <- c(rep(FALSE, 13L), rep(TRUE, 3L), rep(FALSE, 4L))
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
@@ -1618,23 +1624,27 @@ defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) 
   else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
            !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
     "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46, de (R) de B58, de l'étape (5) de B60 et de (R) de B78"
+  else if (!identical(echelles$echelle[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], ECHELLES_ATTENDUES))
+    "échelles différentes d'ECHELLES_ATTENDUES"
   else if (!identical(echelles$echelle_nulle[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], NULLES_ECHELLES_ATTENDUES))
     "echelle_nulle différente de l'annotation du 13/12/2026, B3 (a) : TRUE pour les trois écarts de la marge seuls"
   else TRUE
 }
-verifier("ECHELLES_ABSOLUES : (vi) vingt lignes, clés, facteurs, classes et échelle nulle admise fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, du 29/11/2026, (b) 5 et du 13/12/2026, B3 (a) ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524 ; étape (5) de B60 : les trois écarts de la marge, #542 ; (R) de B78 : les quatre écarts du suivi, #661)",
+verifier("ECHELLES_ABSOLUES : (vi) vingt lignes, clés, facteurs, classes, échelles et échelle nulle admise fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, du 29/11/2026, (b) 5 et du 13/12/2026, B3 (a) ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524 ; étape (5) de B60 : les trois écarts de la marge, #542 ; (R) de B78 : les quatre écarts du suivi, #661)",
          defaut_vi())
-verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1, ou echelle_nulle TRUE sur une ligne hors marge (residu_conservation_0), ou FALSE sur une des trois clés de la marge (annotation du 13/12/2026, B3 (a)) -> le test de (vi) échoue", {
+verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1, ou echelle_nulle TRUE sur une ligne hors marge (residu_conservation_0), ou FALSE sur une des trois clés de la marge (annotation du 13/12/2026, B3 (a)), ou échelle observes sur suivi/resultat/lignes/ecart (#661) -> le test de (vi) échoue", {
   e <- ECHELLES_ABSOLUES
   cles <- CLES_ECHELLES_ATTENDUES[7:10]
   amputees <- vapply(cles, function(k) is.character(defaut_vi(e[e$cle != k, , drop = FALSE])), NA)
   changes <- vapply(cles[2:3], function(k) { x <- e; x$facteur[x$cle == k] <- 1; is.character(defaut_vi(x)) }, NA)
   hors_marge <- { x <- e; x$echelle_nulle[x$cle == CLES_ECHELLES_ATTENDUES[1L]] <- TRUE; is.character(defaut_vi(x)) }
   retirees <- vapply(CLES_ECHELLES_ATTENDUES[14:16], function(k) { x <- e; x$echelle_nulle[x$cle == k] <- FALSE; is.character(defaut_vi(x)) }, NA)
-  if (all(amputees) && all(changes) && hors_marge && all(retirees)) TRUE else
+  echelle_suivi <- { x <- e; x$echelle[x$cle == "suivi/resultat/lignes/ecart"] <- "observes"; is.character(defaut_vi(x)) }
+  if (all(amputees) && all(changes) && hors_marge && all(retirees) && echelle_suivi) TRUE else
     sprintf("défaut non relevé : %s", paste(c(names(amputees)[!amputees], sprintf("%s (facteur 1)", names(changes)[!changes]),
                                               if (!hors_marge) "echelle_nulle TRUE hors marge",
-                                              sprintf("%s (echelle_nulle FALSE)", CLES_ECHELLES_ATTENDUES[14:16][!retirees])), collapse = ", "))
+                                              sprintf("%s (echelle_nulle FALSE)", CLES_ECHELLES_ATTENDUES[14:16][!retirees]),
+                                              if (!echelle_suivi) "suivi/resultat/lignes/ecart (échelle observes)"), collapse = ", "))
 })
 verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référence dans chaque fichier commité qui porte un chemin couvert (aucune déclaration d'échelle invalide)", {
   inv <- unlist(lapply(names(REFERENCES_LUES), function(id) {
