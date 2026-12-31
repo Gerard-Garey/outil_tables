@@ -486,3 +486,53 @@ Le rôle `annee` n'est pas une condition. Même code, un seul avertissement au p
 **(o) Point (l) confirmé** : sous l'origine `reference`, le plafond d'`intervalles` est `sans_objet` dès que la marge est déclarée `avec_marge`, même si aucun taux ne diffère (validé par `actuary`).
 
 **Effet sur les résultats** : aucun sur `construire_table()` et R1 à R36 ; pour le suivi, (m) étend un refus.
+
+**Suite, étape (2) (#659), 30/12/2026.** *Rédigée par `architect-approfondi` (Opus, sans Fable), sur le code non commité (tête `9f6ac67`). Précisions de forme ; (a) à (o) ne sont pas réécrits.*
+
+**(p) Point 6.3, `lignes` : bornes de l'écart.** La table porte aussi `ecart_borne_inf` et `ecart_borne_sup`, que demande la spécification (§ 2.1) : bornes du rapport × A, moins A. Elles sont produites ou manquantes en même temps que celles du rapport. Le groupe d'une ligne se lit dans ses colonnes de clés (sexe, segment, année, tranche, état de l'âge), manquantes quand le regroupement ne les emploie pas.
+
+**(q) Point 6.3 : listes fermées des états.**
+- `lignes/etat` : `produite` ; `recouvrement_declare`, `recouvrement_inconnu` (point 8.2) ; `aucune_cellule_comparee`, qui l'emporte sur les autres.
+- `intervalles/etat_plafond` : `sans_intervalle` (aucun intervalle compté), qui l'emporte ; `sans_objet` (table suivie avec marge, (l) et (o)) ; `produite`. Le plafond n'a de valeur que sous `produite`. Les lignes ventilées par sexe sous une table unique sont décomptées à part (`intervalles_non_comptes`).
+- `structure/etat_construction` : `produite` ; `construction_inconnue` (origine `reference`) ; `exposition_centrale_absente` (f) ; `cle_non_commune` (axe que la construction ne distingue pas). C'est le « motif » de (f). Hors de `produite`, l'exposition de la construction est manquante.
+- `structure/modalite` : modalité de la clé, première borne de la tranche, ou `avant_premiere_tranche` (f).
+- `lignes_exclues/motif` : `total` (lignes distinctes), puis les règles d'exclusion du plan.
+
+Le rapport (#661) choisit ses mentions sur ces valeurs : en ajouter une est une annotation, avec sa mention.
+
+**(r) Points 2.3 et 2.5 : `table/zone_fermee` sort des chemins lus.** Rien ne l'emploie : les lignes par état de l'âge lisent `table/valeurs$etat`, et le rapport ne lit que l'objet `suivi`. Un chemin contrôlé sans emploi peut rendre une construction ancienne insuivable, sans aucun gain. Le retrait ne peut refuser aucune construction admise. Il se fait avant la fusion, donc avant tout usage de la liste. `table/axes` reste : son contrôle refuse une table à un autre axe que l'âge.
+
+**Effet sur les résultats** : aucun sur `construire_table()` et R1 à R36.
+
+**Suite, 31/12/2026 : limite de (m), et formes de l'étape (3) (#660).** *Rédigée par `architect-approfondi` (Opus, sans Fable), sur `9f6ac67` et l'arbre de l'étape (2), avant le code de (3). (s) : constat de l'audit. (t) à (v) : fond d'`actuary` (avis sur l'étape (2)), forme d'`architect`.*
+
+**(s) Limite de (m).** Des modalités renommées sous une clé de segmentation commune (un segment « A » devenu « 1 ») ne sont pas reconnues comme le même contenu : la comparaison se fait sur la valeur des clés.
+
+**(t) Points 5.4 et 6.3 : table `ages`.** Une ligne par (table, clés de la table, âge), les lignes d'une même modalité à la suite, par âge croissant.
+- **Écarter avant de réunir** : pour chaque table, seules ses cellules comparées entrent dans le cumul. Les sommes de `ages` égalent la ligne `global` de la même table : exactement pour O, à 1e-12 près en relatif pour A et E.
+- **Colonnes** : `table` ; clés de la table ; `age` ; `exposition_centrale` ; `observes` ; `attendus` ; `ecart` ; `rapport` ; `observes_fluctuation_inf`, `observes_fluctuation_sup` ; `cellules` (cellules de la grille réunies) ; `etat_age` (état de l'âge lu dans la table : `estimee`, `remplacee` ou `extrapolee` ; `NA` sous l'origine `reference`) ; `etat_fluctuation`.
+- **Bornes de fluctuation** : elles portent sur le **nombre de décès observés** à cet âge si la table est juste, non sur le rapport ; quantiles exacts de la loi de Poisson de moyenne A, au `niveau` du plan (`fluctuation_inf_exacte`, `fluctuation_sup_exacte` de `statistiques_validation()`). Leur statut dit qu'elles valent âge par âge, non pour tous les âges ensemble ; il écrit « sous l'hypothèse testée », jamais « si la table est juste ».
+- **`etat_fluctuation`** : `produite` pour la table testée ; `table_non_testee` pour l'autre, et pour toutes quand `table_testee` vaut `aucune` ; bornes alors manquantes. `ages` est rendue dans tous les cas.
+
+**(u) Points 3.3, 5.4 et 6.3 : table `tests`.**
+- **Appel** : `statistiques_validation()`, inchangée, une fois, sous la relation `independante`, sur les lignes `ages` de la table testée. Une seule règle : μ = A/E et q = −expm1(−μ). Séquence des signes et des suites : la modalité des clés de la table.
+- **Colonnes** : `statistique`, `grandeur`, `valeur`, `erreur_monte_carlo`, `etat`, `statut`. L'erreur de Monte-Carlo est une **colonne**, renseignée sur les seules lignes `p_monte_carlo` : elle n'est plus une grandeur (point 5.4 précisé).
+- **Lignes**, liste fermée, dans cet ordre, toujours présentes, sous les noms de la validation :
+  - `khi2_pearson` : `cellules`, `statistique`, `esperance_h0`, `p_monte_carlo` ;
+  - `signes` : `positifs`, `negatifs`, `nuls`, `effectif`, `esperance_positifs_h0`, `p_monte_carlo` ;
+  - `runs` : `sequences`, `runs`, `p_monte_carlo`.
+- **`esperance_h0`** de X² : le nombre de cellules. Le texte ne parle pas de degrés de liberté.
+- **`etat`** : `produite` ; `aucun_residu_non_nul` (rendu par la brique) ; et, pour toute la table, si les tests ne sont pas produits, valeurs manquantes et un seul de ces états, dans cet ordre : `recouvrement_declare`, `recouvrement_inconnu` ; `table_avec_marge` (aucune table sans marge connue) ; `aucune_cellule_comparee` (la table avant marge, seule testée, n'en a pas). Ce dernier cas n'est pas un refus : `statistiques_validation()` n'est pas appelée, rien n'est tiré, et `table_testee` reste `avant_marge`.
+- **Statuts** :
+  - p de Monte-Carlo : niveau au plus α sous H0, exposition fixe ; asymptotique sous le modèle de survie. La plus petite valeur possible est 1/(B + 1), B étant le nombre de réplications ; pour les signes, dont la p est centrale, c'est 2/(B + 1) (*mesuré* : 0,1 et 0,2 pour B = 9) ;
+  - signes et suites : ils réagissent aussi au niveau général. Si O/A s'écarte nettement de 1, ils ne disent rien de plus que le rapport global.
+
+**(v) Points 6.2, 6.4 et 12 : hypothèse nulle, graine, tirages.**
+- **`suivi/parametres/hypothese_nulle`** : texte fixe du moteur, visé par `actuary` : pour chaque âge et chaque modalité de la table, les décès observés suivent une loi de Poisson dont la moyenne est le nombre attendu sous la table testée, exposition et table tenues pour fixes. Dès que la table n'a pas la clé `sexe`, que le suivi soit segmenté par sexe ou non, une phrase de plus : les tests portent sur l'âge, sexes réunis, et supposent la même répartition entre sexes que celle de la table. `NA_character_` quand les tests ne sont pas produits.
+- **Graine** : l'orchestration passe `graine = plan[["graine"]]` (`NULL` si absente) à `calculer_suivi()`, qui la passe à `statistiques_validation()`, seule à tirer. Ni l'orchestration ni le suivi n'appellent `sous_graine()`.
+- **`suivi/diagnostics/tirages`** : integer, nombre de réplications effectuées ; `0L` sans test.
+- **`fiche/graine_mention`** : elle dit ce qui s'est passé, d'après `tirages`. Trois textes : graine du plan ; aucun test prévu par le plan, aucun tirage ; graine du plan non employée, la table testée n'ayant aucune cellule comparée, aucun tirage. La graine reste requise et reportée dans ce dernier cas : la règle du point 12.1 se lit dans le plan seul.
+
+**Forme du code.** Une fonction pour `ages` et une pour `tests`, dans `validation` ; `calculer_suivi()` les appelle et assemble. *Essayé* hors du dépôt, sur une construction avec marge et des agrégats de quatre années : 113 cellules du cumul, sommes égales au global, espérance de X² égale à 113, générateur de la session intact.
+
+**Effet sur les résultats** : aucun sur `construire_table()` et R1 à R36 ; `statistiques_validation()` n'est pas modifiée.
