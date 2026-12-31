@@ -129,6 +129,32 @@ TETES <- 6000L
 # Valeurs attendues, écrites par le mode `reference` avant tout passage (règle, 2).
 #   nature : proportion ou moyenne (EMC de la règle, 3).
 ATTENDUS <- utils::read.csv(text = "cas,grandeur,nature,attendue,erreur
+vraie,couverture_globale,proportion,0.95456,0.00013
+vraie,intervalles_excluant_1,moyenne,0.79546,0.00114
+vraie,rejets_khi2,proportion,0.04995,0.00049
+vraie,rejets_signes,proportion,0.03393,0.00040
+vraie,rejets_suites,proportion,0.03399,0.00050
+vraie,moyenne_O_moins_A,moyenne,0,0
+facteur,couverture_1_segment_A,proportion,0.95620,0.00018
+facteur,couverture_1.2_segment_B,proportion,0.95562,0.00016
+facteur,exclusion_globale_de_1,proportion,0.21128,0.00066
+facteur,rejets_khi2,proportion,0.09922,0.00082
+facteur,rejets_signes,proportion,0.10429,0.00070
+facteur,rejets_suites,proportion,0.03284,0.00051
+disjointe,exclusion_globale_de_1,proportion,0.14029,0.00008
+disjointe,rejets_khi2,proportion,0.06076,0.00054
+disjointe,rejets_signes,proportion,0.07756,0.00060
+disjointe,rejets_suites,proportion,0.04283,0.00057
+chevauchement,exclusion_globale_de_1,proportion,0.00673,0.00001
+chevauchement,rejets_khi2,proportion,0.04594,0.00049
+chevauchement,rejets_signes,proportion,0.01464,0.00028
+chevauchement,rejets_suites,proportion,0.02967,0.00043
+sexe,couverture_globale,proportion,0.95504,0.00013
+sexe,intervalles_excluant_1,moyenne,0.76094,0.00107
+sexe,rejets_khi2,proportion,0.04899,0.00048
+sexe,rejets_signes,proportion,0.03658,0.00044
+sexe,rejets_suites,proportion,0.03677,0.00045
+sexe,moyenne_O_moins_A,moyenne,0,0
 ", stringsAsFactors = FALSE)
 
 etat <- etat_arbre(RACINE)
@@ -328,6 +354,9 @@ if (MODE == "reference") {
 
 # --- passage ou essai, lot par lot ------------------------------------------------------
 
+attendus <- ATTENDUS[ATTENDUS$cas == NOM, ]
+if (!identical(attendus$grandeur, names(GRANDEURS[[NOM]])) || !identical(attendus$nature, unname(GRANDEURS[[NOM]])))
+  stop("ATTENDUS incomplet pour le cas ", NOM, " : la règle de lecture précède le passage")
 debut <- proc.time()[["elapsed"]]
 faits <- 0L
 lots <- lapply(seq_len(LOTS), function(l) {
@@ -370,9 +399,6 @@ valeurs <- list(couverture_globale = !exclusion, intervalles_excluant_1 = d$excl
                 moyenne_O_moins_A = d$observes - d$attendus,
                 couverture_1_segment_A = couvre(1L, 1), couverture_1.2_segment_B = couvre(2L, 1.2))
 conforme <- TRUE
-attendus <- ATTENDUS[ATTENDUS$cas == NOM, ]
-if (MODE == "passage" && !identical(attendus$grandeur, names(GRANDEURS[[NOM]])))
-  stop("ATTENDUS incomplet pour le cas ", NOM, " : la règle de lecture précède le passage")
 cat(sprintf("\n%-26s %10s %10s %10s %10s %10s  %s\n", "grandeur", "mesure", "attendue", "EMC", "erreur réf", "bande (3)", "lecture"))
 for (g in names(GRANDEURS[[NOM]])) {
   x <- as.numeric(valeurs[[g]])
