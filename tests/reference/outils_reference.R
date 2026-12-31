@@ -1179,9 +1179,9 @@ TOLERANCES <- c(
   "suivi/resultat/tests/valeur" = 1e-10, "suivi/resultat/structure/attendus" = 1e-10,
   "suivi/resultat/structure/part_attendus" = 1e-10,
   # Écarts O - A et leurs bornes, qui s'annulent : la classe relative ne suffit pas
-  # (2,0e-11 mesuré, marge 5). Règle absolue à déclarer au commit de création
-  # (ECHELLES_ABSOLUES refuse une clé qu'aucune référence ne porte, invariant (v)) :
-  # échelle `attendus`, facteur 1, abs_1e-10, comme residu_reponse (marge 588).
+  # (2,0e-11 mesuré, marge 5). Jugés par la règle absolue d'ECHELLES_ABSOLUES, à
+  # l'échelle des attendus de la même ligne (marge 588) ; la classe relative ne sert
+  # qu'à la complétude (invariant (i)).
   "suivi/resultat/lignes/ecart" = 1e-10, "suivi/resultat/lignes/ecart_borne_inf" = 1e-10,
   "suivi/resultat/lignes/ecart_borne_sup" = 1e-10, "suivi/resultat/ages/ecart" = 1e-10)
 
@@ -1287,6 +1287,13 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # R25 à R27. La condition (iii) lit alors, pour la clé abrégée aussi, le rapport des
 # espérances complètes (rapports_remesure_iii() déduit ses colonnes de l'échelle),
 # ce qui suffit : l'abrégée après marge ne dépasse pas la complète après marge.
+# Écarts O - A du suivi et leurs bornes (#661 ; R37, R38 ; avis d'actuary du
+# 31/12/2026) : échelle attendus de la même ligne, facteur 1, abs_1e-10, même forme que
+# residu_reponse ; max |a - b| / S sur vingt-trois permutations : 1,7e-13, marge 588
+# (mode b78). Limite : une ligne sans cellule comparée (état
+# aucune_cellule_comparee) a des attendus nuls, donc une échelle S = 0 et une
+# déclaration invalide ; R37 et R38 n'en portent aucune. Un plan qui en porterait
+# demanderait d'abord d'admettre l'échelle nulle pour ces clés.
 # À réexaminer si l'intensité ne croît pas avec l'âge aux âges élevés. Toute modification est
 # annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
@@ -1305,17 +1312,21 @@ ECHELLES_ABSOLUES <- data.frame(
           "comparaison/resultat/qx/ecart",
           "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee",
           "marge/resultat/valeurs_marge/ecart_esperance_vie_complete",
-          "marge/resultat/facteurs/ecart"),
-  selection = c(NA, NA, "statistique=smr;grandeur=ecart", rep(NA, 13L)),
+          "marge/resultat/facteurs/ecart",
+          "suivi/resultat/lignes/ecart",
+          "suivi/resultat/lignes/ecart_borne_inf",
+          "suivi/resultat/lignes/ecart_borne_sup",
+          "suivi/resultat/ages/ecart"),
+  selection = c(NA, NA, "statistique=smr;grandeur=ecart", rep(NA, 17L)),
   echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
               "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale",
               "facteur_experience", "qx_experience",
-              "esperance_vie_complete_avant", "esperance_vie_complete_avant", "facteur_avant"),
-  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2),
+              "esperance_vie_complete_avant", "esperance_vie_complete_avant", "facteur_avant", rep("attendus", 4L)),
+  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2, rep(1, 4L)),
   classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
              "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
-             "abs_1e-12", "abs_1e-12", "abs_1e-12"),
-  echelle_nulle = c(rep(FALSE, 13L), rep(TRUE, 3L)),
+             "abs_1e-12", "abs_1e-12", "abs_1e-12", rep("abs_1e-10", 4L)),
+  echelle_nulle = c(rep(FALSE, 13L), rep(TRUE, 3L), rep(FALSE, 4L)),
   stringsAsFactors = FALSE)
 # Invariant (x) : le facteur 120 de la clé CLE_MOMENT_AGE n'est une borne que
 # si la plage d'âges du lissage (CHEMIN_PLAGE_LISSAGE, lue dans la référence)

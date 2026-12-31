@@ -23,8 +23,9 @@
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R37 et R38, plans de suivi (#661), à créer à l'étape (R) de
-#  B78 ; vide auparavant, depuis la création de R36 (#531) à l'étape (R2) de
+#  SANS_REFERENCE : vide depuis la création de R37 et R38 (#661) à l'étape (R) de
+#  B78, sur la CI, exécution 53001681600 sur e99c22f ; vide aussi
+#  auparavant, depuis la création de R36 (#531) à l'étape (R2) de
 #  B76, sur la CI, exécution 52594071559 sur 31342f3 ; vide aussi auparavant,
 #  depuis la création de R34 et R35 (#644) à l'étape
 #  (R) de B75, sur la CI, exécution 52159321102 sur 148535c ; vide aussi
@@ -494,10 +495,10 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # (exécution 52594071559, sur 31342f3), après deux productions comparées et le
 # visa du mainteneur (M1273).
 # R37 et R38 (#661, B78, claude/suivi-experience ; ADR 0029, point 13 et seconde
-# annotation, (ae)) : suivi d'expérience ; à créer à l'étape (R) de B78, sur la CI,
-# après deux productions comparées et le visa du mainteneur ; leur boucle suit celle
-# des constructions.
-SANS_REFERENCE <- c(R37 = "#661", R38 = "#661")
+# annotation, (ae)) : suivi d'expérience ; créées à l'étape (R) de B78, sur la CI
+# (exécution 53001681600, sur e99c22f), après deux productions comparées et
+# le visa du mainteneur ; leur boucle suit celle des constructions.
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1584,11 +1585,13 @@ CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", 
                              "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique",
                              "fermeture/resultat/sensibilite/ecart", "comparaison/resultat/ecarts/ecart",
                              "comparaison/resultat/qx/ecart", "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee",
-                             "marge/resultat/valeurs_marge/ecart_esperance_vie_complete", "marge/resultat/facteurs/ecart")
-FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2)
-CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 6L))
+                             "marge/resultat/valeurs_marge/ecart_esperance_vie_complete", "marge/resultat/facteurs/ecart",
+                             paste0("suivi/resultat/lignes/", c("ecart", "ecart_borne_inf", "ecart_borne_sup")),
+                             "suivi/resultat/ages/ecart")
+FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1)
+CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 6L), rep("abs_1e-10", 4L))
 # Échelle nulle admise (annotation du 13/12/2026, B3 (a) ; #542) : les trois écarts de la marge, seuls.
-NULLES_ECHELLES_ATTENDUES <- c(rep(FALSE, 13L), rep(TRUE, 3L))
+NULLES_ECHELLES_ATTENDUES <- c(rep(FALSE, 13L), rep(TRUE, 3L), rep(FALSE, 4L))
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
   d <- defauts_echelles()
   if (length(d)) d else TRUE
@@ -1605,20 +1608,21 @@ verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de
 # écarts de la marge (échelles soeurs esperance_vie_complete_avant pour les deux
 # espérances, M1271, et facteur_avant), facteur 2, abs_1e-12, seules à
 # admettre l'échelle nulle (`echelle_nulle`), annotation du 13/12/2026, B3 (a),
-# #542) : TRUE ou la raison.
+# #542 ; puis à l'étape (R) de B78 : vingt lignes, les quatre écarts O - A du suivi,
+# échelle attendus, facteur 1, abs_1e-10, #661) : TRUE ou la raison.
 defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
-  if (nrow(echelles) != 16L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
+  if (nrow(echelles) != 20L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
     sprintf("%d ligne(s), clés : %s", nrow(echelles), paste(echelles$cle, collapse = ", "))
   else if (!identical(classes, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
   else if (any(names(classes) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
   else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
            !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
-    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46, de (R) de B58 et de l'étape (5) de B60"
+    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46, de (R) de B58, de l'étape (5) de B60 et de (R) de B78"
   else if (!identical(echelles$echelle_nulle[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], NULLES_ECHELLES_ATTENDUES))
     "echelle_nulle différente de l'annotation du 13/12/2026, B3 (a) : TRUE pour les trois écarts de la marge seuls"
   else TRUE
 }
-verifier("ECHELLES_ABSOLUES : (vi) seize lignes, clés, facteurs, classes et échelle nulle admise fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, du 29/11/2026, (b) 5 et du 13/12/2026, B3 (a) ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524 ; étape (5) de B60 : les trois écarts de la marge, #542)",
+verifier("ECHELLES_ABSOLUES : (vi) vingt lignes, clés, facteurs, classes et échelle nulle admise fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, du 29/11/2026, (b) 5 et du 13/12/2026, B3 (a) ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524 ; étape (5) de B60 : les trois écarts de la marge, #542 ; (R) de B78 : les quatre écarts du suivi, #661)",
          defaut_vi())
 verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1, ou echelle_nulle TRUE sur une ligne hors marge (residu_conservation_0), ou FALSE sur une des trois clés de la marge (annotation du 13/12/2026, B3 (a)) -> le test de (vi) échoue", {
   e <- ECHELLES_ABSOLUES
@@ -3741,7 +3745,7 @@ verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (
   d_v <- defauts_echelles(references = REFERENCES_LUES["R1"])
   any(grepl("(i)", d_i, fixed = TRUE)) && any(grepl("(ii)", d_ii, fixed = TRUE)) && any(grepl("(iii)", d_iii, fixed = TRUE)) &&
     any(grepl("répété", d_iv, fixed = TRUE, useBytes = TRUE)) && any(grepl("grammaire", d_g, fixed = TRUE)) &&
-    length(d_v) == 16L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+    length(d_v) == 20L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
 })
 # Échelle nulle admise, ligne par ligne (annotation du 13/12/2026, B3 (a) ; #542) :
 # les trois écarts de la marge, là où S = 0 sous une valeur de référence nulle
