@@ -1,52 +1,64 @@
 # Handoff — claude/suivi-experience (31/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `3ad3d30`. Batteries, machine de session, R 4.3.3, 0 échec : unitaires, 8 942 tests, et reproductibilité, 1 187, sur le code de `bcffe2b` avant une retouche de commentaire dans `tests/unitaires/test_suivi.R` (journaux de `coder-approfondi` lus par la session) ; concordance `--strict`, 992, lancée par la session sur ce code et la documentation de `6c2bac6`. CI : sept contrôles verts sur `371e587` (étape (2)) ; les commits de (3) sont poussés avec le handoff : la CI du présent commit fait foi.
+> *Rédigé par la session principale (IA).* État mesuré : tête `512b982`. Batteries sur `c7d0897` (dernier commit de code et de documentation LaTeX), machine de session, R 4.3.3 : unitaires, 8 980 tests, 0 échec ; concordance `--strict`, 1 003, 0 échec ; reproductibilité, 1 204, 0 échec et 2 échecs attendus (R37 et R38, pas encore créées). CI : sept contrôles verts sur `d202e51` ; sur `a431a9d`, batteries `C.UTF-8` vertes, job « locale C » annulé par une poussée ; la CI du présent commit fait foi pour #661.
 
 ## 1. Suite prévue
 
-B78 (PR brouillon #665) : (1b), (2), (3) et le refus M1312 sont faits, audités et commités. Arrêt demandé par le mainteneur après (3). La suite commence au **point (D)**.
+B78 (PR brouillon #665) : #661 est codée, auditée et commitée. #662 attend la fin et la lecture de sa simulation.
 
-1. Se placer sur `claude/suivi-experience` et vérifier la CI de la tête.
-2. **(D)** : #662 reste dans la branche, sauf avis contraire. Recommandation de la session : la garder, son constat peut changer les mentions de (5). Un repli demande l'accord du mainteneur.
-3. **(4)** #662 : `coder-approfondi`, règle de lecture commitée avant le passage ; `audit` ; lecture par `actuary-approfondi`.
-4. **(5)** #661, puis (R), (6), (7), (8) selon la feuille de route, § 1.81.
+1. Se placer sur `claude/suivi-experience`, vérifier la CI de la tête.
+2. **Lire le passage de #662** (rubrique 2) : tableau des cinq cas. Un seul `ECART` : arrêt, le tableau va à `actuary` tel quel. Sinon, appliquer la conduite sur la dernière phrase d'`intervalle_table_exacte` (avis du X², § 5.4 : signes ou suites du cas `disjointe` au-dessus de 5,46 %), consigner les `ECART ADMIS`, et verser les cinq journaux comme relevé, lus par `actuary-approfondi`.
+3. **(R)** R37 et R38 : double production par le workflow `references.yml` (mode `creation`, plans `R37,R38`), comparaison, **visa du mainteneur**, puis commit de création avec le correctif prêt (rubrique 2). La faire après 2 : si une phrase du code change, les références citent alors le code final.
+4. **(6)** documentation, une consultation de `docwriter` par issue (#658 à #662) ; **(7)** revue finale ; **(8)** consignation, handoff, sortie du brouillon.
 
-La liste de ce qu'il faut coder et mesurer en (4) et (5) est au § 1.81, « À prévoir aux étapes suivantes » : la donner telle quelle au développeur.
+Le détail de (R) et de (6) est à la feuille de route, § 1.81, « À prévoir aux étapes suivantes ».
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé ; arbre propre. À savoir :
+**Simulation de #662, en cours dans ce conteneur, hors dépôt.**
+- Lancée le 31/12/2026 à 13:14 UTC, processus détaché ; à 14:07 UTC, cas `vraie` fini, `facteur` en cours (17 lots sur 200), trois cas à venir. Durée estimée avant lancement : environ 5 h pour les cinq cas sur le seul cœur de la machine, plus si d'autres calculs tournent.
+- **Cas `vraie`, 20 000 jeux : les six grandeurs sont `conforme`.** Mesure (attendue) : couverture globale 95,63 % (95,46) ; intervalles excluant 1, 0,7985 (0,7955 ; plafond 1,05) ; X² 6,36 % (5,97) ; signes 3,48 % (3,38) ; suites 3,40 % (3,51) ; O − A, +0,117 (0). Copié ici parce que le journal est hors dépôt.
+- Dossier `/tmp/claude-0/s/222830057241/scratchpad/passage_662` : `lancer.sh` (saute un cas fini, reprend au lot suivant), `clone/` (clone propre de `a431a9d`), `sortie/` (lots, `<cas>.log`, `<cas>.fini`). Ne rien modifier dans `clone/` : l'identité des lots en dépend.
+- Si le processus s'est arrêté : relancer `lancer.sh`. Si le conteneur a disparu : suivre la commande de l'en-tête de `tests/mesures/constat_suivi_portefeuilles.R`, depuis un clone propre de `a431a9d`, dossier de sortie créé d'avance, mêmes graines. C'est le même passage, non une relance sous d'autres graines. La règle de lecture ne se retouche plus.
+- Le moteur mesuré est celui d'avant #661. Les calculs du suivi n'ont pas changé depuis ; seuls l'ont fait des textes, la fiche et le rapport.
+- Réserves de l'audit à reprendre dans la lecture : pour les trois tests, un `ECART ADMIS` n'est plus une distance entre loi de Poisson et modèle de survie, l'attendu étant déjà sous ce modèle ; pour le X² sous une table vraie, la valeur à retenir est 5,98 % et non 6,60 %, cité comme trace.
 
-- **Développeur neuf** : le contexte de `coder-approfondi` a atteint 841 025 tokens sur cette branche (bilan du journal). Le relancer neuf pour (4), avec l'ADR 0029 et le § 1.81, sans chercher à reprendre l'ancien.
-- **L'ADR 0029 se lit par la fin** : la seconde annotation, (a) à (x), corrige ou précise le corps. (m) est M1312, (t) à (x) fixent les tests.
-- **Consulter avant de coder** : pour (3), faire fixer les formes par `architect` et les textes par `actuary` avant le codage a évité une reprise de textes. À refaire pour (5), avec `regulatory` en plus.
-- **Trois travaux en parallèle** : audit et `docwriter` sur des copies ou un clone, développeur dans l'arbre. Le catalogue se prépare dans le clone, puis se recopie.
-- **Catalogue** : tout nom ajouté sous `R/` fait échouer la concordance, et trois tests unitaires avec elle. Un commit `docs:` minimal par étape, dans la même poussée.
-- **Erreur de Monte-Carlo de la p des signes** : juste dans le suivi (`tests_suivi()`), encore sous-estimée dans la validation (#666). La section de la validation du document LaTeX donne aussi la formule simple : elle se corrige avec #666, pas ici.
-- **Limite de M1312** : avec le rôle `annee`, un fichier retrié n'est pas refusé, seulement averti si une année est commune. C'est écrit à l'ADR, (m) ; la question posée au mainteneur ne portait que sur les agrégats sans année.
-- **Constat de niveau** (`tests/mesures/constat_niveau_tests_suivi.R`) : X² à 5,75 % sur le premier cas, conforme à la règle et jugé un aléa du tirage par `actuary` (4,93 % sur 20 000 jeux nouveaux, mesure hors dépôt). Ne pas le relancer. Citer un taux simulé dans la documentation demande une exception du mainteneur (`docs/latex/CONVENTIONS.md`).
-- **Graines** : restent dans la plage de B78, pour R37 et R38, 22 710 313 à 22 710 499 et 22 710 800 à 22 710 999. #662 demande une plage nouvelle ; celle que propose le § 1.81 est à redimensionner.
-- **Points relevés par `docwriter`** pour (6) : le titre « Point d'entrée unique : `R/construire_table.R` » et la ligne E4.1 de la traçabilité ne couvrent plus tout ; probabilités de coïncidence de l'ADR, (m), à recalculer avant de les écrire.
-- **Machine** : `rsync` absent ; la concordance dépasse 120 s et la reproductibilité dix minutes, à lancer en arrière-plan. TeX Live est installé dans ce conteneur, à réinstaller dans un neuf.
-- **CI** : une poussée annule la CI du commit précédent ; chercher `cancelled` avant de conclure à un échec.
+**X² du suivi et de la validation (M1316, #667).** L'audit a trouvé avant le passage qu'il rejette trop souvent une table vraie quand des cellules ont très peu de décès attendus. Le mainteneur a choisi de le garder dans B78, limite écrite, et de corriger la méthode dans la seconde branche. Avis, mesures et options : `docs/recherche/2026-12-31-suivi-experience-khi2-niveau-reel-actuary.md`. R37 et R38 seront donc régénérées avec #667.
+
+**Correctif de création de R37 et R38** : `docs/recherche/2026-12-31-suivi-experience-creation-r37-r38.patch`, essayé avec des références d'essai (1 204 tests, 0 échec) et audité, **non appliqué**. À compléter par le numéro d'exécution de la CI et le SHA ; à supprimer du dépôt une fois appliqué.
+
+**À savoir**
+- L'ADR 0029 se lit par la fin : seconde annotation, (a) à (ai). (y) à (ai) couvrent la fiche, le rejeu, le rapport et les références du suivi.
+- Un objet `suivi` produit avant `56dd77e` est refusé au rendu (drapeaux absents) : voulu.
+- La ligne de `graines_admises.csv` qui déclare le réemploi du mode `b78` est partie dans `a431a9d`, commit de #662.
+- `docwriter` a listé les passages LaTeX à reprendre en (6), dont une phrase devenue fausse sur le module `rendu` ; `architect` a préparé la phrase de remplacement et conclu que l'ADR 0012 n'a pas à être annoté. Elle est ci-dessous, faute d'être ailleurs :
+  > un module `rendu` ne serait rouvert que pour un rendu qui ne lirait pas un objet par ce contrôle, ou pour un rendu xlsx dans le package (ADR 0012, point 1.4, et ses annotations du 16/12/2026 et du 30/12/2026 ; ADR 0025, point 2.4 ; ADR 0029, point 11.2 ; note de lecture d'E4.1 du 16/12/2026, décision M1014). Le rapport figé du suivi, construit sur un autre objet, passe par ce contrôle et vit dans le même module.
+- **Contextes longs** : les agents de cette session ont atteint 450 000 à 600 000 tokens (bilan de la PR). Partir d'agents neufs.
+- **CI** : une poussée annule la CI du commit précédent, et l'agrégateur « Tests » passe alors en échec ; chercher `cancelled` avant de conclure.
+- **Machine** : un seul cœur ; `survival` 3.5.8 y a été installé par `apt`, à refaire dans un conteneur neuf. `absence_java.R` n'y tourne pas (hôte refusé) ; la CI le couvre.
 
 ## 3. En attente du mainteneur
 
 - Rien ne bloque la reprise.
-- **Plus tard** : visa de R37 et R38 à l'étape (R) ; critère de #661 sur l'orientation 87, périmé, à actualiser avec son accord ; texte d'E2.18 avec #664 ; branche de #666, à fixer.
+- **À l'étape (R)** : visa de R37 et R38, et acceptation de l'annotation proposée de l'ADR 0009 (31/12/2026).
+- **Au plan de la seconde branche du suivi** : six issues pour un maximum de cinq (#663, #667, #650, #640, #459, #664 ; M1301 fait sortir #640 la première) ; #666, sans branche, change R8, R9 et R10 comme #667.
+- **À revoir avec un lecteur** : le résultat principal du rapport de suivi n'arrive qu'à la 12e section (ordre fixé par l'ADR 0029, (ab)).
 - **Article de Richards** (2016) : toujours non lu, à déposer ou hôte à autoriser avant la livraison.
-- Prochain numéro de décision libre : M1313.
+- Prochain numéro de décision libre : M1317.
 
 ## 4. Renvois
 
 - **PR #665** : avancement, consultations, bilan du journal. Fable : 1/3.
-- **Feuille de route** : § 1.81 (plan, avancement, à prévoir), § 3 (« Étape (3) de B78 »), § 4 (M1297 à M1312).
-- **ADR 0029** et ses deux annotations du 30/12/2026.
-- **Commits** : (1b) `c16643f`, `237d5b6`, `74b9260` ; M1312 `9f6ac67`, `f91f356` ; (2) `05432dc`, `e1f2037`, `371e587` ; (3) `bcffe2b`, `6c2bac6`, `3ad3d30`.
-- **Issue créée** : #666, sur accord du mainteneur.
-- **Handoff précédent** : `fc1ff21`.
+- **Feuille de route** : § 1.81 (avancement, à prévoir), § 3, § 4 (M1313 à M1316).
+- **ADR 0029**, (y) à (ai) ; **ADR 0009**, annotation proposée.
+- **Notes** (`docs/recherche/`, préfixe `2026-12-31-suivi-experience-`) : `rapport-textes-regulatory`, `rapport-avis-actuary`, `khi2-niveau-reel-actuary` et ses scripts, `creation-r37-r38.patch`.
+- **Commits** : (4) `b063ebc`, `da55ca1`, `a431a9d` ; (5) `56dd77e`, `645bb66`, `c7d0897` ; documentation `4990690`, `6c85891`, `d0fb4c1`, `d202e51`, `512b982`.
+- **Issues** : #667 créée, #661 et #664 modifiées, sur accord du mainteneur.
+- **Handoff précédent** : `f8e0eb3`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- (4) : `coder-approfondi` (neuf), `audit`, `actuary-approfondi`.
-- (5) : `architect-approfondi` pour les formes, `regulatory-approfondi` puis `actuary-approfondi` pour les textes, avant `coder-approfondi` ; puis `audit` et `docwriter`.
+- Lecture de #662 : `actuary-approfondi`, avec les cinq journaux, l'en-tête du script et l'avis du X² ; `coder-approfondi` si la phrase change, puis `regulatory-approfondi` pour le texte.
+- (R) : session seule, workflow GitHub `references.yml`, puis `audit` sur le commit de création.
+- (6) : `docwriter`, une consultation neuve par issue, puis `actuary-approfondi`, et `regulatory-approfondi` pour les textes cités.
+- (7) : `audit` en effort `high` et `/code-review` ; (8) : `architect-approfondi`.
