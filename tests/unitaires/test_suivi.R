@@ -11,7 +11,8 @@
 #    construire_table() (étape validation, relation independante) dans le cas
 #    commun, rejeu depuis le plan de la fiche, neutralité des déclarations.
 #  Jeux : agrégats écrits à la main ; un jeu en lignes simulé (graine 22710300).
-#  Aucun test statistique n'est encore produit (#660) : aucun tirage.
+#  Tests du suivi (#660) : p recalculées sur le même flux, sous la graine du plan ;
+#  version courte du constat de niveau (graines : GRAINE_COURTE et suivantes).
 # -----------------------------------------------------------------------------
 
 D_ <- as.Date
@@ -278,9 +279,9 @@ verifier("paramètres (valeur calculée à la main) : sous « construction », m
        statuts = identical(names(p$statuts), c("grandeur", "statut")) &&
          identical(p$statuts$grandeur, c("cellules/exposition_centrale", "cellules/evenements", "cellules/attendus",
                                          "cellules/attendus_avant_marge", "non_compares", "parametres/deces_construction", "lignes",
-                                         "lignes/bornes", "intervalles", "structure", "lignes_exclues")),
-       statuts_sans_avant = identical(r$statuts$grandeur, p$statuts$grandeur[-c(4L, 8L)]) &&
-         identical(attr(r$statuts, "row.names"), 1:9))
+                                         "lignes/bornes", "ages", "ages/fluctuation", "intervalles", "tests", "structure", "lignes_exclues")),
+       statuts_sans_avant = identical(r$statuts$grandeur, p$statuts$grandeur[-c(4L, 8L, 10L)]) &&
+         identical(attr(r$statuts, "row.names"), 1:11))
 })
 verifier("valeurs lues dans la construction (identité exacte) : table après marge en premier, table avant marge et états des âges à côté ; construction inchangée", {
   avant <- X_MAR
@@ -604,8 +605,207 @@ verifier("lignes exclues de bout en bout : aucune règle -> total nul seul ; dat
        agregats = identical(a$suivi$resultat$lignes_exclues$deces_sans_date, rep(as.integer(JEU_A$evenements[56L]), 2L)) &&
          JEU_A$evenements[56L] > 0)
 })
-verifier("ordre des tables du résultat (point 6.3)", identical(names(S_4$suivi$resultat), c("cellules", "non_compares", "lignes", "intervalles",
-                                                                                          "structure", "lignes_exclues")))
+verifier("ordre des tables du résultat (point 6.3)", identical(names(S_4$suivi$resultat), c("cellules", "non_compares", "lignes", "ages",
+                                                                                          "intervalles", "tests", "structure", "lignes_exclues")))
+
+# --- B3. cumul par âge et tests (#660 ; points 3.3, 5.4, 6.3 et 12 ; seconde annotation, (t) à (v)) ----
+
+t_ <- function(s, statistique, grandeur, colonne = "valeur") {
+  d <- s$suivi$resultat$tests
+  d[[colonne]][d$statistique == statistique & d$grandeur == grandeur]
+}
+GRANDEURS_T <- c("khi2_pearson cellules", "khi2_pearson statistique", "khi2_pearson esperance_h0", "khi2_pearson p_monte_carlo",
+                 "signes positifs", "signes negatifs", "signes nuls", "signes effectif", "signes esperance_positifs_h0",
+                 "signes p_monte_carlo", "runs sequences", "runs runs", "runs p_monte_carlo")
+pres <- function(x, y) isTRUE(all.equal(x, y, tolerance = 1e-12))
+
+verifier("ages et tests (valeurs calculées à la main ; p recalculées par le test sur le même flux de Poisson) : lignes, E, O, A, bornes de fluctuation ; X2, signes, suites, espérances, p et erreurs de Monte-Carlo ; liste fermée des grandeurs", {
+  g <- S_4$suivi$resultat$ages
+  a <- c(200 * log(1 / 0.95), 80 * log(1 / 0.9), 100 * log(1 / 0.9), 50 * log(1 / 0.8))
+  o <- c(6, 0, 8, 10)
+  B <- 99
+  RNGkind("Mersenne-Twister", "Inversion", "Rejection"); set.seed(S_4$fiche$graine)
+  m <- matrix(stats::rpois(4L * B, S_4$suivi$resultat$ages$attendus), nrow = 4L)
+  x2 <- colSums((m - a)^2 / a); obs <- sum((o - a)^2 / a)
+  z <- function(d) (sum(d > a) - sum(d < a)) / 2            # quatre cellules, aucun écart nul
+  suites <- function(d) sum(vapply(list(1:2, 3:4), function(k) 1 + (sign(d[k[1L]] - a[k[1L]]) != sign(d[k[2L]] - a[k[2L]])), 0))
+  zr <- apply(m, 2L, z); sr <- apply(m, 2L, suites)
+  px <- (1 + sum(x2 >= obs)) / (B + 1)
+  ps <- min(1, 2 * min((1 + sum(zr >= z(o))) / (B + 1), (1 + sum(zr <= z(o))) / (B + 1)))
+  pr <- (1 + sum(sr <= suites(o))) / (B + 1)
+  erreur <- function(p) sqrt(B * p * (1 - p)) / (B + 1)
+  tt <- S_4$suivi$resultat$tests
+  tous(colonnes = identical(names(g), c("table", "sexe", "age", "exposition_centrale", "observes", "attendus", "ecart", "rapport",
+                                        "observes_fluctuation_inf", "observes_fluctuation_sup", "cellules", "etat_age", "etat_fluctuation")),
+       lignes = identical(g$sexe, c("F", "F", "H", "H")) && identical(g$age, c(60L, 70L, 60L, 70L)) &&
+         identical(g$observes, as.integer(o)) && identical(g$exposition_centrale, c(200, 80, 100, 50)) && pres(g$attendus, a),
+       derives = pres(g$ecart, o - a) && pres(g$rapport, o / a) && identical(g$cellules, rep(1L, 4L)) && all(is.na(g$etat_age)),
+       fluctuation = identical(g$observes_fluctuation_inf, stats::qpois(0.025, a)) && identical(g$observes_fluctuation_sup, stats::qpois(0.975, a)) &&
+         all(g$etat_fluctuation == "produite"),
+       grandeurs = identical(paste(tt$statistique, tt$grandeur), GRANDEURS_T) && all(tt$etat == "produite") &&
+         identical(names(tt), c("statistique", "grandeur", "valeur", "erreur_monte_carlo", "etat", "statut")),
+       khi2 = identical(t_(S_4, "khi2_pearson", "cellules"), 4) && identical(t_(S_4, "khi2_pearson", "esperance_h0"), 4) &&
+         pres(t_(S_4, "khi2_pearson", "statistique"), obs) && pres(t_(S_4, "khi2_pearson", "p_monte_carlo"), px),
+       signes = identical(tt$valeur[5:8], c(0, 4, 0, 4)) && pres(t_(S_4, "signes", "p_monte_carlo"), ps) &&
+         pres(t_(S_4, "signes", "esperance_positifs_h0"), sum(stats::ppois(floor(a), a, lower.tail = FALSE))),
+       suites = identical(tt$valeur[11:12], c(2, 2)) && pres(t_(S_4, "runs", "p_monte_carlo"), pr),
+       erreurs = pres(tt$erreur_monte_carlo[c(4L, 10L, 13L)], c(erreur(px), sqrt(B * ps * (2 - ps)) / (B + 1), erreur(pr))) && all(is.na(tt$erreur_monte_carlo[-c(4L, 10L, 13L)])),
+       tirages = identical(S_4$suivi$diagnostics$tirages, 99L))
+})
+verifier("mêmes tests que la validation (identité exacte) : agrégats sans année, table par sexe, même graine : X2, signes, suites, p et erreurs identical() ; niveau et réplications du plan", {
+  p <- plan_suivi("suivi/niveau" = 0.9, "suivi/replications" = 200)
+  s <- suivre(p, JEU_A, tables = list(tv = T_HF))
+  x <- construire_table(JEU_A, ROLES_A, c(p[c("transition", "periode", "delai_declaration", "segmentation")], list(
+    graine = p$graine, validite_usage = list(date_certification = VIDE, echeance_validite = VIDE, usage_declare = character(0)),
+    etapes = c(p$etapes, list(validation = list(table_reference = "tv", relation_table = "independante", plage_ages = c(0, 120),
+                                                tranches_age = 0, niveau = 0.9, replications = 200))))), tables_reference = list(tv = T_HF))
+  v <- x$etapes$validation$resultat$statistiques
+  c_ <- x$etapes$validation$resultat$cellules
+  lire <- function(noms) v$valeur[match(noms, paste(v$statistique, v$grandeur))]
+  tt <- s$suivi$resultat$tests
+  commun <- !(tt$grandeur %in% c("cellules", "esperance_h0"))
+  tous(valeurs = identical(tt$valeur[commun], lire(GRANDEURS_T[commun])),
+       erreurs = identical(tt$erreur_monte_carlo[c(4L, 13L)], lire(paste(c("khi2_pearson", "runs"), "erreur_monte_carlo"))),
+       # Seule valeur qui diffère : la p des signes est le double d'une proportion.
+       erreur_signes = identical(tt$erreur_monte_carlo[10L], sqrt(200 * tt$valeur[10L] * (2 - tt$valeur[10L])) / 201),
+       fluctuation = identical(s$suivi$resultat$ages$observes_fluctuation_sup, c_$fluctuation_sup_exacte[c_$etat == "retenue"]) &&
+         identical(s$suivi$resultat$ages$observes_fluctuation_inf, c_$fluctuation_inf_exacte[c_$etat == "retenue"]),
+       tirages = identical(s$suivi$diagnostics$tirages, 200L))
+})
+verifier("erreur de Monte-Carlo de la p des signes (valeur calculée à la main) : p = 1 (un écart de chaque signe, statistique nulle), B = 99 -> racine(99)/100, et non 0 ; statut", {
+  t <- tablexp:::tests_suivi(data.frame(age = 60:61, exposition_centrale = 100, observes = c(12, 8), attendus = c(10, 10)), character(0), NULL,
+                             0.95, 99, plan_suivi()$graine, "tete")$tests
+  tous(p = identical(t$valeur[10L], 1), erreur = pres(t$erreur_monte_carlo[10L], sqrt(99) / 100),
+       statut = grepl(paste("2/(B + 1), B étant le nombre de réplications. L'erreur de Monte-Carlo est √(B p (2 − p))/(B + 1), écart type approché",
+                            "d'une p qui est le double d'une proportion ; elle est surestimée quand p est voisine de 1. Le test réagit aussi au"),
+                      t$statut[10L], fixed = TRUE))
+})
+verifier("cumul des années (seconde annotation, (t)) : cellules non comparées écartées avant de réunir (âge à décès sans exposition une année, comparé l'autre) ; sommes égales à la ligne global de la même table, O exactement, E et A à 1e-12 ; âges croissants par modalité ; tests sur le cumul", {
+  d <- data.frame(sexe = "H", age = c(61, 60, 60, 61), annee = c(2020L, 2020L, 2021L, 2021L), exposition_centrale = c(50, 100, 0, 70),
+                  evenements = c(4, 5, 2, 9), exposition_initiale = c(60, 110, 5, 80))
+  roles <- c(ROLES_M, annee = "annee")
+  s <- suivre(plan_suivi(par_annee = TRUE), d, roles, tables = list(tv = table_(60:61, c(0.05, 0.1))))
+  g <- s$suivi$resultat$ages
+  somme <- function(x, t) {
+    a <- x$suivi$resultat$ages; a <- a[a$table == t, ]; l <- lignes_de(x, "global", t)
+    sum(a$observes) == l$observes && sum(a$cellules) == l$cellules && abs(sum(a$exposition_centrale) - l$exposition_centrale) <= 1e-12 * l$exposition_centrale &&
+      abs(sum(a$attendus) - l$attendus) <= 1e-12 * l$attendus
+  }
+  croissant <- function(a) all(tapply(a$age, paste(a$table, a$sexe), function(x) all(diff(x) > 0)))
+  suite <- function(a) !anyDuplicated(rle(paste(a$table, a$sexe))$values)
+  tous(main = identical(g$age, 60:61) && identical(g$observes, c(5L, 13L)) && identical(g$exposition_centrale, c(100, 120)) &&
+         pres(g$attendus, c(100 * -log1p(-0.05), 120 * -log1p(-0.1))) && identical(g$cellules, 1:2),
+       tests = identical(t_(s, "khi2_pearson", "cellules"), 2),
+       sommes = somme(s, "suivie") && somme(S_LS, "suivie") && somme(S_C, "suivie") && somme(S_C, "avant_marge") && somme(S_M, "suivie") &&
+         somme(S_M, "avant_marge"),
+       ordre = croissant(S_LS$suivi$resultat$ages) && suite(S_LS$suivi$resultat$ages) && croissant(S_C$suivi$resultat$ages) && suite(S_C$suivi$resultat$ages),
+       segment_reuni = identical(names(S_LS$suivi$resultat$ages)[2:3], c("sexe", "age")) &&
+         t_(S_LS, "khi2_pearson", "cellules") == nrow(S_LS$suivi$resultat$ages) && t_(S_LS, "runs", "sequences") == 2)
+})
+verifier("table testée (point 3.3) : table suivie sans marge ou non déclarée ; sous une marge, table avant marge seule, bornes et état de fluctuation pour elle seule ; état de l'âge lu dans la construction", {
+  g <- S_C$suivi$resultat$ages
+  av <- g[g$table == "avant_marge", ]; su <- g[g$table == "suivie", ]
+  x2 <- sum((av$observes - av$attendus)^2 / av$attendus)
+  v <- X_MAR$table$valeurs
+  f <- suivre_c(X_FER)$suivi$resultat$ages
+  # Âges de 30 à 34 ans hors de la table : premières cellules de la grille, non comparées.
+  jeunes <- rbind(data.frame(sexe = rep(c("H", "F"), each = 5L), age = rep(30:34, 2L), exposition_centrale = 100, evenements = 0), JEU_N)
+  j <- suivre_c(X_MAR, donnees = jeunes)$suivi$resultat$ages
+  tous(jeunes = identical(j$age, g$age) && identical(j$etat_age, g$etat_age),
+       avant = all(av$etat_fluctuation == "produite") && !anyNA(av$observes_fluctuation_inf) && pres(t_(S_C, "khi2_pearson", "statistique"), x2),
+       suivie = all(su$etat_fluctuation == "table_non_testee") && all(is.na(su[c("observes_fluctuation_inf", "observes_fluctuation_sup")])),
+       non_declaree = all(suivre(plan_suivi(marge = "non_declare"))$suivi$resultat$ages$etat_fluctuation == "produite"),
+       etat_age = identical(su$etat_age, v$etat[match(paste(su$sexe, su$age), paste(v$sexe, v$age))]) &&
+         identical(sort(unique(f$etat_age)), c("estimee", "extrapolee", "remplacee")))
+})
+verifier("table unique (point 5.4) : tests sur l'âge seul, une séquence, cellules des deux sexes réunies ; phrase de plus dans hypothese_nulle, même sans segmentation par sexe ; aucune sous une table par sexe", {
+  te <- list(tv = table_(40:95, 0.02, "ensemble"))
+  s <- suivre(plan_suivi(), JEU_A, tables = te)
+  n <- suivre(plan_suivi(segmentation = character(0)), JEU_A, tables = te)
+  g <- s$suivi$resultat$ages
+  h <- function(x) x$suivi$parametres$hypothese_nulle
+  sexes <- "La table ne distingue pas les sexes : les tests portent sur l'âge, sexes réunis"
+  tous(cles = !("sexe" %in% names(g)) && identical(g$age, 40:95) && all(g$cellules == 2L),
+       observes = identical(g$observes, as.integer(tapply(JEU_A$evenements, JEU_A$age, sum), use.names = FALSE)),
+       sequences = identical(t_(s, "runs", "sequences"), 1) && identical(t_(s, "khi2_pearson", "cellules"), 56),
+       memes_tests = isTRUE(all.equal(s$suivi$resultat$tests, n$suivi$resultat$tests, tolerance = 1e-12)),
+       # Femmes observées à 70 ans seulement : l'âge 60 des hommes passe quand même devant.
+       tri = identical(suivre(plan_suivi(), JEU_4[c(2L, 3L, 5L), ], tables = te)$suivi$resultat$ages[c("age", "cellules")],
+                       data.frame(age = c(60L, 70L), cellules = 1:2)),
+       phrase = grepl(sexes, h(s), fixed = TRUE) && grepl(sexes, h(n), fixed = TRUE) && !grepl(sexes, h(S_4), fixed = TRUE) &&
+         startsWith(h(S_4), "Hypothèse testée : pour chaque âge") && startsWith(h(s), h(S_4)))
+})
+verifier("tests non produits (seconde annotation, (u) et (v)) : état unique, dans l'ordre recouvrement, table avec marge, aucune cellule comparée ; valeurs NA, statuts gardés, aucun tirage, hypothèse NA, bornes absentes, ages rendue ; mention de la graine", {
+  z <- list(tv = table_(60:65, 0.1), av = table_(60:65, 0, nom = "avant"))
+  marge <- function(...) plan_suivi(marge = "avec_marge", ...)
+  l <- list(declare = suivre(marge(recouvrement = "chevauchement")), inconnu = suivre(plan_suivi(recouvrement = "inconnu")), avec = suivre(marge()),
+            vide = suivre(marge(avant_marge = "av"), tables = z))
+  etats <- c("recouvrement_declare", "recouvrement_inconnu", "table_avec_marge", "aucune_cellule_comparee")
+  aucun <- "aucun test prévu par le plan : aucun tirage"
+  tests <- vapply(seq_along(l), function(i) { x <- l[[i]]; tt <- x$suivi$resultat$tests
+    all(tt$etat == etats[i]) && all(is.na(tt[c("valeur", "erreur_monte_carlo")])) && identical(tt$statut, S_4$suivi$resultat$tests$statut) &&
+      identical(paste(tt$statistique, tt$grandeur), GRANDEURS_T) && identical(x$suivi$diagnostics$tirages, 0L) &&
+      identical(x$suivi$parametres$hypothese_nulle, NA_character_) && !("ages/fluctuation" %in% x$suivi$parametres$statuts$grandeur) &&
+      nrow(x$suivi$resultat$ages) >= 1L && all(x$suivi$resultat$ages$etat_fluctuation == "table_non_testee") &&
+      all(is.na(x$suivi$resultat$ages$observes_fluctuation_sup)) }, NA)
+  tous(tests = if (all(tests)) TRUE else names(l)[!tests],
+       mentions = identical(vapply(l, function(x) x$fiche$graine_mention, "", USE.NAMES = FALSE),
+                            c(aucun, aucun, aucun, "graine du plan non employée : la table testée n'a aucune cellule comparée, aucun tirage")),
+       graine = identical(l$vide$fiche$graine, 22710301L) && identical(l$vide$suivi$parametres$table_testee, "avant_marge"),
+       ages_vides = !any(l$vide$suivi$resultat$ages$table == "avant_marge"))
+})
+verifier("aucun écart (E^c choisis pour A = D) : p des signes et des suites non produites, état aucun_residu_non_nul, X2 produit ; nuls comptés", {
+  d <- transform(JEU_4[2:4, ], evenements = c(10, 5, 8))
+  d$exposition_centrale <- d$evenements / -log1p(-c(0.1, 0.2, 0.05))
+  s <- suivre(plan_suivi(), d, tables = list(tv = T_4))
+  tt <- s$suivi$resultat$tests
+  tous(etats = identical(tt$etat, replace(rep("produite", 13L), c(10L, 13L), "aucun_residu_non_nul")),
+       valeurs = all(is.na(tt[c(10L, 13L), c("valeur", "erreur_monte_carlo")])) && identical(tt$valeur[5:8], c(0, 0, 3, 0)) && tt$valeur[4L] == 1)
+})
+verifier("aléa (point 12.2) : générateur de l'appelant intact, réglage compris, ou absent ; même graine -> identical() ; autre graine -> autres p, mêmes statistiques ; résultat indépendant de l'ordre des lignes", {
+  # Table proche de la vraie : p éloignées de leur plus petite valeur.
+  vraie <- list(tv = table_(rep(0:120, 2L), c(q_ref(1), q_ref(0.6)), rep(c("H", "F"), each = 121L)))
+  s <- function(g = plan_suivi()$graine, d = JEU_A) suivre(plan_suivi(graine = g, "suivi/replications" = 199), d, tables = vraie)
+  RNGkind("Wichmann-Hill"); set.seed(22710311L); avant <- .Random.seed
+  a <- s()
+  intact <- identical(avant, .Random.seed) && identical(RNGkind()[1L], "Wichmann-Hill")
+  rm(list = ".Random.seed", envir = globalenv())
+  b <- s(22710312L)
+  absent <- !exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  RNGkind("Mersenne-Twister", "Inversion", "Rejection")
+  p <- c(4L, 10L, 13L)
+  melange <- s(d = JEU_A[order(JEU_A$evenements, -JEU_A$age), ])
+  lignes <- suivre_experience(JEU_L[rev(seq_len(nrow(JEU_L))), ], S_LS$fiche$roles, S_LS$fiche$plan, tables_reference = list(tv = T_HF))
+  tous(intact = intact, absent = absent, meme = identical(sans_execution(a), sans_execution(s())),
+       autre = !identical(a$suivi$resultat$tests$valeur[p], b$suivi$resultat$tests$valeur[p]) &&
+         identical(a$suivi$resultat$tests$valeur[-p], b$suivi$resultat$tests$valeur[-p]),
+       ordre = identical(a$suivi, melange$suivi),
+       # Exposition d'un jeu en lignes sommée par l'étape exposition dans leur ordre : dernier chiffre.
+       ordre_lignes = isTRUE(all.equal(S_LS$suivi$resultat[c("tests", "ages")], lignes$suivi$resultat[c("tests", "ages")], tolerance = 1e-12)))
+})
+# Version courte du constat de niveau (version longue, hors CI, règle et graines :
+# tests/mesures/constat_niveau_tests_suivi.R) : 200 jeux d'une table vraie, seuil
+# 5 %, B = 99. Borne : quantile 1 - 1e-4 de la binomiale (200 ; 5 %), 23 rejets.
+GRAINE_COURTE <- 22710500L
+verifier("niveau des tests sous une table vraie (constat de simulation, version courte à graines fixées) : 40 cellules à 25 attendus et 20 infimes ; table unique juste au global : au plus 23 rejets sur 200 à 5 %, pour X2, signes et suites", {
+  x <- 30:89
+  mh <- 2e-4 + 2.5e-5 * 1.1^x
+  w <- stats::dnorm(x, 55, 12) * mh
+  cas <- list(infimes = list(vrai = c(rep(1e-3, 20L), rep(25, 40L))), unique = list(vrai = rbind(w, 0.6 * w) * 500 / sum(1.6 * w)))
+  R <- 200L
+  rejets <- vapply(seq_along(cas), function(k) {
+    v <- cas[[k]]$vrai
+    d <- tablexp:::sous_graine(GRAINE_COURTE + k, matrix(stats::rpois(length(v) * R, v), ncol = R))
+    a <- if (is.matrix(v)) colSums(v) else v
+    rowSums(vapply(seq_len(R), function(j) {
+      o <- if (is.matrix(v)) colSums(matrix(d[, j], nrow = 2L)) else d[, j]
+      t <- tablexp:::tests_suivi(data.frame(age = x, exposition_centrale = 1000, observes = o, attendus = a), character(0), NULL, 0.95, 99,
+                                 GRAINE_COURTE + 10L + j, "tete")$tests
+      t$valeur[t$grandeur == "p_monte_carlo"] <= 0.05
+    }, logical(3L)))
+  }, numeric(3L))
+  if (stats::qbinom(1 - 1e-4, R, 0.05) == 23 && all(rejets <= 23)) TRUE else paste("rejets :", paste(rejets, collapse = " "))
+})
 
 # --- C. refus du plan (points 3.3, 7.4, 9 et 12.1) ----------------------------------------
 

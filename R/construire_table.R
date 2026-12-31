@@ -3110,6 +3110,7 @@ suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_re
                       par_annee = pe[["par_annee"]], convention = pe[["convention"]][["retenue"]],
                       unite = etapes[["donnees"]][["parametres"]][["unite_observation"]], p = entrees$p,
                       suivie = entrees$suivie, suivi = plan[["suivi"]], recouvrement = recouvrement,
+                      graine = plan[["graine"]],
                       exclues = lignes_exclues_suivi(donnees, roles, etapes[["donnees"]][["resultat"]][["lignes_exclues"]],
                                                      entrees$p, entrees$recette$seam, role_annee))
   avertissements <- rbind(etat[["avertissements"]], s$avertissements)
@@ -3119,7 +3120,8 @@ suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_re
     list(etapes = etapes, suivi = s[c("parametres", "resultat", "diagnostics")], avertissements = avertissements,
          fiche = assembler_fiche_suivi(roles, plan, entrees$plan, entrees$recette, etapes, avertissements, empreintes,
                                        provenance, entrees$tables_fiche,
-                                       if (!is.null(entrees$lus)) identite_construction_suivie(entrees$lus))),
+                                       if (!is.null(entrees$lus)) identite_construction_suivie(entrees$lus),
+                                       s$diagnostics$tirages)),
     class = "suivi")
   x$fiche$empreintes$resultat <- empreinte_resultat(x, "suivi")
   x$execution <- informations_execution(debut)

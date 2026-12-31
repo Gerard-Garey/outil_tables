@@ -4007,9 +4007,11 @@ ORDRE_CHAMPS_FICHE_SUIVI <- c(
 # `observation`, plan de construction réduit (plan_observation(), canonique) :
 # une seule définition de chacun. `plan` : plan de suivi canonique ;
 # `construction_suivie` : NULL sous l'origine « reference », sinon identité de la
-# construction (identite_construction_suivie()).
+# construction (identite_construction_suivie()). `tirages` : nombre de
+# réplications effectuées, dont graine_mention dit s'il y en a eu (ADR 0029,
+# seconde annotation du 30/12/2026, (v)).
 assembler_fiche_suivi <- function(roles, plan, observation, recette, etapes, avertissements, empreintes, provenance,
-                                  tables_reference, construction_suivie) {
+                                  tables_reference, construction_suivie, tirages) {
   f <- assembler_fiche(roles, observation, recette, etapes, avertissements, empreintes, provenance, tables_reference)
   f <- f[intersect(names(f), ORDRE_CHAMPS_FICHE_SUIVI)]
   f$version_fiche_suivi <- VERSION_FICHE_SUIVI
@@ -4019,7 +4021,9 @@ assembler_fiche_suivi <- function(roles, plan, observation, recette, etapes, ave
   f$declarations <- fiche_declarations_suivi(plan[["declarations"]])
   avec_graine <- "graine" %in% names(plan)
   f$graine <- if (avec_graine) plan[["graine"]] else NA_integer_
-  f$graine_mention <- texte_moteur(if (avec_graine) "graine du plan" else "aucun test prévu par le plan : aucun tirage")
+  f$graine_mention <- texte_moteur(
+    if (!avec_graine) "aucun test prévu par le plan : aucun tirage" else if (tirages > 0L) "graine du plan"
+    else "graine du plan non employée : la table testée n'a aucune cellule comparée, aucun tirage")
   ordonner_fiche(f, ORDRE_CHAMPS_FICHE_SUIVI)
 }
 
