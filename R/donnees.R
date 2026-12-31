@@ -83,7 +83,8 @@
 #    (#554) ;
 #  - USAGES_SUIVI, controler_declarations_suivi() et
 #    canoniser_declarations_suivi() : bloc `declarations` du plan de suivi
-#    (E2.18 ; ADR 0029, point 9.3 ; #658) ;
+#    (E2.18 ; ADR 0029, point 9.3 ; #658) ; usage_comprend_certification() :
+#    prédicat lu par fiche_declarations_suivi() (#661) ;
 #  - regle_comparaison_table() et designation_sexe_table() : propriétés
 #    déclarées au catalogue des tables embarquées, lues pour l'étape
 #    comparaison (ADR 0023, point 8.4 ; ADR 0018, annotation du 10/12/2026,
@@ -1924,6 +1925,12 @@ controler_validite_usage <- function(validite_usage) {
 # Usages déclarés du suivi : liste fermée, dans l'ordre canonique. C'est l'usage
 # du suivi, distinct de l'usage déclaré de la table (USAGES_DECLARES, E3.8).
 USAGES_SUIVI <- c("suivi_certification", "best_estimate")
+# Prédicat unique de l'appartenance du suivi d'une table certifiée à l'usage déclaré
+# du suivi (ADR 0029, seconde annotation, (ag) ; #661), lu par
+# fiche_declarations_suivi() (module rapport) pour le drapeau mention_certification ;
+# celui du best estimate est usage_comprend_best_estimate(). `usage` : usage_suivi du
+# plan, contrôlé (controler_declarations_suivi()). Rend TRUE ou FALSE.
+usage_comprend_certification <- function(usage) "suivi_certification" %in% usage
 # Champs du bloc `declarations`, dans l'ordre canonique ; periode_construction
 # n'est admis (et requis) que sous l'origine « reference » de la table suivie.
 ELEMENTS_DECLARATIONS_SUIVI <- c("usage_suivi", "date_extraction", "date_certification", "echeance_validite",

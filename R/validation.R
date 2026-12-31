@@ -6954,9 +6954,13 @@ STATUTS_SUIVI <- texte_moteur(data.frame(
 # États des âges de la table qui ont leur ligne, si elle porte une zone fermée
 # (spécification, § 5) ; fin_de_table (q = 1) n'est jamais comparé.
 ETATS_AGE_SUIVI <- c("estimee", "remplacee", "extrapolee")
-# États du plafond (intervalles_suivi()) et de la comparaison de structure
-# (structure_suivi()), listes fermées (ADR 0029, seconde annotation du 30/12/2026,
-# (q)) : en ajouter une valeur demande une annotation, avec sa mention au rapport.
+# États d'une ligne (lignes_suivi()), du plafond (intervalles_suivi()), de la
+# comparaison de structure (structure_suivi()) et des bornes de fluctuation par âge
+# (ages_suivi(), calculer_suivi()), listes fermées (ADR 0029, seconde annotation du
+# 30/12/2026, (q), (t) et (ac)) : en ajouter une valeur demande une annotation, avec
+# sa mention au rapport.
+ETATS_LIGNES_SUIVI <- c("produite", "recouvrement_declare", "recouvrement_inconnu", "aucune_cellule_comparee")
+ETATS_FLUCTUATION_SUIVI <- c("produite", "table_non_testee")
 ETATS_PLAFOND_SUIVI <- c("produite", "sans_objet", "sans_intervalle")
 ETATS_STRUCTURE_SUIVI <- c("produite", "construction_inconnue", "exposition_centrale_absente", "cle_non_commune")
 
@@ -6988,10 +6992,17 @@ GRANDEURS_TESTS_SUIVI <- local({
     c("khi2_pearson", "cellules", "descriptif : nombre de cellules testées, une par âge et par modalité que la table distingue"),
     c("khi2_pearson", "statistique", "descriptif : somme sur les cellules testées de (observés − attendus)² / attendus"),
     c("khi2_pearson", "esperance_h0",
-      "exact sous l'hypothèse testée : espérance de la statistique, égale au nombre de cellules testées"),
+      paste("exact sous l'hypothèse testée, exposition tenue pour fixe : espérance de la statistique, égale au",
+            "nombre de cellules testées ; sous le modèle de survie, l'espérance peut être bien plus grande quand",
+            "des cellules ont très peu de décès attendus")),
     c("khi2_pearson", "p_monte_carlo",
-      paste(p, "dont la statistique est au moins aussi grande que celle observée ;", niveau,
-            "1/(B + 1), B étant le nombre de réplications")),
+      paste(p, "dont la statistique est au moins aussi grande que celle observée ; sous l'hypothèse testée,",
+            "exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au",
+            "plus. Sous le modèle de survie, cette proportion peut être nettement dépassée quand des cellules ont",
+            "très peu de décès attendus : un décès y interrompt l'exposition et réduit le nombre attendu auquel",
+            "il est comparé (constat de simulation). Plus petite valeur possible : 1/(B + 1), B étant le nombre",
+            "de réplications.",
+            general)),
     c("signes", "positifs", "descriptif : nombre de cellules testées où les décès observés dépassent les décès attendus"),
     c("signes", "negatifs", "descriptif : nombre de cellules testées où les décès observés sont inférieurs aux décès attendus"),
     c("signes", "nuls", "descriptif : nombre de cellules testées sans écart, retirées du test"),
@@ -7356,6 +7367,8 @@ lignes_suivi <- function(table, cellules, segment, segmentation, par_annee, tran
                    switch(recouvrement, aucun = "produite", chevauchement = "recouvrement_declare",
                           inconnu = "recouvrement_inconnu",
                           stop("lignes_suivi() : recouvrement inconnu (erreur de programmation).", call. = FALSE)))
+  if (!all(d$etat %in% ETATS_LIGNES_SUIVI))
+    stop("lignes_suivi() : état hors de la liste fermée (erreur de programmation).", call. = FALSE)
   rownames(d) <- NULL
   d[c(setdiff(names(d), c("cellules", "etat")), "cellules", "etat")]
 }
@@ -7770,6 +7783,8 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
     ages[[testee]]$etat_fluctuation <- "produite"
   }
   ages <- do.call(rbind, unname(ages))
+  if (!all(ages$etat_fluctuation %in% ETATS_FLUCTUATION_SUIVI))
+    stop("calculer_suivi() : état des bornes de fluctuation hors de la liste fermée (erreur de programmation).", call. = FALSE)
   hypothese <- if (!is.null(sans_test)) NA_character_
                else paste(c(HYPOTHESE_TESTS_SUIVI, if (!("sexe" %in% forme$cles)) HYPOTHESE_SEXES_REUNIS_SUIVI), collapse = " ")
 

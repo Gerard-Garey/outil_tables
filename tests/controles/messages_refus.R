@@ -172,7 +172,6 @@ EXCEPTIONS <- exception_lignes(
   c("construire_table.R", "decrire_forme", "typeof(v)", "type R (typeof()), ASCII"),
   c("construire_table.R", "rejouer_fiche", "typeof(fiche)", "type R (typeof()), ASCII"),
   c("construire_table.R", "rejouer_fiche", "attendus[champ]", "formes attendues, texte du moteur (texte_moteur())"),
-  c("construire_table.R", "rejouer_fiche", "paste(sprintf(\"%d\", VERSIONS_FICHE_REJEU), collapse = \", \")", "versions de fiche admises, entiers du moteur"),
   c("construire_table.R", "rejouer_fiche", "as.character(utils::packageVersion(\"tablexp\"))", "version du paquet installé"),
   c("construire_table.R", "rejouer_fiche", "ALGORITHME_EMPREINTE", "constante du moteur"),
   c("construire_table.R", "rejouer_fiche", "ENTETE_CANONIQUE", "constante du moteur"),

@@ -343,10 +343,10 @@ compter_appels <- function(expr) {
 
 # --- T1 : contrat (valeur calculée à la main) -----------------------------------
 
-verifier("T1 rejouer_fiche : exportée, arguments (donnees, fiche, tables_reference = NULL) (ADR 0015, point 1.4 ; #73)",
+verifier("T1 rejouer_fiche : exportée, arguments (donnees, fiche, tables_reference = NULL, construction = NULL) (ADR 0015, point 1.4 ; #73 ; ADR 0029, point 10.4 ; #661)",
          "rejouer_fiche" %in% getNamespaceExports("tablexp") &&
-           identical(names(formals(rejouer_fiche)), c("donnees", "fiche", "tables_reference")) &&
-           is.null(formals(rejouer_fiche)$tables_reference))
+           identical(names(formals(rejouer_fiche)), c("donnees", "fiche", "tables_reference", "construction")) &&
+           is.null(formals(rejouer_fiche)$tables_reference) && is.null(formals(rejouer_fiche)$construction))
 verifier("T1 VERSIONS_FICHE_REJEU : integer sans attribut ni NA, identical() à VERSION_FICHE (8L, #73, #169, #523, #541)", {
   v <- tablexp:::VERSIONS_FICHE_REJEU
   is.integer(v) && is.null(attributes(v)) && !anyNA(v) && identical(v, tablexp:::VERSION_FICHE) && identical(v, 8L)
