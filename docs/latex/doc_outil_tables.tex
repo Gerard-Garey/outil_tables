@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{30/12/2026}
+\newcommand{\datedoc}{31/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -220,7 +220,9 @@ Il est organisé en une partie par module du package (E3.1). La
 \textbf{partie~I} présente l'outil~: forme du package et graphe des modules,
 services transverses, reproductibilité, batteries de vérification et
 plateforme de calcul, contrôles du dépôt. La \textbf{partie~II} décrit le point
-d'entrée unique et le plan de construction. Les parties suivantes suivent
+d'entrée unique et le plan de construction. Le suivi d'expérience, qui compare une
+table existante à de nouvelles observations, a son propre point d'entrée, décrit à
+la section~\ref{sec:suivi}. Les parties suivantes suivent
 l'ordre des modules du moteur~: données, exposition, taux bruts, lissage,
 positionnement, table prospective, fermeture, validation, rapport, puis le
 simulateur, qui produit les jeux de données sous une loi vraie connue. La
@@ -7384,7 +7386,8 @@ d'observations (ADR 0014, point~9).
 Le suivi d'expérience a son propre point d'entrée, de même forme,
 \code{suivre\_experience(donnees, roles, plan, provenance = NULL, tables\_reference = NULL, construction = NULL)}
 (E2.18~; ADR 0029~; issue~\#658), rangé dans le même fichier. Il
-n'appelle pas \code{construire\_table()} et n'en change aucun résultat.
+n'appelle pas \code{construire\_table()} et n'en change aucun résultat. Son
+plan, ses entrées et ses contrôles sont décrits à la section~\ref{sec:suivi}.
 
 \subsection{Plan de construction et validation}
 \label{sec:plan}
@@ -34029,7 +34032,7 @@ et~15~; M415) et de son amendement du 11/11/2026 (point~5.5, décision
 M417~: ddl par la somme des leviers des cellules retenues).
 Le \emph{suivi d'expérience} (E2.18), qui compare une table à de nouvelles
 observations, a son point d'entrée, \code{suivre\_experience()} (ADR 0029~;
-issue~\#658)~: il produit les cellules, leurs décès attendus et le décompte
+issue~\#658), et sa section, \ref{sec:suivi}~: il produit les cellules, leurs décès attendus et le décompte
 des cellules non comparées, puis (issue~\#659) les rapports observés~/
 attendus et leurs bornes exactes, sur les cellules comparées, le décompte des
 intervalles, la structure du portefeuille et les décès déclarés par les lignes
@@ -41828,6 +41831,629 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{calculer\_suivi()} & interne & table d'exposition, segmentation, découpage par année, convention, unité, période, table suivie, paramètres, recouvrement, graine, table des lignes exclues & \code{parametres} (dont la table testée et l'hypothèse nulle), \code{resultat} (\code{cellules}~: exposition, décès, $q$, attendus et état sous chaque table~; \code{non\_compares}~: décomptes par table et par motif~; \code{lignes}, \code{ages}, \code{intervalles}, \code{tests}, \code{structure}, \code{lignes\_exclues}~: fonctions des lignes précédentes), \code{diagnostics} (identité «~reçus = comparés + non comparés~», contrôlée~; nombre de tirages) et avertissements~; appariement par clé exacte~; contenu des agrégats comparé d'abord, s'il doit l'être~; refus \code{tranches\_age\_}\allowbreak\code{incompletes}, \code{table\_modalite\_}\allowbreak\code{absente}, \code{attendus\_hors\_plage}, \code{aucune\_cellule\_}\allowbreak\code{comparable} (ADR 0029, points~5 à~7~; issues~\#658 à~\#660) \\
 \end{longtable}
 }
+
+
+% =============================================================================
+\section{Suivi d'expérience~: \code{suivre\_experience()}}
+\label{sec:suivi}
+% =============================================================================
+
+{\sloppy Cette section décrit le suivi d'expérience (E2.18~; ADR 0029), qui
+compare une table existante aux décès observés pendant une période de suivi. Le
+calcul est dans \code{R/validation.R}, l'orchestration dans
+\code{R/construire\_table.R}, le contrôle de la construction suivie, la fiche
+et le rapport dans \code{R/rapport.R}, le contrôle des déclarations dans
+\code{R/donnees.R}. Les fonctions sont recensées aux
+tableaux~\ref{tab:fonctions-validation}, \ref{tab:fonctions-construire-table},
+\ref{tab:fonctions-rapport} et~\ref{tab:fonctions-donnees}.\par}
+
+\subsection{Objet et portée}
+\label{sec:suivi-objet}
+
+{\sloppy Le suivi répond à une question~: les décès observés pendant une période
+donnée s'écartent-ils de ceux qu'annonce une table déjà établie~? La table n'est
+ni estimée, ni ajustée, ni modifiée~: c'est la \emph{table suivie}. Le suivi
+diffère de l'étape \code{validation} (section~\ref{sec:validation-etape}) sur
+deux points~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item les observations sont celles de la période de suivi, non celles d'une
+    construction en cours~; \code{suivre\_experience()} n'appelle pas
+    \code{construire\_table()} et n'en change aucun résultat~;
+  \item une cellule que la table ne permet pas de comparer est \textbf{comptée},
+    par motif, là où la validation refuse
+    (section~\ref{sec:suivi-cellules})~: l'utilisateur d'une table suivie ne
+    choisit pas les âges de son portefeuille.
+\end{itemize}
+Les décès attendus, les bornes et les statistiques des tests viennent des fonctions
+qu'emploie la validation~: elles ne sont écrites qu'une fois (ADR 0015,
+point~7.5).\par}
+
+\medskip
+{\sloppy Le suivi \textbf{fournit des éléments de calcul} au suivi annuel d'une
+table certifiée et à la comparaison de la meilleure estimation avec les données
+tirées de l'expérience. Il ne tient lieu ni de l'un ni de l'autre~: il ne fixe
+aucun seuil, ne rend aucun verdict et ne dit rien des causes d'un écart. Le
+maintien d'une certification et l'ajustement d'une hypothèse ne relèvent pas de
+l'outil.\par}
+
+\begin{encadre}
+\small
+{\sloppy\textbf{Écart nommé à E2.18.} L'exigence vise «~n'importe quelle table~». Dans
+cette version, ne sont pas suivies~:
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+  \item une \textbf{table pondérée par les montants}, construite par l'outil
+    (refus \code{table\_ponderee\_non\_suivie}~; décisions M1307 et M1314,
+    raison à la section~\ref{sec:suivi-table})~;
+  \item une \textbf{table de génération}, et une table donnée en deux objets, un
+    par sexe (\code{table\_generation\_non\_admise},
+    \code{table\_par\_sexe\_non\_produite}~; issue~\#663)~;
+  \item une table \textbf{par année calendaire}
+    (\code{table\_annee\_non\_admise}).
+\end{itemize}
+Le suivi compte des décès~: il ne produit pas de rapport en montants (décision
+M1291), et ne suit que la transition vivant $\to$ décès. Pour ces tables, la
+comparaison avec les données tirées de l'expérience n'est pas pour autant sans
+objet~: elle reste à la charge de l'entreprise. TF~00-02, que le catalogue des
+tables embarquées refuse (section~\ref{sec:table-reference}), ne se suit que
+comme table importée.\par}
+\end{encadre}
+
+\subsection{Point d'entrée, plan de suivi et objet rendu}
+\label{sec:suivi-plan}
+
+{\sloppy \textbf{Point d'entrée.} \code{suivre\_experience()} exécute un
+\emph{plan de suivi} d'un bloc. Ses arguments sont \code{donnees}, \code{roles},
+\code{plan}, puis \code{provenance}, \code{tables\_reference} et
+\code{construction}, qui valent \code{NULL} par défaut. \code{donnees}, \code{roles} et
+\code{provenance} ont le sens qu'ils ont pour \code{construire\_table()}
+(section~\ref{sec:construction})~: ce sont ici les observations du suivi. La
+table suivie entre par l'un des deux derniers arguments, selon l'origine déclarée
+au plan, jamais par un fichier~: l'argument attendu est vide
+(\code{table\_suivie\_absente}) ou l'autre est donné
+(\code{table\_suivie\_inattendue})~: refus.\par}
+
+\medskip
+{\sloppy \textbf{Plan de suivi} (tableau~\ref{tab:plan-suivi}). Comme un plan de
+construction, il est validé en entier avant toute exécution, sans aucun défaut
+implicite~; un paramètre sans effet est refusé au même titre qu'un paramètre
+absent. Sa partie «~observation~» a les champs d'un plan de construction, avec
+les mêmes règles, contrôlés par le même code
+(\code{controler\_plan\_roles()}, section~\ref{sec:plan})~; les étapes
+\code{donnees} et \code{exposition} sont celles de la construction, exécutées par
+la même fonction.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{3.9cm}p{10.7cm}@{}}
+\caption{Champs du plan de suivi.}
+\label{tab:plan-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Champ}} &
+\textcolor{financeblue}{\textbf{Contenu et règle de présence}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Champ}} &
+\textcolor{financeblue}{\textbf{Contenu et règle de présence}} \\
+\endhead
+\code{transition}, \code{periode}, \code{delai\_declaration}, \code{inventaires}, \code{segmentation} & champs d'un plan de construction (section~\ref{sec:plan})~; seule la transition vivant $\to$ décès est suivie \\
+\code{etapes} & exactement \code{donnees} et \code{exposition}, avec leurs paramètres \\
+\code{suivi/table/origine} & \code{reference} ou \code{construction} (section~\ref{sec:suivi-table}) \\
+\code{suivi/table/cle}, \code{avant\_marge}, \code{marge} & sous l'origine \code{reference} seulement~: clé de la table suivie dans \code{tables\_reference}~; clé de la table avant marge, ou \code{character(0)} si elle n'est pas connue~; marge déclarée, \code{sans\_marge}, \code{avec\_marge} ou \code{non\_declare}. Sous l'origine \code{construction}, ils se lisent dans l'objet et sont refusés au plan \\
+\code{suivi/recouvrement} & \code{aucun}, \code{chevauchement} ou \code{inconnu} (section~\ref{sec:suivi-recouvrement}) \\
+\code{suivi/niveau} & niveau de confiance~; requis si et seulement si le recouvrement est \code{aucun}, seul cas où des bornes sont produites \\
+\code{suivi/tranches\_age} & bornes inférieures des tranches d'âges~; la dernière tranche est ouverte, et la première commence au plus tard au plus petit âge qui porte exposition ou décès (sinon \code{tranches\_age\_incompletes}) \\
+\code{suivi/replications}, \code{graine} & nombre de réplications de Monte-Carlo et graine~; requis si et seulement si des tests sont prévus~: recouvrement \code{aucun}, et une table sans marge au plan (marge autre que \code{avec\_marge}, ou table avant marge donnée) ou origine \code{construction} \\
+\code{declarations} & usage du suivi (\code{suivi\_certification}, \code{best\_estimate}, les deux ou aucun), dates d'extraction, de certification et d'échéance, statistiques demandées par le certificateur, changement de sélection, et, sous l'origine \code{reference}, période de construction de la table \\
+\end{longtable}
+}
+
+{\sloppy Les \textbf{déclarations} sont reportées telles quelles~; un champ vide
+s'écrit «~non déclaré~». Aucune échéance n'est calculée, aucune date n'est
+comparée à celle du jour (E3.8)~; seule une échéance antérieure à la date de
+certification est refusée. Elles ne changent aucune valeur du résultat~: la
+période de construction ne sert qu'à l'avertissement de recouvrement
+(section~\ref{sec:suivi-recouvrement}). L'usage du suivi se distingue de l'usage
+déclaré de la table.\par}
+
+\medskip
+{\sloppy \textbf{Objet rendu}, de classe \code{suivi}~: \code{etapes}
+(\code{donnees} et \code{exposition}, de même forme que dans une construction),
+\code{suivi} (\code{parametres}, \code{resultat}, \code{diagnostics}),
+\code{avertissements}, \code{fiche} (section~\ref{sec:suivi-rapport}) et
+\code{execution}, hors de toute comparaison. Il ne contient pas de copie de la
+table suivie~: ses valeurs se lisent dans les cellules, son identité dans la
+fiche.\par}
+
+\subsection{Table suivie}
+\label{sec:suivi-table}
+
+{\sloppy Les deux origines sont ramenées à une même forme interne~: une valeur
+$\tilde q$ par clé de la table et par âge, la valeur avant marge et l'état de
+l'âge s'ils sont connus. Les \emph{clés de la table} sont les variables qu'elle
+distingue~: \code{sexe}, \code{segment}, les deux ou aucune. Quand une marge a
+été appliquée, la table suivie est la table \textbf{après marge}, celle qui est
+employée~; la table avant marge, si elle est connue, est suivie à côté (décision
+M1292).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Origine \code{reference}}~: un objet \code{table\_reference}
+    (section~\ref{sec:table-reference}), table embarquée, importée ou
+    synthétique, soumis aux contrôles de la
+    section~\ref{sec:tables-reference-recues}. La seule clé possible est le sexe.
+    L'état des âges est inconnu, et la marge est \textbf{déclarée}~: l'outil ne
+    peut pas la vérifier. La table avant marge doit avoir les mêmes modalités de
+    sexe et les mêmes âges que la table suivie (sinon
+    \code{avant\_marge\_discordante}). Convention d'âge, unité d'observation,
+    pondération et transition d'une table importée ne sont pas connues de l'outil.
+  \item \textbf{Origine \code{construction}}~: l'objet rendu par
+    \code{construire\_table()}. La table finale, ses segments, l'état des âges
+    (\code{estimee}, \code{remplacee}, \code{extrapolee},
+    \code{fin\_de\_table}, section~\ref{sec:table-finale}), la marge et la table
+    avant marge y sont lus. Une marge de facteur~1 partout se lit
+    \code{sans\_marge}. Le nombre de décès observés pendant la construction est
+    restitué~; au plus ce nombre a servi à l'estimation.
+\end{itemize}\par}
+
+\medskip
+{\sloppy \textbf{Contrôle d'une construction avant lecture.} Un suivi se fait
+souvent un an ou plus après la construction~: l'objet a été conservé par l'utilisateur
+(par \code{saveRDS()}, par exemple), et le code a pu changer. Le moteur contrôle
+donc, dans cet ordre, et refuse au premier écart~: la classe de l'objet~; la
+version de sa fiche~; la représentation du résultat~; l'empreinte du résultat,
+\textbf{recalculée} et comparée à celle de la fiche~; la présence des lignes
+conservées~; celle d'une table finale~; puis la forme (présence, type, colonnes)
+de chaque élément qu'il lit, pris dans une liste fermée
+(\code{CHEMINS\_CONSTRUCTION\_SUIVIE})~; enfin la pondération, la transition et la
+convention d'âge. Il ne convertit et ne reconstruit rien~: refaire la table sous
+le code courant pourrait donner une autre table que celle qui est employée.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Versions admises.} Seule la version de fiche~8 l'est aujourd'hui
+    (\code{VERSIONS\_FICHE\_SUIVIES}). Une version admise le reste tant qu'aucun
+    élément lu n'a changé de structure ou de sens~; les fiches 1 à~7 ne le sont
+    pas.
+  \item \emph{Voie restante.} Quand la version, la représentation ou la forme
+    n'est pas admise, les valeurs de la table peuvent entrer en table importée,
+    sous l'origine \code{reference}. Le refus dit ce qui est alors perdu
+    (segments autres que le sexe, états des âges, table avant marge, structure et
+    décès de la construction, contrôle du recouvrement par l'empreinte) et ce qui
+    n'est plus contrôlé.
+  \item \emph{Données individuelles.} L'objet \code{construction} contient la
+    copie des lignes conservées, et le suivi le refuse si elles en ont été
+    retirées. Leur durée de conservation relève de l'entreprise.
+\end{itemize}\par}
+
+\medskip
+{\sloppy \textbf{Table pondérée par les montants}~: refusée. Elle estime une
+force moyenne pondérée par les montants assurés
+(section~\ref{sec:brut-pondere}), alors que le suivi compte des décès. Si la
+mortalité varie avec le montant, le rapport des décès observés aux décès attendus
+s'écarte de~1 sans que rien n'ait changé. \emph{Exemple calculé}~: deux groupes de
+même exposition, de forces $\mu$ et $\mu/2$ et de montants par tête 1 et~3. La
+force par tête est $(\mu + \mu/2)/2 = 0{,}75\,\mu$, la force pondérée
+$(\mu + 3\,\mu/2)/4 = 0{,}625\,\mu$~: le rapport des espérances vaut
+$0{,}75/0{,}625 = 1{,}2$, à mortalité inchangée. Le même écart naîtrait d'une
+table pondérée entrée en table importée~: l'outil ne peut pas le savoir.\par}
+
+\subsection{Recouvrement avec la construction}
+\label{sec:suivi-recouvrement}
+
+{\sloppy Il y a \emph{recouvrement} quand des décès du suivi ont déjà servi à
+construire la table suivie. Le plan le déclare, sans défaut (décision M1289)~:
+\code{aucun}, \code{chevauchement} ou \code{inconnu}.\par}
+
+\medskip
+{\sloppy \textbf{Pourquoi un recouvrement fausse la comparaison.} Une table
+estimée sur les décès qu'on lui compare en porte l'aléa~: l'écart est tiré vers
+zéro, et la table paraît plus proche des observations qu'elle ne l'est. Le cas
+extrême se calcule. Si la table est le taux de Poisson des cellules mêmes du
+suivi, de force $D_c/E^c_c$, alors $A_c = E^c_c\,(D_c/E^c_c) = D_c$~: observés et
+attendus sont égaux dans chaque cellule, quelle que soit la mortalité. Si elle est
+positionnée par SMR sur ces cellules, ils le sont au total de chaque segment
+(\emph{résultat exact}, section~\ref{sec:positionnement-etape}). La loi de
+référence des intervalles et des tests suppose au contraire une table fixée hors
+de ces décès.\par}
+
+\medskip
+{\sloppy \textbf{Suivre les mêmes têtes après la construction n'est pas un
+recouvrement.} Soit $t_0$ le début du suivi, postérieur à la dernière observation
+de la construction. La table est alors connue en $t_0$. Si les têtes sont
+présentes et sortent sans lien avec leur mortalité à venir (troncature et censure
+non informatives), et si leur force est $\mu_c$ dans la cellule $c$, le nombre de
+décès diminué de son compensateur est une martingale, d'où, sachant tout ce qui
+est observé avant $t_0$,
+\[
+  \mathrm{E}\Bigl[\sum_c \bigl(D_c - E^c_c\,\mu_c\bigr) \Bigm| t_0\Bigr] = 0,
+  \qquad
+  \mathrm{E}\bigl[O - A \bigm| t_0\bigr]
+    = \mathrm{E}\Bigl[\sum_c E^c_c\,(\mu_c - \tilde\mu_c) \Bigm| t_0\Bigr]
+\]
+(\emph{résultat exact}). L'écart moyen ne vient que de la différence entre la
+table et la mortalité~: aucun décès n'est compté deux fois. Il reste que
+$\tilde\mu_c$ est elle-même une estimation~; ce que l'intervalle n'en dit pas est
+traité avec lui (section~\ref{sec:suivi-rapports}).\par}
+
+\medskip
+{\sloppy \textbf{Effet de la déclaration.} Sous \code{aucun}, tout est produit.
+Sous \code{chevauchement} ou \code{inconnu}, le suivi rend l'exposition, les décès
+observés et attendus, leur écart et leur rapport, mais \textbf{ni intervalle ni
+test}~: leur loi n'est pas établie.\par}
+
+\medskip
+{\sloppy \textbf{Contrôle de la déclaration \code{aucun}.} L'outil ne peut pas
+prouver l'absence de recouvrement~; il relève les contradictions qu'il voit. Les
+périodes se comparent sur leurs bornes effectives (début, fin effective), incluses
+de part et d'autre.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Refus} \code{recouvrement\_contredit}, sous l'origine
+    \code{construction}, dans trois cas~:
+    \begin{enumerate}[leftmargin=*, itemsep=1pt]
+      \item recettes en lignes, même empreinte des données des deux côtés, et
+        périodes qui se chevauchent d'un jour au moins~;
+      \item recette \code{agregats}, même empreinte~: toujours, si le rôle
+        \code{annee} n'est pas déclaré~; sinon, si les deux périodes ont une année
+        civile commune (décision M1311). Des agrégats ne portent pas de dates~:
+        sans année, la période déclarée ne retire aucune ligne, et deux périodes
+        disjointes n'empêchent pas de compter les mêmes décès~;
+      \item agrégats des deux côtés, avec une exposition centrale, suivi sans rôle
+        \code{annee}, empreintes différentes mais \textbf{même contenu} (décision M1312)~: décès et
+        exposition centrale étant sommés par clés de segmentation communes et par
+        âge, les cellules sont les mêmes, les décès égaux exactement et
+        l'exposition égale à $\max(10^{-12}, 8 n \varepsilon)$ près en relatif,
+        $n$ étant le nombre de lignes sommées dans la plus longue des deux tables
+        et $\varepsilon$ la précision relative du calcul en \code{double}. Un
+        fichier trié autrement, ou dont les décès sont répartis sur un segment de
+        plus, est ainsi reconnu.
+    \end{enumerate}
+  \item \textbf{Avertissement} \code{suivi\_recouvrement\_periodes}, sans refus~:
+    les périodes se chevauchent au jour, sans qu'un des cas précédents soit établi, car
+    les portefeuilles peuvent différer~; ou elles ne se chevauchent pas au jour, mais
+    ont une année civile commune, et l'un des côtés au moins est en agrégats. Sous
+    l'origine \code{reference}, la période de construction est celle des
+    déclarations~; si une seule borne est déclarée, elle ne compte que pour son
+    jour.
+\end{itemize}\par}
+
+\begin{encadre}
+\small
+{\sloppy\textbf{Limites.} L'empreinte porte sur les colonnes des rôles déclarés,
+dans l'ordre reçu. Les mêmes lignes triées autrement, lues sous d'autres rôles ou
+d'autres types, ou une nouvelle extraction du même portefeuille ne sont pas
+reconnues~; ni, pour des agrégats, un fichier commun en partie seulement, à
+exposition arrondie, ou dont les modalités ont été renommées. À l'inverse, le
+contrôle du contenu peut refuser à tort sur quelques cellules à peu de décès et à
+exposition identique~: déclarer le rôle \code{annee} écarte ce contrôle. Sous l'origine
+\code{reference}, aucune donnée de construction n'est connue~: l'absence de
+recouvrement repose sur la seule déclaration.\par}
+\end{encadre}
+
+\subsection{Observations du suivi~: convention d'âge, délai, unité, lignes exclues}
+\label{sec:suivi-observations}
+
+{\sloppy\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \item \textbf{Convention d'âge.} Seule \code{dernier\_anniversaire} est admise
+    (\code{convention\_suivi\_non\_admise}), comme pour l'étape \code{validation}~:
+    une tête est comptée à l'âge $x$ entre deux anniversaires, c'est-à-dire pendant
+    l'année d'âge à laquelle s'applique $q_x$. Une construction suivie doit avoir retenu la même
+    convention (\code{table\_convention\_incompatible})~; pour une table de
+    référence, l'outil ne la connaît pas. Sur des agrégats, celle des observations
+    est déclarée, non vérifiable.
+  \item \textbf{Exposition.} Les attendus demandent l'exposition centrale. Des
+    agrégats qui ne la portent pas sont refusés
+    (\code{exposition\_centrale\_absente})~; il n'y a pas de repli sur
+    l'exposition initiale.
+  \item \textbf{Délai de déclaration.} L'observation s'arrête à la fin effective,
+    fin déclarée moins le délai (section~\ref{sec:conventions-temps}). Si une part
+    $\pi$ des décès de la période effective n'est pas encore connue à l'extraction,
+    l'espérance des décès observés est multipliée par $1 - \pi$. Sous les recettes
+    en lignes, une tête dont le décès n'est pas déclaré reste comptée exposée~: les
+    attendus n'en sont pas réduits. Le rapport de l'espérance des observés à celle
+    des attendus est donc multiplié par un facteur au plus égal à $1 - \pi$
+    (\emph{résultat exact}).
+    La fin de la période est la plus touchée, puisque ses décès ont eu le moins de
+    temps pour être déclarés. Un délai nul donne l'avertissement
+    \code{suivi\_delai\_nul}~; l'outil n'estime pas $\pi$.
+  \item \textbf{Durée.} Une période effective qui n'est pas un nombre entier
+    d'années, ou une année civile incomplète, est signalée~: la mortalité varie
+    avec la saison.
+  \item \textbf{Unité d'observation.} Si l'unité du suivi diffère de celle de la
+    construction suivie, ou si l'une n'est pas déterminée, un avertissement le
+    dit~: le rapport peut s'écarter de~1 sans que la mortalité ait changé, si le
+    nombre de contrats par tête est lié à la mortalité.
+\end{itemize}\par}
+
+\medskip
+{\sloppy \textbf{Lignes exclues.} Les règles d'exclusion sont celles de l'étape
+\code{donnees} (section~\ref{sec:controles-donnees}). Elles peuvent biaiser le
+rapport quand un motif dépend de l'issue. Si la table est celle de la mortalité du
+portefeuille, l'écart $O - A$ est d'espérance nulle sur l'ensemble des lignes~:
+sur les lignes conservées, son espérance est donc \emph{l'opposée} de celle des
+lignes exclues (\emph{résultat exact}). Le sens s'en déduit~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{en\_cours\_avant\_fin}, et \code{sortie\_manquante} pour une cause
+    autre que le décès~: de l'exposition est retirée, sans aucun décès~; le rapport
+    est biaisé \textbf{à la hausse}~;
+  \item \code{sortie\_manquante} pour un décès~: des décès de la période sont
+    retirés, avec l'exposition de ces seules têtes~; le rapport est biaisé
+    \textbf{à la baisse}, si l'absence de la date ne dépend ni de l'âge ni de la date
+    du décès (même mécanisme que (F$\downarrow$),
+    section~\ref{sec:controles-donnees})~;
+  \item \code{cause\_manquante} et \code{cause\_hors\_modalites}~: sens \emph{non
+    établi}, il dépend de la part de décès parmi ces lignes.
+\end{itemize}
+L'outil ne corrige rien. Il restitue, à côté du résultat, la table
+\code{lignes\_exclues}~: pour l'ensemble des lignes exclues, puis pour chaque
+règle d'exclusion du plan, le nombre de lignes, les décès qu'elles déclarent dans
+la période effective, ceux qu'elles déclarent sans date, et le nombre de lignes
+dont l'issue est inconnue. Ces décès ne sont pas ajoutés aux décès observés. Une
+ligne individuelle compte pour un décès, un agrégat pour ses événements~; un décès
+porté par plusieurs lignes compte plusieurs fois~; une ligne à deux motifs compte
+sous chacun, et une seule fois au total.\par}
+
+\subsection{Appariement, décès attendus et cellules non comparées}
+\label{sec:suivi-cellules}
+
+{\sloppy Les notations sont celles de la section~\ref{sec:validation-etape}. Une
+\emph{cellule} croise les clés de segmentation du suivi, l'âge et, si l'exposition
+est découpée par année, l'année civile~; les âges vont du plus petit au plus grand
+de la table d'exposition.\par}
+
+\medskip
+{\sloppy \textbf{Appariement.} Chaque cellule lit la valeur de la table à la clé
+\textbf{exacte} (clés de la table, âge), sans extrapolation ni déduction. Le suivi
+peut être segmenté plus finement que la table~: les cellules des segments qu'elle
+ne distingue pas lisent la même valeur. L'inverse est refusé
+(\code{table\_cle\_non\_segmentee}), de même qu'une modalité observée pour laquelle
+la table n'a aucune valeur (\code{table\_modalite\_absente}). Une modalité de la
+table sans observation est signalée~: le suivi n'en dit rien.\par}
+
+\medskip
+{\sloppy \textbf{Décès attendus.} Dans une cellule comparée,
+$A_c = E^c_c\,\tilde\mu_c$, avec $\tilde\mu_c = -\ln(1 - \tilde q_c)$, par la
+fonction \code{attendus\_cellules()} qu'emploie la validation. $E^c_c$ est
+l'exposition \textbf{observée} pendant la période de suivi~: $A$ n'est pas une
+prévision faite avant la période, et le suivi ne mesure pas l'écart entre
+l'exposition prévue et l'exposition observée. Quand la force de la table est celle
+du portefeuille, $\mathrm{E}[O - A] = 0$ même si l'exposition est aléatoire
+(\emph{résultat exact}, même argument qu'à la
+section~\ref{sec:suivi-recouvrement}, avec $\tilde\mu_c = \mu_c$).\par}
+
+\medskip
+{\sloppy \textbf{État d'une cellule.} Il est jugé \textbf{pour chaque table}, la
+table suivie et la table avant marge, qui peuvent ne pas comparer les mêmes
+cellules~: une marge peut porter $\tilde q$ à~1 à un âge où il ne l'était pas. Les
+états du tableau~\ref{tab:etats-suivi} sont lus dans l'ordre.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.6cm}p{6.6cm}p{3.4cm}@{}}
+\caption{États d'une cellule du suivi sous une table, dans leur ordre de lecture.}
+\label{tab:etats-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{État}} &
+\textcolor{financeblue}{\textbf{Cellule}} &
+\textcolor{financeblue}{\textbf{Classement}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{État}} &
+\textcolor{financeblue}{\textbf{Cellule}} &
+\textcolor{financeblue}{\textbf{Classement}} \\
+\endhead
+\code{sans\_exposition} & ni exposition, ni décès & ni comparée, ni non comparée \\
+\code{age\_hors\_table} & âge sans valeur dans la table & non comparée \\
+\code{evenement\_sans\_exposition} & décès sans exposition centrale~: agrégat ainsi déclaré, ou, sous une recette en lignes, décès le jour d'un anniversaire ou de l'entrée, sans autre exposition dans la cellule (section~\ref{sec:troncature-censure}) & non comparée \\
+\code{taux\_table\_egal\_un} & $\tilde q = 1$ sur une cellule exposée~: attendu infini & non comparée \\
+\code{evenement\_sous\_taux\_nul} & $\tilde q = 0$, avec décès & non comparée \\
+\code{taux\_table\_nul} & $\tilde q = 0$, exposée, sans décès & non comparée \\
+\code{retenue} & toute autre cellule~: $E^c_c > 0$ et $A_c > 0$ & \textbf{comparée} \\
+\end{longtable}
+}
+
+{\sloppy \textbf{Rien n'est omis en silence.} La table \code{non\_compares} donne,
+par table et par motif, le nombre de cellules, de décès et d'exposition, et la part
+de chacun que l'autre table compare. Pour chaque table, le moteur vérifie
+l'identité
+\[
+  \text{reçus} = \text{comparés} + \text{non comparés},
+\]
+exacte sur les cellules et sur les décès, à
+$\max(10^{-12}, 8 n \varepsilon)$ près en relatif sur l'exposition, $n$ étant le
+nombre de lignes de la table d'exposition. Un avertissement cite les décès non
+comparés de chaque table. Si aucune cellule n'est comparable sous la table suivie,
+le suivi est refusé (\code{aucune\_cellule\_comparable}).\par}
+
+\medskip
+{\sloppy \textbf{Effet sur le rapport.} Le rapport ne porte que sur les cellules
+comparées. Écarter un âge sans valeur, ou où $\tilde q$ vaut 0 ou~1, ne biaise pas
+la comparaison des autres~: ce choix ne dépend que de l'âge et de la table, non des
+décès, et l'égalité $\mathrm{E}[O - A] = 0$ tient encore, sous une table juste, sur
+les cellules restantes. Deux mises en garde~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{evenement\_sans\_exposition} dépend, lui, des décès~: une cellule sans
+    exposition n'est classée ainsi que si elle porte un décès. L'écarter
+    \textbf{abaisse} le rapport~;
+  \item \code{evenement\_sous\_taux\_nul} dit que des décès surviennent à un âge où la
+    table n'en annonce aucun. Ce défaut de la table ne se voit pas dans le rapport,
+    qui serait plus élevé avec ces décès.
+\end{itemize}
+Les uns et les autres se lisent dans \code{non\_compares}.\par}
+
+\medskip
+{\sloppy \textbf{Cas construit} (tableau~\ref{tab:cas-suivi}~; entrées et valeurs
+écrites à la main, que \code{tests/unitaires/test\_suivi.R} compare à celles du
+moteur). Une table de 60 à 65~ans est suivie sur sept âges~; elle porte une
+marge, et la table avant marge n'en diffère qu'à 61~ans ($\tilde q = 0{,}5$ au lieu
+de~1). Sous la table suivie, une cellule est comparée~: des 15~décès reçus, 8 sont
+comparés et 7 ne le sont pas~; de l'exposition de 155, 100 et~55. La table avant
+marge compare aussi l'âge 61~: 10 décès et 5, exposition 105 et~50. Six cellules
+sont reçues, l'âge 64 n'ayant ni exposition ni décès.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{1.0cm}p{1.6cm}p{1.2cm}p{1.6cm}p{2.0cm}p{5.6cm}@{}}
+\caption{Cas construit~: état de chaque âge sous la table suivie.}
+\label{tab:cas-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Âge}} &
+\textcolor{financeblue}{\textbf{$E^c$}} &
+\textcolor{financeblue}{\textbf{$D$}} &
+\textcolor{financeblue}{\textbf{$\tilde q$}} &
+\textcolor{financeblue}{\textbf{$A$}} &
+\textcolor{financeblue}{\textbf{État}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Âge}} &
+\textcolor{financeblue}{\textbf{$E^c$}} &
+\textcolor{financeblue}{\textbf{$D$}} &
+\textcolor{financeblue}{\textbf{$\tilde q$}} &
+\textcolor{financeblue}{\textbf{$A$}} &
+\textcolor{financeblue}{\textbf{État}} \\
+\endhead
+59 & 10 & 1 & aucune & --- & \code{age\_hors\_table} \\
+60 & 100 & 8 & 0,1 & 10,536 & \code{retenue} \\
+61 & 5 & 2 & 1 & --- & \code{taux\_table\_egal\_un} \\
+62 & 20 & 0 & 0 & 0 & \code{taux\_table\_nul} \\
+63 & 20 & 1 & 0 & 0 & \code{evenement\_sous\_taux\_nul} \\
+64 & 0 & 0 & 0,2 & 0 & \code{sans\_exposition} \\
+65 & 0 & 3 & 1 & 0 & \code{evenement\_sans\_exposition} \\
+\end{longtable}
+}
+
+\subsection{Rapports observés~/ attendus, intervalles et structure}
+\label{sec:suivi-rapports}
+
+\emph{À rédiger (issue~\#659).}
+
+\subsection{Cumul par âge et tests}
+\label{sec:suivi-tests}
+
+\emph{À rédiger (issue~\#660).}
+
+\subsection{Fiche de suivi, rapport figé et rejeu}
+\label{sec:suivi-rapport}
+
+\emph{À rédiger (issue~\#661).}
+
+\subsection{Constat de simulation et contre-vérification}
+\label{sec:suivi-constats}
+
+\emph{À rédiger (issue~\#662).}
+
+\subsection{Refus et avertissements}
+\label{sec:suivi-refus}
+
+{\sloppy Un refus est une condition typée (section~\ref{sec:refus}). Ceux du
+tableau~\ref{tab:refus-suivi} sont propres au suivi, ou levés par lui~; s'y ajoutent
+ceux des contrôles communs avec la construction, qui gardent leur module et leur
+motif~: partie «~observation~» du plan, rôles et données
+(section~\ref{sec:controles-donnees}), tables de référence reçues
+(section~\ref{sec:tables-reference-recues}). Le tableau suit l'ordre des contrôles
+par bloc~; seuls ceux du dernier bloc, et le contrôle du contenu des agrégats,
+attendent l'étape \code{exposition}.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{6.2cm}p{1.7cm}p{6.7cm}@{}}
+\caption{Refus du suivi d'expérience.}
+\label{tab:refus-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Module}} &
+\textcolor{financeblue}{\textbf{Condition}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Module}} &
+\textcolor{financeblue}{\textbf{Condition}} \\
+\endhead
+\multicolumn{3}{@{}l}{\textbf{Plan de suivi}} \\
+\code{plan\_mal\_forme}, \code{parametres\_mal\_formes} & \code{suivi} & plan, ou bloc \code{suivi} ou \code{suivi/table}, qui n'est pas une liste nommée aux noms uniques \\
+\code{parametre\_inconnu}, \code{parametre\_inattendu}, \code{parametre\_manquant} & \code{suivi} & élément hors de la liste admise~; élément sans effet dans ce plan~; élément requis absent \\
+\code{origine\_invalide}, \code{marge\_invalide}, \code{recouvrement\_invalide} & \code{suivi} & valeur hors de la liste fermée \\
+\code{table\_par\_sexe\_non\_produite} & \code{suivi} & une clé de table par sexe (issue~\#663) \\
+\code{cle\_table\_invalide}, \code{niveau\_invalide}, \code{tranches\_age\_invalides}, \code{replications\_invalides} & \code{suivi} & valeur mal formée ou hors domaine \\
+\code{marge\_incoherente} & \code{suivi} & table avant marge donnée sans marge déclarée \code{avec\_marge}, ou de même clé que la table suivie \\
+\code{graine\_invalide}, \code{graine\_inattendue}, \code{graine\_manquante} & \code{suivi} & graine mal formée~; donnée sans test prévu~; absente alors que des tests sont prévus \\
+\code{declarations\_mal\_formees} & \code{donnees} & bloc \code{declarations} incomplet ou à élément inconnu \\
+\code{usage\_suivi\_invalide}, \code{date\_extraction\_invalide}, \code{date\_certification\_invalide}, \code{echeance\_validite\_invalide}, \code{periode\_construction\_invalide}, \code{statistiques\_demandees\_}\allowbreak\code{invalides}, \code{changement\_selection\_invalide} & \code{donnees} & déclaration mal formée \\
+\code{echeance\_anterieure\_certification} & \code{donnees} & échéance déclarée antérieure à la date de certification déclarée \\
+\multicolumn{3}{@{}l}{\textbf{Observations}} \\
+\code{transition\_non\_suivie} & \code{suivi} & transition autre que vivant $\to$ décès \\
+\code{montant\_non\_suivi} & \code{suivi} & rôle de pondération par les montants déclaré \\
+\code{exposition\_centrale\_absente} & \code{suivi} & agrégats sans le rôle \code{exposition\_centrale} \\
+\code{convention\_suivi\_non\_admise} & \code{suivi} & convention d'âge autre que \code{dernier\_anniversaire} \\
+\multicolumn{3}{@{}l}{\textbf{Table suivie}} \\
+\code{table\_suivie\_absente}, \code{table\_suivie\_inattendue} & \code{suivi} & argument de l'origine déclarée vide~; argument de l'autre origine donné \\
+\code{table\_annee\_non\_admise}, \code{table\_generation\_non\_admise} & \code{suivi} & table de référence par année calendaire, ou de génération \\
+\code{table\_sexes\_ambigus} & \code{suivi} & table qui mêle la modalité \code{ensemble} et un sexe \\
+\code{avant\_marge\_discordante} & \code{suivi} & table avant marge d'autres modalités de sexe ou d'autres âges \\
+\code{rapport\_objet\_invalide}, \code{version\_fiche\_non\_admise}, \code{representation\_resultat\_}\allowbreak\code{non\_admise}, \code{objet\_modifie} & \code{rapport} & construction d'une autre classe~; de version de fiche ou de représentation non admise~; d'empreinte discordante, ou privée de ses lignes conservées \\
+\code{table\_suivie\_sans\_table} & \code{suivi} & construction sans table finale \\
+\code{construction\_forme\_non\_admise} & \code{suivi} & élément lu absent ou d'une autre forme \\
+\code{table\_ponderee\_non\_suivie} & \code{suivi} & construction pondérée par les montants \\
+\code{table\_transition\_incompatible}, \code{table\_convention\_incompatible} & \code{suivi} & construction d'une autre transition, ou sous une autre convention d'âge \\
+\code{table\_cle\_non\_segmentee} & \code{suivi} & la table distingue une clé que le suivi ne segmente pas \\
+\multicolumn{3}{@{}l}{\textbf{Recouvrement}} \\
+\code{recouvrement\_contredit} & \code{suivi} & \code{aucun} déclaré, contredit par les données (section~\ref{sec:suivi-recouvrement})~; le contrôle du contenu des agrégats se fait après l'étape \code{exposition}, avant les refus suivants \\
+\multicolumn{3}{@{}l}{\textbf{Comparaison}} \\
+\code{tranches\_age\_incompletes} & \code{suivi} & observations à un âge inférieur à la première tranche \\
+\code{table\_modalite\_absente} & \code{suivi} & modalité observée sans aucune valeur dans la table \\
+\code{attendus\_hors\_plage} & \code{suivi} & attendu d'une cellule hors de la plage de calcul du moteur (section~\ref{sec:positionnement-etape}) \\
+\code{aucune\_cellule\_comparable} & \code{suivi} & aucune cellule comparée sous la table suivie \\
+\end{longtable}
+}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{6.0cm}p{8.6cm}@{}}
+\caption{Avertissements propres au suivi, dans leur ordre.}
+\label{tab:avertissements-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Code}} &
+\textcolor{financeblue}{\textbf{Condition}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Code}} &
+\textcolor{financeblue}{\textbf{Condition}} \\
+\endhead
+\code{suivi\_ages\_non\_compares} & des décès ne sont pas comparés~; un avertissement par table, motifs cités \\
+\code{suivi\_table\_avec\_marge} & marge déclarée, ou facteur autre que~1 dans la construction~: 1 n'est pas la valeur attendue du rapport pour les tables citées. Texte propre si la table avant marge a exactement les mêmes taux~: marge neutre, ou même table donnée deux fois \\
+\code{suivi\_table\_unique\_par\_sexe} & la table ne distingue pas les sexes, les observations si~: par sexe, 1 n'est pas la valeur attendue, et le rapport global dépend de la répartition entre sexes \\
+\code{suivi\_modalite\_sans\_observation} & modalité de la table sans exposition ni décès pendant la période \\
+\code{suivi\_unite\_differente} & unité d'observation différente de celle de la construction, ou indéterminée d'un côté \\
+\code{suivi\_recouvrement\_periodes} & \code{aucun} déclaré, périodes qui se chevauchent ou année civile commune (section~\ref{sec:suivi-recouvrement}) \\
+\code{suivi\_delai\_nul} & délai de déclaration nul \\
+\code{suivi\_duree\_non\_annuelle} & période effective qui n'est pas un nombre entier d'années \\
+\code{suivi\_annee\_incomplete} & exposition découpée par année, et année civile incomplète dans la période effective \\
+\code{suivi\_annees\_non\_produites} & exposition non découpée par année, et période effective sur plusieurs années civiles \\
+\end{longtable}
+}
+
+\subsection{Vérifications}
+\label{sec:suivi-verifications}
+
+{\sloppy\hbadness=10000 \code{tests/unitaires/test\_suivi.R} vérifie l'entrée de la
+table, les cellules et le recouvrement (issue~\#658), chaque test nommant la nature
+de son attendu~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{valeurs calculées à la main}~: chaque état, les décomptes par table
+    et par motif et l'identité, sur le cas du tableau~\ref{tab:cas-suivi}~; motif et
+    module de chaque refus~; condition de chaque avertissement, jugée sur la période
+    effective, début un 29~février compris~;
+  \item \textbf{identités} (\code{identical()}, constat de batterie)~: étapes
+    \code{donnees} et \code{exposition}, attendus et états égaux à ceux de
+    \code{construire\_table()}, étape \code{validation} sous la relation
+    \code{independante}, sur les mêmes données et la même table~; valeurs lues dans
+    une construction~; résultat inchangé quand seules les déclarations changent~;
+    plan refait dans le désordre ou depuis la fiche~;
+  \item \textbf{lecture d'une construction}~: chaque élément lu, retiré ou d'un
+    autre type, est refusé, à une exception près (\code{table/ponderation} absent se
+    lit «~sans pondération~»)~; les formes lues sont égales à un relevé figé, si bien
+    qu'un changement de structure ne passe pas inaperçu, que la version de la fiche
+    ait changé ou non~;
+  \item \textbf{recouvrement}~: les trois cas de refus, de part et d'autre de leur
+    limite (dernier jour commun et lendemain, année commune et années disjointes,
+    écart d'exposition juste au-dessous et juste au-dessus de la tolérance), et des
+    agrégats dont une ligne manque, qui ne sont pas reconnus.
+\end{itemize}\par}
 
 
 % =============================================================================
@@ -50463,7 +51089,7 @@ fonctions de leur module.
 \catalogue{exports}{simuler\_portefeuille()} & \code{simulation} & point d'entrée du simulateur~: jeu simulé sous une loi vraie et une graine & \ref{sec:simulation} \\
 \catalogue{exports}{valider\_plan()} & \code{construire\_table} & validateur du plan, contrôle de saisie que l'application appellera (E4.3) & \ref{sec:plan} \\
 \catalogue{exports}{construire\_table()} & \code{construire\_table} & point d'entrée unique de la construction~: exécute un plan de construction et retourne l'objet \code{construction} & \ref{sec:construction} \\
-\catalogue{exports}{suivre\_experience()} & \code{construire\_table} & point d'entrée du suivi d'expérience~: exécute un plan de suivi et retourne l'objet \code{suivi} (E2.18~; ADR 0029~; issue~\#658) & \ref{sec:construction}, \ref{sec:validation} \\
+\catalogue{exports}{suivre\_experience()} & \code{construire\_table} & point d'entrée du suivi d'expérience~: exécute un plan de suivi et retourne l'objet \code{suivi} (E2.18~; ADR 0029~; issue~\#658) & \ref{sec:construction}, \ref{sec:suivi} \\
 \catalogue{exports}{rejouer\_fiche()} & \code{construire\_table} & rejeu outillé d'une fiche, de construction ou de suivi (E3.7)~: contrôles, un appel de \code{construire\_table()} ou de \code{suivre\_experience()}, bilan de rejeu & \ref{sec:rejeu} \\
 \catalogue{exports}{ecrire\_plan()} & \code{rapport} & texte du plan en octets UTF-8, pour l'export du plan (E5.4)~; l'appelant écrit le fichier & \ref{sec:serialisation} \\
 \catalogue{exports}{lire\_plan()} & \code{rapport} & plan relu d'octets, sans évaluation, pour l'import du plan (E5.4)~; non validé & \ref{sec:serialisation} \\
@@ -50509,15 +51135,15 @@ E2.1 & trois formes de données~: lignes individuelles, agrégats, stocks succes
 E2.2 & catalogue fermé des rôles, lecture d'une colonne par son rôle & \ref{sec:catalogue-roles} \\
 E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forçage plus grossier~; conventions de temps communes & \ref{sec:conventions-temps}, \ref{sec:recettes} \\
 E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, dont un décès ou une observation portés par une ligne écartée pour un autre motif (issue~\#630), segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380), que disent le refus, un avertissement, le rapport figé et l'export (issue~\#628) & \ref{sec:unite-observation}, \ref{sec:controles-donnees} \\
-E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
+E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620)~; effet du délai sur un suivi (issue~\#658) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation}, \ref{sec:suivi-observations} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
-E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; base refusée, sans exclusion possible, si une modalité de segment ou un identifiant porte un caractère de commande, ou si deux identifiants ne diffèrent que par des espaces de bord (issues~\#576 et~\#642)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
+E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; base refusée, sans exclusion possible, si une modalité de segment ou un identifiant porte un caractère de commande, ou si deux identifiants ne diffèrent que par des espaces de bord (issues~\#576 et~\#642)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484)~; dans un suivi, décès des lignes exclues restitués à part, jamais ajoutés (issue~\#659) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique}, \ref{sec:suivi-observations} \\
 E2.8 & pondération par les montants (cible de la v1 atteinte~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, bootstrap par têtes, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle en v1) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture~; tables du moment, sans évolution future de la mortalité, ce que disent le rapport figé et l'export (issue~\#628) (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; la méthode~4 du positionnement est reportée en v2, décision M1189~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
-E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; sur de nouvelles observations, \code{suivre\_experience()} produit les rapports observés~/ attendus, global et par sous-groupes, leurs intervalles et, sur le cumul des années, les tests ($X^2$, signes, suites)~; rapport figé et rejeu du suivi produits~; issues~\#658 à~\#661~; rapports en montants~: E2.8) & \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
+E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; sur de nouvelles observations, \code{suivre\_experience()} produit les rapports observés~/ attendus, global et par sous-groupes, leurs intervalles et, sur le cumul des années, les tests ($X^2$, signes, suites)~; rapport figé et rejeu du suivi produits~; issues~\#658 à~\#661~; écart nommé~: «~n'importe quelle table~» n'est pas tenu pour une table pondérée par les montants (décisions M1307 et M1314), une table de génération ou en deux objets par sexe (issue~\#663), ni une table par année calendaire~; rapports en montants~: E2.8) & \ref{sec:suivi}, \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut~; bootstrap par têtes, sous graine et à nombre de réplications déclaré, des tables lissées et positionnées, fermées ou non, table unique construite par l'outil comprise (étape \code{incertitude}~: intervalles percentiles et erreurs types des $q_x$ avant marge, erreur Monte-Carlo à part, statut asymptotique sans couverture garantie, aucun intervalle au-delà d'un quart de réplications refusées~; contrats tirés, avec avertissement, sans identifiant de tête~; refusée sous des agrégats, sous le rôle \code{montant} et sous \code{par\_annee}~; issue~\#643~; restituée par le rapport figé, signalée par l'export, lue par la marge par quantile (E2.16), figée par R34 à R36, couverture mesurée par un constat de simulation hors CI pour les deux lissages, le SMR et les quatre fermetures~; issues~\#644 et~\#648) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8), \ref{sec:incertitude}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:non-regression} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; bornes et erreurs types par âge de la table finale avant marge quand l'étape \code{incertitude} les rend, la largeur elle-même n'étant pas calculée~; issue~\#644) & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:incertitude}, \ref{sec:rapport-fige} \\
 E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; marge par quantile de l'incertitude d'estimation, facteur calculé par table sur une rente déclarée d'après les réplications du bootstrap par têtes, au niveau et pour le risque déclarés, avec son erreur Monte-Carlo, échelle \code{intensite\_quantile}~; issue~\#531~; niveau atteint mesuré par un constat de simulation hors CI, issue~\#648) & \ref{sec:marge}, \ref{sec:marge-quantile}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
@@ -50535,11 +51161,11 @@ E3.4 & aucun chiffre issu d'une exécution, hors catégories admises et exceptio
 E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025)~; le rapport figé et l'export disent d'une table finale de mortalité qu'elle est une table du moment (issue~\#628) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523)~; comparaisons de la table finale, section \emph{etape\_comparaison} (issue~\#524)~; intervalles de la table finale avant marge, section \emph{etape\_incertitude} (issue~\#644) (en partie~: largeur des intervalles non calculée, E2.15) & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
 E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu} \\
-E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide), le rapport figé et l'export de la table finale~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541), reprise par l'export sous le même drapeau (décision M1013) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
+E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide), le rapport figé et l'export de la table finale~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541), reprise par l'export sous le même drapeau (décision M1013)~; déclarations propres au plan de suivi, sans effet sur le résultat (issue~\#658) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:suivi-plan} \\
 E4.1 & R 4.3.3, package \code{tablexp}, point d'entrée unique, modules~; rapport figé écrit par le module \code{rapport} (note de lecture du 24/10/2026)~; export de la table finale écrit par le même module, aucun module \code{rendu} (note de lecture du 16/12/2026) & \ref{sec:fichiers-package}, \ref{sec:construction}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E4.2 & packages de priorité \code{base}~; aucune dépendance à Java & \ref{sec:scripts-controle}, \ref{sec:absence-java} \\
 E4.3 & frontière calcul / affichage~; contrôles de saisie dans le package & \ref{sec:separation}, \ref{sec:plan} \\
-E4.4 & le moteur reçoit un \code{data.frame} et des rôles, refuse un type incompatible~; une table de référence entre en objet \code{table\_reference}, une table embarquée a son contenu dans une constante du package, lue à l'installation, l'objet étant construit à l'appel (note de lecture du 06/11/2026~; ADR 0018, point~1) & \ref{sec:separation}, \ref{sec:catalogue-roles}, \ref{sec:tables-reference-recues}, \ref{sec:table-reference} \\
+E4.4 & le moteur reçoit un \code{data.frame} et des rôles, refuse un type incompatible~; une table de référence entre en objet \code{table\_reference}, une table embarquée a son contenu dans une constante du package, lue à l'installation, l'objet étant construit à l'appel (note de lecture du 06/11/2026~; ADR 0018, point~1)~; la table suivie entre en objet \code{table\_reference} ou \code{construction}, contrôlé avant lecture (issue~\#658) & \ref{sec:separation}, \ref{sec:catalogue-roles}, \ref{sec:tables-reference-recues}, \ref{sec:table-reference}, \ref{sec:suivi-table} \\
 E4.5 & plan exécuté d'un bloc, objet complet, contenu de la fiche & \ref{sec:construction}, \ref{sec:fiche} \\
 E4.6 & reproductibilité, graine locale, générateur fixé, aucun horodatage comparé & \ref{sec:reproductibilite}, \ref{sec:objet-resultat} \\
 E4.7 & références de non-régression sur la plateforme de référence & \ref{sec:plateforme}, \ref{sec:non-regression} \\
