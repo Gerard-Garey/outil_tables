@@ -188,7 +188,7 @@ Il n'a pas de champ `table`. Aucun champ de `construction` n'est renommé ni ré
 |---|---|---|---|
 | 1 | `sans_exposition` | ni exposition, ni décès | hors de l'identité : ni comparée, ni non comparée |
 | 2 | `age_hors_table`, `generation_hors_table` (#663) | sans valeur dans la table | non comparée |
-| 3 | `evenement_sans_exposition` | décès sans exposition ; recette `agregats` seule (*constaté* sur quatre essais, avis) | non comparée |
+| 3 | `evenement_sans_exposition` | décès sans exposition ; recette `agregats` seule (*constaté* sur quatre essais, avis) *[31/12/2026 : inexact, aussi sous une recette en lignes ; seconde annotation, (aj)]* | non comparée |
 | 4 | `taux_table_egal_un` | q = 1 (fin de table, ω) | non comparée |
 | 5 | `evenement_sous_taux_nul`, `taux_table_nul` | q = 0, avec ou sans décès | non comparée |
 | 6 | `retenue` | toute autre | **comparée** |
@@ -425,7 +425,7 @@ Issues : #658, #659, #660, #661, #662, #663. Décisions M1289 à M1294, M1299 à
 
 **(d) Points 9.2 et 12.1 : `niveau` requis si et seulement si `recouvrement` vaut `aucun`.** Sinon, refus `parametre_inattendu`, et `suivi/parametres/niveau` vaut `NA_real_`. Motif : hors de `aucun`, ni borne ni test n'est produit (point 8.2), et un paramètre sans effet n'est pas admis. La règle n'est pas celle de `graine` et de `replications` : sous `aucun`, avec une table `avec_marge` sans table avant marge, aucun test n'est produit, mais les bornes du rapport le sont, et `niveau` reste requis.
 
-**(e) Point 7.3 : phrase corrigée.** « Le classement dépend de la table, non des décès : il ne biaise pas O/A » est faux pour `evenement_sans_exposition` : une cellule sans exposition n'y est classée que si elle porte un décès, et l'écarter **abaisse** O/A. L'état ne naît que sous la recette `agregats`. Pour les autres motifs, la phrase tient. Le classement ne change pas : ces décès sont comptés dans `non_compares` et cités par `suivi_ages_non_compares`.
+**(e) Point 7.3 : phrase corrigée.** « Le classement dépend de la table, non des décès : il ne biaise pas O/A » est faux pour `evenement_sans_exposition` : une cellule sans exposition n'y est classée que si elle porte un décès, et l'écarter **abaisse** O/A. L'état ne naît que sous la recette `agregats`. Pour les autres motifs, la phrase tient. Le classement ne change pas : ces décès sont comptés dans `non_compares` et cités par `suivi_ages_non_compares`. *[31/12/2026 : « que sous la recette `agregats` » est inexact ; voir (aj).]*
 
 **(f) Point 6.3, `structure` : la comparaison à la construction porte sur l'exposition seule.**
 - Exposition centrale **reçue** des deux côtés, cellules non comparées comprises. L'objet `construction` ne porte pas d'attendus sous la table suivie.
@@ -751,3 +751,23 @@ Pour le suivi, non encore livré, l'empreinte du résultat change : deux champs 
 Les autres formes de (y) à (ah) relues dans ce diff sont celles de l'ADR. *Ajout après la reprise, 31/12/2026* : `ecrire_rapport()` refuse aussi, sous `rapport_objet_invalide`, un drapeau absent ou d'une autre forme que `TRUE` ou `FALSE` : sans ce refus, que (aa) ne prévoyait pas, une mention disparaîtrait sans bruit. Code commité : `56dd77e`, `645bb66`.
 
 **Effet sur les résultats** : aucun par la présente annotation. Preuve de (af), points 1 et 2 : faite à l'audit, aucun écart sur R1 à R36, octets des fiches, rapports et exports identiques hors empreinte du code (*rapporté* ; message de `56dd77e`).
+
+**Suite, fin de branche, 31/12/2026 : (aj) à (al).** *Rédigée par `architect` (Opus, sans Fable), sur `32bb19d` et les changements non commités de `coder`. (aj) et (al) : fond d'`actuary-approfondi`, du même jour. (a) à (ai) ne sont pas réécrits ; deux repères datés sont ajoutés, au point 7.3 (rang 3) et à (e).*
+
+**(aj) Point 7.3 et (e) : origine d'`evenement_sans_exposition` corrigée.** Il était écrit que cet état ne naît que sous la recette `agregats`. C'est faux (mesuré le 31/12/2026 avec `suivre_experience()`, recette `lignes_dates_completes`). Il naît aussi sous une recette en lignes quand un décès survient un jour qui ouvre une cellule, sans autre exposition dans celle-ci : jour d'anniversaire, premier jour d'observation (entrée ou début de période), 1er janvier si l'exposition est découpée par année.
+- L'erreur venait de l'avis d'`actuary` du 30/12/2026, fondé sur quatre essais.
+- Le classement, le décompte dans `non_compares` et l'avertissement ne changent pas.
+- Écarter ces décès abaisse O/A, très peu : de l'ordre de 0,3 % des décès au plus, 0,55 % avec un découpage par année, si les dates ne sont pas conventionnelles (*rapporté*, `actuary-approfondi`).
+- *Vérifié* par `architect` sur trois têtes écrites à la main : chacun des cas cités donne un décès non comparé ; un décès le lendemain de l'anniversaire, ou le 1er janvier sans découpage par année, est comparé.
+- **Effet sur les résultats** : aucun.
+
+**(ak) Point 15 et (af), point 3 : un refus commun levé par un suivi dit que le suivi est refusé.** Les briques communes à la construction et au suivi écrivaient « la construction est refusée », même pendant un suivi.
+- **Règle.** `refus_du_suivi()`, dans l'orchestration, enveloppe `suivre_experience()` et, au rejeu, la première couche des contrôles d'une fiche de suivi. Il appelle `reformuler_refus()` (`R/outils.R`), qui remplace dans le message la seule expression « la construction est refusée » par « le suivi est refusé ». Classe, module, motif et `details` sont intacts ; toute autre condition passe sans changement. Les briques communes ne sont pas modifiées et ne savent pas qui les appelle.
+- **Limite** : une valeur reçue qui contiendrait cette expression serait réécrite dans le message ; elle reste exacte dans les `details`.
+- **Deux messages** ne se corrigent pas par cette expression et nomment eux-mêmes leur appelant : `table_reference_inattendue` (« n'entre dans le suivi que si le plan de suivi la cite ») et, au rejeu, `empreinte_table_discordante`, où `controler_tables_rejeu()` reçoit la nature de la fiche (`suivi`, `FALSE` par défaut).
+- **Messages d'une construction** : inchangés, comme le veulent le point 15 et (af), point 3. *Vérifié* sur le diff : aucun attendu existant des tests n'est modifié, et les tests ajoutés comparent les deux textes, un cas par famille de refus.
+- **Écarté** : passer la nature de l'appelant à chaque brique commune. Il faudrait un paramètre de plus dans chacune, pour quelques mots.
+- **Lignes exclues, recette `agregats`.** Un nombre d'événements exclu, au-delà de la plage des entiers sur une seule ligne, est compté dans `lignes_issue_inconnue`. Il faisait refuser le suivi (`denombrement_hors_plage`), alors que la construction admet la même exclusion. Une somme de nombres lus qui dépasse cette plage reste refusée. La mention `lignes_exclues` du rapport dit désormais ce que compte cette colonne.
+- **Effet sur les résultats** : aucun sur `construire_table()` ni sur R1 à R38 (*vérifié* : `tests/test_reproductibilite.R`, 1 204 tests, 0 échec, R 4.3.3, hors plateforme de référence). Pour un suivi, des textes, et un refus de moins.
+
+**(al) (u), (ah) et le constat de #662.** La lecture du constat (`docs/recherche/2026-12-31-suivi-experience-constat-portefeuilles-avis-actuary.md`) garde toutes les mentions et tous les statuts, dont la dernière phrase d'`intervalle_table_exacte`, que (ag) et (ah) laissaient en attente ; dans la validation, la limite écrite pour le X² (exposition tenue pour fixe) vaut aussi pour le G² et, plus faiblement, pour Wilcoxon (mesure d'`actuary-approfondi`, *rapportée* : `docs/recherche/2026-12-31-suivi-experience-documentation-validation-actuary.md`, § 3), à corriger par #667. **Effet sur les résultats** : aucun.
