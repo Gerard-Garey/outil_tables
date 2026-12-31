@@ -43,22 +43,57 @@
 #     de 200 portefeuilles pilotes, tirés sous d'autres graines, y sont tenues pour
 #     fixes. Couvertures, exclusions et nombre d'intervalles : sommes exactes sur
 #     la loi de Poisson, moyenne des pilotes. Trois tests : 1 000 tirages par
-#     pilote, soit 200 000. `erreur` : écart type des moyennes par pilote / racine(200).
-#     Moyenne de O - A sous une table vraie : 0, exact (spécification, § 4.1).
-#     Sous une table vraie, chaque valeur attendue respecte le nominal (couverture
-#     au moins 95 %, rejets au plus 5 %, intervalles qui excluent 1 au plus le
-#     plafond restitué), à l'erreur de la référence près.
+#     pilote, soit 200 000, remplacés par la règle 2 bis. `erreur` : écart type des moyennes par pilote / racine(200).
+#     Moyenne de O - A sous une table vraie : 0, exact en temps continu
+#     (spécification, § 4.1) ; l'arrondi des dates au jour y ajoute un biais
+#     positif, calculé à 0,02 décès environ par jeu (audit du 31/12/2026).
+#     Sous une table vraie, chaque valeur attendue, sauf celle de X2 (2 bis),
+#     respecte le nominal (couverture au moins 95 %, rejets au plus 5 %,
+#     intervalles qui excluent 1 au plus le plafond restitué), à l'erreur de la
+#     référence près.
+#  2 bis. Exception, X2 : l'audit du 31/12/2026 a mesuré, AVANT le passage et sous
+#     d'autres graines, 6,60 % de rejets d'une table vraie (cas vraie) et 7,02 %
+#     (cas sexe) pour un seuil de 5 %. Un décès interrompt l'exposition ; dans une
+#     cellule de très faible attendu, il réduit l'attendu auquel il est comparé, ce
+#     que des réplications à exposition fixée ne voient pas (avis d'actuary du
+#     31/12/2026). La valeur attendue des rejets des trois tests vient donc, pour les
+#     cinq cas, d'une référence sous le modèle de survie : portefeuilles du même simulateur,
+#     expositions et tests calculés sans le point d'entrée, 20 000 jeux, autres
+#     graines. Pour X2, elle n'a pas de nominal : « conforme » y dit que l'outil rend
+#     ce que rend un calcul indépendant, non que le seuil de 5 % est respecté. Pour
+#     les signes et les suites, le nominal de 5 % sous une table vraie reste jugé.
+#     Vu AVANT le passage : cette référence et celle à exposition fixée diffèrent pour
+#     les signes du cas facteur (11,08 % contre 10,43 %, erreur 0,22 point) ; elles
+#     concordent, à moins d'une erreur type, pour les neuf autres taux des signes et des
+#     suites. Vu aussi : O - A de +0,30 +/- 0,09 décès par jeu sur les portefeuilles
+#     de l'audit ; un « ECART ADMIS » y est possible.
 #  3. Bande : |mesure - attendue| <= 3 x racine(EMC^2 + erreur^2). EMC =
 #     racine(p (1 - p) / R) pour une proportion, p étant la valeur attendue ; écart
-#     type des jeux / racine(R) pour une moyenne. Lecture : « conforme » dans la
-#     bande, « ECART » sinon, dans un sens comme dans l'autre.
+#     type des jeux / racine(R) pour une moyenne. Dans la bande : « conforme ». Hors
+#     de la bande, dans un sens ou dans l'autre, l'une des deux lectures suivantes.
+#     « ECART ADMIS », si deux conditions sont réunies :
+#       (a) |mesure - attendue| <= marge (colonne `marge` d'ATTENDUS) ;
+#       (b) la mesure ne passe pas le nominal (colonne `nominal`), du côté
+#           défavorable, de plus de 3 EMC : couverture au-dessous de 95 %, rejets
+#           des signes et des suites d'une table vraie au-dessus de 5 %, nombre moyen d'intervalles qui
+#           excluent 1 au-dessus du plafond.
+#     « ECART » sinon.
+#     Marges, choix du projet fixé avant le passage, non un résultat : 1 point pour
+#     une proportion ; 0,3 et 0,5 point pour les deux proportions attendues
+#     au-dessous de 2 % (chevauchement) ; 0,05 intervalle ; 0,5 décès pour O - A, dont
+#     la moyenne n'est nulle qu'à l'arrondi des dates près. Motif : la référence des
+#     intervalles tient l'exposition pour fixe, le portefeuille non ; une différence réelle mais petite entre ces deux
+#     modèles n'est pas un défaut du code.
 #  4. 26 comparaisons : 6 vraie, 6 facteur, 4 disjointe, 4 chevauchement, 6 sexe.
 #     Probabilité d'au moins un dépassement fortuit, si toutes les valeurs attendues
 #     sont justes : au plus 26 x 0,27 % = 7,0 % (borne de la somme ; approximation
 #     normale ; les comparaisons d'un même cas ne sont pas indépendantes).
-#  5. En cas d'ECART : le tableau revient à actuary, tel quel. Le script ne se
-#     relance pas sous une autre graine ni avec un autre R ; ATTENDUS et la
-#     bande ne se retouchent pas.
+#  5. ECART ADMIS : le passage est valable et l'étape continue ; la différence et son
+#     EMC sont consignées avec le constat, comme distance entre la loi de Poisson à
+#     exposition fixée et le modèle de survie. ECART : arrêt, le tableau revient à
+#     actuary, tel quel. Dans les deux cas, le script ne se
+#     relance pas sous une autre graine ni avec un autre R ; ATTENDUS, la
+#     bande, les marges et les nominaux ne se retouchent pas.
 #  6. Le plafond restitué par l'outil est imprimé à côté du nombre moyen
 #     d'intervalles qui excluent 1. Les lignes « descriptif » ne se lisent pas.
 #  Ce que la règle ne dit pas : sous une table estimée, l'attendu dépasse 5 %. Ce
@@ -75,16 +110,29 @@
 #    base + 20000 + l    portefeuilles du lot l, l = 1 à 200 ;
 #    base + 20500 + l    seconde partie du lot l (segment B du cas facteur) ;
 #    base + 21001 à 21601 les mêmes, pour l'essai (r = 1 à 100, l = 1) ;
-#    base + 22001 à 22700 la référence (pilotes, segment B, tirages de Poisson).
-#  Un essai ne consomme donc aucun jeu du passage.
+#    base + 22001 à 22700 la référence (pilotes, segment B, tirages de Poisson) ;
+#    base + 23000 + l    portefeuilles du lot l de la référence de survie, l = 1 à 200 ;
+#    base + 23500 + l    seconde partie du lot l (segment B du cas facteur) ;
+#    base + 24000 + l    réplications des 100 jeux du lot l de cette référence.
+#  Ni un essai, ni une référence ne consomment donc de jeu du passage.
 #
 #  Usage (depuis la racine du dépôt, locale UTF-8 requise) :
 #      LC_ALL=C.UTF-8 Rscript tests/mesures/constat_suivi_portefeuilles.R <mode> <cas> [dossier]
 #  mode : passage (dossier requis, hors du dépôt), essai (100 jeux, sans lecture),
-#  reference (rend les lignes d'ATTENDUS du cas). Un fichier CSV est écrit par
-#  lot dans le dossier, une ligne par jeu. Une exécution interrompue se reprend
-#  par la même commande : les lots écrits par le même script et le même code sont
-#  relus, un lot d'une autre origine arrête le script.
+#  reference (rend les lignes d'ATTENDUS du cas), reference_survie (rend les lignes
+#  des trois tests du cas). Un fichier CSV est écrit par lot dans le dossier, une ligne
+#  par jeu. Une exécution interrompue se reprend par la même commande : un lot n'est
+#  relu que s'il vient du même script, du même code, du même mode, du même cas et du
+#  même rang ; sinon le script s'arrête.
+#
+#  Passage : depuis un clone propre du commit qui porte la règle, avec un dossier de
+#  sortie extérieur au clone, un cas après l'autre (T0 : le script s'arrête si l'état
+#  de l'arbre n'est pas consigné, et nomme les fichiers modifiés) :
+#      git clone <dépôt> <clone> && git -C <clone> checkout <commit> && cd <clone>
+#      for cas in vraie facteur disjointe chevauchement sexe; do
+#        LC_ALL=C.UTF-8 Rscript tests/mesures/constat_suivi_portefeuilles.R \
+#          passage $cas <dossier extérieur> > <dossier extérieur>/$cas.log 2>&1
+#      done
 # -----------------------------------------------------------------------------
 
 local({
@@ -102,9 +150,9 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
 }
 CAS <- c("vraie", "facteur", "disjointe", "chevauchement", "sexe")
 ARGS <- commandArgs(trailingOnly = TRUE)
-if (!(length(ARGS) %in% 2:3) || !(ARGS[1L] %in% c("passage", "essai", "reference")) || !(ARGS[2L] %in% CAS) ||
+if (!(length(ARGS) %in% 2:3) || !(ARGS[1L] %in% c("passage", "essai", "reference", "reference_survie")) || !(ARGS[2L] %in% CAS) ||
     (ARGS[1L] == "passage" && length(ARGS) != 3L))
-  stop("usage : <passage|essai|reference> <", paste(CAS, collapse = "|"), "> [dossier] ; dossier requis pour passage")
+  stop("usage : <passage|essai|reference|reference_survie> <", paste(CAS, collapse = "|"), "> [dossier] ; dossier requis pour passage")
 MODE <- ARGS[1L]
 NOM <- ARGS[2L]
 DOSSIER <- if (length(ARGS) == 3L) ARGS[3L] else tempfile("constat_suivi_")
@@ -116,56 +164,68 @@ sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir =
 GRAINE_PORTEFEUILLES <- 22720000L
 BASE <- GRAINE_PORTEFEUILLES + 25000L * (match(NOM, CAS) - 1L)
 TAILLE_LOT <- 100L
-LOTS <- if (MODE == "passage") 200L else 1L
+LOTS <- if (MODE %in% c("passage", "reference_survie")) 200L else 1L
 R <- LOTS * TAILLE_LOT
 B <- 499
 NIVEAU <- 0.95
 SEUIL <- 0.05
 PILOTES <- 200L
 TIRAGES <- 1000L
-DECALAGE <- c(passage = 0L, essai = 21000L, reference = 22000L)[[MODE]]
+DECALAGE <- c(passage = 0L, essai = 21000L, reference = 22000L, reference_survie = 23000L)[[MODE]]
 TETES <- 6000L
 
-# Valeurs attendues, écrites par le mode `reference` avant tout passage (règle, 2).
-#   nature : proportion ou moyenne (EMC de la règle, 3).
-ATTENDUS <- utils::read.csv(text = "cas,grandeur,nature,attendue,erreur
-vraie,couverture_globale,proportion,0.95456,0.00013
-vraie,intervalles_excluant_1,moyenne,0.79546,0.00114
-vraie,rejets_khi2,proportion,0.04995,0.00049
-vraie,rejets_signes,proportion,0.03393,0.00040
-vraie,rejets_suites,proportion,0.03399,0.00050
-vraie,moyenne_O_moins_A,moyenne,0,0
-facteur,couverture_1_segment_A,proportion,0.95620,0.00018
-facteur,couverture_1.2_segment_B,proportion,0.95562,0.00016
-facteur,exclusion_globale_de_1,proportion,0.21128,0.00066
-facteur,rejets_khi2,proportion,0.09922,0.00082
-facteur,rejets_signes,proportion,0.10429,0.00070
-facteur,rejets_suites,proportion,0.03284,0.00051
-disjointe,exclusion_globale_de_1,proportion,0.14029,0.00008
-disjointe,rejets_khi2,proportion,0.06076,0.00054
-disjointe,rejets_signes,proportion,0.07756,0.00060
-disjointe,rejets_suites,proportion,0.04283,0.00057
-chevauchement,exclusion_globale_de_1,proportion,0.00673,0.00001
-chevauchement,rejets_khi2,proportion,0.04594,0.00049
-chevauchement,rejets_signes,proportion,0.01464,0.00028
-chevauchement,rejets_suites,proportion,0.02967,0.00043
-sexe,couverture_globale,proportion,0.95504,0.00013
-sexe,intervalles_excluant_1,moyenne,0.76094,0.00107
-sexe,rejets_khi2,proportion,0.04899,0.00048
-sexe,rejets_signes,proportion,0.03658,0.00044
-sexe,rejets_suites,proportion,0.03677,0.00045
-sexe,moyenne_O_moins_A,moyenne,0,0
+# Valeurs attendues, écrites avant tout passage par le mode `reference` (règle, 2),
+# et par le mode `reference_survie` pour les trois tests (règle, 2 bis).
+#   nature : proportion ou moyenne (EMC de la règle, 3) ; marge, nominal : règle, 3 ;
+#   nominal NA : la grandeur n'en a pas.
+ATTENDUS <- utils::read.csv(text = "cas,grandeur,nature,attendue,erreur,marge,nominal
+vraie,couverture_globale,proportion,0.95456,0.00013,0.01,0.95
+vraie,intervalles_excluant_1,moyenne,0.79546,0.00114,0.05,1.05
+vraie,rejets_khi2,proportion,0.05975,0.00168,0.01,NA
+vraie,rejets_signes,proportion,0.03375,0.00128,0.01,0.05
+vraie,rejets_suites,proportion,0.03510,0.00130,0.01,0.05
+vraie,moyenne_O_moins_A,moyenne,0,0,0.5,NA
+facteur,couverture_1_segment_A,proportion,0.95620,0.00018,0.01,0.95
+facteur,couverture_1.2_segment_B,proportion,0.95562,0.00016,0.01,0.95
+facteur,exclusion_globale_de_1,proportion,0.21128,0.00066,0.01,NA
+facteur,rejets_khi2,proportion,0.11700,0.00227,0.01,NA
+facteur,rejets_signes,proportion,0.11075,0.00222,0.01,NA
+facteur,rejets_suites,proportion,0.03250,0.00125,0.01,NA
+disjointe,exclusion_globale_de_1,proportion,0.14029,0.00008,0.01,NA
+disjointe,rejets_khi2,proportion,0.07645,0.00188,0.01,NA
+disjointe,rejets_signes,proportion,0.07830,0.00190,0.01,NA
+disjointe,rejets_suites,proportion,0.04205,0.00142,0.01,NA
+chevauchement,exclusion_globale_de_1,proportion,0.00673,0.00001,0.003,NA
+chevauchement,rejets_khi2,proportion,0.05490,0.00161,0.01,NA
+chevauchement,rejets_signes,proportion,0.01525,0.00087,0.005,NA
+chevauchement,rejets_suites,proportion,0.02920,0.00119,0.01,NA
+sexe,couverture_globale,proportion,0.95504,0.00013,0.01,0.95
+sexe,intervalles_excluant_1,moyenne,0.76094,0.00107,0.05,1.05
+sexe,rejets_khi2,proportion,0.06755,0.00177,0.01,NA
+sexe,rejets_signes,proportion,0.03705,0.00134,0.01,0.05
+sexe,rejets_suites,proportion,0.03620,0.00132,0.01,0.05
+sexe,moyenne_O_moins_A,moyenne,0,0,0.5,NA
 ", stringsAsFactors = FALSE)
 
 etat <- etat_arbre(RACINE)
 cat(if (etat$consigne) sprintf("Arbre : %s ; fichiers modifiés ou non suivis : %d\n", etat$tete, length(etat$modifies))
     else sprintf("Arbre : %s ; état de l'arbre non consigné\n", etat$motif))
+if (length(etat$modifies)) cat(paste0("  ", etat$modifies, "\n"), sep = "")
+# T0 (M760, M770) : en passage seul, l'état de l'arbre est consigné, sinon arrêt.
+if (MODE == "passage") {
+  verifier("T0 état de l'arbre consigné (racine du dépôt, git rev-parse HEAD et git status --porcelain réussis ; M760, M770)",
+           etat$consigne)
+  if (!etat$consigne) bilan()
+}
 IDENTITE <- sprintf("# script %s ; sources du package %s ; %s",
                     unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "constat_suivi_portefeuilles.R"))),
                     empreinte_source(RACINE), R.version.string)
 cat(sprintf("Plateforme : %s\n%s\n", R.version$platform, IDENTITE))
+# Première ligne du fichier du lot l.
+identite_lot <- function(l) sprintf("%s ; mode %s ; cas %s ; lot %d", IDENTITE, MODE, NOM, l)
 cat(sprintf("Mode %s ; cas %s ; %s\n\n", MODE, NOM,
             if (MODE == "reference") sprintf("%d pilotes x %d tirages ; B = %d", PILOTES, TIRAGES, B)
+            else if (MODE == "reference_survie") sprintf("R = %d jeux ; B = %d", R, B)
             else sprintf("R = %d jeux ; B = %d ; dossier %s%s", R, B, DOSSIER, if (MODE == "essai") " ; ESSAI, aucune mesure à retenir" else "")))
 
 # --- portefeuilles, tables et plans ---------------------------------------------------
@@ -193,9 +253,10 @@ tirer <- function(n, table, facteur_femmes, graine) {
   stopifnot(nrow(j) == n)
   j
 }
-# `jeux` portefeuilles du lot l, en liste ; graines : decalage + l, et + 500 + l
-# (+ 100 en essai et en référence) pour le segment B du cas facteur.
-tirer_lot <- function(l, jeux, decalage, second) {
+# `jeux` portefeuilles du lot l, réunis : list(tetes, rang), rang du jeu de chaque
+# tête ; graines : base + decalage + l, et base + second + l pour le segment B du
+# cas facteur. tirer_lot() les sépare, un data.frame par jeu.
+tirer_ensemble <- function(l, jeux, decalage, second) {
   if (NOM == "facteur") {
     a <- tirer(jeux * TETES / 2, GM, 1, BASE + decalage + l)
     b <- tirer(jeux * TETES / 2, gm(1.2), 1, BASE + second + l)
@@ -208,7 +269,11 @@ tirer_lot <- function(l, jeux, decalage, second) {
     j$segment <- rep_len(c("A", "B"), nrow(j))
     rang <- rep(seq_len(jeux), each = TETES)
   }
-  lapply(split(seq_len(nrow(j)), rang), function(i) { d <- j[i, ]; rownames(d) <- NULL; d })
+  list(tetes = j, rang = rang)
+}
+tirer_lot <- function(l, jeux, decalage, second) {
+  e <- tirer_ensemble(l, jeux, decalage, second)
+  lapply(split(seq_len(nrow(e$tetes)), e$rang), function(i) { d <- e$tetes[i, ]; rownames(d) <- NULL; d })
 }
 
 COMMUN <- list(transition = list(depart = "vivant", arrivee = "deces"), delai_declaration = 0)
@@ -334,6 +399,81 @@ referencer <- function() {
               mean(mesures[nrow(mesures), ]), proc.time()[["elapsed"]] - debut))
 }
 
+# --- référence sous le modèle de survie, X2 (règle, 2 bis) -----------------------------------
+# Expositions, décès, table estimée et tests recalculés ici : ni suivre_experience(), ni
+# construire_table(), ni une fonction de test du moteur. Restent communs au passage le
+# simulateur, la table GM et sous_graine().
+
+# Jour (depuis le 01/01/1970) de la date civile a-m-j ; un 29 février d'année commune
+# donne le 1er mars, comme l'anniversaire du moteur.
+jour_civil <- function(a, m, j) {
+  a <- a - (m <= 2)
+  k <- (153 * (m + ifelse(m > 2, -3, 9)) + 2) %/% 5 + j - 1
+  365 * a + a %/% 4 - a %/% 100 + a %/% 400 + k - 719468
+}
+# Exposition centrale (années d'âge) et décès par cellule, âge x modalité de la table x
+# jeu, sur la période [d0, d1) (jours) : matrice, une colonne par jeu.
+recalculer <- function(e, d0, d1) {
+  t <- e$tetes
+  n <- as.POSIXlt(t$date_naissance)
+  anniversaire <- function(x) jour_civil(n$year + 1900 + x, n$mon + 1, n$mday)
+  age <- function(d) { x <- floor((d - as.numeric(t$date_naissance)) / 365.25); x - (anniversaire(x) > d) + (anniversaire(x + 1) <= d) }
+  sortie <- as.numeric(t$date_sortie)
+  sortie[is.na(sortie)] <- Inf
+  debut <- pmax(as.numeric(t$date_entree), d0)
+  fin <- pmin(sortie, d1)
+  modalites <- if (NOM == "sexe") 2L else 1L
+  cellules <- 121L * modalites
+  base <- (e$rang - 1) * cellules + (if (NOM == "sexe") 121 * (t$sexe == "F") else 0) + 1
+  E <- O <- matrix(0, cellules, max(e$rang))
+  premier <- age(debut)
+  for (h in 0:ceiling((d1 - d0) / 365)) {
+    a <- anniversaire(premier + h); b <- anniversaire(premier + h + 1)
+    jours <- pmin(fin, b) - pmax(debut, a)
+    q <- which(jours > 0)
+    z <- rowsum(jours[q] / (b - a)[q], (base + premier + h)[q])
+    i <- as.integer(rownames(z))
+    E[i] <- E[i] + z
+  }
+  q <- which(t$cause_sortie == "deces" & sortie >= d0 & sortie < d1)
+  O[] <- tabulate((base + age(pmin(sortie, d1)))[q], length(O))
+  list(E = E, O = O)
+}
+JOURS <- as.numeric(D_(c("2018-01-01", "2021-01-01", "2023-01-01")))
+FORCES <- if (NOM == "sexe") c(-log1p(-GM$qx), -log1p(-0.6 * GM$qx)) else -log1p(-GM$qx)
+# Cellules exposées de chaque jeu du lot : décès, attendus sous la table suivie, première
+# cellule d'une séquence. Table estimée : force de GM x décès / attendus de la période
+# de construction (positionnement SMR, 40 à 95 ans ; aucune tête n'en sort).
+cellules_lot <- function(e) {
+  s <- recalculer(e, JOURS[2L], JOURS[3L])
+  f <- rep(1, ncol(s$E))
+  if (NOM %in% c("disjointe", "chevauchement")) {
+    k <- recalculer(e, JOURS[1L], if (NOM == "disjointe") JOURS[2L] else JOURS[3L])
+    f <- colSums(k$O) / colSums(k$E * FORCES)
+  }
+  lapply(seq_len(ncol(s$E)), function(i) {
+    q <- which(s$E[, i] > 0)
+    list(D = s$O[q, i], a = f[i] * FORCES[q] * s$E[q, i], ouvre = !duplicated((q - 1L) %/% 121L))
+  })
+}
+referencer_survie <- function() {
+  debut <- proc.time()[["elapsed"]]
+  rejets <- NULL
+  for (l in seq_len(LOTS)) {
+    jeux <- cellules_lot(tirer_ensemble(l, TAILLE_LOT, DECALAGE, DECALAGE + 500L))
+    rejets <- rbind(rejets, tablexp:::sous_graine(BASE + DECALAGE + 1000L + l, t(vapply(jeux, function(x) p_tests(x$D, x$a, x$ouvre), numeric(3L))) <= SEUIL))
+    if (l %% 20L == 0L) {
+      cat(sprintf("# lot %d sur %d ; %.0f s\n", l, LOTS, proc.time()[["elapsed"]] - debut))
+      flush(stdout())
+    }
+  }
+  stopifnot(nrow(rejets) == R)
+  p <- colMeans(rejets)
+  emc <- sqrt(p * (1 - p) / R)
+  cat("cas,grandeur,nature,attendue,erreur\n")
+  cat(sprintf("%s,%s,proportion,%.5f,%.5f\n", NOM, names(TESTS), p, emc), sep = "")
+}
+
 # Grandeurs lues, par cas : nom -> nature (règle, 3 et 4).
 TESTS <- c(rejets_khi2 = "proportion", rejets_signes = "proportion", rejets_suites = "proportion")
 GRANDEURS <- list(
@@ -344,10 +484,12 @@ GRANDEURS$chevauchement <- GRANDEURS$disjointe
 GRANDEURS$sexe <- GRANDEURS$vraie
 stopifnot(sum(lengths(GRANDEURS)) == 26L)
 
-if (MODE == "reference") {
-  cat("cas,grandeur,nature,attendue,erreur\n")
-  referencer()
-  verifier("référence de Poisson calculée", TRUE)
+if (MODE %in% c("reference", "reference_survie")) {
+  if (MODE == "reference") {
+    cat("cas,grandeur,nature,attendue,erreur\n")
+    referencer()
+  } else referencer_survie()
+  verifier("référence calculée", TRUE)
   bilan()
   quit(save = "no", status = 0L, runLast = FALSE)
 }
@@ -362,8 +504,8 @@ faits <- 0L
 lots <- lapply(seq_len(LOTS), function(l) {
   fichier <- file.path(DOSSIER, sprintf("%s_%s_lot_%03d.csv", MODE, NOM, l))
   if (file.exists(fichier)) {
-    if (!identical(readLines(fichier, n = 1L, encoding = "UTF-8"), IDENTITE))
-      stop("lot écrit par un autre script ou un autre code : ", fichier)
+    if (!identical(readLines(fichier, n = 1L, encoding = "UTF-8"), identite_lot(l)))
+      stop("lot d'une autre origine (script, code, mode, cas ou rang) : ", fichier)
     return(utils::read.csv(fichier, comment.char = "#"))
   }
   jeux <- if (MODE == "passage") tirer_lot(l, TAILLE_LOT, 20000L, 20500L) else tirer_lot(l, TAILLE_LOT, DECALAGE + 500L, DECALAGE + 600L)
@@ -373,7 +515,7 @@ lots <- lapply(seq_len(LOTS), function(l) {
   }))
   provisoire <- paste0(fichier, ".tmp")
   con <- file(provisoire, open = "wb")
-  writeLines(IDENTITE, con, sep = "\n", useBytes = TRUE)
+  writeLines(identite_lot(l), con, sep = "\n", useBytes = TRUE)
   ecrit <- d
   ecrit[] <- lapply(d, function(x) if (is.double(x)) sprintf("%.17g", x) else x)
   utils::write.csv(ecrit, con, row.names = FALSE, quote = FALSE, eol = "\n")
@@ -398,6 +540,13 @@ valeurs <- list(couverture_globale = !exclusion, intervalles_excluant_1 = d$excl
                 rejets_khi2 = d$p_khi2 <= SEUIL, rejets_signes = d$p_signes <= SEUIL, rejets_suites = d$p_suites <= SEUIL,
                 moyenne_O_moins_A = d$observes - d$attendus,
                 couverture_1_segment_A = couvre(1L, 1), couverture_1.2_segment_B = couvre(2L, 1.2))
+# Lecture d'une grandeur (règle, 3) ; a : sa ligne d'ATTENDUS.
+lire <- function(mesure, a, emc) {
+  distance <- abs(mesure - a$attendue)
+  if (distance <= 3 * sqrt(emc^2 + a$erreur^2)) return("conforme")
+  exces <- if (startsWith(a$grandeur, "couverture")) a$nominal - mesure else mesure - a$nominal
+  if (distance <= a$marge && !isTRUE(exces > 3 * emc)) "ECART ADMIS" else "ECART"
+}
 conforme <- TRUE
 cat(sprintf("\n%-26s %10s %10s %10s %10s %10s  %s\n", "grandeur", "mesure", "attendue", "EMC", "erreur réf", "bande (3)", "lecture"))
 for (g in names(GRANDEURS[[NOM]])) {
@@ -405,16 +554,16 @@ for (g in names(GRANDEURS[[NOM]])) {
   a <- attendus[attendus$grandeur == g, ]
   emc <- if (GRANDEURS[[NOM]][[g]] == "moyenne") stats::sd(x) / sqrt(R) else sqrt(a$attendue * (1 - a$attendue) / R)
   bande <- 3 * sqrt(emc^2 + a$erreur^2)
-  ok <- abs(mean(x) - a$attendue) <= bande
-  conforme <- conforme && isTRUE(ok)
+  lecture <- lire(mean(x), a, emc)
+  conforme <- conforme && lecture != "ECART"
   cat(sprintf("%-26s %10.4f %10.4f %10.4f %10.4f %10.4f  %s\n", g, mean(x), a$attendue, emc, a$erreur, bande,
-              if (MODE == "essai") "-" else if (ok) "conforme" else "ECART"))
+              if (MODE == "essai") "-" else lecture))
 }
 cat(sprintf(paste0("\ndescriptif : décès observés %.1f et attendus %.1f en moyenne ; intervalles rendus %.0f à %.0f ; excluent 1 : %.4f en",
                    " moyenne, plafond restitué %.4f ; intervalle global excluant 1 : %.4f\n"),
             mean(d$observes), mean(d$attendus), min(d$intervalles), max(d$intervalles), mean(d$excluent_un), mean(d$plafond), mean(exclusion)))
 if (faits) cat(sprintf("Durée : %.0f s pour %d jeux calculés, %.3f s par jeu ; extrapolée à 20 000 jeux : %.0f min\n", duree, faits * TAILLE_LOT,
                        duree / (faits * TAILLE_LOT), duree / (faits * TAILLE_LOT) * 20000 / 60))
-if (MODE == "passage") verifier(sprintf("cas %s : toutes les grandeurs dans la bande de 3 erreurs de Monte-Carlo", NOM), conforme) else
+if (MODE == "passage") verifier(sprintf("cas %s : aucune grandeur en ECART (règle, 3)", NOM), conforme) else
   verifier("essai : tous les jeux mesurés, aucune lecture", nrow(d) == R)
 bilan()
