@@ -717,6 +717,6 @@ Pour le suivi, non encore livré, l'empreinte du résultat change : deux champs 
 
 **Dépend de #662** : surtout la dernière phrase d'`intervalle_table_exacte` ; autres cas dans l'avis d'`actuary` sur les textes, § 6.
 
-**Demandé au mainteneur, non obtenu à ce jour** : la mention `certification`, qui cite des règles professionnelles de 2004 et 2015 (un refus retire ses deux clés et leur drapeau) ; le critère de #661 sur l'orientation 87 ; une ligne à #664 sur la table pondérée par les montants (point 14.3 (a)).
+**Demandé au mainteneur, non obtenu à ce jour** : la mention `certification`, qui cite des règles professionnelles de 2004 et 2015 (un refus retire ses deux clés et leur drapeau) ; le critère de #661 sur l'orientation 87 ; une ligne à #664 sur la table pondérée par les montants (point 14.3 (a)). *31/12/2026, plus tard le même jour* : les trois accords sont obtenus, M1315 pour la mention `certification`, M1313 pour le critère de #661, M1314 pour la ligne de #664 (*rapporté* par la session).
 
 **Effet sur les résultats** : aucune valeur ne change. L'empreinte du résultat d'un suivi change (statut du X², drapeaux), avant toute référence. Aucun effet sur `construire_table()` ni sur R1 à R36.
