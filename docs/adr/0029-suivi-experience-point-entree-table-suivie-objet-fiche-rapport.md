@@ -729,3 +729,25 @@ Pour le suivi, non encore livré, l'empreinte du résultat change : deux champs 
 - **Correction de la méthode : #667**, dans la seconde branche du suivi, avec #650, pour la validation et le suivi à la fois : la brique est commune (ADR 0015, point 7.5). `statistiques_validation()` ne change pas dans B78. La piste mesurée, un seuil sur les attendus, revient sur M360 : #667 le tranchera sur spécification et source.
 - **Options écartées** par le mainteneur : corriger dès B78 ; garder sans correction en v1 ; retirer le X² du suivi.
 - **Effet sur les résultats** : aucune valeur ne change dans B78 ; l'empreinte du résultat d'un suivi change (deux statuts), avant toute référence. *Conséquence connue* : R37 et R38, créées dans B78, seront régénérées par #667 avec R8, R9, R10, R28, R29 et R33, sur visa.
+
+**(ai) Code de #661 : deux écarts validés, tolérances, formes retenues** (31/12/2026, `architect-approfondi`, Opus, sur le diff du code de (5), parti de `d202e51`, avant son commit). *Vérifié* : les tests du rapport, du vocabulaire, du suivi, du rejeu, de l'export, de la fiche et des tables passent (huit fichiers, 1 021 tests, R 4.3.3, hors plateforme de référence) ; `graines.R`, `graphe_modules.R` et `messages_refus.R` aussi.
+- **Écart 1, (af), point 3 : une exception de plus.** Un test de `test_rapport.R`, écrit à l'étape (1a), voulait qu'une construction reclassée `suivi` soit admise par `controler_rapport()`, et tout objet `suivi` refusé par `ecrire_rapport()`. (aa) et (ab) disent le contraire : la version se lit dans `version_fiche_suivi`, et `ecrire_rapport()` rend un suivi. Test réécrit : la construction reclassée est refusée pour sa version ; dotée de `version_fiche_suivi`, elle l'est `objet_modifie`. Il ne porte sur aucun message d'une construction : la garantie de (af) tient. L'admission se prouve désormais sur de vrais suivis (`test_rapport_suivi.R`).
+- **Écart 2, (ac) : lieu de lecture des treize textes communs.** Ils se lisent dans `MENTIONS_RAPPORT_PAR_ETAT_DE`, élément de l'état de départ, et non dans `MENTIONS_RAPPORT`, qu'un test de garde interdit à tout rendu (#479, T7). La garde l'emporte : lire la forme courte figerait l'état `tete`. Même texte aujourd'hui : les treize sont identiques sous `tete` et `contrat` (*vérifié*). La liste fermée est `MENTIONS_COMMUNES_SUIVI`.
+- **(ae), tolérances : 39 clés proposées**, 36 sous `suivi/` et 3 sous `fiche/plan/suivi/` : 8 exactes, 2 à 1e-14, 12 à 1e-12, 17 à 1e-10. **Visées par `actuary`** le 31/12/2026 (*rapporté* par la session). Quatre d'entre elles, les écarts O − A et leurs bornes, demandent en plus une règle absolue à l'échelle des attendus, à déclarer au commit qui crée R37 et R38 : `ECHELLES_ABSOLUES` refuse une clé qu'aucune référence ne porte (*rapporté*).
+- **Noms et lieux retenus**, là où (y) à (ag) les laissaient ouverts :
+
+| Point | Au code |
+|---|---|
+| (y), nature d'une fiche | `nature_fiche()`. Une fiche *double* est refusée au rejeu ; `ecrire_fiche()` l'écrit avec l'en-tête d'une construction |
+| (z), contrôle 7 ter | `controler_construction_rejeu()` |
+| (aa), table fermée des classes | `CLASSES_CONTROLEES` ; textes ajoutés à `LIVRABLES_CONTROLE` : `modifie`, `produit`, et `sections_absent` pour `rapport_suivi` seul |
+| (aa), contrôle 4 | un conteneur d'une racine est aussi couvert, ses éléments étant jugés à leur tour. Sans effet sur une construction, dont aucune racine ne dépasse deux niveaux (*vérifié*) |
+| (ab), squelette commun | `document_html()` ; s'y ajoutent `corps_lecture()` et `corps_identification()`, communs aux deux rapports |
+| (ab) et (ac), document du suivi | `rapport_suivi()`, `cles_mentions_suivi()`, `corps_section_suivi()` ; titres des sections dans `SECTIONS_RAPPORT_SUIVI`, non dans les mentions |
+| (ag), exception de `lignes/etat` | `ETATS_SANS_MENTION_SUIVI` |
+| (ad), liste des expressions | `tests/unitaires/expressions_proscrites_suivi.R` |
+| (ae), outillage | `jeu_suivi_reference()`, `tous_plans_reference()` ; invariant (f) de `test_reproductibilite.R` pour les clés du suivi |
+
+Les autres formes de (y) à (ah) relues dans ce diff sont celles de l'ADR. *Ajout après la reprise, 31/12/2026* : `ecrire_rapport()` refuse aussi, sous `rapport_objet_invalide`, un drapeau absent ou d'une autre forme que `TRUE` ou `FALSE` : sans ce refus, que (aa) ne prévoyait pas, une mention disparaîtrait sans bruit. Code commité : `56dd77e`, `645bb66`.
+
+**Effet sur les résultats** : aucun par la présente annotation. Preuve de (af), points 1 et 2 : faite à l'audit, aucun écart sur R1 à R36, octets des fiches, rapports et exports identiques hors empreinte du code (*rapporté* ; message de `56dd77e`).

@@ -175,7 +175,9 @@ Avis : `actuary-approfondi`, 31/12/2026 (#661), 31 corrections. Au § 2, « *Tex
 
 **`marge_avec_marge`**. *Affichée* : `suivi/parametres/marge` = `avec_marge`. *Texte qui fait foi* : Directive 2009/138/CE, art. 83, et cahier des règles professionnelles (2004), 1.5, p. 99 : la comparaison porte sur la table employée ou certifiée (lecture LS5 (b)). *Texte* : actuary.
 
-> Table suivie avec marge. Sous l'origine construction, l'objet reçu le dit ; sous l'origine reference, c'est la déclaration de l'utilisateur, que l'outil ne vérifie pas. Là où la marge est appliquée, 1 n'est pas la valeur attendue du rapport : un intervalle qui exclut 1 peut venir de la seule marge. Quand la table avant marge est connue, ses résultats sont à côté, sous le nom avant_marge.
+> Table suivie avec marge. Sous l'origine construction, l'objet reçu le dit ; sous l'origine reference, c'est la déclaration de l'utilisateur, que l'outil ne vérifie pas. Là où la marge est appliquée, 1 n'est pas la valeur attendue du rapport : un intervalle qui exclut 1 peut venir de la seule marge. Quand la table avant marge est connue, ses résultats sont à côté, sous le nom avant_marge. L'avertissement suivi_table_avec_marge cite les tables concernées.
+
+*Note du 31/12/2026.* Dernière phrase ajoutée par `actuary` à la relecture du rendu (*rapporté*). Utilité, selon `regulatory` : la marge peut n'être appliquée qu'à certaines tables, et seul l'avertissement les nomme. Il naît toujours sous cette condition.
 
 **`marge_non_declare`**. *Affichée* : `suivi/parametres/marge` = `non_declare`. *Texte qui fait foi* : aucun, règle du projet (M1292 ; spécification, § 6.1). *Texte* : actuary.
 
@@ -295,7 +297,9 @@ Avis : `actuary-approfondi`, 31/12/2026 (#661), 31 corrections. Au § 2, « *Tex
 
 **`non_compares_lecture`**. *Affichée* : toujours. *Texte qui fait foi* : Règlement délégué (UE) 2015/35, art. 19, § 1, b), pour le principe ; motifs : règle du projet (ADR 0029, point 7.3). *Texte* : actuary.
 
-> L'exposition et les décès des cellules non comparées n'entrent dans aucun rapport ; ils sont décomptés ici par table et par motif. age_hors_table : la table n'a pas de valeur à cet âge. evenement_sans_exposition : décès sans exposition. taux_table_egal_un : taux de 1 à un âge exposé, aucun nombre attendu fini. evenement_sous_taux_nul : taux nul, avec décès. taux_table_nul : taux nul, sans décès. Écarter des décès de motif evenement_sans_exposition ou evenement_sous_taux_nul abaisse le rapport, car aucun décès attendu ne leur répond.
+> L'exposition et les décès des cellules non comparées n'entrent dans aucun rapport, pas même dans celui de la dernière tranche d'âges, qui n'a pas de borne supérieure ; ils sont décomptés ici par table et par motif. age_hors_table : la table n'a pas de valeur à cet âge. evenement_sans_exposition : décès sans exposition. taux_table_egal_un : taux de 1 à un âge exposé, aucun nombre attendu fini. evenement_sous_taux_nul : taux nul, avec décès. taux_table_nul : taux nul, sans décès. Écarter des décès de motif evenement_sans_exposition ou evenement_sous_taux_nul abaisse le rapport, car aucun décès attendu ne leur répond.
+
+*Note du 31/12/2026.* Première phrase complétée par `actuary` à la relecture du rendu (*rapporté*). Utilité, selon `regulatory` : la dernière tranche d'âges n'a pas de borne supérieure, et un lecteur pourrait croire qu'elle comprend les âges que la table ne porte pas.
 
 **`non_compares_deux_tables`**. *Affichée* : `suivi/parametres/avant_marge_connue` = `TRUE`. *Texte qui fait foi* : aucun, règle du projet (ADR 0029, point 7.3).
 
@@ -310,6 +314,8 @@ Avis : `actuary-approfondi`, 31/12/2026 (#661), 31 corrections. Au § 2, « *Tex
 **`tests_produite`**. *Affichée* : une valeur au moins : `suivi/resultat/tests/etat` = `produite`. *Texte qui fait foi* : aucun, règle du projet (E2.18 nomme les tests ; aucun texte lu ne les demande). *Origine* : deux phrases d'actuary (§ 1.81), au mot près. *Texte* : actuary.
 
 > État produite. Les tests des signes, des suites et du X² portent sur la table que nomme suivi/parametres/table_testee, toutes années réunies ; leurs p viennent d'une simulation de Monte-Carlo sous l'hypothèse testée. Une grande valeur de p n'établit pas cette hypothèse. Les trois tests portent sur les mêmes décès et ne sont pas indépendants. Si chacun est lu au seuil α, la probabilité qu'un au moins donne une p inférieure ou égale à α peut dépasser α, sans dépasser 3 α, sous l'hypothèse testée. Tous trois réagissent aussi au niveau général : si le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de plus que lui. L'outil ne propose aucun seuil.
+
+*Note du 31/12/2026 (M1316).* Texte remplacé par celui de `docs/recherche/2026-12-31-suivi-experience-khi2-niveau-reel-actuary.md`, § 6.1, qui fait foi.
 
 **`tests_aucun_residu_non_nul`**. *Affichée* : une valeur au moins : `suivi/resultat/tests/etat` = `aucun_residu_non_nul`. *Texte qui fait foi* : aucun, règle du projet (ADR 0029, annotation (u)).
 
@@ -435,9 +441,20 @@ Avis : `actuary-approfondi`, 31/12/2026 (#661), 31 corrections. Au § 2, « *Tex
 |---|---|
 | `construction_inattendue` | Rejeu : un objet construction est reçu, alors que la fiche n'en demande pas (fiche de construction, ou suivi d'une table de l'argument tables_reference). Laisser l'argument construction à NULL. |
 | `construction_suivie_absente` | Rejeu : la fiche décrit le suivi de la table d'un objet construction, et l'argument construction est vide. Passer l'objet construction conservé lors du suivi, dont l'empreinte du résultat est %s. |
-| `construction_suivie_discordante` | Rejeu : l'objet construction reçu n'est pas celui du suivi (%s : %s dans la fiche, %s dans l'objet). Le rejeu demande le même objet, bit pour bit ; une construction refaite sur une autre machine peut différer au dernier chiffre. Passer l'objet conservé lors du suivi. |
+| `construction_suivie_discordante` | Rejeu : l'objet construction reçu n'est pas celui du suivi (empreintes/%s : %s dans la fiche, %s dans l'objet). Le rejeu demande le même objet, bit pour bit ; une construction refaite sur une autre machine peut différer au dernier chiffre. Passer l'objet conservé lors du suivi. |
 
-`%s` : valeurs citées par les fonctions existantes de citation. Pour `construction_suivie_discordante`, la première est le chemin en écart.
+`%s` : valeurs citées par les fonctions existantes de citation. Pour `construction_suivie_discordante`, la première est `resultat` ou `representation_resultat`.
+
+*Note du 31/12/2026.* `construction_suivie_discordante` cite désormais le chemin, et non le seul nom du champ : « resultat » ne disait pas où lire la valeur.
+
+**Deux refus d'`ecrire_rapport()` ajoutés au code**, motif `rapport_objet_invalide`, visés le 31/12/2026 :
+
+| Cas | Message |
+|---|---|
+| Drapeau de `fiche/declarations`, ou `suivi/parametres/avant_marge_connue`, absent, manquant ou d'une autre forme | Rapport figé du suivi d'expérience : %s vaut %s au lieu de TRUE ou FALSE : les mentions du rapport qui en dépendent ne sont pas déterminées. |
+| Objet `rejeu` d'un suivi, ou classe `suivi` non exacte | Rapport figé : objet de classe « %s » au lieu de « construction » ou « suivi » (objet rendu par construire_table() ou suivre_experience(), ou élément construction ou suivi du résultat de rejouer_fiche()). |
+
+*Pourquoi.* Sans le premier, une mention (meilleure estimation, certification, recouvrement) disparaîtrait sans bruit. Le second nomme les deux classes admises ; l'ancien message demandait un élément `construction` que cet objet n'a pas. Aucun des deux ne contient d'expression proscrite.
 
 ### 2.16 Partition de la fiche et statut du X² (textes d'`actuary`)
 
