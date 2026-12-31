@@ -7453,16 +7453,19 @@ structure_suivi <- function(exposition, segmentation, tranches, cellules, attend
 #   annee est déclaré.
 # deces_periode : décès datés dans la période effective ; deces_sans_date : décès
 # sans date ; lignes_issue_inconnue : lignes dont on ne sait pas si elles portent un
-# décès (cause inconnue, sortie dans la période ou sans date ; nombre d'événements
-# illisible). Lignes : etats_evenements_exclus() ; une ligne d'inventaire ne porte
-# pas d'issue. Agrégats : le nombre d'événements, dans la période si l'année
-# déclarée en est, sans date si aucune année n'est lue.
+# décès, ou combien (cause inconnue, sortie dans la période ou sans date ; nombre
+# d'événements illisible, ou au-delà de .Machine$integer.max sur une seule ligne :
+# une valeur exclue ne fait pas refuser le suivi). Une somme de nombres lus au-delà
+# de cette borne reste refusée (denombrement_hors_plage). Lignes :
+# etats_evenements_exclus() ; une ligne d'inventaire ne porte pas d'issue.
+# Agrégats : le nombre d'événements, dans la période si l'année déclarée en est,
+# sans date si aucune année n'est lue.
 lignes_exclues_suivi <- function(donnees, roles, exclues, p, seam, role_annee) {
   tout <- sort(unique(as.integer(unlist(exclues, use.names = FALSE))))
   colonne <- function(role) .subset(lire_champ(donnees, roles[[role]]), tout)
   if (identical(seam, "cellules")) {
     n <- as.numeric(colonne("evenements"))
-    lue <- is.finite(n) & n >= 0 & n == trunc(n)
+    lue <- is.finite(n) & n >= 0 & n == trunc(n) & n <= .Machine$integer.max
     an <- if (role_annee) as.numeric(colonne("annee")) else rep(NA_real_, length(tout))
     dans <- !is.na(an) & an >= annee_du_jour(p$debut) & an <= annee_du_jour(p$borne - 1)
     periode <- ifelse(lue & dans, n, 0)

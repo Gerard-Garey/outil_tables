@@ -626,6 +626,23 @@ verifier("lignes exclues, agrégats (valeurs calculées à la main) : somme des 
   tous(annee = identical(a[1L, -1L], data.frame(lignes = 8L, deces_periode = 3L, deces_sans_date = 5L, lignes_issue_inconnue = 3L)),
        sans_annee = identical(unlist(s[2L, -1L]), c(lignes = 8L, deces_periode = 0L, deces_sans_date = 18L, lignes_issue_inconnue = 4L)))
 })
+verifier("lignes exclues, agrégats (valeurs calculées à la main) : un seul nombre au-delà de la plage des entiers, issue inconnue ; 2147483647 lu ; hors de la période, non compté ; somme de deux nombres lus au-delà de la plage -> denombrement_hors_plage", {
+  d <- data.frame(e = c(2^31, 2^31 - 1, 5e9, 5e9), a = c(2020L, 2020L, 2019L, NA))
+  r <- exclues_(d, c(evenements = "e", annee = "a"), list(m = 1:4), "cellules", TRUE)
+  s <- refus_de(exclues_(data.frame(e = c(2e9, 2e9)), c(evenements = "e"), list(m = 1:2), "cellules"))
+  tous(unique = identical(r[1L, -1L], data.frame(lignes = 4L, deces_periode = .Machine$integer.max, deces_sans_date = 0L, lignes_issue_inconnue = 2L)),
+       somme = controle(s, "denombrement_hors_plage", fragment = "(4000000000)"), valeur = identical(s$details$valeur, 4e9))
+})
+verifier("agrégat exclu de plus de 2147483647 décès, de bout en bout : construction et suivi rendus, décès non ajoutés, ligne d'issue inconnue ; la somme de deux agrégats de 2e9 décès refuse le suivi", {
+  p <- plan_suivi("etapes/donnees/exclusions" = "sexe_manquant")
+  avec <- function(n) rbind(JEU_A, data.frame(sexe = NA, age = 60, exposition_centrale = 10, evenements = n))
+  s <- suivre(p, avec(5e9), tables = list(tv = T_HF))$suivi$resultat
+  tous(construction = is.null(refus_de(construire(donnees = avec(5e9), exclusions = "sexe_manquant"))),
+       exclues = identical(s$lignes_exclues, data.frame(motif = c("total", "sexe_manquant"), lignes = 1L, deces_periode = 0L, deces_sans_date = 0L,
+                                                        lignes_issue_inconnue = 1L)),
+       cellules = identical(s$cellules, suivre(plan_suivi(), JEU_A, tables = list(tv = T_HF))$suivi$resultat$cellules),
+       somme = controle(refus_de(suivre(p, avec(c(2e9, 2e9)), tables = list(tv = T_HF))), "denombrement_hors_plage", fragment = "le suivi est refusé"))
+})
 verifier("lignes exclues de bout en bout : aucune règle -> total nul seul ; dates de décès effacées, exclues et comptées, hors des observés ; agrégats", {
   z <- S_4$suivi$resultat$lignes_exclues
   j <- JEU_L
@@ -981,6 +998,49 @@ verifier("comparaison : clé non segmentée, modalité absente de la table, tran
        tranches_admises = is.null(rp("suivi/tranches_age" = c(59, 65))),
        plage = controle(refus_de(suivre(donnees = transform(JEU_M, exposition_centrale = replace(exposition_centrale, 2L, 1e160)))),
                         "attendus_hors_plage"))
+})
+
+# Refus d'une fonction commune : le même objet sous les deux points d'entrée, au nom
+# de ce qui est refusé près. `construction` : refus de construire_table().
+REFUSEE <- "la construction est refusée"
+commun <- function(donnees, roles, p, motif, module, tables = list(tv = T_HF)) {
+  s <- refus_de(suivre_experience(donnees, roles, p, tables_reference = tables))
+  x <- refus_de(construire_table(donnees, roles, c(p[intersect(names(p), c("transition", "periode", "delai_declaration", "inventaires", "segmentation", "etapes"))],
+                                                   list(validite_usage = list(date_certification = VIDE, echeance_validite = VIDE, usage_declare = character(0))))))
+  attendu <- x; attendu$message <- sub(REFUSEE, "le suivi est refusé", x$message, fixed = TRUE)
+  tous(construction = controle(x, motif, module, REFUSEE), suivi = controle(s, motif, module, "le suivi est refusé"),
+       identique = identical(s, attendu), sans_reste = !grepl(REFUSEE, conditionMessage(s), fixed = TRUE))
+}
+verifier("refus des fonctions communes : le message dit « le suivi est refusé » ; celui de construire_table() dit toujours « la construction est refusée » ; classe, module, motif et details identiques ; un cas par famille", {
+  grille <- D_(c("2019-12-31", "2020-12-31", "2021-12-31", "2022-12-31", "2023-12-31"))
+  stocks <- jeu_lignes(list(nom = "stocks_successifs", inventaires = grille))
+  roles_s <- c(id_tete = "id_tete", type_ligne = "type_ligne", date_inventaire = "date_inventaire", sexe = "sexe",
+               date_naissance = "date_naissance", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
+  p_s <- plan_suivi(delai = 0, inventaires = grille, "etapes/exposition/entree_entre_inventaires" = "milieu")
+  # Une tête présente aux deux premiers inventaires, décédée avant le troisième.
+  vide <- data.frame(id_tete = "A", type_ligne = c("inventaire", "inventaire", "evenement"), date_inventaire = c(grille[1:2], D_(NA)),
+                     sexe = "H", date_naissance = D_("1950-03-01"), date_sortie = D_(c(NA, NA, "2021-06-01")), cause_sortie = c(NA, NA, "deces"))
+  geant <- function(colonne, v) { d <- JEU_A; d[[colonne]][1:2] <- v; d }
+  tous(recettes_concurrentes = commun(cbind(JEU_L, evenements = 1, exposition_centrale = 1), c(ROLES_L, ROLES_A[3:4]), plan_suivi(), "recettes_concurrentes", "donnees"),
+       role = commun(cbind(JEU_L, e = 1), c(ROLES_L, etat_depart = "e"), plan_suivi(), "role_non_pris_en_charge", "donnees"),
+       role_recette = commun(cbind(JEU_A, i = "a"), c(ROLES_A, id_contrat = "i"), plan_suivi(), "role_non_pris_en_charge", "donnees"),
+       annee = commun(JEU_A, ROLES_A, plan_suivi(par_annee = TRUE), "par_annee_sans_annee", "donnees"),
+       inventaire = commun(vide, roles_s, plan_suivi(delai = 0, fin = "2021-12-31", inventaires = grille[1:3],
+                                                    "etapes/exposition/entree_entre_inventaires" = "milieu"), "inventaire_sans_ligne", "donnees"),
+       manquants = commun(stocks, roles_s, retirer(p_s, "inventaires"), "inventaires_manquants", "construire_table"),
+       inattendus = commun(JEU_L, ROLES_L, plan_suivi(delai = 0, inventaires = grille), "inventaires_inattendus", "construire_table"),
+       convention = commun(JEU_L, ROLES_L, plan_suivi("etapes/exposition/convention" = "age_fourni"), "convention_non_mise_en_oeuvre", "exposition"),
+       periode = commun(JEU_L, ROLES_L, plan_suivi(debut = "1990-01-01", fin = "1991-12-31"), "periode_sans_exposition", "exposition"),
+       evenements = commun(geant("evenements", 2^31), ROLES_A, plan_suivi(), "evenements_hors_plage", "exposition"),
+       exposition = commun(geant("exposition_centrale", 1e308), ROLES_A, plan_suivi(), "exposition_hors_plage", "exposition"),
+       denombrement = commun(geant("evenements", 2e9), ROLES_A, plan_suivi(), "denombrement_hors_plage", "exposition"))
+})
+verifier("table_reference_inattendue : la phrase finale nomme le plan de suivi, ou la construction", {
+  s <- refus_de(suivre(tables = list(tv = T_M, z = T_AV)))
+  x <- refus_de(construire_table(JEU_A, ROLES_A, X_UNI$fiche$plan, tables_reference = list(tv = T_HF, z = T_AV)))
+  fin <- function(r, texte) if (endsWith(conditionMessage(r), texte)) TRUE else conditionMessage(r)
+  tous(suivi = fin(s, " : une table de référence n'entre dans le suivi que si le plan de suivi la cite."),
+       construction = fin(x, " : une table de référence n'entre dans la construction que si une étape la lit."))
 })
 
 # --- E. construction suivie : contrôle avant lecture (points 2.3 à 2.6 et 14) ----------------

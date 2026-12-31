@@ -5216,8 +5216,10 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
     "rapports ne portent pas sur les mêmes décès ou la même exposition."),
   lignes_exclues = paste(
     "Les décès déclarés par les lignes exclues (suivi/resultat/lignes_exclues) ne sont pas dans les décès",
-    "observés. Exclure des lignes selon leur issue peut déplacer le rapport vers le haut ou vers le bas. Les",
-    "décès déclarés après l'extraction manquent aussi, si le délai de déclaration du plan est trop court :",
+    "observés. La colonne lignes_issue_inconnue compte les lignes dont on ne sait pas si elles portent un décès,",
+    "ou combien, par exemple un nombre illisible ou trop grand pour être admis ; leurs décès éventuels ne sont",
+    "dans aucune des autres colonnes. Exclure des lignes selon leur issue peut déplacer le rapport vers le haut",
+    "ou vers le bas. Les décès déclarés après l'extraction manquent aussi, si le délai de déclaration du plan est trop court :",
     "cela abaisse le rapport, surtout pour la dernière année. L'outil ne corrige rien."),
   tests_produite = paste(
     "État produite. Les tests des signes, des suites et du X² portent sur la table que nomme",

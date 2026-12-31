@@ -1558,10 +1558,11 @@ controler_tables_reference <- function(tables_reference, plan, parametres_cle = 
     attendues <- unique(citees$cle)
     refuser("construire_table", "table_reference_inattendue",
             formuler(paste("Table(s) de clé %s reçue(s) dans « tables_reference » et citée(s) par aucun paramètre du",
-                           "plan (clés citées : %s) : une table de référence n'entre dans la construction que si une",
-                           "étape la lit."),
+                           "plan (clés citées : %s) : une table de référence n'entre dans %s."),
                      liste_guillemets(inattendues),
-                     if (length(attendues)) liste_guillemets(attendues) else formuler("aucune")),
+                     if (length(attendues)) liste_guillemets(attendues) else formuler("aucune"),
+                     if (identical(parametres_cle, PARAMETRES_CLE_TABLE_SUIVI)) "le suivi que si le plan de suivi la cite"
+                     else formuler("la construction que si une étape la lit")),
             list(cle = inattendues, lu = inattendues, attendu = attendues))
   }
   catalogue <- attr(embarquees, "names", exact = TRUE)
@@ -1632,7 +1633,8 @@ controler_tables_reference <- function(tables_reference, plan, parametres_cle = 
 # (ecarts_catalogue(), sans comparaison des valeurs, couvertes par (c) ;
 # témoin « catalogue », aucun refus ; #267).
 # `fiche_tables` : champ fiche$tables_reference, de forme contrôlée
-# (contrôle 2) ; `code_fiche` : empreinte du code lue dans la fiche, citée.
+# (contrôle 2) ; `code_fiche` : empreinte du code lue dans la fiche, citée ;
+# `suivi` : TRUE pour une fiche de suivi, que nomme alors le refus (c).
 # Rend la liste assemblée (NULL sans table), les empreintes recalculées, les
 # écarts (`ecarts` : list(cles, cle, champ, lu, attendu) ; cles : clés de
 # statut embarquee, dans l'ordre de la fiche ; cle, champ, lu, attendu : une
@@ -1640,7 +1642,8 @@ controler_tables_reference <- function(tables_reference, plan, parametres_cle = 
 # lu et attendu : valeurs brutes) et les textes de la ligne « tables_reference » du
 # bilan : `lu`, les empreintes de la fiche ; `attendu`, les empreintes
 # recalculées avec leur origine (#160).
-controler_tables_rejeu <- function(fiche_tables, tables_reference, code_fiche, embarquees = TABLES_EMBARQUEES) {
+controler_tables_rejeu <- function(fiche_tables, tables_reference, code_fiche, embarquees = TABLES_EMBARQUEES,
+                                   suivi = FALSE) {
   f <- controler_forme_tables(tables_reference)
   recues <- if (is.null(f)) character(0) else names(f$tables)
   cles <- if (is.null(fiche_tables)) character(0) else names(fiche_tables)
@@ -1698,9 +1701,9 @@ controler_tables_rejeu <- function(fiche_tables, tables_reference, code_fiche, e
     calculee <- empreinte_table(t)
     if (!identical(calculee, e$empreinte)) {
       complement <- if (identical(e$statut, "embarquee"))
-        formuler(paste(" Le package installé a pu corriger cette table depuis la construction (tableau avant / après",
+        formuler(paste(" Le package installé a pu corriger cette table depuis %s (tableau avant / après",
                        "et visa, ADR 0006) ; rejouer avec le package de la fiche (empreinte du code %s)."),
-                 citer(code_fiche))
+                 if (suivi) "le suivi" else "la construction", citer(code_fiche))
       else if (identical(e$statut, "synthetique"))
         formuler(paste(" Une table synthétique calculée sur une autre plateforme peut différer au dernier bit",
                        "(fonctions de la libm) ; ses paramètres sont dans fiche/tables_reference/%s/parametres."),
@@ -1711,10 +1714,11 @@ controler_tables_rejeu <- function(fiche_tables, tables_reference, code_fiche, e
                              "(nom « %s », statut « %s »), %s recalculée sur la table %s. L'empreinte porte sur la",
                              "représentation « %s » du contenu de la table (âge, sexe, année si présente, q_x ; lignes",
                              "dans l'ordre canonique) : une seule valeur de q_x différente au dernier bit suffit à la",
-                             "changer. La table est une entrée de la construction : l'effet d'une autre table se mesure",
-                             "par construire_table(), non par le rejeu.%s"),
+                             "changer. La table est une entrée %s : l'effet d'une autre table se mesure",
+                             "par %s, non par le rejeu.%s"),
                        citer(k), citer(e$empreinte), citer(e$nom), citer(e$statut), citer(calculee), origine,
-                       texte_moteur(REPRESENTATION_TABLE), complement),
+                       texte_moteur(REPRESENTATION_TABLE), if (suivi) "du suivi" else "de la construction",
+                       if (suivi) "suivre_experience()" else "construire_table()", complement),
               list(cle = k, nom = e$nom, statut = e$statut, lu = e$empreinte, attendu = calculee, origine = origine))
     }
     # (d) Table embarquée : métadonnées de la fiche comparées à celles du
@@ -3104,6 +3108,11 @@ controler_entrees_suivi <- function(donnees, roles, plan, provenance, tables_ref
   c(e, list(suivie = suivie, lus = lus, tables_fiche = tables_fiche))
 }
 
+# Un refus d'une fonction partagée avec construire_table(), levé pendant un suivi
+# ou le contrôle d'une fiche de suivi, dit que le suivi est refusé : le texte de la
+# fonction partagée, celui d'une construction, n'est pas changé (ADR 0029, point 15).
+refus_du_suivi <- function(expr) reformuler_refus(expr, "la construction est refusée", "le suivi est refusé")
+
 # Point d'entrée du suivi d'expérience (ADR 0029, point 1).
 #   donnees, roles, provenance : contrats de construire_table() ; ce sont les
 #                observations de la période de suivi ;
@@ -3116,7 +3125,7 @@ controler_entrees_suivi <- function(donnees, roles, plan, provenance, tables_ref
 # (parametres, resultat, diagnostics), avertissements, fiche, execution. Aucune
 # copie de la table suivie : ses valeurs sont dans les cellules, son identité dans
 # la fiche.
-suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_reference = NULL, construction = NULL) {
+suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_reference = NULL, construction = NULL) refus_du_suivi({
   debut <- Sys.time()
   entrees <- controler_entrees_suivi(donnees, roles, plan, provenance, tables_reference, construction)
   plan <- entrees$plan_suivi
@@ -3149,7 +3158,7 @@ suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_re
   x$fiche$empreintes$resultat <- empreinte_resultat(x, "suivi")
   x$execution <- informations_execution(debut)
   x
-}
+})
 
 # --- rejeu outillé (ADR 0012, point 3 ; #86) -----------------------------------
 
@@ -3857,10 +3866,11 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL, construction 
   # 6. Entrées de construire_table(), ou de suivre_experience() : première couche
   #    de ses contrôles (controler_plan_roles(), partagée, #82 ;
   #    controler_plan_roles_suivi(), #661) ; les refus gardent leur
-  #    module et leur message. Requise avant l'empreinte des données (7) et
-  #    les tables de la fiche (7 bis).
+  #    module et leur message (celui d'un suivi, refus_du_suivi()).
+  #    Requise avant l'empreinte des données (7) et les tables de la
+  #    fiche (7 bis).
   roles <- fiche[["roles"]]
-  entrees <- if (suivi) controler_plan_roles_suivi(donnees, roles, fiche[["plan"]], fiche[["provenance"]])
+  entrees <- if (suivi) refus_du_suivi(controler_plan_roles_suivi(donnees, roles, fiche[["plan"]], fiche[["provenance"]]))
              else controler_plan_roles(donnees, roles, fiche[["plan"]], fiche[["provenance"]])
   plan <- entrees$plan
   recette <- entrees$recette
@@ -3884,7 +3894,7 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL, construction 
   #    la liste assemblée et les contrôles d'entrée des étapes qui lisent une
   #    table (positionnement, validation ; ancien 7 ter) sont faits une fois,
   #    par construire_table() (8), avant toute étape (#82 ; #164, point 2).
-  tr <- controler_tables_rejeu(fiche[["tables_reference"]], tables_reference, texte_lu(e[["code"]]))
+  tr <- controler_tables_rejeu(fiche[["tables_reference"]], tables_reference, texte_lu(e[["code"]]), suivi = suivi)
   # 7 ter. Décalages d'âge nommés par la fiche (ADR 0023, point 4.4 ; #524) :
   #    ensemble des noms égal à celui des décalages nommés par le plan
   #    canonique, puis relus dans le package installé, identité comparée à

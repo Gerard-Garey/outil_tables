@@ -534,6 +534,27 @@ verifier("nature et forme de la fiche : objets suivi et rejeu, l'accès nommé ;
        tables = nc(r(p("tables_reference", 1)), "« tables_reference »"),
        version = controle(r(p("version_fiche_suivi", 2L)), "version_fiche_non_admise", "construire_table", c("version_fiche_suivi 2 lue", "par ce code : 1.")))
 })
+verifier("refus de la première couche au rejeu d'une fiche de suivi : « le suivi est refusé » ; d'une fiche de construction : « la construction est refusée » ; rien n'est exécuté", {
+  a <- appels(rejouer_fiche(JEU_M, poser(CAS$reference$fiche, "plan/etapes/exposition/par_annee", TRUE), list(tv = T_M)))
+  x <- appels(rejouer_fiche(JEU_A, poser(X_POS$fiche, "plan/etapes/exposition/par_annee", TRUE), list(tv = T_HF)))
+  tous(suivi = controle(a$refus, "par_annee_sans_annee", "donnees", "le suivi est refusé"), sans_reste = !grepl("la construction est refusée", conditionMessage(a$refus), fixed = TRUE),
+       construction = controle(x$refus, "par_annee_sans_annee", "donnees", "la construction est refusée"),
+       appels = a$suivi + a$construction + x$suivi + x$construction == 0L)
+})
+verifier("empreinte_table_discordante au rejeu, table reçue et table embarquée : textes d'une fiche de suivi et d'une fiche de construction, mêmes details", {
+  recue <- function(...) refus_de(rejouer_fiche(...))
+  s <- recue(JEU_M, CAS$reference$fiche, list(tv = T_AV)); x <- recue(JEU_A, X_POS$fiche, list(tv = T_M))
+  fe <- CAS$embarquee$fiche; cle <- names(fe$tables_reference)
+  e <- recue(HOMMES, poser(fe, paste0("tables_reference/", cle, "/empreinte"), "0"))
+  c_ <- refus_de(tablexp:::controler_tables_rejeu(poser(fe$tables_reference, paste0(cle, "/empreinte"), "0"), NULL, fe$empreintes$code))
+  du_suivi <- "La table est une entrée du suivi : l'effet d'une autre table se mesure par suivre_experience(), non par le rejeu."
+  de_construction <- "La table est une entrée de la construction : l'effet d'une autre table se mesure par construire_table(), non par le rejeu."
+  m <- "empreinte_table_discordante"; k <- "construire_table"
+  tous(suivi = controle(s, m, k, du_suivi), construction = controle(x, m, k, de_construction),
+       suivi_embarquee = controle(e, m, k, c(du_suivi, "a pu corriger cette table depuis le suivi (tableau avant / après et visa, ADR 0006)")),
+       construction_embarquee = controle(c_, m, k, c(de_construction, "a pu corriger cette table depuis la construction (tableau avant / après et visa, ADR 0006)")),
+       sans_reste = !any(grepl("construction|construire_table", c(conditionMessage(s), conditionMessage(e)))), details = identical(e$details, c_$details))
+})
 verifier("ordre des contrôles d'un suivi : version, argument construction, algorithme, représentation, plan, données, tables, identité de la construction", {
   f <- CAS$marge$fiche
   r <- function(f, donnees = JEU_A, construction = X_FER, ...) { z <- refus_de(rejouer_fiche(donnees, f, ..., construction = construction)); if (is.null(z)) "aucun" else z$motif }
