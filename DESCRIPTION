@@ -7,9 +7,10 @@ Authors@R: person("Gerard", "Garey", role = c("aut", "cre"),
 Description: Moteur de construction de tables d'expérience (mortalité, puis
     rachat, incapacité-invalidité, dépendance, chômage des emprunteurs) à
     partir d'une base d'observation d'un portefeuille d'assurés : une table
-    est l'estimation d'une transition d'un modèle multi-états. Point d'entrée
-    unique construire_table(donnees, roles, plan). Packages de priorité base
-    seulement (ADR 0002).
+    est l'estimation d'une transition d'un modèle multi-états. Points
+    d'entrée : construire_table(donnees, roles, plan) pour une construction,
+    suivre_experience(donnees, roles, plan) pour le suivi d'expérience d'une
+    table. Packages de priorité base seulement (ADR 0002).
 License: file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.3.3)
