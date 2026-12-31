@@ -7375,7 +7375,7 @@ trois ensembles de packages~:
     décision M1194), et
     \code{flexsurv} à titre facultatif~; quatre ont, à cette date, produit
     des valeurs versionnées~: \code{survival} (version 3.5.8, sous R~4.3.3,
-    section~\ref{sec:verifications-brut}), \code{WH} (version 2.0.0, sous
+    sections~\ref{sec:verifications-brut} et~\ref{sec:suivi-constats}), \code{WH} (version 2.0.0, sous
     R~4.3.3, section~\ref{sec:lissage-verifications}),
     \code{lifecontingencies} (version 1.6.0, sous R~4.3.3,
     sections~\ref{sec:fermeture-sensibilite} et~\ref{sec:comparaison}) et
@@ -42628,7 +42628,8 @@ non tel quel pour une table lissée, dont l'erreur varie avec l'âge. Il restitu
 de décès observés pendant la construction, quand il est connu
 (\code{suivi/parametres/deces\_construction}), ce qui permet d'apprécier l'ordre de
 grandeur~: l'incertitude de la table compte dès que les décès du suivi ne sont plus peu
-nombreux devant ceux de la construction. Au plus ce nombre a servi à l'estimation.\par}
+nombreux devant ceux de la construction. Au plus ce nombre a servi à l'estimation. L'effet se
+retrouve sur des portefeuilles simulés (section~\ref{sec:suivi-constats}).\par}
 
 \medskip
 {\sloppy \textbf{Plusieurs intervalles.} La table \code{intervalles} donne, pour chaque
@@ -43335,7 +43336,204 @@ package.\par}
 \subsection{Constat de simulation et contre-vérification}
 \label{sec:suivi-constats}
 
-\emph{À rédiger (issue~\#662).}
+{\sloppy Deux vérifications complètent les tests de la section~\ref{sec:suivi-verifications}
+(issue~\#662). Un \emph{constat de simulation} éprouve les intervalles et les tests sur des
+portefeuilles simulés tête par tête, où un décès interrompt l'exposition. Une
+\emph{contre-vérification} compare les décès attendus et les bornes à ceux de fonctions
+extérieures au moteur. Toutes deux ont été produites hors CI, sous R~4.3.3, hors de la
+plateforme de référence.\par}
+
+\subsubsection*{Constat de simulation~: protocole}
+
+{\sloppy Le script est \code{tests/mesures/constat\_suivi\_portefeuilles.R}~; il fixe la règle
+de lecture, écrite avant le passage. Chaque jeu passe par \code{suivre\_experience()}, sans
+raccourci.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Portefeuille d'un jeu}~: 6\,000~têtes, un contrat par tête, entrées de
+    janvier~2010 à décembre~2022, entre 40 et 80~ans, 5~\% de rachat par an~; mortalité
+    vraie de Gompertz-Makeham, de force $2 \cdot 10^{-4} + 2{,}5 \cdot 10^{-5} \times
+    1{,}1^x$. C'est le portefeuille ordinaire de 153~décès attendus du
+    tableau~\ref{tab:khi2-niveau-suivi}.
+  \item \textbf{Suivi}~: années 2021 et 2022, délai nul, exposition par année, tranches
+    d'âges à 40, 55, 65 et 75~ans, deux segments (ou les deux sexes, cas \code{sexe}), niveau
+    0,95, $B = 499$~réplications, recouvrement déclaré \code{aucun}. Chaque suivi rend
+    21~intervalles~: leur plafond est $21 \times 0{,}05 = 1{,}05$.
+  \item \textbf{Cinq cas}, 20\,000~jeux chacun. \code{vraie}~: la table suivie est la
+    mortalité vraie. \code{sexe}~: de même, avec une table par sexe, les taux des femmes
+    valant 0,6~fois ceux des hommes. \code{facteur}~: dans le segment~B, la moitié des têtes,
+    la force vaut 1,2~fois celle de la table. \code{disjointe}~: la table est estimée par
+    l'outil sur les mêmes têtes, de 2018 à 2020 (coefficient unique appliqué à la loi vraie,
+    SMR). \code{chevauchement}~: de même, mais de 2018 à 2022~; elle contient donc les décès
+    du suivi, et \code{aucun} est une déclaration fausse, que l'outil ne peut pas
+    contredire, la table étant entrée en table importée
+    (section~\ref{sec:suivi-recouvrement}).
+  \item \textbf{Valeurs attendues}, écrites avant le passage et calculées sans les fonctions
+    de test ni d'intervalle du moteur. Pour les couvertures et les intervalles~: sommes sur
+    la loi de Poisson, à l'exposition de 200~portefeuilles tirés à part. Pour les trois tests~:
+    20\,000~autres portefeuilles par cas, exposition et tests recalculés sans le point
+    d'entrée. Pour $O - A$ sous une table vraie~: zéro.
+  \item \textbf{Lecture.} «~Conforme~» si l'écart entre la mesure et la valeur attendue est
+    dans une \emph{bande} de trois erreurs types, celle de la mesure et celle de la valeur
+    attendue réunies. Hors de la bande, l'écart est \emph{admis} s'il reste sous une marge
+    fixée d'avance (1~point pour les tests) et si la mesure ne passe pas le niveau
+    annoncé, du côté défavorable, de plus de trois erreurs de Monte-Carlo~; sinon, le passage est arrêté. Si
+    toutes les valeurs attendues étaient justes, la probabilité qu'une au moins des
+    26~comparaisons sorte de sa bande serait d'au plus 7,0~\% (inégalité de Boole,
+    approximation normale).
+  \item \textbf{Ce qui était connu avant le passage.} L'audit du script avait déjà
+    mesuré que le $X^2$ dépasse le seuil de 5~\%. La règle a donc été complétée avant le
+    passage~: la valeur attendue des tests vient du modèle de survie, et le $X^2$ n'est pas
+    jugé sur le seuil de 5~\%.
+  \item \textbf{Exécution}~: un seul passage, le 31/12/2026, sur le commit \code{a431a9d}~;
+    graines 22720000 à 22844999
+    (\code{tests/controles/}\allowbreak\code{graines\_admises.csv}). Le relevé est
+    \code{docs/recherche/}\allowbreak\code{2026-12-31-suivi-experience-}\allowbreak\code{constat-portefeuilles-releve.md}.
+\end{itemize}\par}
+
+\subsubsection*{Constat de simulation~: résultats}
+
+{\sloppy Des 26~comparaisons du tableau~\ref{tab:constat-suivi}, 25 sont conformes et une est un
+écart admis. Les décès observés sont, en moyenne par jeu, de 126 pour \code{sexe}, de 164 pour
+\code{facteur} et de 153 pour les autres cas.\par}
+
+% Taux simulés : exception à E3.4 à obtenir du mainteneur (CONVENTIONS.md, § 4), numéro M à citer en légende.
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{5.6cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.6cm}@{}}
+\caption{Suivi sur portefeuilles individuels, 20\,000~jeux par cas (constat de simulation).
+Proportions de jeux, en~\%, erreurs et bandes en points, sauf mention contraire~; rejets au
+seuil de 5~\%~; erreur~: erreur de Monte-Carlo, due au nombre de jeux.}
+\label{tab:constat-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Cas et grandeur}} &
+\textcolor{financeblue}{\textbf{Mesure}} &
+\textcolor{financeblue}{\textbf{Attendue}} &
+\textcolor{financeblue}{\textbf{Erreur}} &
+\textcolor{financeblue}{\textbf{Bande}} &
+\textcolor{financeblue}{\textbf{Lecture}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Cas et grandeur}} &
+\textcolor{financeblue}{\textbf{Mesure}} &
+\textcolor{financeblue}{\textbf{Attendue}} &
+\textcolor{financeblue}{\textbf{Erreur}} &
+\textcolor{financeblue}{\textbf{Bande}} &
+\textcolor{financeblue}{\textbf{Lecture}} \\
+\endhead
+\multicolumn{6}{@{}l}{\textbf{\code{vraie}}} \\
+intervalle global contient 1 & 95,63 & 95,46 & 0,15 & 0,44 & conforme \\
+nombre d'intervalles qui excluent 1 & 0,799 & 0,795 & 0,009 & 0,028 & conforme \\
+rejets du $X^2$ & 6,36 & 5,97 & 0,17 & 0,71 & conforme \\
+rejets des signes & 3,48 & 3,38 & 0,13 & 0,54 & conforme \\
+rejets des suites & 3,40 & 3,51 & 0,13 & 0,55 & conforme \\
+$O - A$ moyen, en décès & $+0{,}12$ & 0 & 0,09 & 0,26 & conforme \\
+\multicolumn{6}{@{}l}{\textbf{\code{sexe}}} \\
+intervalle global contient 1 & 95,64 & 95,50 & 0,15 & 0,44 & conforme \\
+nombre d'intervalles qui excluent 1 & 0,754 & 0,761 & 0,009 & 0,027 & conforme \\
+rejets du $X^2$ & 7,22 & 6,75 & 0,18 & 0,75 & conforme \\
+rejets des signes & 3,62 & 3,70 & 0,13 & 0,57 & conforme \\
+rejets des suites & 3,64 & 3,62 & 0,13 & 0,56 & conforme \\
+$O - A$ moyen, en décès & $-0{,}02$ & 0 & 0,08 & 0,24 & conforme \\
+\multicolumn{6}{@{}l}{\textbf{\code{facteur}}} \\
+intervalle du segment~A contient 1 & 95,67 & 95,62 & 0,14 & 0,44 & conforme \\
+intervalle du segment~B contient 1,2 & 95,36 & 95,56 & 0,15 & 0,44 & conforme \\
+intervalle global exclut 1 & 21,42 & 21,13 & 0,29 & 0,89 & conforme \\
+rejets du $X^2$ & 11,31 & 11,70 & 0,23 & 0,96 & conforme \\
+rejets des signes & 11,57 & 11,08 & 0,22 & 0,94 & conforme \\
+rejets des suites & 3,40 & 3,25 & 0,13 & 0,53 & conforme \\
+\multicolumn{6}{@{}l}{\textbf{\code{disjointe}}} \\
+intervalle global exclut 1 & 14,15 & 14,03 & 0,25 & 0,74 & conforme \\
+rejets du $X^2$ & 7,45 & 7,65 & 0,19 & 0,80 & conforme \\
+rejets des signes & 7,55 & 7,83 & 0,19 & 0,81 & conforme \\
+rejets des suites & 4,32 & 4,20 & 0,14 & 0,60 & conforme \\
+\multicolumn{6}{@{}l}{\textbf{\code{chevauchement}}} \\
+intervalle global exclut 1 & 0,52 & 0,67 & 0,06 & 0,17 & conforme \\
+rejets du $X^2$ & 6,21 & 5,49 & 0,16 & 0,68 & \textbf{écart admis} \\
+rejets des signes & 1,58 & 1,52 & 0,09 & 0,37 & conforme \\
+rejets des suites & 3,03 & 2,92 & 0,12 & 0,50 & conforme \\
+\end{longtable}
+}
+
+{\sloppy
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Table vraie.} L'intervalle du rapport global contient~1 un peu plus souvent
+    que 95~\%~; le nombre moyen d'intervalles qui excluent~1 reste sous son plafond~; les
+    signes et les suites rejettent moins souvent que le seuil. Le $X^2$ le dépasse, pour la
+    raison dite à la section~\ref{sec:suivi-khi2-niveau} (issue~\#667).
+  \item \textbf{Écart dans un segment.} Chaque intervalle de segment contient le facteur
+    vrai à la fréquence voulue. Avec environ 150~décès, un écart de 20~\% sur la moitié des
+    têtes ne fait exclure~1 à l'intervalle \emph{global} qu'une fois sur cinq~: les
+    ventilations sont nécessaires, et un intervalle global qui contient~1 ne les remplace pas.
+  \item \textbf{Table estimée, périodes disjointes.} La mortalité n'a pas changé, et
+    l'intervalle global exclut~1 près de trois fois plus souvent que 5~\%~; les signes
+    dépassent aussi le seuil. C'est l'effet calculé au
+    tableau~\ref{tab:incertitude-table-suivi}, pour un suivi qui compte presque autant de
+    décès que la construction, non un défaut du calcul.
+  \item \textbf{Chevauchement.} L'intervalle global n'exclut presque plus jamais~1~: l'écart
+    entre observés et attendus est bien tiré vers zéro
+    (section~\ref{sec:suivi-recouvrement}). C'est pourquoi l'outil ne rend ni intervalle ni
+    test quand le chevauchement est déclaré.
+\end{itemize}
+«~Conforme~» n'a pas partout la même portée. Pour les intervalles, il dit que le modèle de
+survie s'écarte de la loi de Poisson à exposition fixe de moins que la bande. Pour les tests,
+dont la valeur attendue vient déjà du modèle de survie, il dit que l'outil rend ce que rend un
+calcul indépendant~; seuls les signes et les suites, sous une table vraie, sont en outre jugés
+sur le seuil de 5~\%.\par}
+
+\medskip
+{\sloppy \textbf{L'écart admis}~: le $X^2$ du cas \code{chevauchement}, 0,72~point pour une bande
+de 0,68, sous la marge de 1~point. Un recalcul indépendant, fait par \code{actuary} et rejoué pour la
+présente rédaction, porte sur 10\,100 des 20\,000~portefeuilles du passage, sans
+\code{suivre\_experience()} ni \code{construire\_table()}~: il prévoit 602~rejets, avec une
+erreur type de~8~; l'outil en rend 606.
+L'écart ne vient donc pas du code~: il sépare deux échantillons de portefeuilles de même loi. Il
+vaut un peu plus de trois erreurs types, ce qui est peu fréquent. \emph{Réserve}~: pris ensemble,
+les cinq écarts du $X^2$ sont plus dispersés que ne le voudrait le hasard (khi-deux à
+5~degrés de liberté, $p = 0{,}3$~\%, calcul fait après coup, qui ne change pas la lecture).
+Quand le chevauchement est déclaré, l'outil ne rend pas ce test.\par}
+
+\begin{encadre}
+\small
+{\sloppy\textbf{Limites du constat.} Il vaut pour une loi de mortalité, une taille et une forme de
+portefeuille, et deux années de suivi~: ses valeurs ne se transposent pas. Le $X^2$, en
+particulier, rejette bien plus souvent une table juste sur des rentiers
+(tableau~\ref{tab:khi2-niveau-suivi}). La table estimée ne l'est que par un coefficient unique~;
+une table lissée n'a pas été éprouvée. Ne sont pas éprouvés non plus~: plusieurs contrats par
+tête, un délai de déclaration, une marge, une table fermée, des observations en agrégats. La
+table de génération, que cette version ne suit pas, relève de l'issue~\#663. Entre le commit
+mesuré et la version décrite ici, le calcul du suivi (\code{R/validation.R}) n'a changé que par
+des textes de statut et des contrôles de listes fermées.\par}
+\end{encadre}
+
+\subsubsection*{Contre-vérification par le package \code{survival}}
+
+{\sloppy Le script \code{tests/contre\_verification/suivi\_pyears.R}, qui n'emploie pas
+\code{tablexp}, découpe lui-même les séjours et calcule exposition, décès et décès attendus par
+la fonction \code{pyears} du package \code{survival}, avec une table de taux (\code{ratetable})~; les
+bornes viennent de \code{stats::poisson.test()}. Le relevé versé,
+\code{tests/contre\_verification/}\allowbreak\code{valeurs\_suivi\_pyears.csv}, a été produit le
+31/12/2026 sous R~4.3.3 avec \code{survival} 3.5.8.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Jeu}~: 608~lignes, sans aucun tirage~: 600 suivent une règle
+    arithmétique, huit sont écrites à la main pour les cas limites (naissance un 29~février,
+    décès le jour d'un anniversaire, d'un 1\textsuperscript{er}~janvier ou d'une borne de la période). Suivi de 2019 à
+    2023, 59~décès, table par sexe.
+  \item \textbf{Comparaison}, faite par \code{tests/unitaires/test\_suivi.R} sur 18~résultats
+    (global, cinq années, deux sexes, années par sexe)~: décès égaux~; exposition, attendus et
+    bornes égaux à $10^{-12}$ près en relatif.
+  \item \textbf{Convention de durée.} Cet accord suppose la convention du moteur~: une année
+    d'âge va d'un anniversaire au suivant et compte pour~1, qu'elle ait 365 ou 366~jours.
+    Sous l'usage courant de \code{pyears}, une année de 365,25~jours, les attendus
+    s'écartent de ceux du moteur d'au plus $1{,}1 \cdot 10^{-3}$ en relatif par ligne, et de
+    $8{,}4 \cdot 10^{-6}$ au global. C'est une différence de convention, non une erreur.
+  \item \textbf{Portée.} Le calcul des bornes repose des deux côtés sur la même fonction de R,
+    \code{qgamma()}~: la formule est recoupée, non la fonction. Les tests, les cellules non
+    comparées, la marge et les agrégats ne sont pas contre-vérifiés par ce relevé~; ils le
+    sont par des valeurs calculées à la main ou des identités
+    (section~\ref{sec:suivi-verifications}).
+\end{itemize}
+\code{survival} n'est chargé par aucune batterie (section~\ref{sec:harnais})~; le relevé n'est régénéré que sur ordre du
+mainteneur.\par}
 
 \subsection{Refus et avertissements}
 \label{sec:suivi-refus}
@@ -43436,7 +43634,8 @@ du rejeu d'un suivi sont aux tableaux~\ref{tab:refus-rapport} et~\ref{tab:refus-
 {\sloppy\hbadness=10000 \code{tests/unitaires/test\_suivi.R} vérifie l'entrée de la
 table, les cellules et le recouvrement (issue~\#658), les rapports, les intervalles, la
 structure et les lignes exclues (issue~\#659), le cumul par âge et les tests
-(issue~\#660), chaque test nommant la nature de son
+(issue~\#660), et lit la contre-vérification par le package \code{survival}
+(issue~\#662~; section~\ref{sec:suivi-constats}), chaque test nommant la nature de son
 attendu~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{valeurs calculées à la main}~: chaque état, les décomptes par table
@@ -43484,7 +43683,8 @@ attendu~:
     cas de 60~âges~: 40 à 25~décès attendus et 20 à 0,001~; table unique, hommes et femmes
     réunis, 500~décès attendus. Version longue, hors batterie
     (\code{tests/mesures/constat\_niveau\_tests\_suivi.R}, 4\,000~jeux, 499~réplications)~:
-    3,2 à 5,8~\% de rejets, erreur de Monte-Carlo d'au plus 0,4~point.
+    3,2 à 5,8~\% de rejets, erreur de Monte-Carlo d'au plus 0,4~point. Ces deux constats ne
+    portent pas sur le modèle de survie, objet de la section~\ref{sec:suivi-constats}.
 \end{itemize}
 \code{tests/unitaires/}\allowbreak\code{test\_rapport\_suivi.R} vérifie la fiche, le rapport et
 le rejeu (issue~\#661), sur des suivis des deux origines, en lignes et en agrégats~:
@@ -43507,9 +43707,7 @@ le rejeu (issue~\#661), sur des suivis des deux origines, en lignes et en agrég
     \code{construire\_table()}~; bilan~; chaque refus, et leur ordre.
 \end{itemize}
 La batterie de reproductibilité refait le rejeu et le rapport de R37 et de R38
-(section~\ref{sec:non-regression}).
-Aucun des constats de niveau ci-dessus ne porte sur le modèle de survie~: c'est l'objet de la
-section~\ref{sec:suivi-constats}.\par}
+(section~\ref{sec:non-regression}).\par}
 
 
 % =============================================================================
@@ -52215,13 +52413,13 @@ E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité ent
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture~; tables du moment, sans évolution future de la mortalité, ce que disent le rapport figé et l'export (issue~\#628) (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; la méthode~4 du positionnement est reportée en v2, décision M1189~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
-E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; sur de nouvelles observations, \code{suivre\_experience()} produit les rapports observés~/ attendus, global et par sous-groupes, leurs intervalles et, sur le cumul des années, les tests ($X^2$, signes, suites)~; rapport figé et rejeu du suivi produits~; issues~\#658 à~\#661~; écart nommé~: «~n'importe quelle table~» n'est pas tenu pour une table pondérée par les montants (décisions M1307 et M1314), une table de génération ou en deux objets par sexe (issue~\#663), ni une table par année calendaire~; rapports en montants~: E2.8) & \ref{sec:suivi}, \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
+E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; sur de nouvelles observations, \code{suivre\_experience()} produit les rapports observés~/ attendus, global et par sous-groupes, leurs intervalles et, sur le cumul des années, les tests ($X^2$, signes, suites)~; rapport figé et rejeu du suivi produits~; constat de simulation et contre-vérification par le package \code{survival}~; issues~\#658 à~\#662~; écart nommé~: «~n'importe quelle table~» n'est pas tenu pour une table pondérée par les montants (décisions M1307 et M1314), une table de génération ou en deux objets par sexe (issue~\#663), ni une table par année calendaire~; rapports en montants~: E2.8) & \ref{sec:suivi}, \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut~; bootstrap par têtes, sous graine et à nombre de réplications déclaré, des tables lissées et positionnées, fermées ou non, table unique construite par l'outil comprise (étape \code{incertitude}~: intervalles percentiles et erreurs types des $q_x$ avant marge, erreur Monte-Carlo à part, statut asymptotique sans couverture garantie, aucun intervalle au-delà d'un quart de réplications refusées~; contrats tirés, avec avertissement, sans identifiant de tête~; refusée sous des agrégats, sous le rôle \code{montant} et sous \code{par\_annee}~; issue~\#643~; restituée par le rapport figé, signalée par l'export, lue par la marge par quantile (E2.16), figée par R34 à R36, couverture mesurée par un constat de simulation hors CI pour les deux lissages, le SMR et les quatre fermetures~; issues~\#644 et~\#648) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8), \ref{sec:incertitude}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:non-regression} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; bornes et erreurs types par âge de la table finale avant marge quand l'étape \code{incertitude} les rend, la largeur elle-même n'étant pas calculée~; issue~\#644) & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:incertitude}, \ref{sec:rapport-fige} \\
 E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; marge par quantile de l'incertitude d'estimation, facteur calculé par table sur une rente déclarée d'après les réplications du bootstrap par têtes, au niveau et pour le risque déclarés, avec son erreur Monte-Carlo, échelle \code{intensite\_quantile}~; issue~\#531~; niveau atteint mesuré par un constat de simulation hors CI, issue~\#648) & \ref{sec:marge}, \ref{sec:marge-quantile}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
-E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts, pondérés compris (issue~\#627), et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:verifications-brut}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
-E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:incertitude} \\
+E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts, pondérés compris (issue~\#627), et par le positionnement (constat hors CI)~; intervalles et tests du suivi sur portefeuilles simulés (constat hors CI, issue~\#662) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:verifications-brut}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications}, \ref{sec:suivi-constats} \\
+E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:incertitude}, \ref{sec:suivi-tests}, \ref{sec:suivi-constats} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268, et règlement
 délégué (UE) 2015/35, art.~19 et~29 (JO L~12 du 17/01/2015, p.~L~12/31 et~L~12/35)~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; notice de l'ACPR du 17/12/2015, orientations de l'EIOPA et cahier des règles professionnelles de l'Institut des actuaires, que citent les mentions du rapport du suivi, cités par lien de même (issue~\#661)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige}, \ref{sec:suivi-rapport} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
