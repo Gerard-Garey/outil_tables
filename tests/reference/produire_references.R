@@ -96,7 +96,7 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
   if (mode != "releve" && (is.na(motif) || !nzchar(trimws(motif))))
     echouer("--motif exigé (issue et raison)")
   if (is.na(sortie)) echouer("--sortie exigé")
-  plans <- plans_reference()
+  plans <- tous_plans_reference()
   vises <- if (is.na(plans_demandes)) character(0) else if (identical(plans_demandes, "tous")) names(plans)
            else trimws(strsplit(plans_demandes, ",", fixed = TRUE)[[1L]])
   if (!length(vises) || !all(vises %in% names(plans)) || anyDuplicated(vises))
@@ -128,6 +128,10 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
   # Une entrée par plan (`entree`, ADR 0009, point 4.1 amendé), chaque entrée
   # distincte tirée une seule fois.
   entrees <- entrees_des_plans(plans)
+  # Constructions suivies par un plan de suivi (`construction_suivie`, #661), gardées
+  # au passage : chacune est construite une fois, avant les plans de suivi.
+  suivies <- unique(unlist(lapply(plans, function(p) p$construction_suivie), use.names = FALSE))
+  constructions <- list()
   for (p in plans) {
     id <- p$identifiant
     jeu <- entrees[[p$entree]]
@@ -140,9 +144,17 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
     # produit (comme les échecs d'aplatissement, d'écriture et de lecture) :
     # les autres plans sont produits et comparés, le bilan est écrit.
     # `tables_reference` : tables lues par le plan (NULL hors R8 à R10, #166, #167).
-    x <- tryCatch(construire_table(jeu$donnees, jeu$roles, p$plan, tables_reference = tables_du_plan(p)),
+    # Un plan de suivi (`nature`) appelle suivre_experience(), sur ses tables ou sur
+    # la construction du plan qu'il nomme.
+    x <- tryCatch(if (identical(p$nature, "suivi")) {
+                    if (!is.null(p$construction_suivie) && is.null(constructions[[p$construction_suivie]]))
+                      stop(sprintf("construction suivie %s non produite", p$construction_suivie))
+                    suivre_experience(jeu$donnees, jeu$roles, p$plan, tables_reference = tables_du_plan(p),
+                                      construction = if (!is.null(p$construction_suivie)) constructions[[p$construction_suivie]])
+                  } else construire_table(jeu$donnees, jeu$roles, p$plan, tables_reference = tables_du_plan(p)),
                   error = function(e) e)
     if (inherits(x, "error")) { non_produit(x, "construction en échec"); next }
+    if (id %in% suivies) constructions[[id]] <- x
     g <- tryCatch(aplatir_construction(x), refus_reference = function(e) e)
     if (inherits(g, "refus_reference")) { non_produit(g); next }
     sans <- doubles_sans_tolerance(g)

@@ -50,11 +50,17 @@
 #    plan de R18 ; R36 : #531, le plan de R35 avec une marge par quantile du
 #    bootstrap, sous un usage déclaré ; plans de méthode,
 #    point 5.2) ;
+#  - plans_suivi_reference(), jeu_suivi_reference() : plans de suivi
+#    d'expérience R37 et R38 et leur entrée commune (ADR 0029, seconde
+#    annotation, (ae) ; #661), hors de plans_reference(), dont les lecteurs
+#    appellent construire_table() ; tous_plans_reference() réunit les deux ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
-#  - aplatir_construction(x) : objet `construction` -> grandeurs (chemin,
+#  - aplatir_construction(x) : objet `construction` ou `suivi` -> grandeurs (chemin,
 #    type, valeurs), moins `execution`, `fiche$versions`, `fiche$plateforme`
-#    (point 1.1) ; valeurs de fiche/empreintes/resultat et /code remplacées
+#    (point 1.1) et, dans un suivi, `fiche$construction_suivie$version_tablexp`
+#    (annotation du 31/12/2026, (b)) ; valeurs de fiche/empreintes/resultat et
+#    /code, et des deux mêmes empreintes de la construction suivie, remplacées
 #    par le jeton "<md5>" si et seulement si elles ont la forme ^[0-9a-f]{32}$
 #    (CHEMINS_JETON_MD5 ; annotation du 20/10/2026, seconde, #67) ; tables de lignes de RESUMES_PAR_EMPREINTE résumées par
 #    @lignes et @empreinte (point 1.2) ; lignes @ de structure (point 2.3) ;
@@ -119,11 +125,15 @@ charger_utf8 <- function(fichier, envir) {
 FORMAT_REFERENCE <- "tablexp reference 1"
 CHEMIN_EMPREINTE_DONNEES <- "fiche/empreintes/donnees"
 # Comparaison de forme (ADR 0009, annotation du 20/10/2026, seconde ; #67) :
-# les deux seuls chemins dont la valeur est remplacée par JETON_MD5, liste
+# les seuls chemins dont la valeur est remplacée par JETON_MD5, liste
 # fermée, jamais une règle générique sur la forme hexadécimale (condition 1 :
 # fiche/empreintes/donnees et les lignes @empreinte restent comparées en
-# valeur). Valeurs réelles dans l'en-tête, hors comparaison (condition 2).
-CHEMINS_JETON_MD5 <- c("fiche/empreintes/resultat", "fiche/empreintes/code")
+# valeur). Valeurs réelles dans l'en-tête, hors comparaison (condition 2). Les
+# deux derniers, propres à une fiche de suivi : empreintes de la construction
+# suivie, qui varient pour les mêmes raisons (annotation du 31/12/2026, (a) ;
+# #661) ; son empreinte des données reste comparée en valeur ((c)).
+CHEMINS_JETON_MD5 <- c("fiche/empreintes/resultat", "fiche/empreintes/code",
+                       "fiche/construction_suivie/empreintes/resultat", "fiche/construction_suivie/empreintes/code")
 JETON_MD5 <- "<md5>"
 CHEMIN_REPRESENTATION <- "fiche/empreintes/representation"
 CHEMIN_RESUMES <- "etapes/donnees/resultat"
@@ -1139,7 +1149,41 @@ TOLERANCES <- c(
   # un âge (réserve d'actuary sur l'échelle `*_avant`, #542).
   "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = 1e-12,
   "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = 1e-12,
-  "marge/resultat/facteurs/ecart" = 1e-12)
+  "marge/resultat/facteurs/ecart" = 1e-12,
+  # Suivi d'expérience (#661 ; R37, R38 ; ADR 0029, seconde annotation, (ae)) : clés
+  # sous `suivi/` et `fiche/plan/suivi/`, invariant (f) de test_reproductibilite.R.
+  # Classes visées par actuary le 31/12/2026 (ADR 0029, seconde annotation, (ai)) :
+  # constat de mesure sur 23 permutations des lignes du suivi et, pour R38, de l'entrée
+  # de R25, hors plateforme de référence (tests/mesures/regle_absolue_permutation.R b78).
+  # exacte : échos du plan ; quantiles de Poisson, à valeurs entières
+  "suivi/parametres/niveau" = 0, "suivi/parametres/tranches_age" = 0, "suivi/parametres/replications" = 0,
+  "fiche/plan/suivi/niveau" = 0, "fiche/plan/suivi/tranches_age" = 0, "fiche/plan/suivi/replications" = 0,
+  "suivi/resultat/ages/observes_fluctuation_inf" = 0, "suivi/resultat/ages/observes_fluctuation_sup" = 0,
+  # 1e-14 : une ou deux opérations sur des décomptes (écart nul mesuré)
+  "suivi/resultat/intervalles/plafond" = 1e-14, "suivi/resultat/tests/erreur_monte_carlo" = 1e-14,
+  # 1e-12 : sommes et parts d'exposition (écart maximal mesuré 3,8e-15, marge 264)
+  "suivi/resultat/cellules/exposition_centrale" = 1e-12, "suivi/resultat/non_compares/exposition_centrale" = 1e-12,
+  "suivi/resultat/non_compares/exposition_autre_table" = 1e-12, "suivi/resultat/lignes/exposition_centrale" = 1e-12,
+  "suivi/resultat/ages/exposition_centrale" = 1e-12, "suivi/resultat/structure/exposition_centrale" = 1e-12,
+  "suivi/resultat/structure/part_exposition" = 1e-12, "suivi/resultat/structure/exposition_construction" = 1e-12,
+  "suivi/resultat/structure/part_exposition_construction" = 1e-12, "suivi/diagnostics/identite/recus" = 1e-12,
+  "suivi/diagnostics/identite/compares" = 1e-12, "suivi/diagnostics/identite/non_compares" = 1e-12,
+  # 1e-10 : taux de la table suivie et grandeurs qui en viennent, comme
+  # validation/resultat/cellules/{taux_table, attendus} (écart maximal mesuré
+  # 1,7e-13 sur R38, marge 588)
+  "suivi/resultat/cellules/qx_table" = 1e-10, "suivi/resultat/cellules/attendus" = 1e-10,
+  "suivi/resultat/cellules/qx_avant_marge" = 1e-10, "suivi/resultat/cellules/attendus_avant_marge" = 1e-10,
+  "suivi/resultat/lignes/attendus" = 1e-10, "suivi/resultat/lignes/rapport" = 1e-10,
+  "suivi/resultat/lignes/borne_inf" = 1e-10, "suivi/resultat/lignes/borne_sup" = 1e-10,
+  "suivi/resultat/ages/attendus" = 1e-10, "suivi/resultat/ages/rapport" = 1e-10,
+  "suivi/resultat/tests/valeur" = 1e-10, "suivi/resultat/structure/attendus" = 1e-10,
+  "suivi/resultat/structure/part_attendus" = 1e-10,
+  # Écarts O - A et leurs bornes, qui s'annulent : la classe relative ne suffit pas
+  # (2,0e-11 mesuré, marge 5). Règle absolue à déclarer au commit de création
+  # (ECHELLES_ABSOLUES refuse une clé qu'aucune référence ne porte, invariant (v)) :
+  # échelle `attendus`, facteur 1, abs_1e-10, comme residu_reponse (marge 588).
+  "suivi/resultat/lignes/ecart" = 1e-10, "suivi/resultat/lignes/ecart_borne_inf" = 1e-10,
+  "suivi/resultat/lignes/ecart_borne_sup" = 1e-10, "suivi/resultat/ages/ecart" = 1e-10)
 
 # --- règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
 # (b) et (c) ; #243, M429, M604) -----------------------------------------------
@@ -1500,8 +1544,10 @@ NOMBRE_PAR_MOTIF_R9 <- 500L
 # stocks_reference(), R14 ; #180). `multi` TRUE (R30, R31 ; #190) : même loi,
 # même période, mêmes bornes d'âge et même origine, mode uniforme_multi,
 # 50 000 têtes, 1, 2 ou 3 contrats de probabilités 0,6, 0,3 et 0,1, sous
-# GRAINE_REFERENCE_MULTI.
-simuler_reference <- function(defauts = NULL, forme = NULL, multi = FALSE) {
+# GRAINE_REFERENCE_MULTI. `periode`, `graine` : ceux du jeu, autres pour les
+# observations d'un suivi (jeu_suivi_reference() ; #661).
+simuler_reference <- function(defauts = NULL, forme = NULL, multi = FALSE, periode = PERIODE_REFERENCE,
+                              graine = if (multi) GRAINE_REFERENCE_MULTI else GRAINE_REFERENCE) {
   gm <- tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120)
   ra <- tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %")
   loi <- list(deces = list(table = gm, facteurs = c(H = 1, F = 0.6)),
@@ -1513,11 +1559,22 @@ simuler_reference <- function(defauts = NULL, forme = NULL, multi = FALSE) {
     pf$n <- 5e4
     pf$loi_contrats <- c(0.6, 0.3, 0.1)
   }
-  tablexp::simuler_portefeuille(loi, pf, PERIODE_REFERENCE, if (multi) GRAINE_REFERENCE_MULTI else GRAINE_REFERENCE,
-                                defauts = defauts, forme = forme)
+  tablexp::simuler_portefeuille(loi, pf, periode, graine, defauts = defauts, forme = forme)
 }
 
 jeu_reference <- function() list(donnees = simuler_reference(), roles = ROLES_REFERENCE)
+
+# Observations communes de R37 et de R38 (ADR 0029, seconde annotation, (ae) ;
+# #661) : loi, portefeuille et rôles de simuler_reference(), sous une période de
+# suivi postérieure à PERIODE_REFERENCE et une graine propre (plage 22710800 à
+# 22710999, libre de B78). Les deux autres graines sont celles des tests de R37 et
+# de R38.
+PERIODE_SUIVI_REFERENCE <- list(debut = as.Date("2025-01-01"), fin = as.Date("2027-12-31"))
+GRAINE_SUIVI_REFERENCE <- 22710800L
+GRAINE_TESTS_R37 <- 22710801L
+GRAINE_TESTS_R38 <- 22710802L
+jeu_suivi_reference <- function()
+  list(donnees = simuler_reference(periode = PERIODE_SUIVI_REFERENCE, graine = GRAINE_SUIVI_REFERENCE), roles = ROLES_REFERENCE)
 
 jeu_reference_defauts <- function() {
   declarations <- lapply(MOTIFS_DEFAUTS_R9, function(m)
@@ -1592,13 +1649,14 @@ GRAINE_INCERTITUDE_R34 <- 22540015L
 # (agregats_reference(), R13, R17), `stocks_reference` (stocks_reference(),
 # R14), `stocks_multi_reference` (stocks_multi_reference(), R30, R34),
 # `multi_reference` (multi_reference(), R31) ou `montants_reference`
-# (montants_reference(), R32, R33). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
+# (montants_reference(), R32, R33) ; `suivi_reference` (jeu_suivi_reference()) pour
+# les plans de suivi R37 et R38. Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
 # (entrees_des_plans()).
 tirer_entree <- function(nom)
   switch(nom, reference = jeu_reference(), reference_defauts = jeu_reference_defauts(),
          agregats_reference = agregats_reference(), stocks_reference = stocks_reference(),
          stocks_multi_reference = stocks_multi_reference(), multi_reference = multi_reference(),
-         montants_reference = montants_reference(),
+         montants_reference = montants_reference(), suivi_reference = jeu_suivi_reference(),
          stop("entrée de référence inconnue : ", nom, call. = FALSE))
 
 # Entrées des plans `plans` : liste nommée (nom de l'entrée -> list(donnees,
@@ -2223,6 +2281,43 @@ plans_reference <- function() {
 )
 }
 
+# Plans de suivi d'expérience (#661 ; ADR 0009, annotation du 30/12/2026 ; ADR 0029,
+# point 13 et seconde annotation, (ae)), à part de plans_reference(), dont les
+# lecteurs appellent construire_table() sur chaque plan. Mêmes champs, plus `nature`
+# (« suivi » ; un plan de construction n'en porte pas) et `construction_suivie` :
+# NULL, ou l'identifiant du plan de plans_reference() dont l'objet est suivi. Même
+# plan, aux déclarations, à la table et à la graine près. R37 : table de R8, reçue
+# en objet table_reference, sans marge, déclarations vides ; âges hors table, tests
+# sur la table suivie. R38 : construction de R25 (marge, zone fermée), deux usages
+# déclarés ; tests sur la table avant marge, structure comparée.
+plans_suivi_reference <- function() {
+  vide <- as.Date(character(0))
+  plan <- function(table, graine, declarations)
+    list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE_SUIVI_REFERENCE, delai_declaration = 0,
+         segmentation = "sexe",
+         etapes = list(donnees = list(exclusions = c("entree_manquante", "sexe_manquant")),
+                       exposition = list(convention = "dernier_anniversaire", par_annee = TRUE)),
+         graine = graine,
+         suivi = list(table = table, recouvrement = "aucun", niveau = 0.95, tranches_age = c(20, 50, 70), replications = 999),
+         declarations = declarations)
+  list(
+    R37 = list(identifiant = "R37", description = "suivi d'expérience de la table importée de R8 (table du moment reçue en table_reference, sans marge, clé tv), observations de 2025 à 2027 sous la loi de l'entrée de référence, sans recouvrement déclaré, déclarations vides",
+               plan = plan(list(origine = "reference", cle = "tv", avant_marge = character(0), marge = "sans_marge"), GRAINE_TESTS_R37,
+                           list(usage_suivi = character(0), date_extraction = vide, date_certification = vide, echeance_validite = vide,
+                                periode_construction = list(debut = vide, fin = vide), statistiques_demandees = character(0),
+                                changement_selection = character(0))),
+               tables_reference = tables_reference_r8, entree = "suivi_reference", nature = "suivi", construction_suivie = NULL),
+    R38 = list(identifiant = "R38", description = "suivi d'expérience de la table finale de R25 (objet construction, marge et zone fermée), mêmes observations que R37, deux usages, dates et une statistique demandée déclarés",
+               plan = plan(list(origine = "construction"), GRAINE_TESTS_R38,
+                           list(usage_suivi = c("suivi_certification", "best_estimate"), date_extraction = as.Date("2028-01-31"),
+                                date_certification = as.Date("2025-03-31"), echeance_validite = as.Date("2030-03-31"),
+                                statistiques_demandees = "rapport par sexe et par tranche", changement_selection = character(0))),
+               tables_reference = NULL, entree = "suivi_reference", nature = "suivi", construction_suivie = "R25"))
+}
+# Tous les plans de référence, constructions puis suivis : lus par la production et
+# par le contrôle des références orphelines.
+tous_plans_reference <- function() c(plans_reference(), plans_suivi_reference())
+
 # --- aplatissement (points 1 et 2.3) ------------------------------------------
 
 refus_reference <- function(chemin, message) {
@@ -2320,12 +2415,15 @@ empreinte_resume <- function(x, nom, chemin) {
 }
 
 # Rend list(types = <chr nommé par chemin>, valeurs = <liste nommée par
-# chemin>), dans l'ordre de parcours en profondeur.
+# chemin>), dans l'ordre de parcours en profondeur. Classe exacte `construction`
+# ou `suivi` (ADR 0029, point 13.2), écrite sous @classe.
 aplatir_construction <- function(x) {
-  if (!is.list(x) || !identical(class(x), "construction"))
-    refus_reference("", sprintf("objet de classe %s au lieu de construction", paste(class(x), collapse = "/")))
+  classe <- class(x)
+  if (!is.list(x) || !(identical(classe, "construction") || identical(classe, "suivi")))
+    refus_reference("", sprintf("objet de classe %s au lieu de construction ou de suivi", paste(classe, collapse = "/")))
   x$execution <- NULL
   if (is.list(x$fiche)) { x$fiche$versions <- NULL; x$fiche$plateforme <- NULL }
+  if (is.list(x$fiche$construction_suivie)) x$fiche$construction_suivie$version_tablexp <- NULL
   acc <- new.env(parent = emptyenv())
   acc$types <- character(0); acc$valeurs <- list(); acc$n <- 0L
   ajouter <- function(chemin, type, valeurs) {
@@ -2373,7 +2471,7 @@ aplatir_construction <- function(x) {
     if (!is.null(names(v))) noms(chemin, v)
     ajouter(chemin, r$type, r$valeurs)
   }
-  ajouter("@classe", "character", "construction")
+  ajouter("@classe", "character", classe)
   parcourir(unclass(x), "", "")
   # Jeton (annotation du 20/10/2026, seconde, (b)) : seulement un character de
   # longueur 1 de la forme ^[0-9a-f]{32}$ ; toute autre valeur (NA, majuscules,
@@ -3063,8 +3161,9 @@ imprimer_comparaison <- function(r, titre = "") {
   c(out, sprintf("  Verdict : %s", if (r$ok) "OK" else "ECHEC"))
 }
 
-# Fichiers <id>.tsv de `dossier` sans plan de référence (point 3.7).
-references_orphelines <- function(dossier, plans = plans_reference()) {
+# Fichiers <id>.tsv de `dossier` sans plan de référence, de construction ou de
+# suivi (point 3.7).
+references_orphelines <- function(dossier, plans = tous_plans_reference()) {
   f <- list.files(dossier, pattern = "\\.tsv$")
   f[!sub("\\.tsv$", "", f) %in% names(plans)]
 }
@@ -3179,6 +3278,10 @@ entete_reference <- function(p, plateforme, x, ci, mode, date_utc) {
       v <- x$fiche$empreintes[[n]]
       if (is.character(v) && length(v) == 1L && !is.na(v)) v else "NA"
     }, ""), paste0("fiche$empreintes/", c("resultat", "code"))),
+    # Mêmes empreintes de la construction suivie, dans une fiche de suivi (#661).
+    if (is.list(x$fiche$construction_suivie))
+      stats::setNames(vapply(c("resultat", "code"), function(n) as.character(x$fiche$construction_suivie$empreintes[[n]]), ""),
+                      paste0("fiche$construction_suivie$empreintes/", c("resultat", "code"))),
     commit = ci$commit, execution = ci$execution, adresse = ci$adresse, mode = mode,
     date = date_utc,
     # Clé en chaîne, jamais en étiquette de c() : une étiquette est un symbole,
