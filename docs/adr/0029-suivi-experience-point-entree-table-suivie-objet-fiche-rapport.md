@@ -543,3 +543,151 @@ Le rapport (#661) choisit ses mentions sur ces valeurs : en ajouter une est une 
 - **Raison** : cette p est centrale, le double de la plus petite de deux proportions ; son erreur est le double de celle de cette proportion, p/2. La formule de la brique, √(B p (1 − p)) / (B + 1), est celle d'une proportion simple : elle reste juste pour X² et les suites. Pour les signes, elle est trop petite d'un facteur √((2 − p)/(1 − p)), au moins √2 (*vérifié* par simulation : 200 000 tirages, B = 499, p de 0,02 à 0,6). Près de p = 1, la formule corrigée surestime l'erreur, car p est plafonnée à 1.
 - **`statistiques_validation()` n'est pas modifiée** et reste la seule source des statistiques, des p et du tirage. La corriger change des valeurs de R8, R9 et R10 : issue #666. Le calcul de `tests_suivi()` disparaîtra avec elle.
 - R37 et R38, créées ensuite, porteront la bonne valeur.
+
+**Suite, avant l'étape (5) (#661), 31/12/2026 : fiche, rejeu, contrôle avant le rendu, rapport, références.** *Rédigée par `architect-approfondi` (Opus, sans Fable), sur `f8e0eb3`, avant tout code de (5). Précisions de forme des points 6, 7.4, 10, 11 et 13 ; (a) à (x) ne sont pas réécrits. Noms de fonctions et de constantes indicatifs ; sont fixés : drapeaux, codes, moments, éléments, identifiants et ordre des sections, clés des mentions. Textes : `regulatory`, puis `actuary`. Essais sur une copie de `f8e0eb3` installée à part, R 4.3.3, hors plateforme de référence.*
+
+**(y) Point 10 : fiche.**
+- **Drapeaux.** `fiche/declarations` se termine par `mention_best_estimate`, `mention_periode_construction` (h), `mention_agregats_sans_annee` (n), logiques uniques, toujours présents. Les deux derniers sont évalués une fois, par `controler_recouvrement_suivi()`, qui les ajoute à la liste qu'elle rend, sorties anticipées comprises ; l'orchestration les transmet à `assembler_fiche_suivi()`.
+  - `mention_periode_construction` : origine `reference`, `aucun` déclaré, ni chevauchement au jour ni année commune relevés par cette fonction, et l'un des trois cas de (h). Sans borne déclarée, la fonction sort aujourd'hui avant tout jugement : ce cas doit rendre `TRUE`.
+  - `mention_agregats_sans_annee` : recette `agregats`, sans rôle `annee`, `aucun` déclaré, quelle que soit l'origine.
+- **Nature d'une fiche**, une seule fonction du module `rapport`, lue par `ecrire_fiche()` et `rejouer_fiche()` : *suivi* si `version_fiche_suivi` est présent et `version_fiche` absent ; *construction* sinon ; les deux présents, *double*.
+- **Texte.** `lire_fiche()` ne change pas : l'aller-retour des fiches de R37 et R38 est déjà `identical()` (*mesuré*). `ecrire_fiche()` ne change que l'en-tête d'une fiche de suivi. Aujourd'hui il écrit « version_fiche : absente », omet trois champs dans la ligne `lecture`, et dit de rejouer par `construire_table()` (*mesuré*). Il écrira : `version_fiche_suivi` ; `representation` ; `lecture`, d'après `BLOCS_LECTURE_FICHE_SUIVI` ; `rejeu`, d'après `TEXTE_REJEU_FICHE_SUIVI`. `BLOCS_LECTURE_FICHE` et `TEXTE_REJEU_FICHE` ne changent pas.
+- **`BLOCS_LECTURE_FICHE_SUIVI`**, partition d'`ORDRE_CHAMPS_FICHE_SUIVI` (test), affectation à valider par `actuary` :
+  - calculé : `plan`, `declarations`, `transition_code`, `fin_effective`, `unite_observation`, `recette`, `convention`, `unite_exposition`, `par_annee` ;
+  - hypothèses : `exclusions`, `nombre_lignes_exclues`, `avertissement_unite`, `hypothese_censure`, `hypotheses_recette`, `avertissements` ;
+  - rejeu : `version_fiche_suivi`, `versions`, `plateforme`, `roles`, `provenance`, `provenance_mention`, `empreintes`, `tables_reference`, `construction_suivie`, `graine`, `graine_mention`, `generateur`.
+- **Objet passé à la place de sa fiche.** Les refus existent, sous un message générique (*mesuré*) ; les motifs restent, le message nomme l'accès :
+
+| Reçu | `ecrire_fiche()` : `serialisation_impossible` (`rapport`) | `rejouer_fiche()` : `fiche_non_conforme` (`construire_table`) |
+|---|---|---|
+| objet `suivi` | passer `x$fiche` | passer `x$fiche` |
+| objet `rejeu` portant `suivi` | passer `r$suivi$fiche` | passer `r$suivi$fiche` |
+| objet `construction`, ou `rejeu` portant `construction` | inchangé | inchangé |
+
+**(z) Points 7.4 et 10.4 : rejeu.** Une seule fonction, `rejouer_fiche(donnees, fiche, tables_reference = NULL, construction = NULL)`, à branches explicites ; pas de seconde copie.
+- **Première couche**, `controler_plan_roles_suivi(donnees, roles, plan, provenance)` : le début de `controler_entrees_suivi()`, sans changement d'ordre ni de message, de `valider_plan_suivi()` à la convention d'âge, puis `canoniser_plan_suivi()`. Elle rend les valeurs de `controler_plan_roles()` et `plan_suivi`. `controler_entrees_suivi()` l'appelle, puis juge l'origine, les tables ou la construction, et les clés.
+- **Ordre**, contrôles nouveaux en gras :
+
+| Contrôle | Fiche de construction | Fiche de suivi |
+|---|---|---|
+| 1, nature des arguments | inchangé ; **les deux champs de version présents : `fiche_non_conforme`** | idem |
+| 2, forme des champs lus | inchangé | mêmes champs, `version_fiche_suivi` à la place de `version_fiche`, sans `decalages_age` ; **`construction_suivie` : champ présent, `NULL` ou liste dont `empreintes/resultat` et `empreintes/representation_resultat` sont des chaînes uniques** |
+| 3, version | inchangé | `VERSIONS_FICHE_SUIVI_REJEU`, version courante seule ; `version_fiche_non_admise` |
+| **3 bis, argument `construction`** | **non `NULL` : `construction_inattendue`** | **`fiche/construction_suivie` `NULL` et argument reçu : `construction_inattendue` ; l'inverse : `construction_suivie_absente`** |
+| 4 et 5, algorithme, représentation | inchangés | idem |
+| 6, première couche | `controler_plan_roles()` | `controler_plan_roles_suivi()` |
+| 7 et 7 bis, données, tables | inchangés | idem |
+| 7 ter | décalages d'âge, inchangé | **identité de la construction : `construction_suivie_discordante`** |
+| 8, une seule fois | `construire_table()` | `suivre_experience()` |
+
+- Une fiche sans aucun champ de version suit le chemin de la construction : son refus garde son message.
+- **Modules** : les trois refus nouveaux portent `construire_table`, comme tous ceux de `rejouer_fiche()` ; le point 7.4 les disait à tort sous `rapport`.
+- **`construction_suivie_discordante`** : `controler_classe_version()` sur l'objet reçu (livrable `table_suivie`, `VERSIONS_FICHE_SUIVIES`), puis ses `empreintes/representation_resultat` et `empreintes/resultat` **consignées**, comparées à celles de `fiche/construction_suivie`. Le reste du point 2.4, dont l'empreinte recalculée, est fait une fois, par `suivre_experience()`, avant toute étape : un objet altéré à empreinte consignée intacte y est refusé `objet_modifie`. La garantie du point 10.4 est la même, sans recalculer deux fois une empreinte de 5,8 s à 3·10⁶ têtes (mesure V). Le message dit la limite du point 10.5.
+- **Après l'appel** : empreintes des données, des tables et de la construction suivie égales à celles du rejeu, sinon erreur de programmation.
+- **Objet rendu** : classe `rejeu`, `list(suivi, bilan)`. Bilan de 16 lignes, mêmes colonnes et même ordre ; trois noms changent : `version_fiche_suivi`, `entrees_suivi`, et `construction_suivie` au rang de `decalages_age` (« sans objet » sous l'origine `reference`). Empreintes des données et du résultat, témoins : fonctions existantes.
+- *Mesuré* : `suivre_experience()` sur les rôles, le plan et la provenance de la fiche (relue de son texte pour R37) rend l'objet `identical()` hors `execution`.
+
+**(aa) Point 11.3 : contrôle avant le rendu.**
+- **`controler_classe_version()`** prend de la classe, dans une table fermée, deux valeurs : le champ de version (`version_fiche` ou `version_fiche_suivi`) et l'origine citée (« rendu par construire_table(), ou élément construction… », ou « rendu par suivre_experience(), ou élément suivi du résultat de rejouer_fiche() »). Sans cela, un objet `suivi` valide est refusé « version de fiche absente » (*mesuré*).
+- **`LIVRABLES_CONTROLE`** gagne l'entrée `rapport_suivi`, et deux textes par entrée, aujourd'hui écrits en dur dans les contrôles : « objet modifié après sa construction » et « objet construit par ». Les trois entrées existantes gardent leurs mots.
+- **`controler_rapport(x, livrable, classe)`** garde ses sept contrôles et leur ordre. Dépendent de la classe : la version admise, les champs de premier niveau, la liste des sections. Les contrôles 3, 5, 6 et 7 passent déjà sur un objet `suivi` (*mesuré*).
+- **Contrôle 4 du suivi** : refus `rapport_objet_invalide`, chemin cité,
+  - de tout élément qu'aucune racine ne couvre : premier niveau (`etapes`, `suivi`, `avertissements`, `fiche`, `execution`), `etapes/*`, `fiche/*`, `suivi/*`, `suivi/resultat/*`, `suivi/diagnostics/*` ;
+  - **de toute racine absente**, sauf `fiche/hypotheses_recette`, conditionnel : sinon une mention qui dépend d'un état disparaîtrait sans bruit. Ce second refus ne vaut que pour le suivi.
+- **Liste fermée** : `SECTIONS_RAPPORT_SUIVI`, de mêmes colonnes utiles que `SECTIONS_RAPPORT`.
+
+**(ab) Points 11.1 et 11.4 : document.** `ecrire_rapport(x)` : classe exacte `suivi`, document du suivi ; sinon, chemin actuel. Le squelette HTML (en-tête, sommaire, sections, octets) devient une fonction commune aux deux. La section « Rapport figé du suivi » de `R/rapport.R` se place entre `ecrire_rapport()` et l'export : elle reste sous le contrôle statique du test (aucun `format`, `sprintf`…).
+
+| Ordre | Section | Racines | Mentions (clés de (ac)) |
+|---|---|---|---|
+| 1 | `portee` | — | `portee` ; `suivi/parametres/definition_attendus`, lue ; `best_estimate` ; `effet_financier` |
+| 2 | `lecture` | — | `lecture_*` et `CONVENTIONS_TEXTE` |
+| 3 | `table_suivie` | `fiche/tables_reference`, `fiche/construction_suivie` | `table_*`, `marge_*` |
+| 4 | `declarations` | `fiche/declarations` | `declarations_*`, `recouvrement_*`, `selection_*` |
+| 5 | `donnees_recues` | `fiche/roles`, `provenance`, `provenance_mention`, `recette`, `unite_observation`, `avertissement_unite` | `unite_*` |
+| 6 | `plan` | `fiche/plan`, `transition_code`, `fin_effective`, `graine`, `graine_mention`, `generateur` | — |
+| 7 | `fiche_hypotheses` | `fiche/convention`, `unite_exposition`, `par_annee`, `exclusions`, `nombre_lignes_exclues`, `hypothese_censure`, `hypotheses_recette`, `avertissements` | — |
+| 8, 9 | `etape_donnees`, `etape_exposition` | `etapes/donnees` ; `etapes/exposition` | — |
+| 10 | `avertissements` | `avertissements` | — |
+| 11 | `parametres_suivi` | `suivi/parametres` (statuts compris) | — |
+| 12 | `comparaison` | `suivi/resultat/lignes`, `intervalles` | `lignes_*`, `intervalle_*`, `plafond_*`, `suivis_repetes` |
+| 13 | `non_compares` | `suivi/resultat/non_compares`, `lignes_exclues`, `suivi/diagnostics/identite` | `non_compares_*`, `lignes_exclues` |
+| 14 | `tests` | `suivi/resultat/tests`, `ages`, `suivi/diagnostics/tirages` | `suivi/parametres/hypothese_nulle`, lue ; `tests_*`, `ages_*` |
+| 15 | `structure` | `suivi/resultat/structure` | `structure_*` |
+| 16 | `cellules` | `suivi/resultat/cellules` | — |
+| 17 | `limites` | — | `jugement`, `duree_adhesion`, `non_produit` |
+| 18 | `identification` | `fiche/version_fiche_suivi`, `empreintes`, `versions`, `plateforme` | textes communs |
+| 19 | `rejeu` | — | `rejeu_*`, `TEXTE_REJEU_FICHE_SUIVI` |
+
+- **Deux écarts à l'ordre du point 11.4.** (1) Pas de section « zone fermée » : ses lignes (`regroupement` `etat_age`) sont dans `lignes`, les dernières de chaque table ; les extraire serait un filtre, interdit par l'ADR 0012, point 2.2. Une mention les désigne. (2) Les ventilations et l'ordre « global, années, ventilations » sont ceux de la table `lignes`, rendue d'un seul tableau.
+- **`cellules` est rendue en entier** : seul endroit où se lisent les taux de la table suivie, puisqu'elle n'est pas copiée (point 2.8). Sa taille dépend des âges, années et segments, non de la base : 136 ko sur 345 pour R38 (*mesuré*). `CHEMINS_STRUCTURE_SEULE` ne change pas.
+- **Primitives** : `lignes_racines()` et `table_colonnes()`, inchangées.
+- **Quantités absentes de l'objet** : les deux drapeaux de (y), et rien d'autre. **Conséquence pour les textes** : la mention « sens » ne peut pas dire si *cette* table donne plus ou moins de décès : il faudrait comparer deux valeurs au rendu. Elle s'écrit en règle de lecture, valable dans tous les cas (« un rapport inférieur à 1 signifie que… »). Aucun texte ne cite un nombre, sauf par renvoi au chemin qui le porte.
+
+**(ac) Point 11.5 : mentions.** Textes dans **`MENTIONS_RAPPORT_SUIVI`**, constante nouvelle de la section, clés ASCII. `MENTIONS_RAPPORT_PAR_ETAT_DE` ne change pas : son MD5 est épinglé par les tests. Textes communs repris de `MENTIONS_RAPPORT` par référence, liste fermée : `racine_absente`, `structure_seule`, `structure_colonnes`, `structure_exclues`, `lecture_4`, `empreinte_algorithme`, `empreinte_donnees`, `empreinte_fichier`, `empreinte_resultat_code`, `plateforme`, `integrite`, `integrite_hors_1`, `integrite_hors_2`. Les autres parlent d'une construction ou d'étapes absentes.
+
+*État fermé → mention* : clé `<préfixe>_<état>`, une par valeur **présente** dans la colonne, dans l'ordre de la liste fermée ; valeur sans clé : erreur de programmation. Un test compare les clés aux listes d'états. `ETATS_LIGNES_SUIVI` et `ETATS_FLUCTUATION_SUIVI`, aujourd'hui écrits en dur, deviennent des constantes de `validation`.
+
+| Emplacement à remplir | Condition, lue dans l'objet |
+|---|---|
+| `titre_document`, et un titre par section | toujours |
+| `portee` (P), `effet_financier` (F) ; `best_estimate` (B) | toujours ; `fiche/declarations/mention_best_estimate` |
+| `lecture_1`, `_2`, `_3`, `_5`, `_6`, `_7_debut`, `_7_fin` | toujours |
+| `table_reference`, `table_construction` | `suivi/parametres/origine` |
+| `table_importee`, `table_embarquee`, `table_synthetique` | `statut` présent dans `fiche/tables_reference`. La première couvre les points 2.6 et 14.2, et la TF 00-02 importée |
+| `table_code_manquant` (b) | `fiche/construction_suivie/empreintes/code` vaut `NA` |
+| `marge_sans_marge`, `marge_avec_marge`, `marge_non_declare` | `suivi/parametres/marge` |
+| `marge_avant_inconnue` ; `marge_neutre` | `avec_marge` et `avant_marge_connue` faux ; `sans_marge` et `avant_marge_connue` vrai |
+| `table_unique_par_sexe` | code `suivi_table_unique_par_sexe` dans `avertissements/code` |
+| `declarations_reportees`, `declarations_statistiques` | toujours |
+| `selection_debut`, `selection_fin` | toujours ; encadrent `changement_selection`, écrit par l'écrivain |
+| `recouvrement_aucun`, `_chevauchement`, `_inconnu` | `suivi/parametres/recouvrement` |
+| `recouvrement_non_verifiable` | `aucun`, origine `reference` (point 8.3) |
+| `recouvrement_periode_construction` (h), `recouvrement_agregats_sans_annee` (n) | les deux drapeaux |
+| `unite_contrat`, `unite_non_determinee` | `fiche/avertissement_unite` non `NA`, selon `unite_observation` |
+| `lignes_sens` | toujours |
+| `lignes_produite`, `_recouvrement_declare`, `_recouvrement_inconnu`, `_aucune_cellule_comparee` | `lignes/etat` |
+| `lignes_zone_fermee` | `etat_age` présent dans `lignes/regroupement` |
+| `intervalle_table_exacte`, `suivis_repetes` | `recouvrement` vaut `aucun` |
+| `plafond_produite`, `_sans_objet`, `_sans_intervalle` | `intervalles/etat_plafond` |
+| `non_compares_lecture`, `lignes_exclues` ; `non_compares_deux_tables` | toujours ; `avant_marge_connue` |
+| `tests_produite`, `_aucun_residu_non_nul`, `_recouvrement_declare`, `_recouvrement_inconnu`, `_table_avec_marge`, `_aucune_cellule_comparee` | `tests/etat`. La première porte la dépendance des trois tests et la lecture des signes et des suites quand O/A s'écarte de 1 ; les autres, la raison |
+| `tests_table_avant_marge` | `table_testee` vaut `avant_marge` |
+| `ages_produite`, `ages_table_non_testee` | `ages/etat_fluctuation` |
+| `structure_produite`, `_construction_inconnue`, `_exposition_centrale_absente`, `_cle_non_commune` | `structure/etat_construction` |
+| `jugement`, `duree_adhesion`, `non_produit` | toujours |
+| `rejeu_1`, `rejeu_2`, `rejeu_3` ; `TEXTE_REJEU_FICHE_SUIVI` | toujours |
+
+Hors du rapport, à viser aussi : l'entrée `rapport_suivi` de `LIVRABLES_CONTROLE`, les messages des trois refus de (z), et celui de `table_ponderee_non_suivie` (point 14.3). Un emplacement que `regulatory` ou `actuary` juge sans objet se retire, avec sa ligne ici.
+
+**(ad) Point 11.7 : expressions proscrites.** Liste unique : les 23 expressions de l'avis d'`actuary` et les trois de `regulatory`, dans un fichier de `tests/unitaires/` ; aucune copie dans `R/`.
+- **Trois niveaux** : (1) chaque expression refuse ses exemples ; (2) aucune ne frappe un texte fixe du suivi : `MENTIONS_RAPPORT_SUIVI`, titres, `TEXTE_REJEU_FICHE_SUIVI`, statuts, hypothèses, définition des attendus ; (3) aucune ne frappe un rapport rendu, ligne par ligne, balises remplacées par une espace et entités décodées, sur une série de cas aux déclarations neutres. Un compte vérifie que chaque clé paraît dans un cas au moins.
+- **Deux locales.** Le script d'origine s'arrête sous la locale C. Forme à employer : `(*UCP)(?i)` et `perl = TRUE` sur des chaînes marquées UTF-8, sans `tolower()`. *Mesuré* : 46 exemples sur 46 refusés sous `C` et `C.UTF-8` ; aucune frappe sur les textes déjà rendus pour R37 et R38 (étapes, suivi, avertissements, fiche).
+
+**(ae) Point 13 : R37 et R38.**
+- **`aplatir_construction()`** admet la classe exacte `construction` ou `suivi`, et écrit la classe lue sous `@classe`. Le parcours suffit déjà : 316 chemins pour R38, aucun refus (*mesuré*). Trois compléments :
+  - **`CHEMINS_JETON_MD5`** gagne `fiche/construction_suivie/empreintes/resultat` et `…/code`. Sans cela, R38 serait en écart à chaque commit qui touche `R/` ;
+  - `fiche/construction_suivie/version_tablexp` est écartée, comme l'est `fiche/versions` ;
+  - `TOLERANCES` : 39 chemins de type double sans classe, 36 sous `suivi/`, 3 sous `fiche/plan/suivi/` (*mesuré*). Clés qualifiées par `suivi/` et par `fiche/plan/suivi/`, avec un invariant de même forme que celui de `table/`. Classes proposées par `coder`, visées par `actuary`.
+- **Plans** : dans une fonction à part, `plans_suivi_reference()`, chaque plan portant `nature = "suivi"` et `construction_suivie` (`NULL` ou `"R25"`). `plans_reference()` garde R1 à R36 seuls : les boucles de la batterie et des mesures, qui appellent `construire_table()` sur chaque plan, ne changent pas. Lisent les deux listes : `produire_references.R` et `references_orphelines()`. R25 n'est construite qu'une fois par script. Jusqu'à leur création, R37 et R38 sont des échecs attendus.
+- **Observations communes**, entrée `suivi_reference`, tirée une fois : loi, portefeuille et rôles de `simuler_reference()` (100 000 têtes, moitié d'hommes, entrée de 20 à 75 ans, origine 01/01/2005), période du **01/01/2025 au 31/12/2027**, graine **22 710 800**.
+- **Plan commun** : vivant → décès ; même période, délai 0 ; segmentation `sexe` ; exclusions `entree_manquante` et `sexe_manquant` ; `dernier_anniversaire`, `par_annee = TRUE` ; `aucun` ; niveau 0,95 ; tranches 20, 50, 70 ; 999 réplications.
+
+| | R37 | R38 |
+|---|---|---|
+| Table | `tables_reference_r8()`, clé `tv`, `sans_marge`, sans table avant marge | objet de R25 |
+| Graine des tests | **22 710 801** | **22 710 802** |
+| Déclarations | toutes vides : drapeau (h) vrai | `usage_suivi` : les deux valeurs ; extraction 31/01/2028, certification 31/03/2025, échéance 31/03/2030 ; une statistique demandée, texte neutre |
+| Ce qu'elle couvre | table importée, âges hors table, bornes, tests sur la table suivie | marge et table avant marge, zone fermée, tests avant marge, plafond `sans_objet`, structure comparée, construction suivie, mention B |
+| O ; A ; O/A, global (*mesuré ici, non une référence*) | 1 568 ; 1 590,44 ; 0,98589 ; 44 décès non comparés | après marge : 1 612 ; 1 757,87 ; 0,91702. Avant : 1 622,59 ; 0,99347 |
+
+- **Graines** : les trois sont dans 22 710 800 à 22 710 999, plage libre de B78 ; à déclarer dans `graines_admises.csv` si `graines.R` le demande. Chaque suivi prend environ une seconde.
+- **Création** : sur la CI seule, deux productions comparées, visa du mainteneur (étape (R)). Rien n'est créé par la présente annotation.
+
+**(af) Point 16 : effet sur la construction, et preuve.** Aucun effet attendu sur R1 à R36, sur les octets de leurs fiches, rapports et exports, ni sur un message d'une construction. *Hypothèse*, à prouver au commit de (5) :
+1. comparaison de R1 à R36 par la batterie, sans régénération ;
+2. octets : `ecrire_fiche()`, `ecrire_rapport()` et `ecrire_table_finale()` sur R1 à R36, avant et après, l'empreinte du code remplacée par un jeton ; MD5 égaux. *Essayé* : deux copies qui ne diffèrent que par un commentaire de `R/` donnent les mêmes MD5 pour R1, R13 et R25 ;
+3. messages : `test_rapport.R`, `test_export.R`, `test_rejeu.R`, `test_serialisation.R`, `test_tables_reference.R` et les tests des refus de `test_suivi.R` passent **sans qu'un attendu existant soit modifié**, sauf la signature de `rejouer_fiche()`, épinglée dans deux d'entre eux ; MD5 des mentions et de `TEXTE_REJEU_FICHE` inchangés ;
+4. `graphe_modules.R` non modifié et vert.
+
+Pour le suivi, non encore livré, l'empreinte du résultat change : deux champs de plus dans la fiche. `VERSION_FICHE_SUIVI` reste 1 (point 10.1).

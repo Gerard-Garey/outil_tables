@@ -597,6 +597,9 @@ Suites : #655, #656 et #657, rattachées (M1302, M1303, M1288 ; § 1.81) ; S1 à
 - (1b) : **commitée** (`c16643f`, `237d5b6`, `74b9260`) ; audit conforme avec réserves (deux constats mineurs, *rapporté*) ; **reprise faite, audit de la reprise conforme avec réserves (un constat mineur, repris en (2))**. Consultation de forme d'`architect-approfondi` (Opus) : seconde annotation du 30/12/2026 de l'ADR 0029 (codes de refus ajoutés ; empreinte du code `NA` admise ; contrôle commun en deux fonctions). Avis d'`actuary` sur le code, porté par la même annotation, (d) à (i) : `niveau` sous `aucun` seulement et `suivi_annee_incomplete` sous `par_annee` seulement. **M1311** : (j), refus `recouvrement_contredit` étendu aux agrégats. Précisions d'`actuary`, hors M1311 : (k), avertissement sur une année civile commune ; (l), table avant marge égale à la table suivie. Le découpage tient pour (2), (3) et (5), sans refonte.
 - (2), #659, et **M1312** : **commités** (`05432dc`, `e1f2037`, `f91f356`, `371e587`) ; audits conformes (*rapporté*). Formes : ADR 0029, seconde annotation, (m) à (r). `table/zone_fermee` retiré des chemins lus.
 - (3), #660 : **commitée** (`bcffe2b`, `6c2bac6`). Validée par `actuary` ; audit conforme avec réserves, un test ajouté (*rapportés*). Une correction : erreur de Monte-Carlo de la p des signes ; **#666** pour la même formule dans la validation (§ 3, « Étape (3) de B78 »). Formes : même annotation, (t) à (x). Version courte d'un constat de niveau dans les tests ; version longue sous `tests/mesures/constat_niveau_tests_suivi.R`.
+- **(D), 31/12/2026 : tranché, #662 reste dans la branche.** Le handoff le recommandait, et un repli demandait l'accord du mainteneur ; celui-ci a demandé le 31/12/2026 de terminer la branche, sans demander de repli (*rapporté*). Aucune décision numérotée.
+- (4), #662 : **engagée** le 31/12/2026 (`coder-approfondi`, sous `tests/`, *rapporté*).
+- (5), #661 : **formes fixées** avant le codage, ADR 0029, (y) à (af), 31/12/2026 (`architect-approfondi`, Opus) ; annotation de l'ADR 0009, à accepter avec R37 et R38. Suite : textes par `regulatory-approfondi`, puis `actuary-approfondi`, aux emplacements listés en (ac) ; puis `coder-approfondi`.
 - **À prévoir aux étapes suivantes** :
   - (4), #662 (avis d'`actuary` sur (3), *rapporté*) :
     - mesurer les trois tests, comme les intervalles, sur des portefeuilles individuels : « asymptotique sous le modèle de survie » reste à mesurer ;
@@ -606,7 +609,7 @@ Suites : #655, #656 et #657, rattachées (M1302, M1303, M1288 ; § 1.81) ; S1 à
     - règle de lecture à 3 erreurs de Monte-Carlo, écrite avant le passage ; au moins 20 000 jeux si le coût le permet ;
     - hors de #662 : la table de génération du § 11 relève de #663 ;
     - **plage de graines à déclarer** : ce qui reste de la plage de B78 ne suffit pas ; la plage proposée (« Références, graines, visas ») est à dimensionner sur le nombre de cas et de jeux.
-  - (5), #661, d'après l'ADR 0029 (points 10.3, 10.4 et 11 ; seconde annotation) :
+  - (5), #661, d'après l'ADR 0029 (points 10.3, 10.4 et 11 ; seconde annotation, dont **(y) à (af), qui l'emportent sur la liste ci-dessous**) :
     - *fiche* : drapeaux `fiche/declarations/mention_periode_construction` et `mention_agregats_sans_annee` ((h), (n)) ; en-tête du texte d'une fiche de suivi ; refus d'un objet `suivi` ou `rejeu` passé à la place de sa fiche ;
     - *rejeu* : première couche des contrôles d'entrée du suivi extraite de `controler_entrees_suivi()` ; argument `construction` et ses trois refus ; élément `suivi` de l'objet `rejeu` ;
     - *contrôle avant le rendu* : nom du champ de version en paramètre de `controler_classe_version()` ; origine citée dans ses messages, aujourd'hui celle d'une construction ; entrée propre dans `LIVRABLES_CONTROLE` ; liste fermée des sections du suivi ;
@@ -618,7 +621,7 @@ Suites : #655, #656 et #657, rattachées (M1302, M1303, M1288 ; § 1.81) ; S1 à
       - tests non produits : la raison, selon l'état, et non un tableau vide ;
     - *issue* : son critère « aucune phrase sur l'orientation 87 avant lecture de la notice » est périmé (notice lue, mention B visée) ; à actualiser **avec l'accord du mainteneur** ;
     - *visas de `regulatory`* : textes de #661 et message du refus `table_ponderee_non_suivie` (point 14.3).
-- **Suite** : handoff, puis **arrêt demandé par le mainteneur**. La session suivante commence au point d'arrêt **(D)**, puis (4) #662 et (5) #661.
+- **Suite** : l'arrêt demandé après (3) est levé (31/12/2026). (4) #662 et (5) #661, puis (R), (6), (7) et (8).
 - CI de `531aeb5` : sept contrôles en `success`, le dernier à 19:28:05 UTC (*vérifié*).
 
 **Déjà décidé, à ne pas rouvrir** : recouvrement inconnu, rapport O/A seul (M1289) ; tables par génération en v1, seconde branche, prévues dès l'ADR (M1290) ; montants après la v1 (M1291) ; table après marge en premier, tests sur la table avant marge (M1292) ; #650 dans la seconde branche (M1293).
@@ -663,7 +666,7 @@ Suites : #655, #656 et #657, rattachées (M1302, M1303, M1288 ; § 1.81) ; S1 à
 | (1b) | `moteur:` #658 : `suivre_experience()`, plan de suivi, deux adapters, contrôle de la construction suivie (cinq contrôles ; fonction commune extraite de `controler_rapport()`) et relevé figé des formes, états et non comparés par table, déclarations, recouvrement, refus et avertissements, objet, fiche et empreinte | idem |
 | (2) | `moteur:` #659 : `lignes`, `intervalles`, `structure`, `lignes_exclues` | idem |
 | (3) | `moteur:` #660 : `tests`, `ages`, graine ; cellules âge × clés de la table | idem |
-| **(D)** | point d'arrêt : #662 reste ou passe à la seconde branche | session ; mainteneur s'il y a repli |
+| **(D)** | point d'arrêt : #662 reste ou passe à la seconde branche. **Tranché le 31/12/2026 : reste** | session ; mainteneur s'il y a repli |
 | (4) | `tests:` #662 : règle de lecture écrite avant le passage ; script sous `tests/mesures/` ; relevé `survival` sous `tests/contre_verification/` ; passage sur un clone isolé, hors CI | `coder-approfondi` → `audit` ; lecture par `actuary-approfondi` |
 | (5) | `moteur:` #661 : rapport figé par `ecrire_rapport()`, texte de la fiche, rejeu par `rejouer_fiche()` | `coder-approfondi` → `audit` ; textes visés par `regulatory-approfondi`, puis `actuary-approfondi` |
 | **(R)** | création de **R37** et **R38** (M1308), après l'extension d'`aplatir_construction()` ; deux productions sur la CI, comparées | session ; **visa du mainteneur** (précédent M1273) |
@@ -689,7 +692,7 @@ Suites : #655, #656 et #657, rattachées (M1302, M1303, M1288 ; § 1.81) ; S1 à
 
 **Références, graines, visas**
 - **Références** : une ou deux constructions de suivi, numérotées à partir de R37 ; nombre et forme fixés par l'ADR. R1 à R36 : aucune régénération.
-- **Graines** : plage **22 710 000 à 22 719 999**, réservée à B78 ; aucune occurrence dans `R/` ni `tests/` au plan (*vérifié*). ***31/12/2026*** : 22 710 001 à 22 710 299, essais de l'ADR ; 22 710 300 à 22 710 312, `test_suivi.R` ; 22 710 500 à 22 710 799 et 22 711 000 à 22 719 999, constat de niveau de (3), déclarées dans `graines_admises.csv` (*vérifié*). **Restent pour R37 et R38** : 22 710 313 à 22 710 499 et 22 710 800 à 22 710 999. **Pour #662** : plage nouvelle, proposée 22 720 000 à 22 749 999 (aucune occurrence dans `R/`, `tests/` ni `docs/`, *vérifié*), à déclarer avec son script. La spécification a employé 22 700 001 à 22 709 000.
+- **Graines** : plage **22 710 000 à 22 719 999**, réservée à B78 ; aucune occurrence dans `R/` ni `tests/` au plan (*vérifié*). ***31/12/2026*** : 22 710 001 à 22 710 299, essais de l'ADR ; 22 710 300 à 22 710 312, `test_suivi.R` ; 22 710 500 à 22 710 799 et 22 711 000 à 22 719 999, constat de niveau de (3), déclarées dans `graines_admises.csv` (*vérifié*). **R37 et R38** : 22 710 800 (observations communes), 22 710 801 et 22 710 802 (tests) (ADR 0029, (ae)). Restent libres : 22 710 313 à 22 710 499 et 22 710 803 à 22 710 999. **Pour #662** : plage nouvelle, proposée 22 720 000 à 22 749 999 (aucune occurrence dans `R/`, `tests/` ni `docs/`, *vérifié*), à déclarer avec son script. La spécification a employé 22 700 001 à 22 709 000.
 - **Visas du mainteneur** : acceptation de l'ADR (P) ; création des références (R). Aucune table finale, aucun verdict existant ne change.
 - **Points d'arrêt** : P ; (D) ; constat de #662 contraire à la spécification ; textes de (5) si `regulatory` et `actuary` divergent ; (R).
 

@@ -2486,3 +2486,11 @@ Issue : #531. Décision M1271. Branche `claude/bootstrap-suites` (B76), PR #649.
 **Effet sur les résultats** : aucun.
 
 Issues : #658 à #661. ADR 0029. Branche `claude/suivi-experience` (B78), PR #665.
+
+## Annotation du 31 décembre 2026 — liste fermée `CHEMINS_JETON_MD5` et chemins écartés : construction suivie (ADR 0029, (ae) ; #661)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 31/12/2026, avant l'étape (5) de `claude/suivi-experience` (B78, PR brouillon #665). **Statut : proposée ; à accepter avec la création de R37 et R38**, visée par le mainteneur à l'étape (R). Rien de ce qui précède n'est réécrit.*
+
+Une fiche de suivi porte l'identité de la construction suivie, dont son empreinte du résultat, son empreinte du code et sa version de `tablexp` (*vérifié* sur l'objet aplati de R38). Ces trois valeurs varient avec la machine ou avec chaque commit de `R/`, pour les raisons déjà retenues pour la fiche elle-même. **(a)** `CHEMINS_JETON_MD5` gagne `fiche/construction_suivie/empreintes/resultat` et `fiche/construction_suivie/empreintes/code` : comparaison de forme, valeurs réelles dans l'en-tête. **(b)** `fiche/construction_suivie/version_tablexp` est écartée, comme `fiche/versions`. **(c)** `fiche/construction_suivie/empreintes/donnees` reste comparée en valeur. La liste reste fermée. Plans de suivi, classes de tolérance et création : ADR 0029, (ae).
+
+**Effet sur R1 à R36** : aucun, ces chemins n'y existent pas.
