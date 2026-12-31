@@ -42320,7 +42320,298 @@ sont reçues, l'âge 64 n'ayant ni exposition ni décès.\par}
 \subsection{Rapports observés~/ attendus, intervalles et structure}
 \label{sec:suivi-rapports}
 
-\emph{À rédiger (issue~\#659).}
+{\sloppy Le résultat principal du suivi est la table \code{lignes}~: une ligne par
+groupe de cellules, l'ensemble du portefeuille en premier. Toutes ses sommes portent
+sur les seules cellules comparées (section~\ref{sec:suivi-cellules}). Pour un groupe
+$g$,
+\[
+  O_g = \sum_{c \in g} D_c, \qquad A_g = \sum_{c \in g} A_c, \qquad
+  \text{écart} = O_g - A_g, \qquad \text{rapport} = O_g / A_g .
+\]
+Le \emph{rapport des décès observés aux décès attendus} est le SMR~: un seul nombre,
+sous deux noms. Un rapport inférieur à~1 dit que la table annonce plus de décès qu'il
+n'en a été observé, sans dire pourquoi~; l'effet financier dépend de la garantie.
+Exposition, $O_g$, $A_g$, écart et rapport sont \emph{descriptifs}.\par}
+
+\medskip
+{\sloppy \textbf{Regroupements} (tableau~\ref{tab:regroupements-suivi}). Ils sont
+rendus dans cet ordre, pour la table suivie, puis pour la table avant marge si elle est
+connue. Les années sont des années civiles. Dans un regroupement qui partage toutes les
+cellules comparées, la somme des lignes redonne le total~: exactement pour les cellules
+et les décès, à l'arrondi près pour l'exposition et les attendus. Le cumul est ainsi la
+somme des années.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{5.6cm}p{9.0cm}@{}}
+\caption{Regroupements de la table \code{lignes}, dans leur ordre.}
+\label{tab:regroupements-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Regroupement}} &
+\textcolor{financeblue}{\textbf{Condition et contenu}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Regroupement}} &
+\textcolor{financeblue}{\textbf{Condition et contenu}} \\
+\endhead
+\code{global} & toujours~: toutes les cellules comparées, toutes années réunies \\
+\code{annee} & exposition découpée par année~: une ligne par année civile \\
+\code{tranche} & toujours~: tranches d'âges du plan, la dernière ouverte \\
+\code{sexe}, \code{segment}, \code{sexe\_segment} & clés de segmentation du suivi, chacune seule, puis croisées si les deux sont déclarées \\
+\code{annee\_sexe}, \code{annee\_segment} & exposition découpée par année~: année croisée avec chaque clé \\
+\code{sexe\_tranche}, \code{segment\_tranche}, \code{sexe\_segment\_tranche} & chaque clé, puis leur croisement, par tranche d'âges \\
+\code{etat\_age} & table issue d'une construction, dont un âge remplacé ou extrapolé se trouve entre le plus petit et le plus grand âge observés~: une ligne pour chacun des états \code{estimee}, \code{remplacee} et \code{extrapolee} \\
+\end{longtable}
+}
+
+{\sloppy La ligne globale comprend les âges fermés~; la ligne \code{estimee} les laisse
+de côté. Les âges remplacés et extrapolés reposent sur des hypothèses de fermeture
+(section~\ref{sec:table-finale}), et les seconds ont souvent trop peu de décès pour
+qu'on en conclue quoi que ce soit. Sous l'origine \code{reference}, l'état des âges est
+inconnu~: ces lignes n'existent pas.\par}
+
+\medskip
+{\sloppy \textbf{État d'une ligne.} \code{aucune\_cellule\_comparee}, qui l'emporte sur
+les autres~: décès, exposition et attendus nuls, écart, rapport et bornes manquants.
+\code{recouvrement\_declare} ou \code{recouvrement\_inconnu}~: tout sauf les bornes
+(section~\ref{sec:suivi-recouvrement}). \code{produite}~: tout, bornes comprises.\par}
+
+\medskip
+{\sloppy \textbf{Intervalle du rapport.} Les notations sont celles de la
+section~\ref{sec:positionnement-etape}~; $1 - \alpha$ est le niveau déclaré au plan.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Hypothèses.} Les $D_c$ sont indépendants, de loi
+    $\mathcal{P}(\theta_c A_c)$~; l'exposition et la table sont tenues pour fixes.
+    $\theta_c$ est le rapport, dans la cellule $c$, de la force de mortalité du
+    portefeuille à celle de la table. Aucune valeur commune n'est supposée.
+  \item \emph{Ce que l'intervalle encadre.} La somme de lois de Poisson
+    indépendantes est de Poisson~:
+    \[
+      O_g \sim \mathcal{P}(\bar\theta_g A_g), \qquad
+      \bar\theta_g = \frac{\sum_{c \in g} \theta_c A_c}{A_g}
+    \]
+    (\emph{résultat exact}). L'intervalle porte donc sur $\bar\theta_g$,
+    \textbf{moyenne des $\theta_c$ pondérée par les décès attendus}. Un rapport proche de~1
+    peut réunir des écarts opposés~: les ventilations servent à les voir.
+  \item \emph{Bornes}, par \code{smr\_poisson()}, la fonction de la validation et du
+    positionnement~:
+    \[
+      \Bigl[\,G_{O_g}^{-1}(\alpha/2),\ G_{O_g + 1}^{-1}(1 - \alpha/2)\,\Bigr] / A_g ,
+    \]
+    borne inférieure nulle si $O_g = 0$. Celles de l'écart sont ces bornes multipliées
+    par $A_g$, moins $A_g$.
+  \item \emph{Statut.} Exactes sous ces hypothèses~: l'intervalle contient
+    $\bar\theta_g$ avec une probabilité au moins égale au niveau. Asymptotiques sous le
+    modèle de survie, où l'exposition est aléatoire (section~\ref{sec:brut-poisson}).
+    Quantiles de la loi gamma par approximation numérique. En unité contrat, les décès
+    des contrats d'une même tête ne sont pas indépendants, et l'intervalle est trop
+    étroit à attendus grands (section~\ref{sec:validation-statistiques}).
+\end{itemize}
+L'intervalle valant quel que soit $\theta_c$, il garde son sens pour une table avec
+marge.\par}
+
+\medskip
+{\sloppy \textbf{Un intervalle qui contient~1 n'établit pas que la mortalité est celle
+de la table}~: avec peu de décès, il est large. Le tableau~\ref{tab:largeur-smr-suivi}
+en donne l'ordre de grandeur. Le niveau est un choix de l'utilisateur, non une
+norme.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.6cm}p{1.8cm}p{1.8cm}p{1.8cm}p{1.8cm}p{1.8cm}@{}}
+\caption{Bornes de l'intervalle du rapport au niveau 0,95, quand $O_g = A_g$ (calcul par la formule ci-dessus).}
+\label{tab:largeur-smr-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Décès observés}} &
+\textcolor{financeblue}{\textbf{10}} &
+\textcolor{financeblue}{\textbf{50}} &
+\textcolor{financeblue}{\textbf{100}} &
+\textcolor{financeblue}{\textbf{400}} &
+\textcolor{financeblue}{\textbf{1\,000}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Décès observés}} &
+\textcolor{financeblue}{\textbf{10}} &
+\textcolor{financeblue}{\textbf{50}} &
+\textcolor{financeblue}{\textbf{100}} &
+\textcolor{financeblue}{\textbf{400}} &
+\textcolor{financeblue}{\textbf{1\,000}} \\
+\endhead
+Borne inférieure & 0,48 & 0,74 & 0,81 & 0,90 & 0,94 \\
+Borne supérieure & 1,84 & 1,32 & 1,22 & 1,10 & 1,06 \\
+\end{longtable}
+}
+
+{\sloppy \textbf{Ce que l'intervalle ne mesure pas~: l'incertitude de la table.} Il ne
+mesure que l'aléa des décès du suivi. Il compare le portefeuille à la table telle
+qu'elle est, avec son erreur d'estimation. Une table estimée s'écarte de la mortalité
+dont elle est tirée~: même si cette mortalité n'a pas changé, $\bar\theta_g$ diffère
+de~1, et l'intervalle exclut~1 plus souvent que $\alpha$. L'effet se calcule dans un
+cas simple. La table est une référence multipliée par un seul coefficient,
+$\hat\theta = O_0 / B_0$, où $O_0$ est le nombre de décès de la construction et $B_0$
+leur attendu sous la référence. Soit $B_1$ l'attendu des décès du suivi sous cette
+même référence~: la table estimée annonce $A = \hat\theta B_1$. Si la mortalité vaut
+$\theta$ fois la référence dans les deux périodes, avec $O_0 \sim
+\mathcal{P}(\theta B_0)$ et $O \sim \mathcal{P}(\theta B_1)$ indépendants et des
+expositions fixes, alors $\mathrm{E}[O - A] = 0$ et, en notant $a_0 = \theta B_0$ et
+$a_1 = \theta B_1$ les nombres moyens de décès des deux périodes,
+\[
+  \operatorname{Var}(O - A) = \theta B_1 + \Bigl(\frac{B_1}{B_0}\Bigr)^2 \theta B_0
+    = a_1 \Bigl(1 + \frac{a_1}{a_0}\Bigr)
+\]
+(\emph{résultat exact}), là où l'intervalle ne compte que $a_1$. L'effet dépend donc du
+rapport entre les décès du suivi et ceux de la construction
+(tableau~\ref{tab:incertitude-table-suivi}).\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{2.8cm}p{2.8cm}p{2.0cm}p{3.0cm}p{3.0cm}@{}}
+\caption{Probabilité que l'intervalle au niveau 0,95 exclue~1 à mortalité inchangée, dans ce cas (somme numérique sur les lois de Poisson, masse omise négligeable devant les décimales données).}
+\label{tab:incertitude-table-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Décès moyens, construction ($a_0$)}} &
+\textcolor{financeblue}{\textbf{Décès moyens, suivi ($a_1$)}} &
+\textcolor{financeblue}{\textbf{$1 + a_1/a_0$}} &
+\textcolor{financeblue}{\textbf{Table exacte ($\hat\theta = \theta$)}} &
+\textcolor{financeblue}{\textbf{Table estimée}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Décès moyens, construction ($a_0$)}} &
+\textcolor{financeblue}{\textbf{Décès moyens, suivi ($a_1$)}} &
+\textcolor{financeblue}{\textbf{$1 + a_1/a_0$}} &
+\textcolor{financeblue}{\textbf{Table exacte ($\hat\theta = \theta$)}} &
+\textcolor{financeblue}{\textbf{Table estimée}} \\
+\endhead
+5\,000 & 1\,000 & 1,2 & 4,8~\% & 7,1~\% \\
+1\,000 & 200 & 1,2 & 4,8~\% & 6,9~\% \\
+1\,000 & 600 & 1,6 & 4,8~\% & 11,7~\% \\
+1\,000 & 1\,000 & 2,0 & 4,8~\% & 16,2~\% \\
+\end{longtable}
+}
+
+{\sloppy L'outil ne corrige pas l'intervalle~: ce calcul vaut pour un seul coefficient, et
+non tel quel pour une table lissée, dont l'erreur varie avec l'âge. Il restitue le nombre
+de décès observés pendant la construction, quand il est connu
+(\code{suivi/parametres/deces\_construction}), ce qui permet d'apprécier l'ordre de
+grandeur~: l'incertitude de la table compte dès que les décès du suivi ne sont plus peu
+nombreux devant ceux de la construction. Au plus ce nombre a servi à l'estimation.\par}
+
+\medskip
+{\sloppy \textbf{Plusieurs intervalles.} La table \code{intervalles} donne, pour chaque
+table, le nombre d'intervalles rendus, le nombre de ceux qui excluent~1 (borne
+inférieure supérieure à~1, ou borne supérieure inférieure à~1), et un \emph{plafond}~:
+\[
+  \mathrm{E}\bigl[\text{nombre d'intervalles qui excluent 1}\bigr]
+    \;\le\; m\,\alpha ,
+\]
+$m$ étant le nombre d'intervalles comptés. L'inégalité est \emph{exacte} si la mortalité
+est celle de la table dans chaque cellule, sous la loi de Poisson à exposition fixe~:
+chaque intervalle exclut alors~1 avec une probabilité au plus égale à $\alpha$, et
+l'espérance d'une somme est la somme des espérances, même si les intervalles sont
+dépendants. Ils le sont, puisque les lignes se recoupent. Le plafond borne une
+moyenne~: dans un suivi donné, le nombre constaté peut le dépasser sans que la table soit
+en cause. Il n'est pas toujours rendu~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{sans\_objet} pour une table suivie avec marge, dont 1 n'est pas la valeur
+    attendue du rapport~;
+  \item \code{sans\_intervalle} quand aucun intervalle n'est compté~;
+  \item si la table ne distingue pas les sexes et que le suivi les distingue, 1 n'est pas
+    la valeur attendue des lignes par sexe~: elles sont rendues avec leurs bornes, mais
+    comptées à part (\code{intervalles\_non\_comptes}). Pour les autres lignes, le plafond
+    suppose alors que la répartition du portefeuille entre sexes est celle que la table
+    représente.
+\end{itemize}
+Une marge non déclarée laisse le plafond produit~; il ne vaut pas si la table en porte
+une.\par}
+
+\medskip
+{\sloppy \textbf{Suivis répétés.} La même prudence vaut d'une année sur l'autre, et
+l'outil n'en tient pas compte. À table exacte, avec 100~décès attendus par an, un
+intervalle au niveau 0,95 exclut~1 dans 4,5~\% des cas. La probabilité que cela arrive au
+moins une fois en cinq suivis annuels est de 13,5~\% si chacun porte sur le cumul depuis
+l'origine, de 20,7~\% si chacun porte sur sa seule année~; en dix suivis, de 18,6~\% et de
+37,1~\% (calcul par les lois de Poisson, années indépendantes).\par}
+
+\medskip
+{\sloppy \textbf{Avant et après marge} (décision M1292). La table suivie est celle qui est
+employée, marge comprise~; ses lignes viennent en premier, et celles de la table avant
+marge, si elle est connue, à la suite. Si la marge multiplie la force par $k$ à tous les
+âges, les attendus d'un même ensemble de cellules sont multipliés par $k$, et le rapport
+divisé par $k$ (\emph{résultat exact})~: quand la table avant marge décrit la mortalité du
+portefeuille, la valeur attendue du rapport après marge est $1/k$, non~1. Une marge sur
+$q$ n'a pas cette propriété, car son effet sur la force dépend de l'âge~: un facteur 0,9
+sur $q$ multiplie la force par 0,8995 à $q = 0{,}01$ et par 0,8625 à $q = 0{,}5$. Les deux
+rapports se comparent à cellules égales~: \code{non\_compares} dit si les deux tables
+n'ont pas comparé les mêmes (section~\ref{sec:suivi-cellules}). Les tests
+(section~\ref{sec:suivi-tests}) ne portent jamais sur une table déclarée ou lue avec
+marge, pour laquelle l'hypothèse testée est fausse par construction.\par}
+
+\medskip
+{\sloppy \textbf{Structure du portefeuille.} Le rapport global est la moyenne des rapports
+des groupes d'un regroupement, pondérée par leur part des décès attendus~:
+\[
+  \frac{O}{A} = \sum_g \frac{A_g}{A}\,\frac{O_g}{A_g}
+\]
+(\emph{résultat exact}, sur les groupes qui ont une cellule comparée). Il peut donc changer
+d'une période à l'autre par le seul déplacement du portefeuille entre groupes. La table
+\code{structure} donne, par tranche d'âges puis par clé de segmentation, l'exposition
+\textbf{reçue}, cellules non comparées comprises, les attendus sous la table suivie, sur
+les cellules comparées, et la part de chacun. Quand la table vient d'une construction,
+l'exposition centrale reçue par celle-ci et sa part figurent à côté~: une part qui a changé
+nettement signale un portefeuille différent de celui qui a servi à la table. Un groupe
+présent d'un seul côté est gardé, avec une exposition nulle de l'autre~; les âges de la
+construction inférieurs à la première tranche ont leur ligne. Si la comparaison n'est pas
+produite, l'état en dit la raison~: \code{construction\_inconnue} (origine
+\code{reference}), \code{exposition\_centrale\_absente} (sans repli sur l'exposition
+initiale), ou \code{cle\_non\_commune} (clé que la construction ne distingue pas). Aucun
+test ne porte sur cette comparaison.\par}
+
+\medskip
+{\sloppy \textbf{Exemple calculé} (tableau~\ref{tab:exemple-lignes-suivi}~; entrées et
+attendus écrits à la main dans \code{tests/unitaires/test\_suivi.R}). Quatre cellules
+sont comparées~: hommes de 60~ans ($E^c = 100$, $D = 8$, $\tilde q = 0{,}1$) et de 70~ans
+(50, 10 et 0,2), femmes de 60~ans (200, 6 et 0,05) et de 70~ans (80, 0 et 0,1). Une
+cinquième, hommes de 59~ans (10~années, 1~décès), est hors de la table~: elle compte dans
+la structure, non dans les lignes. L'attendu des hommes de 60~ans vaut $-100 \ln(1 -
+0{,}1) = 10{,}54$. Neuf intervalles sont rendus, quatre excluent~1, et le plafond est
+$9 \times 0{,}05 = 0{,}45$. Ces quatre intervalles ne sont pas quatre indices
+distincts~: ils partagent des cellules, dont celle des femmes de 70~ans, sans
+décès.\par}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.4cm}p{1.2cm}p{0.8cm}p{1.3cm}p{1.3cm}p{1.3cm}p{2.6cm}@{}}
+\caption{Exemple de lignes, tranches d'âges de 0 à 64~ans, puis 65~ans et plus, niveau 0,95.}
+\label{tab:exemple-lignes-suivi}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Ligne}} &
+\textcolor{financeblue}{\textbf{$E^c$}} &
+\textcolor{financeblue}{\textbf{$O$}} &
+\textcolor{financeblue}{\textbf{$A$}} &
+\textcolor{financeblue}{\textbf{$O - A$}} &
+\textcolor{financeblue}{\textbf{$O/A$}} &
+\textcolor{financeblue}{\textbf{Intervalle}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Ligne}} &
+\textcolor{financeblue}{\textbf{$E^c$}} &
+\textcolor{financeblue}{\textbf{$O$}} &
+\textcolor{financeblue}{\textbf{$A$}} &
+\textcolor{financeblue}{\textbf{$O - A$}} &
+\textcolor{financeblue}{\textbf{$O/A$}} &
+\textcolor{financeblue}{\textbf{Intervalle}} \\
+\endhead
+Global & 430 & 24 & 40,38 & $-16{,}38$ & 0,594 & 0,381 à 0,884 \\
+0 à 64~ans & 300 & 14 & 20,79 & $-6{,}79$ & 0,673 & 0,368 à 1,130 \\
+65~ans et plus & 130 & 10 & 19,59 & $-9{,}59$ & 0,511 & 0,245 à 0,939 \\
+Femmes & 280 & 6 & 18,69 & $-12{,}69$ & 0,321 & 0,118 à 0,699 \\
+Hommes & 150 & 18 & 21,69 & $-3{,}69$ & 0,830 & 0,492 à 1,311 \\
+Femmes, 0 à 64~ans & 200 & 6 & 10,26 & $-4{,}26$ & 0,585 & 0,215 à 1,273 \\
+Femmes, 65~ans et plus & 80 & 0 & 8,43 & $-8{,}43$ & 0 & 0 à 0,438 \\
+Hommes, 0 à 64~ans & 100 & 8 & 10,54 & $-2{,}54$ & 0,759 & 0,328 à 1,496 \\
+Hommes, 65~ans et plus & 50 & 10 & 11,16 & $-1{,}16$ & 0,896 & 0,430 à 1,648 \\
+\end{longtable}
+}
 
 \subsection{Cumul par âge et tests}
 \label{sec:suivi-tests}
@@ -42398,6 +42689,7 @@ attendent l'étape \code{exposition}.\par}
 \code{table\_modalite\_absente} & \code{suivi} & modalité observée sans aucune valeur dans la table \\
 \code{attendus\_hors\_plage} & \code{suivi} & attendu d'une cellule hors de la plage de calcul du moteur (section~\ref{sec:positionnement-etape}) \\
 \code{aucune\_cellule\_comparable} & \code{suivi} & aucune cellule comparée sous la table suivie \\
+\code{denombrement\_hors\_plage} & \code{suivi} & nombre de décès supérieur à $2^{31} - 1$, plage des entiers du moteur~: atteint, par exemple, par la somme des décès d'agrégats exclus \\
 \end{longtable}
 }
 
@@ -42431,8 +42723,9 @@ attendent l'étape \code{exposition}.\par}
 \label{sec:suivi-verifications}
 
 {\sloppy\hbadness=10000 \code{tests/unitaires/test\_suivi.R} vérifie l'entrée de la
-table, les cellules et le recouvrement (issue~\#658), chaque test nommant la nature
-de son attendu~:
+table, les cellules et le recouvrement (issue~\#658), les rapports, les intervalles, la
+structure et les lignes exclues (issue~\#659), chaque test nommant la nature de son
+attendu~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{valeurs calculées à la main}~: chaque état, les décomptes par table
     et par motif et l'identité, sur le cas du tableau~\ref{tab:cas-suivi}~; motif et
@@ -42452,7 +42745,19 @@ de son attendu~:
   \item \textbf{recouvrement}~: les trois cas de refus, de part et d'autre de leur
     limite (dernier jour commun et lendemain, année commune et années disjointes,
     écart d'exposition juste au-dessous et juste au-dessus de la tolérance), et des
-    agrégats dont une ligne manque, qui ne sont pas reconnus.
+    agrégats dont une ligne manque, qui ne sont pas reconnus~;
+  \item \textbf{rapports et bornes}~: lignes du tableau~\ref{tab:exemple-lignes-suivi}
+    contre des valeurs calculées à la main~; bornes égales à celles de
+    \code{stats::poisson.test()} à $10^{-12}$ près en relatif, au niveau 0,9~; $O$, $A$,
+    rapport et bornes du global, des années, des tranches, des segments et des segments par
+    tranche \code{identical()} à ceux de l'étape \code{validation}, mêmes données et même
+    table~; somme des lignes de chaque regroupement égale au global~; sans borne ni
+    intervalle hors du recouvrement \code{aucun}, le reste inchangé~;
+  \item \textbf{intervalles, structure, lignes exclues}~: décomptes, plafonds et états
+    calculés à la main~; observés et attendus par état de l'âge égaux à ceux de l'étape
+    \code{fermeture} à $10^{-12}$ près en relatif~; parts de l'exposition des deux côtés,
+    modalité présente d'un seul côté comprise~; décès des lignes exclues, par motif et au
+    total, lignes datées et agrégats.
 \end{itemize}\par}
 
 
