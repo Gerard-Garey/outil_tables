@@ -2503,7 +2503,7 @@ Une fiche de suivi porte l'identité de la construction suivie, dont son emprein
 
 ## Annotation du 1er janvier 2027 — points 3.4, 9.3 et 9.5 : #667 et #650, dix-neuf références à régénérer une seule fois ; deux clés exactes dans `TOLERANCES` (638 → 640) ; une ligne de plus dans `VALIDATION_HORS_TABLE_LISSEE` ; deux issues sur un même vecteur entier
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 01/01/2027, étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : proposée**, à accepter avec le visa V1. Rien de ce qui précède n'est réécrit. Lectures : `tests/test_reproductibilite.R`, `tests/reference/outils_reference.R` et les `.tsv` à `11c2e58` (*vérifiés*).*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 01/01/2027, étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : acceptée le 01/01/2027 (M1342).** Rien de ce qui précède n'est réécrit. Lectures : `tests/test_reproductibilite.R`, `tests/reference/outils_reference.R` et les `.tsv` à `11c2e58` (*vérifiés*).*
 
 **(a) Motif et liste.** Les deux issues changent des p de la validation et du suivi, jamais une table finale. Dix-neuf références : R8, R9, R10, R15 à R21, R25, R26, R28, R29, R33, R35, R36, R37 et R38. #667 les touche toutes ; #650 en touche treize : R15 à R21, R25, R26, R28, R29, R35 et R36.
 

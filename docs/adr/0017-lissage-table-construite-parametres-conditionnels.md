@@ -529,7 +529,7 @@ Issues : #241, #239. Décision M1259. Branche `claude/bootstrap-suites` (B76), P
 
 ## Annotation du 1er janvier 2027 — point 5.5, annotation du 28/12/2026, (b), et annotation de #408, (vii) : sous `lissee`, plus de p pour les signes ni pour Wilcoxon, suites jugées sur les attendus (#650 ; M1334 à M1336)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 01/01/2027, étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : règle décidée** par le mainteneur (M1334 à M1336, *rapporté*) **; rédaction proposée**, à accepter avec le visa V1. Détail et fond : ADR 0015, annotation du même jour, (d). Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 01/01/2027, étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : règle décidée** par le mainteneur (M1334 à M1336, *rapporté*) **; rédaction acceptée le 01/01/2027 (M1342)**. Détail et fond : ADR 0015, annotation du même jour, (d). Rien de ce qui précède n'est réécrit.*
 
 **(a) Ce qui change sous `lissee`.** `signes` et `wilcoxon` ne rendent plus de p ni de grandeur dont elle dérive (`non_etabli_sous_lissage`) ; `signes/esperance_positifs_h0` devient produite ; la loi des suites se calcule sur les attendus de chaque cellule.
 

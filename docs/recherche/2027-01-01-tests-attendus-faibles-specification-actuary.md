@@ -656,3 +656,27 @@ Je ne vois pas d'erreur de fond dans l'annotation : les rejets perdus frappaient
 - **Vérifié** : textes et test actuels lus à `11c2e58` ; taux du § 16.4 relus dans les sorties du § 5 ; cas du § 16.2 exécutés sur le prototype (`a2.R`).
 - **Rapporté** : valeurs de l'ADR 0017, (c), non refaites.
 - **Graines** : plage 22 890 000 à 22 894 999, une seule employée (22 890 001), pour les cas du § 16.2.
+
+## 17. Annotation du 01/01/2027 : corrections de texte T1 à T5, après lecture du code de #667
+
+> *Consignée par la session principale (IA) d'après l'avis d'un second agent `actuary-approfondi`, qui n'a pas rédigé cette spécification (validation avant le visa V1). Les textes ci-dessous remplacent ceux des § 9 et 16 qu'ils nomment ; le reste n'est pas réécrit.*
+
+**Avis** : favorable, aucune valeur à corriger. Chaque écart du § 11 est retrouvé et expliqué. Niveau du code livré (et non du prototype), table vraie, seuil de 5 % : X² regroupé, 4,63 à 5,26 % ; G² regroupé, 4,32 à 5,34 % ; douze configurations de 4 000 à 30 000 jeux, graines 22 895 100 à 22 898 010 [S]. Une configuration (cumul ordinaire) a été prolongée : 5,67 ± 0,23 % sur 10 000 jeux, puis 4,69 ± 0,15 % sur 20 000 autres ; 5,02 ± 0,13 % en tout.
+
+- **T1, `khi2_pearson/statistique`** (§ 9.2), sous toutes les relations. L'exposition interrompue n'est pas la seule cause d'un grand terme : la division par A_c suffit.
+  > descriptif : X2 = somme sur C+ de (D - A)^2 / A, cellule par cellule ; un seul événement dans une cellule d'attendu A_c très faible peut en faire l'essentiel
+- **T2, `khi2_pearson/esperance_regroupee_h0`** (§ 9.2, 9.3 et 16.2). `{survie}` parle de niveau, ce qu'une espérance n'a pas. Élément nouveau `survie_esperance`, qui le remplace dans ces deux statuts :
+  > approximation sous le modèle de survie, où un événement interrompt l'exposition et réduit l'attendu auquel il est comparé
+- **T3, limites de `signes/p_monte_carlo` et `wilcoxon/p_monte_carlo`** : sous `independante`, placées avant la mention d'indépendance, qui reste en fin de ligne. Sous `smr`, rien à déplacer.
+- **T4, mot « seuil »**, ambigu avec les 10 attendus par groupe. `survie` : « le ramène près de alpha ». Limite des signes : « son niveau dépasse un peu alpha ».
+- **T5, mention `tests_produite`** : après « … ce qui rendrait la p trop souvent petite. », ajouter :
+  > Même ainsi, la p du X² n'est qu'approchée, un décès interrompant toujours l'exposition (colonne statut).
+
+**Ajout au § 4.2, après l'audit de #667 (constat C1).**
+> Le seuil est atteint dès que le cumul est au moins égal à seuil × (1 − 1e-10) (`TOLERANCE_SEUIL_REGROUPEMENT`), aux étapes 1 et 4. Sous `positionnee` après `smr`, les attendus d'un segment totalisent O_s, entier : sans cette tolérance, un total de 10 tomberait d'un côté ou de l'autre du seuil selon l'arrondi.
+
+Aucun groupe de R8, R9, R10, R37 et R38 ne change (écart minimal au seuil : 0,028), ni aucun texte rendu. Le niveau n'était pas en cause, les deux regroupements ne dépendant que des A_c ; la reproductibilité l'était.
+
+**Précision au § 11** : pour R8 à R10, 62 cellules sont réunies en 17 groupes et 80 restent seules, soit 97 groupes ; 60 cellules sont sous 10 attendus.
+
+**À dire dans la documentation (étape (4))** : sous `smr`, un petit portefeuille n'a souvent ni p de X² ni p de G² (17 décès et deux segments : 5 987 jeux sur 6 000 [S]).
