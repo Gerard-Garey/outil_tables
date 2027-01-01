@@ -48,11 +48,13 @@ tous <- function(...) {
 
 # --- A. Constantes et catalogue (valeur calculée à la main) -----------------------
 
-verifier("A constantes : RELATIONS_TABLE (positionnee = NA_integer_, lu du positionnement, #588, P2 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167, puis comparaison, #524)",
+verifier("A constantes : RELATIONS_TABLE (positionnee = NA_integer_, lu du positionnement, #588, P2 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, SEUIL_ATTENDUS_REGROUPEMENT = 10 et TOLERANCE_SEUIL_REGROUPEMENT = 1e-10 (#667), TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167, puis comparaison, #524)",
          identical(tablexp:::RELATIONS_TABLE, c(independante = 0L, ajustee_hors_outil = NA_integer_,
                                                   positionnee = NA_integer_, lissee = NA_integer_)) &&
            identical(tablexp:::CONVENTIONS_VALIDATION, "dernier_anniversaire") &&
            identical(tablexp:::N_MAX_WILCOXON_EXACT, 1000) && identical(tablexp:::N_MAX_RUNS_EXACT, 10000) &&
+           identical(tablexp:::SEUIL_ATTENDUS_REGROUPEMENT, 10) &&
+           identical(tablexp:::TOLERANCE_SEUIL_REGROUPEMENT, 1e-10) &&
            identical(tablexp:::TOLERANCE_RESIDU_NUL, 1e-10) &&
            identical(tablexp:::PARAMETRES_CLE_TABLE,
                      c("etapes/positionnement/table_reference", "etapes/coherence_regularite/tables_reference",
@@ -890,4 +892,100 @@ verifier("#217, mutation : annees_groupe() remplacée dans l'espace de noms par 
       grepl("aucune erreur pour 3 années et n_g = 2", r_mutee, fixed = TRUE) &&
       identical(get("annees_groupe", envir = ns), ancienne) && bindingIsLocked("annees_groupe", ns)) TRUE else
     paste("mutée :", paste(r_mutee, collapse = ""), "| vraie :", paste(r_vraie, collapse = ""))
+})
+
+# --- X2 et G2 de Monte-Carlo sur des cellules regroupées (#667) ----------------------
+# Spécification du 01/01/2027 (docs/recherche/), § 4 et 10. Natures : valeur calculée à
+# la main (groupes, statistiques) ; propriétés sur des tirages ; recalcul indépendant sur
+# le même flux de réplications ; valeurs relevées sur la version d'avant #667 (dcc366d)
+# pour les lignes inchangées. Relation positionnee : test_validation_positionnee.R.
+
+regr <- function(A, sequence = rep(1L, length(A)), seuil = 10) tablexp:::regrouper_cellules(A, sequence, seuil)
+verifier("regrouper_cellules() (valeurs calculées à la main) : âge le plus élevé d'abord, reste joint au dernier groupe fermé ; égalité au seuil ; total égal au seuil ; séquence sous le seuil jointe au dernier groupe formé ; séquences sous le seuil réunies entières ; tout sous le seuil -> un groupe ; une cellule ; aucune ; reste gardé dans sa séquence ; seuil atteint à 1e-10 près", {
+  cas <- list(
+    reste = list(c(6, 4, 8, 9, 3, 5, 7), rep(1L, 7L), c(3L, 3L, 3L, 2L, 2L, 1L, 1L)),
+    egalite = list(c(10, 4, 6), rep(1L, 3L), c(2L, 1L, 1L)),
+    j1 = list(c(0.5, 2, 4, 3.5), rep(1L, 4L), rep(1L, 4L)),
+    seconde_sous = list(c(6, 6, 12, 2, 3), c(1L, 1L, 1L, 2L, 2L), c(2L, 2L, 1L, 2L, 2L)),
+    trois_sous = list(c(3, 4, 2, 3, 1, 1, 15), c(1L, 1L, 2L, 2L, 3L, 3L, 4L), c(rep(2L, 6L), 1L)),
+    # Séquences 1 et 2 réunies (12), puis 3 et 4 (11) : deux groupes après celui de 5.
+    deux_reunions = list(c(3, 4, 5, 6, 5, 20), c(1L, 1L, 2L, 3L, 4L, 5L), c(2L, 2L, 2L, 3L, 3L, 1L)),
+    # Séquences sous le seuil après une séquence déjà groupée : réunies entre elles.
+    apres_un_groupe = list(c(20, 3, 4, 5), c(1L, 2L, 2L, 3L), c(1L, 2L, 2L, 2L)),
+    # Égalité au seuil sur des séquences réunies : 4 + 6 = 10 ferme, puis 3 + 8.
+    egalite_reunion = list(c(4, 6, 3, 8, 20), 1:5, c(2L, 2L, 3L, 3L, 1L)),
+    # Le reste d'une séquence reste dans sa séquence.
+    reste_propre = list(c(4, 12, 15, 11), c(1L, 1L, 2L, 2L), c(1L, 1L, 3L, 2L)),
+    # Seuil atteint à l'arrondi près, tolérance relative de 1e-10 : dans une séquence
+    # (le cumul de cent fois 0,1 est inférieur à 10 en double) et sur des séquences réunies.
+    arrondi_sequence = list(c(rep(0.1, 100L), 12), rep(1:2, c(100L, 1L)), rep(1:2, c(100L, 1L))),
+    arrondi_reunion = list(c(8.2, 0.1, 1.7, 12), 1:4, c(2L, 2L, 2L, 1L)),
+    dans_tolerance = list(c(10 * (1 - 1e-12), 12), 1:2, 1:2),
+    hors_tolerance = list(c(10 * (1 - 1e-8), 12), 1:2, c(1L, 1L)),
+    tout_sous = list(c(1, 1, 2, 2), c(1L, 1L, 2L, 2L), rep(1L, 4L)),
+    une = list(0.3, 1L, 1L), aucune = list(numeric(0), integer(0), integer(0)))
+  ko <- names(cas)[!vapply(cas, function(k) identical(regr(k[[1L]], k[[2L]]), k[[3L]]), NA)]
+  if (length(ko)) paste("écart :", paste(ko, collapse = ", ")) else TRUE
+})
+verifier("regrouper_cellules() (propriétés, 300 tirages, attendus multiples de 1/64 : sommes exactes) : numéros 1 à G tous employés ; tout groupe au seuil au moins, sauf un groupe unique ; dans une séquence au seuil ou plus, groupes d'âges voisins numérotés du plus élevé au plus bas ; séquence sous le seuil jamais coupée ; aucun groupe ne mêle deux séquences au seuil ; ni l'étiquette des séquences ni l'échelle commune de A et du seuil ne changent rien", {
+  ok <- tablexp:::sous_graine(22895001L, vapply(seq_len(300L), function(i) {
+    sq <- sort(sample.int(5L, sample.int(30L, 1L), replace = TRUE))
+    A <- ceiling(64 * stats::rexp(length(sq), sample(c(0.05, 0.3, 1, 5), 1L))) / 64
+    g <- regr(A, sq); G <- max(g)
+    total <- tapply(A, sq, sum)
+    somme <- tapply(A, g, sum)
+    par_sequence <- split(g, sq)
+    au_seuil <- g[total[as.character(sq)] >= 10]
+    sequences_du_groupe <- tapply(sq[total[as.character(sq)] >= 10], au_seuil, function(x) length(unique(x)))
+    all(sequences_du_groupe == 1L) &&
+      identical(sort(unique(g)), seq_len(G)) && is.integer(g) && (G == 1L || all(somme >= 10)) &&
+      (sum(A) >= 10 || G == 1L) &&
+      all(vapply(names(par_sequence), function(n) {
+        k <- par_sequence[[n]]
+        if (total[[n]] >= 10) all(diff(k) %in% c(0L, -1L)) else length(unique(k)) == 1L
+      }, NA)) &&
+      identical(regr(A, letters[sq]), g) && identical(regr(4 * A, sq, 40), g)
+  }, NA))
+  if (all(ok)) TRUE else paste("tirages en écart :", paste(which(!ok), collapse = ", "))
+})
+verifier("statistiques_test() : A = (6 ; 4 ; 8 ; 9 ; 3 ; 5 ; 7), D = (8 ; 3 ; 9 ; 5 ; 4 ; 6 ; 8) : X2 regroupé 4/18 + 9/12 + 4/12 = 1,30555555555556, G2 regroupé 1,35236235734423 ; D = 0 dans un groupe ; cinq statistiques inchangées avec ou sans groupes ; J1 : X2 = 0,4, G2 = 0,37571736305491, un groupe", {
+  A <- c(6, 4, 8, 9, 3, 5, 7); Dm <- cbind(c(8, 3, 9, 5, 4, 6, 8), c(8, 3, 9, 0, 0, 6, 8))
+  f <- function(...) tablexp:::statistiques_test(Dm, A, rep(100, 7L), A / 100, rep(1L, 7L), ...)
+  t <- f(regr(A)); sans <- f()
+  tous(x2 = proche(t$khi2_regroupe, c(4 / 18 + 9 / 12 + 4 / 12, 4 / 18 + 12 + 4 / 12), 1e-14, 0),
+       g2 = proche(t$deviance_regroupee, c(1.35236235734423, 1.35236235734423 - 2 * (9 * log(9 / 12) + 3) + 24), 1e-13, 0),
+       autres = if (identical(t[names(sans)], sans) && identical(names(sans), c("khi2", "deviance", "signes", "runs", "wilcoxon"))) TRUE
+                else "statistiques par cellule",
+       j1 = proche(valeur(s1, paste0(c("khi2_pearson/", "khi2_pearson/", "deviance/", "khi2_pearson/"),
+                                     c("groupes", "statistique_regroupee", "statistique_regroupee", "esperance_regroupee_h0"))),
+                   c(1, 0.4, 0.37571736305491, 1), 1e-13, 0))
+})
+verifier("independante : p et erreurs de X2 et de G2 refaites sur le même flux de Poisson, statistique regroupée pour l'observé et pour les réplications ; espérance G ; toutes les autres lignes égales à celles d'avant #667 (valeurs relevées à dcc366d)", {
+  A <- c(6, 4, 8, 9, 3, 5, 7); d <- c(8L, 3L, 9L, 5L, 4L, 6L, 8L); B <- 199
+  s <- sv(d, rep(100, 7L), -expm1(-A / 100), A / 100, A, rep("retenue", 7L), rep(1L, 7L), seq_along(d), 0.95, "independante", B,
+          7L)$statistiques
+  m <- tablexp:::sous_graine(7L, matrix(stats::rpois(7L * B, A), nrow = 7L))
+  reunir <- function(x) c(x[6L] + x[7L], x[4L] + x[5L], x[1L] + x[2L] + x[3L])
+  a <- c(12, 12, 18)
+  x2 <- function(x) sum((reunir(x) - a)^2 / a)
+  g2 <- function(x) { y <- reunir(x); 2 * sum(ifelse(y > 0, y * log(y / a), 0) - (y - a)) }
+  p <- c((1 + sum(apply(m, 2L, x2) >= x2(d) - 1e-12)) / (B + 1), (1 + sum(apply(m, 2L, g2) >= g2(d) - 1e-12)) / (B + 1))
+  tous(p = proche(valeur(s, c("khi2_pearson/p_monte_carlo", "deviance/p_monte_carlo")), p, 1e-15, 0),
+       relevees = proche(p, c(0.73, 0.715), 1e-15, 0),
+       erreurs = proche(valeur(s, c("khi2_pearson/erreur_monte_carlo", "deviance/erreur_monte_carlo")), sqrt(B * p * (1 - p)) / (B + 1),
+                        1e-14, 0),
+       esperance = proche(valeur(s, c("khi2_pearson/groupes", "khi2_pearson/esperance_regroupee_h0")), c(3, 3), 0, 0),
+       avant = proche(valeur(s, c("khi2_pearson/statistique", "khi2_pearson/variance_h0", "khi2_pearson/p_asymptotique",
+                                  "deviance/statistique", "deviance/p_asymptotique", "signes/p_monte_carlo", "runs/p_monte_carlo",
+                                  "wilcoxon/p_monte_carlo")),
+                      c(3.4956349206349207, 15.328968253968254, 0.83568761067006669, 3.7448662604455834, 0.80865007890935525, 0.24,
+                        0.94, 0.64), 1e-13, 0))
+})
+verifier("regroupement : ajouter des cellules non retenues (sans exposition, taux de table nul), entre les autres et en tête, ne change aucune statistique", {
+  A <- c(6, 4, 8, 9, 3, 5, 7); d <- c(8L, 3L, 9L, 5L, 4L, 6L, 8L)
+  f <- function(k, A, d, E, etat) sv(d, E, -expm1(-A / 100), A / 100, A, etat, rep(1L, length(k)), k, 0.95, "independante", 99, 7L)$statistiques
+  a <- f(1:7, A, d, rep(100, 7L), rep("retenue", 7L))
+  b <- f(0:9, c(0, A[1:3], 0, A[4:7], 0), c(0L, d[1:3], 0L, d[4:7], 0L), c(0, rep(100, 3L), 50, rep(100, 4L), 0),
+         c("sans_exposition", rep("retenue", 3L), "taux_table_nul", rep("retenue", 4L), "sans_exposition"))
+  identical(a, b)
 })

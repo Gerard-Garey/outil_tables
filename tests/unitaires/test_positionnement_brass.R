@@ -167,7 +167,9 @@ verifier("A statuts de validation sous brass (Q3, Q2, m2) : p asymptotiques de X
   sat <- "sauf segments saturés, n_s = p : D_c = A_c dans chaque cellule, à la convergence près, état contraint_par_positionnement"
   tous(p = if (all(vapply(c("khi2_pearson", "deviance"), function(s_)
                  startsWith(st(s_, "p_asymptotique"), "asymptotique : loi du khi-deux à n - p S degrés de liberté") &&
-                   endsWith(st(s_, "p_asymptotique"), m), NA))) TRUE else "p asymptotiques",
+                   endsWith(st(s_, "p_asymptotique"), paste(m, ";", enc2utf8(tablexp:::PHRASES_ATTENDUS_FAIBLES[[
+                     if (s_ == "deviance") "ajustee_g2" else "ajustee_x2"]]))), NA)) &&
+                 st("khi2_pearson", "p_asymptotique") != st("deviance", "p_asymptotique")) TRUE else "p asymptotiques",
        smr = if (grepl("O - A = somme sur C+ de (D_c - A_c)(1 - q^_c / mu^_c)", st("smr", "ecart"), fixed = TRUE)) TRUE
              else "identité",
        sature = if (grepl(sat, st("smr", "p_centrale"), fixed = TRUE) && grepl(sat, st("sous_groupes", "smr"), fixed = TRUE) &&
@@ -208,8 +210,11 @@ verifier("A statuts d'une cellule retenue d'attendu nul en double (#605) : texte
                 p_x2 = sv("khi2_pearson", "p_asymptotique"), p_g2 = sv("deviance", "p_asymptotique"),
                 signes = sv("signes", "nuls"), wilcoxon = sv("wilcoxon", "nuls"),
                 x2_pos = sp("ajustement", "khi2_pearson"), attendus_pos = sp("cellules", "attendus_positionnes"))
-    attendu <- c(x2 = "descriptif : X2 = somme sur C+ de (D - A)^2 / A ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement), approximation numérique de la valeur exacte du terme, égale à l'attendu exact, strictement positif",
-                 ddl_x2 = ddl, ddl_g2 = ddl, p_x2 = p_asym, p_g2 = p_asym,
+    attendu <- c(x2 = "descriptif : X2 = somme sur C+ de (D - A)^2 / A, cellule par cellule ; un seul événement dans une cellule d'attendu A_c très faible peut en faire l'essentiel ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement), approximation numérique de la valeur exacte du terme, égale à l'attendu exact, strictement positif",
+                 ddl_x2 = ddl, ddl_g2 = ddl,
+                 # Limites propres à chaque statistique (#667, spécification, § 16.4).
+                 p_x2 = paste(p_asym, "; constats de simulation du projet : quand des attendus A_c sont très faibles, cette p est souvent trop petite pour une table juste, et le test voit mal une table fausse"),
+                 p_g2 = paste(p_asym, "; constats de simulation du projet : quand beaucoup d'attendus A_c sont très faibles, cette p est trop grande et le test ne signale presque plus rien, que la table soit juste ou fausse ; quand les cellules les plus âgées ne comptent que quelques unités d'observation, elle est un peu trop souvent petite pour une table juste"),
                  signes = paste0("descriptif : nombre de cellules retenues de résidu nul (retirées du test)", residu),
                  wilcoxon = paste0("descriptif : nombre de cellules retenues de différence nulle (retirées du test)", residu),
                  x2_pos = "descriptif : somme sur C+_s de (D - m^)^2 / m^ ; terme posé à 0 où D = 0 et m^ est nul en double (sous-dépassement)",

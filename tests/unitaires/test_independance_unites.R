@@ -138,21 +138,22 @@ ESPERANCES_330 <- c("residus/esperance_au_dela_2", "residus/esperance_au_dela_3"
                     "fluctuation/esperance_hors_intervalle_exact",
                     "fluctuation/esperance_hors_intervalle_asymptotique")
 NIVEAU_330 <- c("signes/p_monte_carlo", "runs/p_monte_carlo", "wilcoxon/p_monte_carlo")
-# STATUTS_VALIDATION : 10 + 3 + 1 + 5 + 3 = 22 lignes de loi.
+# STATUTS_VALIDATION : 10 + 3 + 1 + 6 + 3 = 23 lignes de loi (#667 : espérance de X2
+# regroupé, nature valeur_h0).
 NATURES_V_330 <- list(
   tests = c("khi2_pearson/p_asymptotique", "khi2_pearson/p_monte_carlo", "deviance/p_asymptotique",
             "deviance/p_monte_carlo", "smr/p_inferieure", "smr/p_superieure", "smr/p_centrale",
             "smr/z_racine_cubique", "smr/p_racine_cubique", "sous_groupes/p_valeurs"),
   intervalle = c("smr/borne_inf_exacte", "smr/borne_sup_exacte", "sous_groupes/bornes_exactes"),
   variance_x2 = "khi2_pearson/variance_h0",
-  valeur_h0 = ESPERANCES_330,
+  valeur_h0 = c(ESPERANCES_330, "khi2_pearson/esperance_regroupee_h0"),
   niveau = NIVEAU_330)
-# STATUTS_VALIDATION_POSITIONNEE : 6 + 1 + 6 + 3 = 16 lignes de loi.
+# STATUTS_VALIDATION_POSITIONNEE : 6 + 1 + 7 + 3 = 17 lignes de loi.
 NATURES_P_330 <- list(
   tests = c("khi2_pearson/p_asymptotique", "khi2_pearson/p_monte_carlo", "deviance/p_asymptotique",
             "deviance/p_monte_carlo", "sous_groupes/p_valeurs", "sous_groupes/p_valeurs_asymptotiques"),
   intervalle = "sous_groupes/bornes_exactes",
-  valeur_h0 = c(ESPERANCES_330, "khi2_pearson/variance_h0"),
+  valeur_h0 = c(ESPERANCES_330, "khi2_pearson/variance_h0", "khi2_pearson/esperance_regroupee_h0"),
   niveau = NIVEAU_330)
 # STATUTS_IMPORTANCE : 3 + 1 = 4 lignes de loi.
 NATURES_I_330 <- list(
@@ -454,7 +455,7 @@ verifier("#403 F403 (e) hypothèses nulles de la validation (littéral de la sp�
 # la cause de etat_de.
 for (e in ETATS_403) local({
   e <- e
-  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION_PAR_ETAT_DE (littéral de la spécification) : marqueur une fois sur les 22 lignes de loi, jamais ailleurs ; conséquence de la nature de chaque ligne (10 tests, 3 intervalles, 1 variance Var(X2), 5 valeurs sous H0 (i), 3 niveaux) ; mention en fin de statut, avant la relation ajustee_hors_outil pour les deux lignes sous_groupes ; etat_de = \"%s\"", e),
+  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION_PAR_ETAT_DE (littéral de la spécification) : marqueur une fois sur les 23 lignes de loi, jamais ailleurs ; conséquence de la nature de chaque ligne (10 tests, 3 intervalles, 1 variance Var(X2), 6 valeurs sous H0 (i), 3 niveaux) ; mention en fin de statut, avant la relation ajustee_hors_outil pour les deux lignes sous_groupes ; etat_de = \"%s\"", e),
     {
       s <- table_403("STATUTS_VALIDATION", e); k <- cle_159(s); st <- enc2utf8(s$statut)
       ec <- ecart_159(s, LOI_V_330)
@@ -470,7 +471,7 @@ for (e in ETATS_403) local({
         "sous_groupes : mention avant la relation ajustee_hors_outil"
       else TRUE
     })
-  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (littéral de la spécification) : marqueur une fois sur les 16 lignes (22 lignes de loi moins les 7 lignes smr non produites, plus sous_groupes/p_valeurs_asymptotiques), jamais ailleurs (aucun doublon) ; conséquence de la nature de chaque ligne (6 tests, 1 intervalle, 6 valeurs sous H0 (i) dont khi2_pearson/variance_h0, 3 niveaux) ; etat_de = \"%s\"", e), {
+  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (littéral de la spécification) : marqueur une fois sur les 17 lignes (23 lignes de loi moins les 7 lignes smr non produites, plus sous_groupes/p_valeurs_asymptotiques), jamais ailleurs (aucun doublon) ; conséquence de la nature de chaque ligne (6 tests, 1 intervalle, 7 valeurs sous H0 (i) dont khi2_pearson/variance_h0, 3 niveaux) ; etat_de = \"%s\"", e), {
     s <- table_403("STATUTS_VALIDATION_POSITIONNEE", e)
     ec <- ecart_159(s, unlist(NATURES_P_330, use.names = FALSE))
     if (!isTRUE(ec)) ec
@@ -670,8 +671,8 @@ DECOMPTES_359 <- list(
   STATUTS_BRUT = c(brut_intervalle = 7L, brut_variance = 1L),
   STATUTS_LISSAGE_POISSON = c(credibilite = 2L),
   STATUTS_POSITIONNEMENT = c(intervalle = 8L),
-  STATUTS_VALIDATION = c(intervalle = 3L, niveau = 3L, tests = 10L, valeur_h0 = 5L, variance = 1L),
-  STATUTS_VALIDATION_POSITIONNEE = c(intervalle = 1L, niveau = 3L, tests = 6L, valeur_h0 = 6L),
+  STATUTS_VALIDATION = c(intervalle = 3L, niveau = 3L, tests = 10L, valeur_h0 = 6L, variance = 1L),
+  STATUTS_VALIDATION_POSITIONNEE = c(intervalle = 1L, niveau = 3L, tests = 6L, valeur_h0 = 7L),
   STATUTS_IMPORTANCE = c(intervalle = 3L, variance = 1L),
   STATUTS_HOMOGENEITE = c(contraste_segments = 1L, ecart_minimal = 2L, tests_segments = 3L),
   HYPOTHESE_HOMOGENEITE = c(tests_segments = 1L))

@@ -113,7 +113,9 @@ verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) 
   # mention selon la nature de la grandeur, 9 lignes ; avant #330 :
   # 4b66eb3d650c8a0483869866dce8cf12) puis par #359 (natures tests et
   # intervalle qualifiées, 13 lignes ; avant #359 :
-  # 8b23686a0db0aed8993e24c8fdbc62b4),
+  # 8b23686a0db0aed8993e24c8fdbc62b4) puis par #667 (quatre lignes de plus,
+  # X2 et G2 de Monte-Carlo sur des cellules regroupées, limites des p des
+  # signes et de Wilcoxon ; avant #667 : 571dbf165e06f7d2a95ed371558940ec),
   # valeur écrite en dur (identité exacte) : octets bruts des
   # chaînes (charToRaw, sans conversion), champs séparés par une tabulation,
   # lignes par un saut de ligne ; indépendante de la locale d'installation
@@ -141,7 +143,7 @@ verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) 
                         grepl("pbinom ; table positionnée sur ces données", k("signes", "p_exacte"), fixed = TRUE,
                               useBytes = TRUE))
                       TRUE else paste(grep("[^ ];", b$statut, useBytes = TRUE, value = TRUE), collapse = " | "),
-    independante = if (identical(unname(tools::md5sum(f)), "571dbf165e06f7d2a95ed371558940ec")) TRUE
+    independante = if (identical(unname(tools::md5sum(f)), "e3acb6250f31ec9d32f32a3ec78fcfc4")) TRUE
                    else "STATUTS_VALIDATION modifié")
 })
 verifier("A statuts_validation() : switch à trois valeurs, erreur de programmation par défaut", tous(
@@ -257,10 +259,11 @@ verifier("multinomiales (#168) : groupe sans cellule d'effectif positif -> erreu
            else conditionMessage(e),
        nul = if (identical(a$m, b$m) && identical(a$g3, rep(7, 97))) TRUE else "groupe vide d'effectif nul")
 })
-verifier("J1 positionné : reproductible au bit près à graine égale ; Monte-Carlo par réplications multinomiales (p-valeurs dans ]0, 1])", {
+verifier("J1 positionné : reproductible au bit près à graine égale ; Monte-Carlo par réplications multinomiales (p-valeurs dans ]0, 1]) ; X2 et G2 : un seul groupe (A = 12, #667), contraint_par_positionnement", {
   a <- pos_j(B = 199, graine = 7L); b <- pos_j(B = 199, graine = 7L)
-  p <- valeur(a$statistiques, c("khi2_pearson/p_monte_carlo", "deviance/p_monte_carlo", "runs/p_monte_carlo"))
-  identical(a, b) && all(p > 0 & p <= 1)
+  p <- valeur(a$statistiques, c("signes/p_monte_carlo", "runs/p_monte_carlo", "wilcoxon/p_monte_carlo"))
+  identical(a, b) && all(p > 0 & p <= 1) &&
+    all(etat_de(a$statistiques, c("khi2_pearson/p_monte_carlo", "deviance/p_monte_carlo")) == "contraint_par_positionnement")
 })
 
 # --- D. Loi d'une somme de binomiales (valeur calculée à la main ; recoupement) ----
@@ -513,6 +516,7 @@ local({
 # avec theta^ = D / A~ (S = 1 et S = 2 ; E^c = 7 et 13,7) ; témoin ddl = 1
 # (un segment de deux cellules).
 TESTS_A1 <- c("khi2_pearson/variance_h0",  # #179
+              "khi2_pearson/esperance_regroupee_h0",  # #667
               paste0(rep(c("khi2_pearson", "deviance"), each = 3L), "/",
                      c("p_asymptotique", "p_monte_carlo", "erreur_monte_carlo")),
               paste0("signes/", c("statistique", "p_asymptotique", "p_exacte", "p_monte_carlo", "erreur_monte_carlo")),
@@ -531,7 +535,8 @@ etats_a1 <- function(S) {
   cles <- paste(s$statistique, s$grandeur, sep = "/")
   list(ddl = valeur(s, "khi2_pearson/ddl"), contraints = sort(cles[s$etat == "contraint_par_positionnement"]),
        na_tests = all(is.na(valeur(s, TESTS_A1))), tirages = S$tirages_effectues,
-       produits = all(!is.na(valeur(s, c("khi2_pearson/statistique", "deviance/statistique", "signes/esperance_positifs_h0",
+       produits = all(!is.na(valeur(s, c("khi2_pearson/statistique", "deviance/statistique", "khi2_pearson/groupes",
+                                         "khi2_pearson/statistique_regroupee", "deviance/statistique_regroupee", "signes/esperance_positifs_h0",
                                          "residus/esperance_au_dela_2", "fluctuation/esperance_hors_intervalle_exact")))))
 }
 verifier("A1 : ddl = n - S = 0 (une cellule par segment ; S = 1 et S = 2 ; E^c = 7 et 13,7) -> mêmes états et mêmes NA : tests contraint_par_positionnement, aucun tirage ; ddl, X2, G2, espérances et fluctuation produits", {
@@ -543,10 +548,12 @@ verifier("A1 : ddl = n - S = 0 (une cellule par segment ; S = 1 et S = 2 ; E^c =
   all(vapply(e, function(a) identical(a$ddl, 0) && identical(a$contraints, attendu) && a$na_tests &&
                identical(a$tirages, 0L) && a$produits, NA))
 })
-verifier("A1 témoin : ddl = 1 (un segment de deux cellules) -> tests produits, B tirages", {
+verifier("A1 témoin : ddl = 1 (un segment de deux cellules) -> tests produits, B tirages ; p de Monte-Carlo de X2 et G2 contraintes, les deux cellules tenant dans un groupe (#667)", {
   a <- etats_a1(une_cellule(c(7, 13.7), c(3L, 1L), c(1L, 1L)))
   identical(a$ddl, 1) && identical(a$tirages, 99L) &&
-    !any(c("khi2_pearson/p_asymptotique", "khi2_pearson/p_monte_carlo") %in% a$contraints)
+    !any(c("khi2_pearson/variance_h0", "khi2_pearson/p_asymptotique", "signes/p_monte_carlo", "runs/p_monte_carlo",
+           "wilcoxon/p_monte_carlo") %in% a$contraints) &&
+    all(c("khi2_pearson/p_monte_carlo", "deviance/p_monte_carlo") %in% a$contraints)
 })
 
 # --- F. Refus avant exécution (valeur calculée à la main : module, motif, ordre) ----
@@ -722,7 +729,8 @@ verifier("T179.1 statuts : p asymptotique de X2 avec 2 + 1/A_c (independante) et
                 fixed = TRUE)) TRUE else "phrases partagées différentes entre les tables"
     }),
     ligne = if (all(vapply(list(a, b), function(s)
-                  identical(ordre(s), c("statistique", "ddl", "variance_h0", "p_asymptotique", "p_monte_carlo",
+                  identical(ordre(s), c("statistique", "ddl", "variance_h0", "p_asymptotique", "groupes",
+                                        "statistique_regroupee", "esperance_regroupee_h0", "p_monte_carlo",
                                         "erreur_monte_carlo")) &&
                     isTRUE(s$sous_h0[s$statistique == "khi2_pearson" & s$grandeur == "variance_h0"]), NA)))
               TRUE else "ligne variance_h0")
@@ -1309,4 +1317,120 @@ verifier("#350 C4 sous-groupes de positionnee : segment 1 complet de 1e9 décès
               else "coût <= N_MAX_PRODUITS_CONVOLUTION",
        etat_partiels = if (identical(m2$valeur$etat, rep("convolution_au_dela_n_max", 2L))) TRUE
                        else paste(m2$valeur$etat, collapse = ", "))
+})
+
+# --- M. X2 et G2 de Monte-Carlo sur des cellules regroupées (#667) ------------------
+# Spécification du 01/01/2027, § 4.3, 10 et 16.2. Natures : valeur calculée à la main
+# (groupes, espérance, états) ; recalcul indépendant sur le même flux de réplications ;
+# valeurs relevées sur la version d'avant #667 (dcc366d) pour les lignes inchangées.
+
+# Cellules retenues d'attendus A, un segment par séquence ; la somme des D de chaque
+# segment égale celle des A (theta estimé sur ces cellules).
+sv_g <- function(D, A, seg, B = 199, graine = 7L)
+  sv(as.integer(D), rep(100, length(D)), -expm1(-A / 100), A / 100, A, rep("retenue", length(D)), seg, seq_along(D), 0.95,
+     "positionnee", B, graine, seg)
+REGROUPEES <- c("khi2_pearson/groupes", "khi2_pearson/statistique_regroupee", "deviance/statistique_regroupee")
+P_REGROUPEES <- as.vector(outer(c("khi2_pearson/", "deviance/"), c("p_monte_carlo", "erreur_monte_carlo"), paste0))
+verifier("regroupement sous smr : A = (6 ; 8 ; 12 | 4 ; 5), D = (9 ; 7 ; 10 | 6 ; 3) : groupes (2, 2, 1 | 2, 2), le second réunissant deux segments ; X2 et G2 regroupés ; espérance 14/26 + 168/(26 x 23), et non G - S = 0, égale à la moyenne des réplications à quatre erreurs types ; p et erreurs refaites sur le même flux multinomial", {
+  A <- c(6, 8, 12, 4, 5); D <- c(9, 7, 10, 6, 3); seg <- c(1L, 1L, 1L, 2L, 2L); B <- 1999
+  s <- sv_g(D, A, seg, B)$statistiques
+  grouper <- function(d) c(d[3L], sum(d[-3L]))
+  a <- c(12, 23)
+  x2 <- function(d) sum((grouper(d) - a)^2 / a)
+  g2 <- function(d) 2 * sum(ifelse(grouper(d) > 0, grouper(d) * log(grouper(d) / a), 0) - (grouper(d) - a))
+  m <- tablexp:::sous_graine(7L, vapply(seq_len(B), function(j)
+    c(stats::rmultinom(1L, 26, A[1:3] / 26), stats::rmultinom(1L, 9, A[4:5] / 9)), numeric(5L)))
+  xr <- apply(m, 2L, x2); gr <- apply(m, 2L, g2)
+  p <- c(1 + sum(xr >= x2(D) - 1e-12), 1 + sum(gr >= g2(D) - 1e-12)) / (B + 1)
+  e <- 14 / 26 + 168 / (26 * 23)
+  tous(groupes = proche(valeur(s, "khi2_pearson/groupes"), 2, 0, 0),
+       stat = proche(valeur(s, REGROUPEES[-1L]), c(4 / 12 + 4 / 23, g2(D)), 1e-12, 0),
+       esperance = proche(valeur(s, "khi2_pearson/esperance_regroupee_h0"), e, 1e-14, 0),
+       moyenne = if (abs(mean(xr) - e) <= 4 * stats::sd(xr) / sqrt(B)) TRUE else paste("moyenne", mean(xr)),
+       p = proche(valeur(s, P_REGROUPEES), c(p, sqrt(B * p * (1 - p)) / (B + 1)), 1e-14, 0),
+       etats = if (all(etat_de(s, c(REGROUPEES, "khi2_pearson/esperance_regroupee_h0", P_REGROUPEES)) == "produite")) TRUE
+               else "états")
+})
+verifier("regroupement sous smr : espérance égale à G - S sans groupe commun à deux segments (A = (10 ; 12 | 11 ; 13 ; 15), G = 5, S = 2) ; un segment de deux séquences d'un groupe chacune (A = 12 | 13) n'est pas contraint : la condition se juge par segment, non par séquence", {
+  s <- sv_g(c(9, 13, 14, 12, 13), c(10, 12, 11, 13, 15), c(1L, 1L, 2L, 2L, 2L))$statistiques
+  a <- c(12, 13)
+  d <- sv(c(10L, 15L), c(100, 100), -expm1(-a / 100), a / 100, a, rep("retenue", 2L), 1:2, c(60, 60), 0.95, "positionnee", 99, 7L,
+          c(1L, 1L))$statistiques
+  tous(groupes = proche(valeur(s, "khi2_pearson/groupes"), 5, 0, 0),
+       esperance = proche(valeur(s, "khi2_pearson/esperance_regroupee_h0"), 3, 1e-14, 0),
+       deux_sequences = proche(valeur(d, c("khi2_pearson/groupes", "khi2_pearson/esperance_regroupee_h0")), c(2, 1), 1e-14, 0),
+       produites = if (all(etat_de(d, P_REGROUPEES) == "produite")) TRUE else "p de X2 et G2")
+})
+verifier("regroupement sous smr (A2) : chaque segment dans un seul groupe -> groupes et statistiques regroupées produits (0 à l'arrondi près), espérance, p et erreurs de X2 et G2 NA, contraint_par_positionnement : (a) un groupe par segment, (c) trois segments réunis en un groupe : signes, suites et Wilcoxon produits, B tirages ; (b) n = S : aucun test, aucun tirage", {
+  cas <- list(a = sv_g(c(8, 6, 4, 8), c(6, 8, 5, 7), c(1L, 1L, 2L, 2L)),
+              c = sv_g(c(3, 1, 2, 2, 1, 5), c(2, 2, 3, 1, 2, 4), rep(1:3, each = 2L)),
+              b = sv_g(c(11, 12), c(11, 12), 1:2))
+  tests <- as.vector(outer(c("signes/", "runs/", "wilcoxon/"), c("p_monte_carlo", "erreur_monte_carlo"), paste0))
+  un <- function(n, G) {
+    x <- cas[[n]]; s <- x$statistiques
+    na <- c("khi2_pearson/esperance_regroupee_h0", P_REGROUPEES)
+    # X2 et G2 par cellule, leurs ddl et p asymptotiques : règle inchangée (ddl = 0 seul).
+    asym <- if (n == "b") "contraint_par_positionnement" else "produite"
+    tous(groupes = proche(valeur(s, "khi2_pearson/groupes"), G, 0, 0), nulles = proche(valeur(s, REGROUPEES[-1L]), c(0, 0), 0, 1e-12),
+         etats = if (all(etat_de(s, REGROUPEES) == "produite") && all(etat_de(s, na) == "contraint_par_positionnement") &&
+                     all(is.na(valeur(s, na)))) TRUE else "états regroupés",
+         cellules = if (etat_de(s, "khi2_pearson/statistique") == "produite" &&
+                        all(etat_de(s, c("khi2_pearson/variance_h0", "khi2_pearson/p_asymptotique")) == asym)) TRUE else "X2 par cellule",
+         autres = if (all(etat_de(s, tests) == asym) && all(is.na(valeur(s, tests)) == (n == "b"))) TRUE else "signes, suites, Wilcoxon",
+         tirages = if (identical(x$tirages_effectues, if (n == "b") 0L else 199L)) TRUE else "tirages")
+  }
+  tous(a = un("a", 2), c = un("c", 1), b = un("b", 2))
+})
+verifier("regroupement sous smr, deux années d'un même segment : A = (4 ; 12 | 4 ; 12), regroupées par séquence (1, 1, 2, 2), et non par segment (2, 2, 2, 1) : D = (6 ; 9 | 5 ; 12), X2 regroupé 2/16 et non 0", {
+  a <- c(4, 12, 4, 12)
+  s <- sv(c(6L, 9L, 5L, 12L), rep(100, 4L), -expm1(-a / 100), a / 100, a, rep("retenue", 4L), c(1L, 1L, 2L, 2L), c(60, 61, 60, 61),
+          0.95, "positionnee", 99, 7L, rep(1L, 4L))$statistiques
+  proche(valeur(s, c("khi2_pearson/groupes", "khi2_pearson/statistique_regroupee", "khi2_pearson/esperance_regroupee_h0")), c(2, 2 / 16, 1),
+         1e-14, 0)
+})
+verifier("regroupement sous smr, segment de 10 événements : total des attendus à 2^-50 près de part et d'autre de 10 -> mêmes groupes (3), espérance 1, mêmes p de Monte-Carlo", {
+  f <- function(k) exp(0.1 * k) / sum(exp(0.1 * k))
+  seg <- rep(1:2, c(12L, 8L)); d <- c(1, 0, 2, 1, 3, 2, 1, 4, 3, 5, 2, 6, 1, 0, 1, 2, 0, 3, 1, 2)
+  s <- lapply(c(1 - 2^-50, 1 + 2^-50), function(u) sv_g(d, c(30 * f(1:12), u * 10 * f(1:8)), seg)$statistiques)
+  p <- lapply(s, valeur, c("khi2_pearson/groupes", P_REGROUPEES, "signes/p_monte_carlo", "runs/p_monte_carlo", "wilcoxon/p_monte_carlo"))
+  tous(groupes = proche(p[[1L]][1L], 3, 0, 0), p = if (identical(p[[1L]], p[[2L]]) && !anyNA(p[[1L]])) TRUE else "p différentes",
+       esperance = proche(vapply(s, valeur, 0, "khi2_pearson/esperance_regroupee_h0"), c(1, 1), 1e-13, 0))
+})
+verifier("regroupement sous smr : X2, G2, leurs p asymptotiques, et p de Monte-Carlo des signes, des suites et de Wilcoxon égales à celles d'avant #667 (valeurs relevées à dcc366d, même flux de tirages)", {
+  s <- sv_g(c(9, 5, 12, 6, 3), c(6, 8, 12, 4, 5), c(1L, 1L, 1L, 2L, 2L))$statistiques
+  tous(p = proche(valeur(s, c("signes/p_monte_carlo", "runs/p_monte_carlo", "wilcoxon/p_monte_carlo")), c(1, 0.87, 1), 1e-15, 0),
+       x = proche(valeur(s, c("khi2_pearson/statistique", "khi2_pearson/variance_h0", "khi2_pearson/p_asymptotique",
+                              "deviance/statistique", "deviance/p_asymptotique")),
+                  c(4.4249999999999998, 5.6583333333333332, 0.2190784719731062, 4.3989632081916312, 0.22148154112992041), 1e-13, 0))
+})
+verifier("grandeurs regroupées là où aucune réplication n'existe (#667) : NA, état de p_monte_carlo sous ajustee_hors_outil, lissee, brass et glm_reference ; ddl = 0 sous un positionnement ajusté : contraint_par_positionnement ; sous le seuil de ddl de lissee : non_etabli_sous_lissage ; aucune cellule retenue ; 66 lignes et mêmes clés sous chaque relation", {
+  q <- c(REGROUPEES, "khi2_pearson/esperance_regroupee_h0")
+  un <- function(relation, methode = NULL, n = 6L, somme = NULL, retenue = TRUE) {
+    A <- rep(4, n); pos <- relation == "positionnee"
+    tablexp:::statistiques_validation(rep(c(3L, 5L), length.out = n), rep(100, n), rep(-expm1(-0.04), n), rep(0.04, n), A,
+                                      rep(if (retenue) "retenue" else "sans_exposition", n), rep(1L, n), seq_len(n), 0.95, relation, 19,
+                                      1L, if (pos) rep(1L, n), somme, etat_de = "tete", methode_positionnement = methode,
+                                      parametres_estimes = if (pos) c(smr = 1L, brass = 2L, glm_reference = 3L)[[methode]])
+  }
+  l <- list(ddl_non_etabli = un("ajustee_hors_outil"), non_etabli_sous_lissage = un("lissee", somme = 2),
+            non_etabli_sous_lissage = un("lissee", somme = 5.5), non_etabli_sous_positionnement = un("positionnee", "brass"),
+            non_etabli_sous_positionnement = un("positionnee", "glm_reference"),
+            contraint_par_positionnement = un("positionnee", "brass", 2L), contraint_par_positionnement = un("positionnee", "glm_reference", 3L),
+            aucune_cellule_retenue = un("independante", retenue = FALSE), aucune_cellule_retenue = un("positionnee", "smr", retenue = FALSE),
+            aucune_cellule_retenue = un("lissee", somme = 0, retenue = FALSE))
+  ref <- un("independante")$statistiques
+  pond <- lapply(c("independante", "positionnee"), function(r) tablexp:::statistiques_validation_ponderee(
+    c(3L, 5L), c(100, 100), c(4, 4), rep("retenue", 2L), c(1L, 1L), 1:2, 0.95, r, "tete", if (r == "positionnee") "smr")$statistiques)
+  ok <- vapply(seq_along(l), function(i) {
+    s <- l[[i]]$statistiques
+    all(is.na(valeur(s, q))) && all(etat_de(s, q) == names(l)[i]) && identical(s[c("statistique", "grandeur")], ref[c("statistique", "grandeur")]) &&
+      identical(l[[i]]$tirages_effectues, 0L)
+  }, NA)
+  # État de la p de Monte-Carlo de X2, hors du cas ddl = 0.
+  tous(etats = if (all(ok)) TRUE else paste("cas", paste(which(!ok), collapse = ", ")),
+       p = if (all(vapply(l, function(x) identical(etat_de(x$statistiques, "khi2_pearson/p_monte_carlo"), etat_de(x$statistiques, q[1L])), NA))) TRUE
+           else "état de p_monte_carlo",
+       ponderee = if (all(vapply(pond, function(s) nrow(s) == 66L && all(etat_de(s, q) == "non_calcule_sous_ponderation") && all(is.na(valeur(s, q))), NA)))
+                    TRUE else "pondération",
+       lignes = if (nrow(ref) == 66L) TRUE else paste(nrow(ref), "lignes"))
 })

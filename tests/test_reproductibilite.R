@@ -731,7 +731,199 @@ CHEMINS_199 <- list(
 # lignes ajoutées en fin de la table des motifs de R14), close par la
 # régénération de R14 de l'étape (R) de B70 sur la CI (exécution 51136928243,
 # sur 27f7ca1) ; transition_190() et AJOUTS_190 retirées.
-TRANSITIONS_EN_COURS <- list()
+# Transition #667 (B79, étape (1) ; M1331 à M1333, M1335 ; ADR 0009, annotation du
+# 01/01/2027 ; ADR 0015 et 0029, annotations du même jour) : p de Monte-Carlo de X2
+# et G2 jugées sur des cellules regroupées, sur les dix-neuf références qui valident
+# ou qui suivent. Aucune table finale.
+#  - R8 à R10, R15 à R21, R25, R26, R28, R29, R33, R35 et R36 : paramètre
+#    seuil_attendus_regroupement de la validation ; quatre lignes de plus à
+#    statistiques (62 -> 66), dont les cinq colonnes sont déclarées entières ;
+#  - R37 et R38 : même paramètre du suivi ; table tests (13 -> 14 lignes), deux
+#    lignes retirées, trois ajoutées ; statut lignes_exclues.
+# Lignes inchangées : lues dans la référence commitée, dont la forme est contrôlée
+# (sinon arrêt). Valeurs nouvelles : littéraux %.17g relevés sur l'installation
+# mesurée (VALEURS_667), et textes de la spécification du 01/01/2027 (§ 9 et 16) ;
+# rien n'est lu dans le moteur ni dans l'objet contrôlé. Là où aucune réplication
+# n'existe, les lignes ajoutées portent l'état et le statut de la p de Monte-Carlo de
+# X2, inchangés. Le seuil, chemin ajouté, est contrôlé par les tests unitaires
+# (test_validation.R, test_suivi.R). Close par la régénération unique (R) de B79, avec
+# transition_667() et les constantes *_667.
+VALEURS_667 <- list(
+  R8 = list(groupes = 97, x2 = 96.582233161415232, esperance = 97, p_x2 = 0.497, e_x2 = 0.015803196164067571,
+            g2 = 98.627741157774267, p_g2 = 0.46, e_g2 = 0.015752828317480008),
+  R9 = list(groupes = 97, x2 = 97.129624795952253, esperance = 97, p_x2 = 0.467, e_x2 = 0.015769023083247739,
+            g2 = 99.09508019564295, p_g2 = 0.433, e_g2 = 0.015660954281269068),
+  R10 = list(groupes = 97, x2 = 95.473446241603199, esperance = 95, p_x2 = 0.465, e_x2 = 0.015764714554980054,
+             g2 = 94.932048038630654, p_g2 = 0.497, e_g2 = 0.015803196164067571),
+  R37 = list(groupes = 76, x2 = 69.693062947002858, esperance = 76, p_x2 = 0.672, e_x2 = 0.01483898864478304),
+  R38 = list(groupes = 79, x2 = 70.490500020641775, esperance = 79, p_x2 = 0.763, e_x2 = 0.013440616392115355))
+# Textes échappés (\u) : ce fichier est lu en codage natif sous la locale C, où un
+# littéral non ASCII écrit ne serait pas marqué UTF-8.
+TEXTES_667 <- local({
+  regroupement <- paste("cellules retenues r\u00e9unies, dans chaque s\u00e9quence, de l'\u00e2ge le plus \u00e9lev\u00e9 au plus bas, jusqu'\u00e0 10",
+                        "attendus au moins par groupe (etapes/validation/parametres/seuil_attendus_regroupement) ; les",
+                        "s\u00e9quences dont le total est inf\u00e9rieur sont r\u00e9unies enti\u00e8res ; un reste rejoint un groupe d\u00e9j\u00e0",
+                        "form\u00e9 ; un seul groupe, sous ce seuil, si le total g\u00e9n\u00e9ral lui est inf\u00e9rieur ; seuil choisi sur",
+                        "des constats de simulation du projet, sans source")
+  survie <- paste("sous le mod\u00e8le de survie, un \u00e9v\u00e9nement interrompt l'exposition et r\u00e9duit l'attendu auquel il est",
+                  "compar\u00e9 : le niveau n'y est pas un r\u00e9sultat \u00e9tabli ; le regroupement le ram\u00e8ne pr\u00e8s de alpha dans les",
+                  "constats de simulation du projet")
+  survie_esperance <- paste("approximation sous le mod\u00e8le de survie, o\u00f9 un \u00e9v\u00e9nement interrompt l'exposition et r\u00e9duit",
+                            "l'attendu auquel il est compar\u00e9")
+  mc <- "e est l'erreur due au nombre fini de r\u00e9plications, distincte de l'erreur d'estimation ; queue sup\u00e9rieure"
+  tests <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont sur-dispers\u00e9s et les tests sont",
+                 "anti-conservateurs \u00e0 attendus grands (r\u00e9sultat asymptotique), l'erreur de niveau \u00e9tant de sens non \u00e9tabli",
+                 "en g\u00e9n\u00e9ral \u00e0 petits attendus")
+  valeur_h0 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont sur-dispers\u00e9s et la valeur",
+                     "sous H0 (i) diff\u00e8re de celle de la loi r\u00e9elle, dans un sens non \u00e9tabli en g\u00e9n\u00e9ral")
+  x2r <- paste("descriptif : somme sur les groupes de (D_g - A_g)^2 / A_g, D_g et A_g sommes des D_c et des A_c du groupe ;",
+               regroupement)
+  g2r <- paste("descriptif : 2 somme sur les groupes de [D_g ln(D_g / A_g) - (D_g - A_g)] ;", regroupement)
+  nulle <- " ; nulle par construction, \u00e0 l'arrondi pr\u00e8s, si chaque segment tient dans un seul groupe"
+  constats <- " ; constats de simulation du projet :"
+  list(
+    groupes = paste("descriptif : nombre G de groupes ;", regroupement),
+    independante = list(
+      x2 = x2r, g2 = g2r,
+      esperance = paste("exact sous H0 (i), E^c tenue pour fixe : E[statistique_regroupee] = G ;", survie_esperance, ";",
+                        valeur_h0),
+      p = paste("p de statistique_regroupee ; niveau exact sous H0 (i), E^c tenue pour fixe : P_H0(p_MC <= alpha) <= alpha,",
+                "le regroupement ne d\u00e9pendant que des A_c ;", survie, ";", mc, ";", tests)),
+    smr = list(
+      x2 = paste0(x2r, nulle), g2 = paste0(g2r, nulle),
+      esperance = paste("exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour fixe, quel que soit theta : somme sur les",
+                        "groupes de Var(D_g | O_s) / A_g, \u00e9gale \u00e0 G - S quand aucun groupe ne r\u00e9unit deux segments ;",
+                        survie_esperance,
+                        "; non produite si chaque segment tient dans un seul groupe, n = S compris : D_g = A_g par construction,",
+                        "statistiques regroup\u00e9es nulles (\u00e9tat contraint_par_positionnement) ;", valeur_h0),
+      p = paste("p de statistique_regroupee ; niveau exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour fixe, quel",
+                "que soit theta : P_H0(p_MC <= alpha | O_s) <= alpha ; r\u00e9plications multinomiales (O_s ; pi_c) par segment, le",
+                "regroupement ne d\u00e9pendant que des A_c, fix\u00e9s par les O_s ;", survie, ";", mc, "; non produite si chaque",
+                "segment tient dans un seul groupe (\u00e9tat contraint_par_positionnement) ;", tests)),
+    # Changements de textes existants : ajout en fin, ou remplacement.
+    x2_cellules = c("(D - A)^2 / A", paste("(D - A)^2 / A, cellule par cellule ; un seul \u00e9v\u00e9nement dans une cellule d'attendu",
+                                           "A_c tr\u00e8s faible peut en faire l'essentiel")),
+    p_asymptotique = c("seule p_monte_carlo a un niveau garanti sous H0 (i)",
+                       paste("seule p_monte_carlo, calcul\u00e9e sur des cellules regroup\u00e9es, a un niveau garanti sous H0 (i), E^c",
+                             "tenue pour fixe")),
+    signes = paste(" ; calcul\u00e9e cellule par cellule : sous le mod\u00e8le de survie, son niveau d\u00e9passe un peu alpha quand",
+                   "presque toutes les cellules ont des attendus A_c tr\u00e8s faibles (constat de simulation du projet)"),
+    wilcoxon = paste(" ; calcul\u00e9e cellule par cellule : sous le mod\u00e8le de survie, elle est trop souvent petite quand beaucoup",
+                     "de cellules ont des attendus A_c tr\u00e8s faibles, o\u00f9 un \u00e9v\u00e9nement interrompt l'exposition (constat de",
+                     "simulation du projet)"),
+    x2_ajustee = paste(constats, "quand des attendus A_c sont tr\u00e8s faibles, cette p est souvent trop petite pour une table",
+                       "juste, et le test voit mal une table fausse"),
+    g2_ajustee = paste(constats, "quand beaucoup d'attendus A_c sont tr\u00e8s faibles, cette p est trop grande et le test ne",
+                       "signale presque plus rien, que la table soit juste ou fausse ; quand les cellules les plus \u00e2g\u00e9es ne",
+                       "comptent que quelques unit\u00e9s d'observation, elle est un peu trop souvent petite pour une table juste"),
+    suivi = list(
+      groupes = paste("descriptif : nombre de groupes. Dans chaque modalit\u00e9 que la table distingue, les \u00e2ges sont r\u00e9unis, du",
+                      "plus \u00e9lev\u00e9 au plus bas, jusqu'\u00e0 10 d\u00e9c\u00e8s attendus au moins par groupe. Les modalit\u00e9s qui n'en ont pas",
+                      "autant sont r\u00e9unies enti\u00e8res ; un reste rejoint un groupe d\u00e9j\u00e0 form\u00e9. Si le total n'atteint pas 10, il",
+                      "n'y a qu'un groupe. Seuil choisi sur des simulations du projet, sans source"),
+      x2 = "descriptif : somme sur les groupes de (observ\u00e9s \u2212 attendus)\u00b2 / attendus",
+      esperance = paste("exact sous l'hypoth\u00e8se test\u00e9e, exposition tenue pour fixe : esp\u00e9rance de la statistique regroup\u00e9e,",
+                        "\u00e9gale au nombre de groupes ; sous le mod\u00e8le de survie, approximation"),
+      p = paste("Monte-Carlo : proportion des r\u00e9plications, observation comprise, dont la statistique regroup\u00e9e est au moins",
+                "aussi grande que celle observ\u00e9e ; sous l'hypoth\u00e8se test\u00e9e, exposition tenue pour fixe, p est inf\u00e9rieure ou",
+                "\u00e9gale \u00e0 un seuil \u03b1 dans une proportion \u03b1 des cas au plus. Sous le mod\u00e8le de survie, un d\u00e9c\u00e8s interrompt",
+                "l'exposition : cette proportion n'est qu'approch\u00e9e, et le regroupement la ram\u00e8ne pr\u00e8s de \u03b1 (constat de",
+                "simulation). Plus petite valeur possible : 1/(B + 1), B \u00e9tant le nombre de r\u00e9plications. Le test r\u00e9agit aussi",
+                "au niveau g\u00e9n\u00e9ral : si le rapport global s'\u00e9loigne nettement de 1, une petite valeur de p ne dit rien de plus",
+                "que lui"),
+      exclues = c("un agr\u00e9gat pour ses \u00e9v\u00e9nements. Un d\u00e9c\u00e8s",
+                  paste("un agr\u00e9gat pour ses \u00e9v\u00e9nements, sauf si leur nombre est illisible ou hors de la plage des entiers :",
+                        "la ligne est alors d'issue inconnue. Un d\u00e9c\u00e8s"))))
+})
+# Relation de la validation de chaque plan ; `aucune` : sous pondération (R33), aucun
+# texte existant ne change.
+RELATIONS_667 <- c(R8 = "independante", R9 = "independante", R10 = "smr", R28 = "ajustee", R29 = "ajustee", R33 = "aucune",
+                   stats::setNames(rep("ajustee", 11L), paste0("R", c(15:21, 25, 26, 35, 36))))
+transition_667 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  arret <- function(quoi) stop(sprintf("transition_667(%s) : forme de la r\u00e9f\u00e9rence inattendue (%s)", id, quoi))
+  suivi <- id %in% c("R37", "R38")
+  etape <- if (suivi) "suivi/" else "etapes/validation/"
+  t_ <- paste0(etape, if (suivi) "resultat/tests/" else "resultat/statistiques/")
+  entier <- function(ch, v) list(chemin = ch, nature = if (is.character(v)) "valeur de chaîne" else "valeur", valeurs = v)
+  colonnes <- c("statistique", "grandeur", "valeur", if (suivi) "erreur_monte_carlo", "etat", "statut")
+  s <- as.data.frame(lapply(stats::setNames(colonnes, colonnes), function(c_) ref[[paste0(t_, c_)]]), stringsAsFactors = FALSE)
+  rang <- function(st, g) {
+    k <- which(s$statistique == st & s$grandeur == g)
+    if (length(k) != 1L) arret(paste(st, g, sep = "/"))
+    k
+  }
+  # Remplacement d'un passage du statut, présent une fois ; ajout en fin.
+  remplacer <- function(st, g, de_vers) {
+    k <- rang(st, g)
+    if (lengths(regmatches(s$statut[k], gregexpr(de_vers[1L], s$statut[k], fixed = TRUE))) != 1L) arret(paste(st, g, "statut"))
+    s$statut[k] <<- sub(de_vers[1L], de_vers[2L], s$statut[k], fixed = TRUE)
+  }
+  ajouter <- function(st, g, suite) { k <- rang(st, g); s$statut[k] <<- paste0(s$statut[k], suite) }
+  ligne <- function(st, g, valeur, statut, etat = "produite")
+    data.frame(c(list(statistique = st, grandeur = g, valeur = valeur), if (suivi) list(erreur_monte_carlo = NA_real_),
+                 list(etat = etat, statut = statut)), stringsAsFactors = FALSE)
+  inserer <- function(avant, l) s <<- rbind(s[seq_len(avant - 1L), ], l, s[avant:nrow(s), ])
+  v <- VALEURS_667[[id]]
+  if (nrow(s) != (if (suivi) 13L else 62L)) arret("nombre de lignes")
+  if (suivi) {
+    x <- TEXTES_667$suivi
+    k <- rang("khi2_pearson", "p_monte_carlo")
+    s$valeur[k] <- v$p_x2; s$erreur_monte_carlo[k] <- v$e_x2; s$statut[k] <- x$p
+    s <- s[-c(rang("khi2_pearson", "statistique"), rang("khi2_pearson", "esperance_h0")), ]
+    inserer(rang("khi2_pearson", "p_monte_carlo"), rbind(ligne("khi2_pearson", "groupes", v$groupes, x$groupes),
+                                                         ligne("khi2_pearson", "statistique_regroupee", v$x2, x$x2),
+                                                         ligne("khi2_pearson", "esperance_regroupee_h0", v$esperance, x$esperance)))
+  } else {
+    relation <- RELATIONS_667[[id]]
+    k <- rang("khi2_pearson", "p_monte_carlo")
+    if (relation %in% c("independante", "smr")) {
+      x <- TEXTES_667[[relation]]
+      for (st in c("khi2_pearson", "deviance")) remplacer(st, "p_asymptotique", TEXTES_667$p_asymptotique)
+      s[k, c("valeur", "statut")] <- list(v$p_x2, x$p)
+      s$valeur[rang("khi2_pearson", "erreur_monte_carlo")] <- v$e_x2
+      s[rang("deviance", "p_monte_carlo"), c("valeur", "statut")] <- list(v$p_g2, x$p)
+      s$valeur[rang("deviance", "erreur_monte_carlo")] <- v$e_g2
+      # Limite avant la mention d'indépendance sous independante, en fin de statut sous smr.
+      mention <- " ; unit\u00e9s d'observation ind\u00e9pendantes"
+      for (st in c("signes", "wilcoxon"))
+        if (relation == "independante") remplacer(st, "p_monte_carlo", c(mention, paste0(TEXTES_667[[st]], mention)))
+        else ajouter(st, "p_monte_carlo", TEXTES_667[[st]])
+      nouvelles <- list(c("khi2_pearson", "groupes"), c("khi2_pearson", "statistique_regroupee"),
+                        c("khi2_pearson", "esperance_regroupee_h0"), c("deviance", "statistique_regroupee"))
+      l <- Map(function(n, valeur, statut) ligne(n[1L], n[2L], valeur, statut), nouvelles, v[c("groupes", "x2", "esperance", "g2")],
+               c(list(TEXTES_667$groupes), x[c("x2", "esperance", "g2")]))
+    } else {
+      if (relation == "ajustee") {
+        ajouter("khi2_pearson", "p_asymptotique", TEXTES_667$x2_ajustee)
+        ajouter("deviance", "p_asymptotique", TEXTES_667$g2_ajustee)
+      }
+      if (!is.na(s$valeur[k])) arret("p de Monte-Carlo de X2")
+      l <- lapply(list(c("khi2_pearson", "groupes"), c("khi2_pearson", "statistique_regroupee"),
+                       c("khi2_pearson", "esperance_regroupee_h0"), c("deviance", "statistique_regroupee")),
+                  function(n) ligne(n[1L], n[2L], NA_real_, s$statut[k], s$etat[k]))
+    }
+    if (relation != "aucune") remplacer("khi2_pearson", "statistique", TEXTES_667$x2_cellules)
+    inserer(k, do.call(rbind, l[1:3]))
+    inserer(rang("deviance", "p_monte_carlo"), l[[4L]])
+  }
+  noms <- ref[[paste0(etape, "parametres/@noms")]]
+  apres <- match(if (suivi) "replications" else "n_max_runs_exact", noms)
+  if (is.na(apres)) arret("parametres/@noms")
+  list(issue = "#667", plans = id, changements = c(
+    list(entier(paste0(etape, "parametres/@noms"), append(noms, "seuil_attendus_regroupement", apres)),
+         list(chemin = paste0(etape, "parametres/seuil_attendus_regroupement"), nature = "ajout", type = "double", longueur = 1L),
+         entier(paste0(t_, "@lignes"), nrow(s))),
+    lapply(colonnes, function(c_) entier(paste0(t_, c_), s[[c_]])),
+    if (suivi) {
+      k <- match("lignes_exclues", ref[["suivi/parametres/statuts/grandeur"]])
+      st <- ref[["suivi/parametres/statuts/statut"]][k]
+      if (is.na(k) || !grepl(TEXTES_667$suivi$exclues[1L], st, fixed = TRUE)) arret("lignes_exclues")
+      list(list(chemin = "suivi/parametres/statuts/statut", nature = "valeur de chaîne", positions = k,
+                valeurs = sub(TEXTES_667$suivi$exclues[1L], TEXTES_667$suivi$exclues[2L], st, fixed = TRUE)))
+    }))
+}
+TRANSITIONS_EN_COURS <- lapply(c(names(RELATIONS_667), "R37", "R38"), transition_667)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1492,15 +1684,17 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # clés de suivi/ et de fiche/plan/suivi/, visées par actuary, avant la création de R37 et R38
 # (8 exactes, 2 à 1e-14, 12 à 1e-12, 17 à 1e-10) : 638 clés, exacte 183, 1e-14 49,
 # 1e-12 253, 1e-10 50, optimisation 103.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 638 clés dont 183 exactes, 49 à 1e-14, 253 à 1e-12, 50 à 1e-10, 103 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10 ; préparation de (R) de B78 : 39 clés du suivi d'expérience, visées par actuary le 31/12/2026 (#661))", {
+# Étape (1) de B79 (#667 ; ADR 0009, annotation du 01/01/2027, (d)) : deux clés
+# exactes, seuil_attendus_regroupement de la validation et du suivi : 640 clés, exacte 185.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 640 clés dont 185 exactes, 49 à 1e-14, 253 à 1e-12, 50 à 1e-10, 103 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10 ; préparation de (R) de B78 : 39 clés du suivi d'expérience, visées par actuary le 31/12/2026 (#661) ; (1) de B79 : deux clés exactes, seuil de regroupement (#667))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 183L, "1e-14" = 49L, "1e-12" = 253L, "1e-10" = 50L, optimisation = 103L)
+  attendu_ <- c(exacte = 185L, "1e-14" = 49L, "1e-12" = 253L, "1e-10" = 50L, optimisation = 103L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 638L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 638 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 640L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 640 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -1800,7 +1994,7 @@ verifier("CONSTATS_HORS_PLATEFORME : plans de plans_reference(), chemins double 
   d <- defauts_constats()
   if (length(d)) d else TRUE
 })
-verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26, R35 et R36, cinquante-huit lignes (4, 11, 11, 4, 4, 4, 4, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20, R21, R25, R26, R35 et R36 identiques (#430, #431, #433, #450, #530, #644, #531) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
+verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26, R35 et R36, cinquante-huit lignes (4, 11, 11, 4, 4, 4, 4, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20, R21, R25, R26, R35 et R36 identiques (#430, #431, #433, #450, #530, #644, #531) ; VALIDATION_HORS_TABLE_LISSEE : douze chemins (#667), disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
   n <- table(CONSTATS_HORS_PLATEFORME$plan)
   if (nrow(CONSTATS_HORS_PLATEFORME) != 58L ||
       !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20", "R21", "R25", "R26", "R35", "R36")) ||
@@ -1813,9 +2007,9 @@ verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26, R35 et R36, cin
              identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
                        CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id]), NA)))
     "chemins de R15 et de R18, R19, R20, R21, R25, R26, R35 ou R36 différents"
-  else if (length(VALIDATION_HORS_TABLE_LISSEE) != 11L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
+  else if (length(VALIDATION_HORS_TABLE_LISSEE) != 12L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
            length(intersect(VALIDATION_HORS_TABLE_LISSEE, CONSTATS_HORS_PLATEFORME$chemin)))
-    "VALIDATION_HORS_TABLE_LISSEE : onze chemins distincts, disjoints des chemins déclarés, attendus"
+    "VALIDATION_HORS_TABLE_LISSEE : douze chemins distincts, disjoints des chemins déclarés, attendus"
   else TRUE
 })
 verifier("CONSTATS_HORS_PLATEFORME, témoins : chemin absent, chemin non double, plan inconnu, double fini nouveau non classé de la validation de R16 -> défauts", {

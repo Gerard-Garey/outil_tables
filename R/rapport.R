@@ -2916,7 +2916,7 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   validation_hypotheses_tests = paste(
     "Les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon reposent sur une hypothèse",
     "qui n'est pas H0 (i) (colonne statut) ; seules les p-valeurs de Monte-Carlo ont un niveau garanti sous",
-    "H0 (i)."),
+    "H0 (i), exposition tenue pour fixe."),
   # Hypothèses des tests sous la relation lissee, à la place de
   # validation_hypotheses_tests (#245, b ; avis d'actuary du 12/11/2026).
   validation_hypotheses_tests_lissee = paste(
@@ -2932,9 +2932,17 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "statistique est au moins aussi extrême que l'observée (queue supérieure pour X² et G², inférieure pour les",
     "suites ; pour les signes et Wilcoxon, p = min(1, 2 min(p_inf, p_sup)), chaque queue de la forme",
     "(1 + K) / (B + 1)), B = etapes/validation/parametres/replications ;",
-    "nombre de tirages effectués : etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact :",
-    "P_H0(p_MC <= alpha) <= alpha. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre",
-    "fini de réplications, distincte de l'erreur d'estimation."),
+    "nombre de tirages effectués : etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact,",
+    "exposition tenue pour fixe : P_H0(p_MC <= alpha) <= alpha. Pour X² et G², la statistique est formée sur des",
+    "cellules regroupées (lignes statistique_regroupee) : dans chaque séquence, de l'âge le plus élevé au plus",
+    "bas, jusqu'à etapes/validation/parametres/seuil_attendus_regroupement attendus au moins par groupe ; les",
+    "séquences dont le total est inférieur sont réunies entières ; si le total général est inférieur, il n'y a",
+    "qu'un groupe, et ces deux tests ne disent rien de plus que le SMR global. Les signes, les suites et Wilcoxon",
+    "restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle de",
+    "survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
+    "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
+    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
+    "distincte de l'erreur d'estimation."),
   # Déclinaison de validation_monte_carlo sous la relation positionnee
   # (#167, spécification, § 8 ; F9).
   validation_monte_carlo_positionnee = paste(
@@ -2944,9 +2952,17 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "B = etapes/validation/parametres/replications ; chaque réplication tire, pour chaque segment s, les", vt("pluriel"),
     "D*_c des cellules retenues selon la loi multinomiale (O_s ; pi_c), pi_c = A_c / A_s, conditionnellement aux",
     vt("pluriel"), "observés O_s du segment ; nombre de tirages effectués :",
-    "etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact conditionnellement aux O_s, quel que",
-    "soit theta : P_H0(p_MC <= alpha) <= alpha. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1),",
-    "due au nombre fini de réplications, distincte de l'erreur d'estimation."),
+    "etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact conditionnellement aux O_s,",
+    "exposition tenue pour fixe, quel que soit theta : P_H0(p_MC <= alpha) <= alpha. Pour X² et G², la statistique",
+    "est formée sur des cellules regroupées (lignes statistique_regroupee) : dans chaque séquence, de l'âge le plus",
+    "élevé au plus bas, jusqu'à etapes/validation/parametres/seuil_attendus_regroupement attendus au moins par",
+    "groupe ; les séquences dont le total est inférieur sont réunies entières ; si chaque segment tient dans un",
+    "seul groupe, ces deux p ne sont pas produites (état contraint_par_positionnement). Les signes, les suites et",
+    "Wilcoxon restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle",
+    "de survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
+    "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
+    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
+    "distincte de l'erreur d'estimation."),
   # Monte-Carlo sous la relation lissee (#224, spécification de forme, § 4).
   validation_monte_carlo_lissee = paste(
     "Aucune p-valeur de Monte-Carlo : sous la relation « lissee », une réplication devrait réajuster la table",
@@ -5224,15 +5240,17 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
   tests_produite = paste(
     "État produite. Les tests des signes, des suites et du X² portent sur la table que nomme",
     "suivi/parametres/table_testee, toutes années réunies ; leurs p viennent d'une simulation de Monte-Carlo sous",
-    "l'hypothèse testée, qui tient l'exposition pour fixe. Une grande valeur de p n'établit pas cette hypothèse.",
-    "Les trois tests portent sur les mêmes décès et ne sont pas indépendants. Si chacun est lu au seuil α, la",
-    "probabilité qu'un au moins donne une p inférieure ou égale à α peut dépasser α, sans dépasser 3 α, sous",
-    "cette hypothèse. Or un décès interrompt l'exposition : aux âges où très peu de décès sont attendus, il",
-    "réduit le nombre attendu auquel il est comparé. La p du X² est alors plus souvent petite que le seuil ne",
-    "l'annonce, même si la mortalité est celle de la table, et la limite de 3 α peut être dépassée. Une petite",
-    "valeur de p du X² se lit donc avec la table par âge. Les trois tests réagissent aussi au niveau général : si",
-    "le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de plus que lui. L'outil ne",
-    "propose aucun seuil."),
+    "l'hypothèse testée, qui tient l'exposition pour fixe. Le X² porte sur des âges regroupés, et au besoin sur",
+    "des modalités entières réunies, pour que chaque groupe ait au moins le nombre de décès attendus que donne",
+    "suivi/parametres/seuil_attendus_regroupement ; si le total ne l'atteint pas, il n'y a qu'un groupe, et le X²",
+    "ne dit rien de plus que le rapport global. Sans ce regroupement, aux âges où il ne reste que quelques têtes,",
+    "un décès interrompt l'exposition et réduit le nombre attendu auquel il est comparé, ce qui rendrait la p trop",
+    "souvent petite. Même ainsi, la p du X² n'est qu'approchée, un décès interrompant toujours l'exposition",
+    "(colonne statut). Une grande valeur de p n'établit pas l'hypothèse testée. Les trois tests portent sur les",
+    "mêmes décès et ne sont pas indépendants. Si chacun est lu au seuil α, la probabilité qu'un au moins donne une",
+    "p inférieure ou égale à α peut dépasser α, sans dépasser 3 α, sous cette hypothèse. Les trois tests réagissent",
+    "aussi au niveau général : si le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de",
+    "plus que lui. L'outil ne propose aucun seuil."),
   tests_aucun_residu_non_nul = paste(
     "État aucun_residu_non_nul : dans chaque cellule testée, les décès observés égalent les décès attendus ;",
     "il n'y a aucun signe à tester, ni aucune suite."),

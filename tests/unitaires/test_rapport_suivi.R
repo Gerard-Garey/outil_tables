@@ -347,17 +347,30 @@ verifier("orientation 87, ACPR, EIOPA (critère de #661) : les trois noms prése
   tous(presence = all(vapply(L_[oui], function(l) all(presents(l)) && !any(presents(l[!(l %in% deux)])), NA)), nombre = sum(oui) == 2L,
        absence = !any(vapply(L_[!oui], function(l) any(presents(l)), NA)), certification = isTRUE(CAS$neutre$fiche$declarations$mention_certification))
 })
-verifier("textes communs repris par référence, treize clés de MENTIONS_RAPPORT, sans clé commune aux deux jeux ; statuts du X² : même phrase sur le niveau général que les signes et les suites, limite sous le modèle de survie, propre au X² ; la mention tests_produite la dit aussi", {
+verifier("textes communs repris par référence, treize clés de MENTIONS_RAPPORT, sans clé commune aux deux jeux ; statuts du X² : même phrase sur le niveau général que les signes et les suites ; âges regroupés, seuil lu dans la constante du package, limite sous le modèle de survie (#667), propres au X² ; la mention tests_produite les dit aussi", {
   k <- interne("MENTIONS_COMMUNES_SUIVI"); g <- interne("GRANDEURS_TESTS_SUIVI")
   general <- "Le test réagit aussi au niveau général : si le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de plus que lui"
   s <- g$statut[g$grandeur == "p_monte_carlo"]
+  x <- function(grandeur) g$statut[g$statistique == "khi2_pearson" & g$grandeur == grandeur]
   tous(communes = length(k) == 13L && all(k %in% names(interne("MENTIONS_RAPPORT"))) && !length(intersect(k, names(M_))),
        statuts = length(s) == 3L && all(endsWith(s, paste0(". ", general))),
-       khi2 = grepl("exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus. Sous le modèle de survie, cette proportion peut être nettement dépassée", s[1L], fixed = TRUE) &&
+       khi2 = grepl(paste("exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus. Sous le modèle de survie,",
+                          "un décès interrompt l'exposition : cette proportion n'est qu'approchée, et le regroupement la ramène près de α"), s[1L], fixed = TRUE) &&
+         grepl("dont la statistique regroupée est au moins aussi grande", s[1L], fixed = TRUE) &&
          grepl("1/(B + 1), B étant le nombre de réplications. Le test réagit", s[1L], fixed = TRUE),
-       esperance = grepl("sous le modèle de survie, l'espérance peut être bien plus grande", g$statut[g$grandeur == "esperance_h0"], fixed = TRUE),
-       khi2_seul = !any(grepl("nettement dépassée", s[-1L], fixed = TRUE)),
-       mention = grepl("la limite de 3 α peut être dépassée. Une petite valeur de p du X² se lit donc avec la table par âge.", M_[["tests_produite"]], fixed = TRUE))
+       groupes = identical(x("groupes"), paste(
+         "descriptif : nombre de groupes. Dans chaque modalité que la table distingue, les âges sont réunis, du plus élevé au plus bas,",
+         "jusqu'à 10 décès attendus au moins par groupe. Les modalités qui n'en ont pas autant sont réunies entières ; un reste rejoint",
+         "un groupe déjà formé. Si le total n'atteint pas 10, il n'y a qu'un groupe. Seuil choisi sur des simulations du projet, sans source")),
+       esperance = grepl("égale au nombre de groupes ; sous le modèle de survie, approximation", x("esperance_regroupee_h0"), fixed = TRUE),
+       khi2_seul = !any(grepl("regroup", s[-1L], fixed = TRUE)),
+       mention = grepl(paste("Le X² porte sur des âges regroupés, et au besoin sur des modalités entières réunies, pour que chaque groupe ait au moins le",
+                             "nombre de décès attendus que donne suivi/parametres/seuil_attendus_regroupement ;"), M_[["tests_produite"]], fixed = TRUE) &&
+         grepl(paste("ce qui rendrait la p trop souvent petite. Même ainsi, la p du X² n'est qu'approchée, un décès interrompant toujours",
+                     "l'exposition (colonne statut). Une grande valeur de p n'établit pas l'hypothèse testée."), M_[["tests_produite"]], fixed = TRUE) &&
+         !grepl("la limite de 3 α peut être dépassée", M_[["tests_produite"]], fixed = TRUE),
+       exclues = grepl("sauf si leur nombre est illisible ou hors de la plage des entiers : la ligne est alors d'issue inconnue.",
+                       interne("STATUTS_SUIVI")$statut[interne("STATUTS_SUIVI")$grandeur == "lignes_exclues"], fixed = TRUE))
 })
 
 # --- E. expressions proscrites, trois niveaux, deux locales ((ad)) ---------------------------

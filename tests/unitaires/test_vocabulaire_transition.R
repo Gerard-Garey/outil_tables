@@ -104,16 +104,21 @@ empreinte <- function(x) {
 # 20bf1a86a747799401fa24c1f1a4c1e4, la valeur de b48d566. De même pour
 # HYPOTHESE_VALIDATION_LISSEE (#241, réserve sur le ddl ajoutée) ; la mesure
 # sur 5e223d2 redonne 9bfeb1e10e4313b71e94d9da90b7f4e7.
+# STATUTS_VALIDATION_POSITIONNEE et STATUTS_VALIDATION_LISSEE : empreintes remesurées
+# après #667 (quatre lignes de plus, textes de X2, de G2 et limites de Wilcoxon et des
+# signes), installations C.UTF-8 et C, chargement sous C.UTF-8 et C, valeurs égales ; la
+# même mesure sur dcc366d redonne cc3502a368e085cd5918f9c012d67a71 et
+# d391a93b8d73283f74205bee4c00a85a.
 EMPREINTES_TETE <- c(STATUTS_HOMOGENEITE = "be64e0e502d5a4a9b5192628e6f82166",
-                     STATUTS_VALIDATION_POSITIONNEE = "cc3502a368e085cd5918f9c012d67a71",
-                     STATUTS_VALIDATION_LISSEE = "d391a93b8d73283f74205bee4c00a85a",
+                     STATUTS_VALIDATION_POSITIONNEE = "44c37ec99c395bca85bb975d3facec6d",
+                     STATUTS_VALIDATION_LISSEE = "8b9c893a5ff83eaf6d875d6b45a084c6",
                      HYPOTHESE_VALIDATION_LISSEE = "ef0af61a6e281b7b4d7ed9a66b2becf0",
                      STATUTS_LISSAGE = "1987e0768a4acdd19764864a027ac35b",
                      HYPOTHESE_LISSAGE_POISSON = "b8c66c352a4513853deef58b38da5f49")
 EMPREINTES_CONTRAT_AVANT <- c(EMPREINTES_TETE[c("STATUTS_VALIDATION_LISSEE", "HYPOTHESE_VALIDATION_LISSEE", "STATUTS_LISSAGE",
                                                 "HYPOTHESE_LISSAGE_POISSON")],
                               STATUTS_HOMOGENEITE = "aacea32f60f77af12cf2df254ed79089",
-                              STATUTS_VALIDATION_POSITIONNEE = "1ad528533ce66d4f69cecaf38d2a33ff")
+                              STATUTS_VALIDATION_POSITIONNEE = "bea228715cf6aab78b016a3740eb7a94")
 # Substitutions par table (littéral de la spécification) : fragment avant
 # (texte sous tete), fragment après (texte sous contrat), lignes portant le
 # fragment (clé des deux premières colonnes ; "" pour une hypothèse).

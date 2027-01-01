@@ -129,6 +129,13 @@ verifier("A élément tete de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE : mêmes (st
                "produit (état contraint_par_lissage)")
   ne <- paste("non produit : A_c dépend des décès observés par le lissage, aucune loi de D_c sous une hypothèse nulle",
               "n'est établie ; état non_etabli_sous_lissage")
+  limite <- c(khi2_pearson = paste(" ; constats de simulation du projet : quand des attendus A_c sont très faibles, cette p est souvent",
+                                   "trop petite pour une table juste, et le test voit mal une table fausse"),
+              deviance = paste(" ; constats de simulation du projet : quand beaucoup d'attendus A_c sont très faibles, cette p est trop",
+                               "grande et le test ne signale presque plus rien, que la table soit juste ou fausse ; quand les cellules",
+                               "les plus âgées ne comptent que quelques unités d'observation, elle est un peu trop souvent petite pour",
+                               "une table juste"))
+  corps <- function(s) sub(limite[[s]], "", k(s, "p_asymptotique"), fixed = TRUE)
   tous(list(
     lignes = identical(a[c("statistique", "grandeur", "sous_h0")], b[c("statistique", "grandeur", "sous_h0")]),
     statuts = identical(tablexp:::statuts_validation("lissee", etat_de = "tete", methode_positionnement = NULL), b),
@@ -138,17 +145,22 @@ verifier("A élément tete de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE : mêmes (st
       "exacte seulement : dans un segment qui interpole, ddl_effectifs reste la trace calculée en flottant,",
       "ddl_effectifs_retenus est posé exactement) : n cellules")),
       NA)),
-    p_asym = identical(k("khi2_pearson", "p_asymptotique"), k("deviance", "p_asymptotique")) &&
-      startsWith(k("deviance", "p_asymptotique"), paste("approximation non établie : loi du khi-deux à n - somme des",
+    # Corps commun à X2 et G2, une fois retirée la limite propre à chacun
+    # (#667, spécification, § 16.4).
+    p_asym_limites = k("khi2_pearson", "p_asymptotique") != k("deviance", "p_asymptotique") &&
+      identical(k("khi2_pearson", "p_asymptotique"), paste0(corps("khi2_pearson"), limite[["khi2_pearson"]])) &&
+      identical(k("deviance", "p_asymptotique"), paste0(corps("deviance"), limite[["deviance"]])),
+    p_asym = identical(corps("khi2_pearson"), corps("deviance")) &&
+      startsWith(corps("deviance"), paste("approximation non établie : loi du khi-deux à n - somme des",
                                                         "leviers des cellules retenues degrés de liberté")) &&
-      endsWith(k("deviance", "p_asymptotique"), paste("contraint_par_lissage), en particulier quand chaque segment",
+      endsWith(corps("deviance"), paste("contraint_par_lissage), en particulier quand chaque segment",
                                                       "interpole avec toutes ses cellules retenues pondérées (ddl = 0",
                                                       "exactement) ; sous ce seuil, la table laisse aux données moins",
                                                       "d'un degré de liberté, et cette p tend vers 0 avec le ddl, même",
                                                       "quand la table est juste")) &&
       grepl(paste("le niveau réel du test fondé sur cette p n'est pas établi en général ; approximation non garantie",
                   "quand des attendus A_c sont petits ; si ce ddl < 1 : non produite (état contraint_par_lissage),"),
-            k("deviance", "p_asymptotique"), fixed = TRUE),
+            corps("deviance"), fixed = TRUE),
     sans_constat = !any(grepl("documenté", b$statut, fixed = TRUE)),
     ddl_interpolation = all(vapply(c("khi2_pearson", "deviance"), function(s) grepl(paste(
       "contribution d'un segment (qui compte exactement d_s cellules pondérées (colonne ponderee de la table",
@@ -270,7 +282,7 @@ verifier("C parametres : table_reference et table_nom absents ; parametres_estim
   tous(list(
     noms = identical(names(p), c("relation_table", "parametres_estimes", "ddl_effectifs", "plage_ages", "tranches_age",
                                  "niveau", "replications", "convention", "appariement_sexe", "n_max_wilcoxon_exact",
-                                 "n_max_runs_exact", "hypothese_nulle", "reference_methode", "statuts_sous_groupes")),
+                                 "n_max_runs_exact", "seuil_attendus_regroupement", "hypothese_nulle", "reference_methode", "statuts_sous_groupes")),
     pe = identical(p$parametres_estimes, NA_integer_),
     ddl = identical(p$ddl_effectifs, data.frame(sexe = seg$sexe, ddl_effectifs = seg$ddl_effectifs,
                                                 ddl_effectifs_retenus = seg$ddl_effectifs,
@@ -461,6 +473,7 @@ verifier("C états : bornes, p et racine cubique du SMR contraint_par_lissage ; 
                              "z_racine_cubique", "p_racine_cubique"))
   mc <- c("p_monte_carlo", "erreur_monte_carlo")
   ne <- c("residus/esperance_au_dela_2", "residus/esperance_au_dela_3", "khi2_pearson/variance_h0",
+          paste0("khi2_pearson/", c("groupes", "statistique_regroupee", "esperance_regroupee_h0")), "deviance/statistique_regroupee",
           "signes/esperance_positifs_h0", paste0("fluctuation/", c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
                                                                     "hors_intervalle_asymptotique",
                                                                     "esperance_hors_intervalle_asymptotique")),

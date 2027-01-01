@@ -340,6 +340,7 @@ TOLERANCES <- c(
   "validation/parametres/plage_ages" = 0, "validation/parametres/tranches_age" = 0,
   "validation/parametres/niveau" = 0, "validation/parametres/replications" = 0,
   "validation/parametres/n_max_wilcoxon_exact" = 0, "validation/parametres/n_max_runs_exact" = 0,
+  "validation/parametres/seuil_attendus_regroupement" = 0,
   "validation/resultat/cellules/qx_table" = 0,
   "validation/resultat/monte_carlo/replications" = 0,
   "importance_exclusions/parametres/niveau" = 0,
@@ -1157,6 +1158,7 @@ TOLERANCES <- c(
   # de R25, hors plateforme de référence (tests/mesures/regle_absolue_permutation.R b78).
   # exacte : échos du plan ; quantiles de Poisson, à valeurs entières
   "suivi/parametres/niveau" = 0, "suivi/parametres/tranches_age" = 0, "suivi/parametres/replications" = 0,
+  "suivi/parametres/seuil_attendus_regroupement" = 0,
   "fiche/plan/suivi/niveau" = 0, "fiche/plan/suivi/tranches_age" = 0, "fiche/plan/suivi/replications" = 0,
   "suivi/resultat/ages/observes_fluctuation_inf" = 0, "suivi/resultat/ages/observes_fluctuation_sup" = 0,
   # 1e-14 : une ou deux opérations sur des décomptes (écart nul mesuré)
@@ -1394,13 +1396,15 @@ CONSTATS_HORS_PLATEFORME <- data.frame(
              CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q,
              CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
-# Invariant de complétude de (f) 2 : les onze doubles finis de
+# Invariant de complétude de (f) 2 : les douze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
-# (six échos du plan, exposition hors plage, trois colonnes des cellules
-# tirées des seules observations, nombre de réplications).
+# (quatre échos du plan, trois constantes du module, dont le seuil de regroupement de
+# #667, exposition hors plage, trois colonnes des cellules tirées des seules
+# observations, nombre de réplications).
 VALIDATION_HORS_TABLE_LISSEE <- paste0("etapes/validation/", c(
   "parametres/plage_ages", "parametres/tranches_age", "parametres/niveau", "parametres/replications",
-  "parametres/n_max_wilcoxon_exact", "parametres/n_max_runs_exact", "diagnostics/exposition_hors_plage",
+  "parametres/n_max_wilcoxon_exact", "parametres/n_max_runs_exact", "parametres/seuil_attendus_regroupement",
+  "diagnostics/exposition_hors_plage",
   "resultat/cellules/exposition_centrale", "resultat/cellules/taux_brut", "resultat/cellules/probabilite_brute",
   "resultat/monte_carlo/replications"))
 # Préfixe des doubles dont la différence établit la condition de cause ((f) 4).
