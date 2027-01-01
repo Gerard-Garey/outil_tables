@@ -1,49 +1,51 @@
-# Handoff — claude/suivi-experience (31/12/2026, fin de branche)
+# Handoff — claude/suivi-experience-suites (01/01/2027, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `f359846`. Batteries, machine de session, R 4.3.3, `C.UTF-8`, sur le `R/` et les `tests/unitaires/` de `43bceab`, inchangés depuis : unitaires, 8 987 tests ; reproductibilité, 1 204 ; concordance `--strict`, 1 005 (rejouée sur `f359846`) ; 0 échec partout. CI : sept contrôles verts sur `32bb19d` ; sur `43bceab`, trois verts et trois en cours, que la poussée du présent commit annule ; la CI du présent commit fait foi.
+> *Rédigé par la session principale (IA).* État mesuré : tête `7bdd6bd`. Batteries sur cette tête, machine de session, R 4.3.3, session hors UTF-8 : unitaires, 8 999 tests ; reproductibilité, 1 222, 19 échecs attendus (#667) ; concordance `--strict`, 1 017, 3 échecs attendus (#667) ; 0 échec partout. En `C.UTF-8`, sur les mêmes `R/` et `tests/` : mêmes totaux, sauf 1 223 en reproductibilité (*rapporté*, `audit` ; un test est sauté hors UTF-8). CI de `7bdd6bd` : trois contrôles verts, trois en cours, que la poussée du présent commit annule ; la CI du présent commit fait foi.
 
 ## 1. Suite prévue
 
-B78 (PR #665) est terminée. Reste sa sortie du brouillon, si la PR est encore en brouillon à la lecture, puis la fusion, qui revient au mainteneur (commit de fusion).
+Étape (2) de B79 : **#650**, signes, suites et Wilcoxon après ajustement. Plan accepté (M1325) : feuille de route, § 1.82.
 
-1. **Avant la fusion** : `docs/agents/handoff.md`, « Sortir du brouillon », étapes 3 à 5. Toute correction de plus impose un nouveau handoff.
-2. **Après la fusion** : vérifier que #658 à #662 sont fermées et que #656, #663, #664, #667 et #668 restent ouvertes.
-3. **Branche suivante** : commande du mainteneur, puis point d'étape d'`architect` en premier commit (M688). Candidate : `claude/suivi-experience-suites`, seconde branche du suivi (feuille de route, § 2).
+1. **Première action** : `coder-approfondi` neuf (circuit 1), sur la colonne (2) du « Découpage » du § 1.82. Il lit la spécification, § 5, 6, 9.4, 9.6, 10, puis les § 16 et 17, qui remplacent les textes qu'ils nomment ; ADR 0015, annotation du 01/01/2027, (d) ; ADR 0017 et 0009, annotations du même jour.
+2. Puis `audit`, avis d'`actuary-approfondi`, tableau avant / après des treize références sous une relation ajustée, **visa V2**, commit.
+3. Ensuite (R), une seule régénération sur la CI pour #667 et #650 ; (S), (D), (3a), (3b), (C), (4) à (6).
+
+Toutes les décisions nécessaires à #650 sont prises (M1334 à M1336) : rien à redemander avant le tableau.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. À savoir pour la suite :
+Rien d'engagé, arbre propre. À savoir pour la suite :
 
-- **#667 change des résultats** : R8, R9, R10, R28, R29, R33, R37 et R38 seront à régénérer, avec tableau avant / après et visa. Les tableaux et passages maintenus par M1318 sont à refaire en même temps, et un texte de statut (`lignes_exclues`), figé dans R37 et R38, est à compléter alors.
-- **Contrôle « table de génération »** du § 11 de la spécification : non couvert par #662, reporté à #663. Le corps de #663 ne le dit pas encore (rubrique 3).
-- **« 602 rejets, erreur type 8 »** dans la documentation, contre 604,7 ± 7,9 dans l'avis d'`actuary` : deux exécutions du même recalcul, sous des tirages différents ; ce n'est pas une erreur de recopie.
-- **Simulation longue dans un conteneur** : une commande d'arrière-plan est arrêtée au bout de deux heures au plus. Le passage de #662 l'a été trois fois au moins, sans perte, parce que le script reprend au lot suivant ; le lancer par `setsid nohup`.
-- **CI** : une poussée annule la CI du commit précédent, et l'agrégateur « Tests » passe en échec ; chercher `cancelled` avant de conclure.
-- **Lots bruts de #662** : hors dépôt, perdus avec le conteneur. Le relevé versé et les graines suffisent à les refaire (environ 5 h sur un cœur).
+- **Jusqu'à (R), dix-neuf échecs sont attendus** dans la batterie de reproductibilité, et trois dans la concordance (`tests/concordance_attente.csv`, à vider à l'étape (4)). C'est voulu : `TRANSITIONS_EN_COURS`, ADR 0009.
+- **Piège du commit (2)** : pour les treize plans, les transitions de #667 et de #650 doivent déclarer à l'identique la valeur finale de `valeur`, `etat` et `statut` (ADR 0009, annotation du 01/01/2027, (c)). `transition_667()` est dans `tests/test_reproductibilite.R` ; écrire ses textes accentués échappés, sinon la batterie s'arrête sous la locale C.
+- **Cas à comparer à l'arrondi près** : le majeur de #667 venait d'un total d'attendus égal à 10 au dernier bit près. Chercher le même genre de cas dans la loi des suites, et mesurer que la tolérance d'`uniroot()` est sans effet (ADR 0009, (d)).
+- **La mention sur #408** (spécification, § 16.5) se pose au commit (2).
+- **Message de `6743b24`, « limite de 3 α retirée »** : formule trompeuse. La phrase sur 3 α reste dans la mention `tests_produite` ; seule la réserve propre à l'ancien X² est partie. À lire sur le code avant l'étape (4).
+- **Prototype et scripts de mesure** des agents : hors dépôt, perdus avec le conteneur. Le prototype était faux à n = S (spécification, § 16.2) ; les valeurs attendues du codeur sont au § 10 et au § 11.
+- **Durées** : chaque batterie longue dépasse neuf minutes quand les trois tournent ensemble ; les lancer en arrière-plan.
+- **Simulation (S)** : environ 5 h 25 pour le constat de portefeuilles (spécification, § 8). Adapter d'abord `tests/mesures/constat_suivi_portefeuilles.R` au X² regroupé ; lancer par `setsid nohup`.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #665**, une fois la CI verte.
-- **#663** : accord pour y écrire le contrôle « table de génération » reporté de #662.
-- **Au plan de la seconde branche** : six issues pour cinq au plus (#663, #667, #650, #640, #459, #664 ; M1301 fait sortir #640 la première) ; #666 et #668 sans branche. #666 change R8, R9 et R10, comme #667.
-- **À revoir avec un lecteur** : le résultat principal du rapport de suivi n'arrive qu'à la 12e section sur 19 (ADR 0029, (ab)).
-- **Article de Richards** (2016) : non lu, à déposer ou hôte à autoriser avant la livraison.
-- Prochain numéro de décision libre : M1322.
+- **Aucune décision ne bloque #650.** Prochain visa : V2, sur son tableau.
+- **Au point (D)** : si #663 sort de la branche, l'ordre des sections du rapport de suivi (M1327) sort-il avec elle ?
+- **Au point d'étape après B79** : #670 et #671 dans la branche courte (#666, #640, #668), qui atteindrait cinq issues ; rang de cette branche par rapport à `claude/lissage-suite`.
+- **Seuil de 10** : accepté sans source (M1332). Renshaw (1991) et Cochran (1954) restent non lus ; la note II1291-14 v1.4, lue, ne donne aucun seuil.
+- Prochain numéro de décision libre : M1344.
 
 ## 4. Renvois
 
-- **PR #665** : avancement, résultats, escalades, bilan du journal. Fable : 1/3.
-- **Feuille de route** : § 1.81, § 2, § 3, § 4 (M1297 à M1321).
-- **ADR 0029**, seconde annotation, à lire par la fin, (a) à (al) ; **ADR 0009**, annotation du 31/12/2026, acceptée (M1317).
-- **Documentation** : section `sec:suivi`, en fin de Partie X.
-- **#662** : `docs/recherche/`, `2026-12-31-suivi-experience-constat-portefeuilles-releve.md` et `…-avis-actuary.md`.
-- **Validation de la documentation** : même dossier, `2026-12-31-suivi-experience-documentation-validation-actuary.md` et ses scripts (Wilcoxon).
-- **Commits depuis le handoff précédent** (`e99c22f`) : R37 et R38 `0bffbad` ; #662 `f539fc9` ; documentation `a179db6` à `32bb19d` ; revue finale `8950ddc` à `43bceab` ; M1318 `f359846`.
-- **Issues** : #668 créée ; #656 et #667 complétées.
+- **PR #669**, brouillon : avancement, résultats, escalades, bilan du journal. Fable : 0/3.
+- **Feuille de route** : § 1.82 ; § 4, M1322 à M1343.
+- **Spécification** : `docs/recherche/2027-01-01-tests-attendus-faibles-specification-actuary.md` (graines à son § 8).
+- **ADR** : 0009, 0015, 0017 et 0029, annotations du 01/01/2027, acceptées (M1342).
+- **Commits** : point d'étape `fca2f95` ; plan accepté `f7c30be` ; E2.18, #664 `858b2c0` ; spécification `11c2e58` ; étape P et ADR `dcc366d`, `0f5accc` ; #667 `6743b24` ; consignation `7bdd6bd`.
+- **#664** : texte versé (M1329, M1330) ; ses suites dans la documentation sont listées au § 1.82, (0″).
+- **Issues** : #670 et #671 créées ; #650, #459, #667 et #671 commentées ; #663 complétée.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Point d'étape et plan : `architect-approfondi`.
-- #667 : `actuary-approfondi` pour la spécification (statistique, seuil, source), avant tout code ; circuit 1.
-- #663 : circuit 1, `regulatory-approfondi` si une table homologuée est touchée.
-- Partir d'agents neufs : ceux de la branche ont atteint 500 000 tokens de contexte ou plus.
+- #650 : `coder-approfondi`, puis `audit` et `actuary-approfondi`, en circuit 1.
+- Partir d'agents neufs : `coder-approfondi` a dépassé 550 000 tokens de contexte, `actuary-approfondi` 480 000.
+- L'audit indépendant a trouvé ce que ni la spécification ni le codeur n'avaient vu : lui demander de nouveau une réécriture indépendante et des mutations.
+- Consignations en cours de branche : `architect`.
