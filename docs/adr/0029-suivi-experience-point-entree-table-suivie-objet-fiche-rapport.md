@@ -517,7 +517,7 @@ Le rapport (#661) choisit ses mentions sur ces valeurs : en ajouter une est une 
 **(u) Points 3.3, 5.4 et 6.3 : table `tests`.**
 - **Appel** : `statistiques_validation()`, inchangée, une fois, sous la relation `independante`, sur les lignes `ages` de la table testée. Une seule règle : μ = A/E et q = −expm1(−μ). Séquence des signes et des suites : la modalité des clés de la table.
 - **Colonnes** : `statistique`, `grandeur`, `valeur`, `erreur_monte_carlo`, `etat`, `statut`. L'erreur de Monte-Carlo est une **colonne**, renseignée sur les seules lignes `p_monte_carlo` : elle n'est plus une grandeur (point 5.4 précisé).
-- **Lignes**, liste fermée, dans cet ordre, toujours présentes, sous les noms de la validation :
+- **Lignes**, liste fermée, dans cet ordre, toujours présentes, sous les noms de la validation *(01/01/2027 : liste du X² remplacée, 13 lignes → 14 ; voir (am))* :
   - `khi2_pearson` : `cellules`, `statistique`, `esperance_h0`, `p_monte_carlo` ;
   - `signes` : `positifs`, `negatifs`, `nuls`, `effectif`, `esperance_positifs_h0`, `p_monte_carlo` ;
   - `runs` : `sequences`, `runs`, `p_monte_carlo`.
@@ -726,7 +726,7 @@ Pour le suivi, non encore livré, l'empreinte du résultat change : deux champs 
 - **(u), statuts du X².** « Asymptotique sous le modèle de survie » rassure à tort pour cette p : l'énoncé demande que l'attendu de **chaque** cellule soit grand, ce qu'un portefeuille plus grand ne garantit pas. Il ne vaut plus que pour les signes et les suites. Deux statuts de `GRANDEURS_TESTS_SUIVI` changent, `khi2_pearson/p_monte_carlo` et `khi2_pearson/esperance_h0` : textes à l'avis, § 6.1. La phrase ajoutée par (ag) sur le niveau général est gardée.
 - **(ac) et (ag), `tests_produite`.** Clé et condition inchangées ; texte remplacé par celui de l'avis, § 6.1. La limite de 3 α n'y vaut qu'à exposition fixe. Les autres mentions ne changent pas.
 - **`intervalle_table_exacte`** : sa dernière phrase dépend toujours de #662, mais se juge sur les signes ou les suites, non plus sur le X² (avis, § 5.4).
-- **Correction de la méthode : #667**, dans la seconde branche du suivi, avec #650, pour la validation et le suivi à la fois : la brique est commune (ADR 0015, point 7.5). `statistiques_validation()` ne change pas dans B78. La piste mesurée, un seuil sur les attendus, revient sur M360 : #667 le tranchera sur spécification et source.
+- **Correction de la méthode : #667**, dans la seconde branche du suivi, avec #650, pour la validation et le suivi à la fois : la brique est commune (ADR 0015, point 7.5). `statistiques_validation()` ne change pas dans B78. La piste mesurée, un seuil sur les attendus, revient sur M360 : #667 le tranchera sur spécification et source. *(01/01/2027 : tranché, M1331 et M1332 ; voir (am).)*
 - **Options écartées** par le mainteneur : corriger dès B78 ; garder sans correction en v1 ; retirer le X² du suivi.
 - **Effet sur les résultats** : aucune valeur ne change dans B78 ; l'empreinte du résultat d'un suivi change (deux statuts), avant toute référence. *Conséquence connue* : R37 et R38, créées dans B78, seront régénérées par #667 avec R8, R9, R10, R28, R29 et R33, sur visa.
 
@@ -771,3 +771,17 @@ Les autres formes de (y) à (ah) relues dans ce diff sont celles de l'ADR. *Ajou
 - **Effet sur les résultats** : aucun sur `construire_table()` ni sur R1 à R38 (*vérifié* : `tests/test_reproductibilite.R`, 1 204 tests, 0 échec, R 4.3.3, hors plateforme de référence). Pour un suivi, des textes, et un refus de moins.
 
 **(al) (u), (ah) et le constat de #662.** La lecture du constat (`docs/recherche/2026-12-31-suivi-experience-constat-portefeuilles-avis-actuary.md`) garde toutes les mentions et tous les statuts, dont la dernière phrase d'`intervalle_table_exacte`, que (ag) et (ah) laissaient en attente ; dans la validation, la limite écrite pour le X² (exposition tenue pour fixe) vaut aussi pour le G² et, plus faiblement, pour Wilcoxon (mesure d'`actuary-approfondi`, *rapportée* : `docs/recherche/2026-12-31-suivi-experience-documentation-validation-actuary.md`, § 3), à corriger par #667. **Effet sur les résultats** : aucun.
+
+**Suite, seconde branche du suivi, 01/01/2027 : (am) et (an).** *Rédigée par `architect-approfondi` (Opus, sans Fable), étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : décisions prises** (M1331 à M1333, *rapportées*) **; rédaction proposée**, à accepter avec le visa V1. Textes : `docs/recherche/2027-01-01-tests-attendus-faibles-specification-actuary.md`, § 9.5 à 9.7, qui font foi. (a) à (al) ne sont pas réécrits ; un repère daté est ajouté à (u) et à (ah).*
+
+**(am) Points 5.4 et 6.2, (u) et (ah) : X² du suivi sur des âges regroupés (#667).**
+- **Cause et règle** : ADR 0015, annotation du même jour, (a) et (b). Le suivi n'a pas de règle propre. `tests_suivi()` garde son appel unique ; « sans modification » (point 5.4) et « inchangée » (u) cessent de valoir pour `statistiques_validation()`.
+- **Table `tests`, 13 lignes → 14**, liste fermée. Pour `khi2_pearson`, dans cet ordre : `cellules`, `groupes`, `statistique_regroupee`, `esperance_regroupee_h0`, `p_monte_carlo`. Les lignes `statistique` et `esperance_h0` **disparaissent** ; signes et suites ne changent pas. C'est un retrait dans le contrat partagé « objet résultat », décidé (M1333) : la p renvoie à la statistique qui la donne. L'application n'existe pas, et le rapport rend la table entière : aucun lecteur à reprendre.
+- **`esperance_regroupee_h0`** vient de la brique, comme les autres ; `cellules` reste la seule grandeur propre au suivi. Le calcul de (x), erreur de la p des signes, reste jusqu'à #666.
+- **`suivi/parametres/seuil_attendus_regroupement`** (10), juste après `replications`, présent que les tests soient produits ou non. Point 6.2 complété ; `VERSION_FICHE_SUIVI` reste 1.
+- **(ah), limite** : le statut de la p et la mention `tests_produite` ne disent plus que la p du X² est trop souvent petite, mais que le regroupement la ramène près du seuil, d'après des simulations. Clé et condition de la mention inchangées.
+- **À préciser par `actuary` avant le code** : le statut de `groupes` dit les âges réunis « dans chaque modalité que la table distingue, […] jusqu'à 10 décès attendus au moins ». Or la règle réunit aussi des modalités entières quand elles sont sous le seuil, et laisse un groupe sous 10 si le total l'est (spécification, § 4.2, étapes 4 et 5).
+
+**(an) Point 6.2 : statut `lignes_exclues`** (complément de #667, M1319) : texte de la spécification, § 9.7. Il dit qu'un agrégat au nombre d'événements illisible ou hors de la plage des entiers est d'issue inconnue, ce que le code fait depuis (ak).
+
+**Effet sur les résultats** : R37 et R38, sur visa (V1). Aucun rapport, aucune borne, aucun décompte ne change.

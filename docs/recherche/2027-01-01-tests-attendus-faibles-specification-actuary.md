@@ -536,3 +536,123 @@ Dossier `/tmp/claude-0/s/853369257971/scratchpad/actuary_b79_spec/` : `CRITERES.
 **P8. Les chiffres simulés de la documentation (M1318) ?**
 - **(a), recommandé** : suivre le § 8 : refaire ceux du X², retirer ceux qui portent sur l'ancienne statistique, et étendre l'exception à E3.4 au tableau des signes et des suites après ajustement.
 - (b) La même chose, sans tableau nouveau pour #650 : la documentation dirait la limite sans chiffre.
+
+## 16. Compléments du 01/01/2027 (A1 à A4)
+
+> *Rédigé par l'agent actuary-approfondi (IA), avant tout code, après l'accord du mainteneur sur P1 à P8 (M1331 à M1338). Les textes ci-dessous remplacent ceux du § 9 qu'ils nomment. `SEUIL` vaut 10 ; `{…}` renvoie aux phrases du § 9.1, ainsi corrigées.*
+
+### 16.1 Regroupement : textes corrigés (A1)
+
+Le défaut signalé est réel : les textes du § 9 oubliaient les séquences réunies entières et le groupe unique sous le seuil (§ 4.2, étapes 4 et 5).
+
+**`PHRASES_ATTENDUS_FAIBLES$regroupement`** :
+> cellules retenues réunies, dans chaque séquence, de l'âge le plus élevé au plus bas, jusqu'à SEUIL attendus au moins par groupe (etapes/validation/parametres/seuil_attendus_regroupement) ; les séquences dont le total est inférieur sont réunies entières ; un reste rejoint un groupe déjà formé ; un seul groupe, sous ce seuil, si le total général lui est inférieur ; seuil choisi sur des constats de simulation du projet, sans source
+
+Les lignes `groupes` et `statistique_regroupee` des § 9.2 et 9.3 la reprennent par `{regroupement}` : rien d'autre n'y change.
+
+**Suivi, `khi2_pearson/groupes`** (§ 9.5) :
+> descriptif : nombre de groupes. Dans chaque modalité que la table distingue, les âges sont réunis, du plus élevé au plus bas, jusqu'à SEUIL décès attendus au moins par groupe. Les modalités qui n'en ont pas autant sont réunies entières ; un reste rejoint un groupe déjà formé. Si le total n'atteint pas SEUIL, il n'y a qu'un groupe. Seuil choisi sur des simulations du projet, sans source
+
+**`tests_produite`** (§ 9.6) : même défaut. La phrase « Le X² porte sur des âges regroupés… trop souvent petite. » devient :
+> Le X² porte sur des âges regroupés, et au besoin sur des modalités entières réunies, pour que chaque groupe ait au moins le nombre de décès attendus que donne suivi/parametres/seuil_attendus_regroupement ; si le total ne l'atteint pas, il n'y a qu'un groupe, et le X² ne dit rien de plus que le rapport global. Sans ce regroupement, aux âges où il ne reste que quelques têtes, un décès interrompt l'exposition et réduit le nombre attendu auquel il est comparé, ce qui rendrait la p trop souvent petite.
+
+**`validation_monte_carlo`** : même défaut. Le passage ajouté devient :
+> Pour X² et G², la statistique est formée sur des cellules regroupées (lignes statistique_regroupee) : dans chaque séquence, de l'âge le plus élevé au plus bas, jusqu'à etapes/validation/parametres/seuil_attendus_regroupement attendus au moins par groupe ; les séquences dont le total est inférieur sont réunies entières ; si le total général est inférieur, il n'y a qu'un groupe, et ces deux tests ne disent rien de plus que le SMR global. Les signes, les suites et Wilcoxon restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle de survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très faibles.
+
+**`validation_monte_carlo_positionnee`** : le même passage, où « si le total général est inférieur, il n'y a qu'un groupe, et ces deux tests ne disent rien de plus que le SMR global » devient :
+> si chaque segment tient dans un seul groupe, ces deux p ne sont pas produites (état contraint_par_positionnement)
+
+**Vocabulaire, même occasion.** Les phrases de `PHRASES_ATTENDUS_FAIBLES` et les ajouts des § 9.2 à 9.4 servent aussi une transition du contrat (rachat), où « décès » est faux. Écrire partout, dans ces textes de la validation :
+
+| Au lieu de | Écrire |
+|---|---|
+| « un décès interrompt l'exposition » | « un événement interrompt l'exposition » |
+| « très peu de décès attendus » | « des attendus A_c très faibles » |
+| « D_g et A_g sommes des décès et des attendus du groupe » | « D_g et A_g sommes des D_c et des A_c du groupe » |
+
+Les textes du suivi gardent « décès » : il ne suit que la transition vivant → décédé *(hypothèse, d'après ses textes actuels)*.
+
+### 16.2 Sous `smr`, un seul groupe par segment (A2)
+
+**La proposition de l'ADR 0015, (c), convient.** D_g = A_g dans chaque groupe : les deux statistiques regroupées valent 0, leur espérance aussi, quels que soient les décès [E]. Une espérance de 0 serait exacte, mais ferait croire à un test ; `NA` suit la règle déjà appliquée à `variance_h0`.
+
+| Ligne | Un seul groupe par segment, n > S | n = S |
+|---|---|---|
+| `khi2_pearson/groupes` | produite | produite |
+| `khi2_pearson/statistique_regroupee`, `deviance/statistique_regroupee` | produites, 0 à l'arrondi près | idem |
+| `khi2_pearson/esperance_regroupee_h0` | `NA`, `contraint_par_positionnement` | idem |
+| p de Monte-Carlo de X² et de G², et leurs erreurs | `NA`, `contraint_par_positionnement` | idem |
+| signes, suites, Wilcoxon | **produits** | `NA`, `contraint_par_positionnement` (règle actuelle) |
+| X² et G² par cellule, `variance_h0`, p asymptotiques | inchangés | inchangés |
+
+La condition se juge segment par segment : toutes ses cellules retenues dans le même groupe. Elle reste vraie quand un groupe réunit plusieurs segments entiers.
+
+*Mesuré* : mon prototype est faux sur ces cas, à ne pas suivre. À n = S, il rend les quatre lignes sous `aucune_cellule_retenue`, car le regroupement n'y est calculé que s'il y a tirage. Avec trois segments réunis en un groupe, il rend p = 1. Regrouper avant ce branchement ; trois cas à tester : un groupe par segment, n = S, plusieurs segments dans un groupe.
+
+**`khi2_pearson/esperance_regroupee_h0`** (§ 9.3), texte entier :
+> exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour fixe, quel que soit theta : somme sur les groupes de Var(D_g | O_s) / A_g, égale à G - S quand aucun groupe ne réunit deux segments ; {survie} ; non produite si chaque segment tient dans un seul groupe, n = S compris : D_g = A_g par construction, statistiques regroupées nulles (état contraint_par_positionnement) ; indep("valeur_h0")
+
+**`khi2_pearson/statistique_regroupee`, `deviance/statistique_regroupee`** sous `smr` : ajouter en fin de texte
+> ; nulle par construction, à l'arrondi près, si chaque segment tient dans un seul groupe
+
+Dans les statuts de p_monte_carlo (§ 9.3), « si chaque segment ne forme qu'un groupe » devient « si chaque segment tient dans un seul groupe ». `groupes` : texte du § 9.2.
+
+### 16.3 Relations ajustées, version P6 (a) : quatre textes entiers (A3)
+
+`vt("pluriel")` et `vocabulaire_transition("pluriel", …)` rendent « décès » ou « événements de la transition ».
+
+**`validation_hypotheses_tests_lissee`** :
+> Sous la relation « lissee », aucune p-valeur n'a de niveau établi, la table étant ajustée sur ces mêmes {vt("pluriel")} : ni les p-valeurs asymptotiques de X² et G², ni celles des suites, calculées comme si les attendus étaient connus d'avance (colonne statut). Aucune p-valeur n'est produite pour les signes ni pour Wilcoxon ; le nombre de signes positifs se lit à côté de son espérance. Aucune p-valeur de Monte-Carlo n'est produite.
+
+**`validation_hypotheses_tests_positionnee_ajustee`** :
+> Sous la relation « positionnee » après un positionnement ajusté par maximum de vraisemblance, les p-valeurs de X² et G² sont asymptotiques (loi du khi-deux à n - p S degrés de liberté), leur niveau réel à exposition finie n'étant pas établi. Celles des suites, calculées comme si les attendus étaient connus d'avance (colonne statut), n'ont pas de niveau établi, la table étant ajustée sur ces mêmes cellules. Aucune p-valeur n'est produite pour les signes ni pour Wilcoxon ; le nombre de signes positifs se lit à côté de son espérance. Aucune p-valeur de Monte-Carlo n'est produite.
+
+**`HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE`**, et sa copie `validation_h0_lissee` :
+> Aucune loi exacte sous hypothèse nulle : A_c = E^c_c mu_c, mu_c = -ln(1 - g_c), g_c taux de la table lissée de cette construction, ajustée sur ces {pluriel} (nu_s degrés de liberté effectifs par segment) ; seules sont produites les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des suites, attendus tenus pour connus d'avance, au statut d'approximation non établie ; aucune p des signes ni de Wilcoxon ; aucune p n'est produite si n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ; unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire.
+
+(Le « 1 » reste collé depuis `DDL_MIN_TESTS_LISSAGE` dans la constante.)
+
+**`HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE`** ; sa copie `validation_h0_positionnee_ajustee` est la même sans `{parenthese}`, c'est-à-dire sans `parenthese_unite_validation(etat_de)` :
+> H0 : D_c ~ Poisson(E^c_c mu_c) indépendants, mu_c de la forme du positionnement (etapes/positionnement/parametres/methode), p paramètres inconnus par segment (etapes/positionnement/parametres/parametres_estimes) estimés par maximum de vraisemblance sur ces mêmes cellules ; A_c = E^c_c mu^_c (colonne taux_positionne de etapes/positionnement/resultat/cellules) ; aucune loi exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; suites : attendus tenus pour connus d'avance, niveau non établi ; signes et Wilcoxon : aucune p ; unités d'observation indépendantes {parenthese} ; cellule [x, x+1) de la convention dernier_anniversaire.
+
+### 16.4 p asymptotiques de X² et de G² après ajustement (A4)
+
+**Le G² n'a pas le même défaut : il faut deux textes.** Aucune mesure nouvelle : les passages du § 5 portaient déjà le G².
+
+| Rejets à 5 %, en % [S] | X² | G² |
+|---|---|---|
+| Table juste, sans cellule infime (GLM, Brass, lissage de Poisson) | 5,3 à 5,4 | 5,6 à 5,9 |
+| Table juste, 30 cellules infimes sur 70 | **11,3 à 16,4** | **0,0** |
+| Écarts alternés, sans cellule infime | 70 à 84 | 72 à 85 |
+| Écarts alternés, 30 cellules infimes | 13 à 20 | **3 à 9** |
+| Table juste, rentiers, 500 décès | **14,8 à 15,7** | 8,0 à 8,3 |
+| Table juste, lissage quadratique : sans infime / rentiers | 2,7 / 10,1 | 3,2 / 5,7 |
+
+10 000 jeux sous table juste, 4 000 sinon ; erreur : 0,4 point au plus sous table juste, 0,8 sinon. Lissage de Poisson à λ déclaré.
+
+- **Cellules infimes** : la p du G² est trop *grande*. Chacune compte pour un degré de liberté sans presque rien ajouter ; le test ne signale plus rien. C'est l'inverse du X².
+- **Rentiers** : la p du G² est trop souvent petite, comme celle du X², mais bien moins.
+
+**Correction de mon texte du § 9.4.** Il donnait l'exposition interrompue pour cause unique. Or, dans le scénario à cellules infimes, l'exposition est fixe, et le X² rejette quand même trop : un seul événement y suffit à donner un terme énorme. Les textes ci-dessous n'affirment plus de cause.
+
+Ajouts en fin de statut, sous `lissee` et sous `positionnee` après `brass` ou `glm_reference` :
+
+- `khi2_pearson/p_asymptotique` :
+  > ; constats de simulation du projet : quand des attendus A_c sont très faibles, cette p est souvent trop petite pour une table juste, et le test voit mal une table fausse
+- `deviance/p_asymptotique` :
+  > ; constats de simulation du projet : quand beaucoup d'attendus A_c sont très faibles, cette p est trop grande et le test ne signale presque plus rien, que la table soit juste ou fausse ; quand les cellules les plus âgées ne comptent que quelques unités d'observation, elle est un peu trop souvent petite pour une table juste
+
+**Test à modifier** (`tests/unitaires/test_validation_lissee.R:141`) : comparer les deux statuts **une fois ces ajouts retirés** : le corps commun reste identique, et le test garde son objet. `startsWith()`, `endsWith()` et `grepl()` portent sur ce corps. Ajouter : chaque statut finit par son ajout, et les deux diffèrent. Même contrôle pour `brass` et `glm_reference`.
+
+**#671** : son titre et son texte ne visent que le X². Complément proposé, sur accord du mainteneur : le G² a un autre défaut (tableau ci-dessus), que le regroupement peut corriger aussi *(non mesuré après ajustement)*.
+
+### 16.5 Effondrement intérieur du lissage (#408, ADR 0017, (vii))
+
+Je ne vois pas d'erreur de fond dans l'annotation : les rejets perdus frappaient aussi une table juste, et ne désignaient pas la cause. Il faut toutefois le dire au lecteur, non dans un statut (aucune grandeur n'est en cause) mais dans la mention `validation_hypotheses_tests_lissee`, affichée sous toute table lissée, en y ajoutant à la fin :
+
+> Ces tests peuvent ne rien signaler quand le lissage donne des taux presque nuls entre deux âges à {vt("pluriel")} : lire aussi les colonnes qx et borne_sup_credibilite de la table lissée.
+
+### 16.6 Statuts et preuves
+- **Vérifié** : textes et test actuels lus à `11c2e58` ; taux du § 16.4 relus dans les sorties du § 5 ; cas du § 16.2 exécutés sur le prototype (`a2.R`).
+- **Rapporté** : valeurs de l'ADR 0017, (c), non refaites.
+- **Graines** : plage 22 890 000 à 22 894 999, une seule employée (22 890 001), pour les cas du § 16.2.

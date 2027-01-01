@@ -526,3 +526,17 @@ Issues : #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.
 ***Mention du 28/12/2026, après le code (`b247c0a`)*** : l'effet porte sur **quinze** textes par référence sous `lissee`, et non quatorze : les quatorze statuts, plus `etapes/validation/parametres/hypothese_nulle`, complétée sur avis d'`actuary` : « aucune de ces p n'est produite si n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ». Ni la règle ni aucune valeur ne change.
 
 Issues : #241, #239. Décision M1259. Branche `claude/bootstrap-suites` (B76), PR #649.
+
+## Annotation du 1er janvier 2027 — point 5.5, annotation du 28/12/2026, (b), et annotation de #408, (vii) : sous `lissee`, plus de p pour les signes ni pour Wilcoxon, suites jugées sur les attendus (#650 ; M1334 à M1336)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 01/01/2027, étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : règle décidée** par le mainteneur (M1334 à M1336, *rapporté*) **; rédaction proposée**, à accepter avec le visa V1. Détail et fond : ADR 0015, annotation du même jour, (d). Rien de ce qui précède n'est réécrit.*
+
+**(a) Ce qui change sous `lissee`.** `signes` et `wilcoxon` ne rendent plus de p ni de grandeur dont elle dérive (`non_etabli_sous_lissage`) ; `signes/esperance_positifs_h0` devient produite ; la loi des suites se calcule sur les attendus de chaque cellule.
+
+**(b) Annotation du 28/12/2026, (b).** La règle du ddl total inférieur à 1 reste entière et l'emporte : mêmes quatorze grandeurs à `NA`, `contraint_par_lissage`. Pour sept d'entre elles (signes et Wilcoxon), elle ne change plus que l'état.
+
+**(c) Annotation de #408, (vii) : phrase qui devient fausse.** Elle dit que, devant un effondrement intérieur, « seuls les tests des signes et de Wilcoxon de la validation `lissee` rejettent ». *Remesuré* sur ce cas, au prototype : signes, p exacte de 5,1e-17, puis `NA` ; Wilcoxon, 5,5e-12, puis `NA` avec M1336 ; suites, 0,084, puis 0,91 ; X² et G², 1,00 avant comme après. **Aucun test ne réagira donc plus.** Ce n'est pas une détection perdue : ces rejets venaient des attendus presque nuls, et frappent aussi une table juste (spécification, § 5). La limite reste ouverte et se lit dans la table lissée (q̂ et `borne_sup_credibilite`). La documentation de cette limite est à relire à l'étape (4).
+
+**Effet sur les résultats** : aucune table finale ; R15 à R21, R25, R26, R35 et R36, par #650, sur visa (V2).
+
+Issues : #650, #667, #408, #241. Décisions M1334 à M1336. ADR 0015 et 0009, annotations du même jour. Branche `claude/suivi-experience-suites` (B79), PR #669.
