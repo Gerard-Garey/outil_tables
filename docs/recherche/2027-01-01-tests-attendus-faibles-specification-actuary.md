@@ -680,3 +680,37 @@ Aucun groupe de R8, R9, R10, R37 et R38 ne change (écart minimal au seuil : 0,0
 **Précision au § 11** : pour R8 à R10, 62 cellules sont réunies en 17 groupes et 80 restent seules, soit 97 groupes ; 60 cellules sont sous 10 attendus.
 
 **À dire dans la documentation (étape (4))** : sous `smr`, un petit portefeuille n'a souvent ni p de X² ni p de G² (17 décès et deux segments : 5 987 jeux sur 6 000 [S]).
+
+## 18. Annotation du 01/01/2027 : validation de #650 avant le visa V2
+
+> *Consignée par la session principale (IA) d'après l'avis de l'agent `actuary-approfondi`. Les textes ci-dessous remplacent ceux des § 9.4, 16.3 et 16.5 qu'ils nomment ; le reste n'est pas réécrit.*
+
+**Avis** : favorable, aucune valeur à corriger. Les 36 constructions et les deux suivis ont été rejoués avant et après : treize références changent, sur les treize mêmes lignes de `statistiques` et sur `hypothese_nulle` ; les autres sont identiques. Un recalcul indépendant redonne les valeurs nouvelles à 3e-15 près. L'hypothèse du § 11 est confirmée : R18 à R21, R25, R26, R35 et R36 ont les valeurs de R15.
+
+**Niveau du code livré** [S], table juste, seuil de 5 %, p exacte des suites. Neuf couples ajustement × scénario, 10 000 jeux chacun : 2,0 à 3,0 % (maximum 3,04 ± 0,17 %, `brass` sans cellule infime). Ce maximum remplace les « 2,8 % au plus » du § 5.2 ; l'écart tient à l'erreur de Monte-Carlo. Deux segments de 71 âges : 0,4 % sous `wh_quadratique` (43 % des jeux écartés), 0,6 % sous `wh_poisson`, 1,5 % avec λ choisi par la LAML. Six petits segments : 0,4 %. La p reste inférieure à alpha à 1, 5, 10 et 20 %. Graines 22 935 011 à 22 935 032 et 22 935 101 à 22 935 107.
+
+**Puissance** [S]. Blocs de cinq ans, × 1,15 et ÷ 1,15 : 8,5 à 13,5 % sur une série ; 4 à 5 % sur deux segments lissés à environ six degrés de liberté chacun. Les 24 à 37 % du § 5 valent pour × 1,2 et ÷ 1,2. × 1,5 dès 80 ans : 11 % sous `glm_reference` comme sous `wh_poisson`.
+
+**Niveau et pente.** Un écart de niveau ou de pente (log-linéaire en l'âge) à la référence est absorbé par l'ajustement, exactement sous `glm_reference` et à moins de 1 % près sous `brass` dans le cas mesuré ; un lissage de Poisson d'ordre 2 ou plus ne le pénalise pas. La table ajustée n'en est pas moins juste : les taux de 2 % du § 5 sur ces écarts sont des niveaux, non une puissance manquante. Les suites ne jugent que la forme qui reste après l'ajustement.
+
+**Ajouts du codeur, acceptés.** (a) Les moments de la loi des suites sont pris autour de la valeur la plus probable : même quantité, sans la perte d'arrondi qui donnait une variance fausse ou nulle quand R est presque certain. (b) Un attendu nul en double qui porte un événement est une erreur de programmation : ce cas ne peut pas sortir d'un ajustement convergé, dont la déviance serait infinie.
+
+**Portée de `N_MAX_RUNS_EXACT` après ajustement** (constat de l'audit). Cette borne ne porte que sur la convolution des séquences, donc sur `runs/p_exacte`. Les lois par séquence sont calculées dans tous les cas, car l'espérance, la variance et la p asymptotique en dépendent. Leur coût est borné par séquence : 130 cellules au plus, de 0 à 129 ans, une donnée d'âge supérieur ou égal à `AGE_ABERRANT` étant écartée. Il croît ensuite en proportion du nombre de séquences : 0,7 s pour 77 séquences de 130 cellules, 4,2 s pour 500 (mesure du 01/01/2027, R 4.3.3, un cœur, hors plateforme de référence). Aucune borne supplémentaire n'est posée.
+
+**Corrections de texte**
+- **T6, `runs/p_exacte`** (§ 9.4), suite de T4 : « niveau non établi, inférieur à alpha dans les constats de simulation du projet ».
+- **T7, `validation_hypotheses_tests_lissee`** (§ 16.3 et 16.5) : `borne_sup_credibilite` n'existe que sous `wh_poisson`. La fin devient :
+  > Ces tests peuvent ne rien signaler quand le lissage donne des taux presque nuls entre deux âges à {vt("pluriel")} : lire aussi la colonne qx de la table lissée et, sous la méthode wh_poisson, sa colonne borne_sup_credibilite.
+- **T8, `validation_positionnee_ajustee`**, que les § 9 et 16 avaient oubliée : « aucune espérance ni variance sous H0, aucun intervalle de fluctuation n'est produit ; si le ddl vaut 0, aucune p n'est produite (contraint_par_positionnement). » devient :
+  > et ni la variance de X² sous H0 ni aucun intervalle de fluctuation n'est produit. Les seuls moments produits, l'espérance du nombre de signes positifs et l'espérance et la variance du nombre de suites, sont calculés comme si les attendus étaient connus d'avance (colonne statut). Si le ddl vaut 0, aucune p n'est produite (contraint_par_positionnement).
+- **T9, réserve du ddl contraint** (§ 9.4), constat de l'audit. Quand le ddl est contraint, l'état `contraint_par_*` l'emporte, et les statuts ne l'annonçaient pas partout. Ajouts en fin de texte :
+  - `lissee`, `signes/statistique`, `p_asymptotique`, `p_exacte` et `wilcoxon/variance`, `statistique`, `p_asymptotique`, `p_exacte` :
+    > ; si n - somme des leviers retenus < 1 : état contraint_par_lissage
+  - `positionnee` après `brass` ou `glm_reference`, les mêmes sept lignes :
+    > ; si n - p S = 0 : état contraint_par_positionnement
+  - `positionnee` après `brass` ou `glm_reference`, les cinq lignes `runs/esperance`, `variance`, `statistique`, `p_asymptotique`, `p_exacte` :
+    > ; si n - p S = 0 : non produit (état contraint_par_positionnement)
+
+  Les cinq lignes `runs` sous `lissee` portent déjà la leur. `signes/esperance_positifs_h0` n'est pas concernée : elle reste produite.
+
+**À dire dans la documentation (étape (4))** : le tableau de niveau et de puissance ; l'absorption du niveau et de la pente ; la loi entière, c'est-à-dire que la probabilité d'un signe positif est prise sachant que le résidu n'est pas nul, ce qui ne joue que pour un attendu entier ; à ddl nul, l'espérance des signes positifs reste affichée à côté de zéro positif, tous les résidus étant nuls.
