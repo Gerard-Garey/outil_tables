@@ -574,3 +574,13 @@ Issue : #644. ADR 0012 et 0028.
 **Effet sur les résultats** : aucun ; exports de R1 à R35 identiques, hors empreinte du code (*hypothèse*, à mesurer).
 
 Issue : #531. ADR 0012 et 0024. Branche `claude/bootstrap-suites` (B76), PR #649.
+
+## Annotation du 30 décembre 2026 — point 8.2 : condition de réouverture d'un lecteur atteinte, lecteur non créé en v1 (ADR 0029 ; #658)
+
+*Rédigée par `architect-approfondi` le 30/12/2026, étape (0″) de `claude/suivi-experience` (B78, PR brouillon #665), sur Fable (consultation 1/3), avant tout code. **Statut : acceptée le 30/12/2026 (M1304)** par le mainteneur, avec l'ADR 0029 (étape P de B78, *rapporté*), proposée le même jour. Rien de ce qui précède n'est réécrit ; noms indicatifs.*
+
+« Il en aura un le jour où une table exportée redevient une entrée […] suivi d'expérience » : ce jour est venu, et **aucun `lire_table_finale()` n'est créé** (ADR 0029, point 2.7 ; M1305). Motifs : l'export ne porte ni la table avant marge (ADR 0024, C (a)), ni la structure de l'exposition, ni le nombre de décès ; la table construite entre par l'objet `construction`. Le corps du CSV reste lisible par le lecteur de référence du point 8.1, puis `table_reference()` : voie nommée par le refus d'une construction de version non admise. **Nouvelle condition de réouverture** : l'application lit des fichiers pour le suivi (#571), ou une table sortie de la liste des versions admises doit être suivie avec ses segments. L'export et ses octets ne changent pas.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #658 à #661. ADR 0029. Branche `claude/suivi-experience` (B78), PR #665.

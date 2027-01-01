@@ -275,10 +275,10 @@ verifier("C empreinte du résultat : changée par le champ tables_reference (dan
 
 # --- D. Entrée de construire_table() (contrôle 1.3) ------------------------------
 
-verifier("D signatures : construire_table(donnees, roles, plan, provenance = NULL, tables_reference = NULL), rejouer_fiche(donnees, fiche, tables_reference = NULL), table_embarquee(nom)",
+verifier("D signatures : construire_table(donnees, roles, plan, provenance = NULL, tables_reference = NULL), rejouer_fiche(donnees, fiche, tables_reference = NULL, construction = NULL), table_embarquee(nom)",
          identical(names(formals(construire_table)), c("donnees", "roles", "plan", "provenance", "tables_reference")) &&
            is.null(formals(construire_table)$tables_reference) &&
-           identical(names(formals(rejouer_fiche)), c("donnees", "fiche", "tables_reference")) &&
+           identical(names(formals(rejouer_fiche)), c("donnees", "fiche", "tables_reference", "construction")) &&
            is.null(formals(rejouer_fiche)$tables_reference) &&
            identical(names(formals(table_embarquee)), "nom") && "table_embarquee" %in% getNamespaceExports("tablexp"))
 verifier("D NULL et list() : même objet qu'un appel sans l'argument (identité exacte, hors execution)",

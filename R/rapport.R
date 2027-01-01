@@ -64,7 +64,15 @@
 #    exportées (E5.4, E3.7) ; lire_plan() ne valide pas le plan (point 9.2) ;
 #  - ecrire_rapport() : rapport figé HTML en octets, sans calcul, après
 #    contrôle d'intégrité de l'objet (ADR 0012, point 2 ; #87) ; exportée ;
-#    section « Rapport figé » ;
+#    section « Rapport figé » ; document d'un suivi d'expérience, rapport_suivi() :
+#    section « Rapport figé du suivi » (ADR 0029, point 11 ; #661) ;
+#  - controler_classe_version(), controler_integrite() : contrôles d'un objet
+#    rendu par le moteur, communs au rapport figé, à l'export et au suivi
+#    d'expérience (ADR 0029, annotation du 30/12/2026 ; #658) ;
+#    controler_construction_suivie(), lire_construction_suivie(),
+#    CHEMINS_CONSTRUCTION_SUIVIE : contrôle et lecture de la construction dont
+#    la table est suivie (ADR 0029, points 2.3 à 2.5) ; assembler_fiche_suivi() :
+#    fiche de suivi (point 10) ;
 #  - ecrire_table_finale() : export de la table finale, octets d'un fichier
 #    CSV unique (en-tête de métadonnées en lignes « # », corps
 #    x$table$valeurs), sans calcul, après le contrôle d'intégrité du rapport
@@ -111,12 +119,30 @@ VERSION_FICHE <- 8L
 # version, une annotation qui montre que les champs lus par le rejeu ont la
 # même structure et le même sens.
 VERSIONS_FICHE_REJEU <- VERSION_FICHE
+# Versions de la fiche d'une construction admises pour une table suivie
+# (suivre_experience(), ADR 0029, point 2.5 ; #658). À chaque incrément de
+# VERSION_FICHE, les versions déjà admises restent, sauf si un chemin de
+# CHEMINS_CONSTRUCTION_SUIVIE a changé de structure ou de sens : une annotation
+# de l'ADR 0029 décide alors, et une version qui sort entre dans
+# VERSIONS_FICHE_NON_SUIVIES. Toute version de 8 à VERSION_FICHE est dans l'une
+# des deux listes (tests/unitaires/test_suivi.R).
+VERSIONS_FICHE_SUIVIES <- 8L
+VERSIONS_FICHE_NON_SUIVIES <- integer(0)
+# Version de la fiche de suivi (ADR 0029, point 10.1 ; #658), champ
+# version_fiche_suivi ; une fiche de suivi n'a pas de champ version_fiche.
+VERSION_FICHE_SUIVI <- 1L
+# Versions de la fiche de suivi admises au rejeu (rejouer_fiche(), ADR 0029, seconde
+# annotation, (z) ; #661) : la version courante seule, règle de VERSIONS_FICHE_REJEU.
+VERSIONS_FICHE_SUIVI_REJEU <- VERSION_FICHE_SUIVI
 ENTETE_CANONIQUE <- "tablexp canonique 2"
 ALGORITHME_EMPREINTE <- "md5"
 # Première ligne du texte empreinté du résultat, consignée dans
 # fiche$empreintes$representation_resultat : cinquième version du point 10
 # (ADR 0011, cinquième annotation du 20/10/2026, (a) ; #67).
 REPRESENTATION_RESULTAT <- "tablexp resultat 1"
+# Même rôle pour un objet de classe `suivi` (suivi d'expérience, ADR 0029,
+# point 6.5) : une construction et un suivi n'ont jamais la même empreinte.
+REPRESENTATION_RESULTAT_SUIVI <- "tablexp suivi 1"
 # Première ligne du texte empreinté d'une table de référence, consignée dans
 # fiche$tables_reference/<clé>/representation (ADR 0011, annotation du
 # 05/11/2026, (b) ; ADR 0015, point 2.2 ; #73).
@@ -745,7 +771,9 @@ controler_provenance <- function(provenance) {
 # `algorithme_fichier` recopient les vecteurs `empreinte` et `algorithme` de
 # la provenance, de longueur k (un élément par fichier, #181), NA sans
 # provenance.
-empreintes_construction <- function(donnees, roles, provenance) {
+# `representation_resultat` : première ligne du texte empreinté du résultat
+# (REPRESENTATION_RESULTAT_SUIVI pour un suivi, ADR 0029, point 6.5).
+empreintes_construction <- function(donnees, roles, provenance, representation_resultat = REPRESENTATION_RESULTAT) {
   octets_chaines(unname(roles), "fiche/roles")
   for (champ in names(provenance))
     octets_chaines(provenance[[champ]], joindre_chemin("fiche/provenance", champ))
@@ -753,7 +781,7 @@ empreintes_construction <- function(donnees, roles, provenance) {
        donnees = empreinte_donnees(donnees, roles),
        fichier = if (is.null(provenance)) NA_character_ else provenance$empreinte,
        algorithme_fichier = if (is.null(provenance)) NA_character_ else provenance$algorithme,
-       representation_resultat = REPRESENTATION_RESULTAT,
+       representation_resultat = representation_resultat,
        # Posée par construire_table() sur l'objet assemblé (empreinte_resultat()).
        resultat = NA_character_,
        code = EMPREINTE_CODE,
@@ -931,7 +959,9 @@ CHEMINS_HORS_RESULTAT <- c("execution", "fiche/versions", "fiche/plateforme", "f
 # attribut hors de ceux de la grammaire, et toute valeur sans écriture dans le
 # texte, est une erreur de programmation : rien n'est ignoré en silence.
 # Statut : même machine seulement (point 11.2), témoin d'identité.
-empreinte_resultat <- function(x) {
+# `classe` : classe attendue de x, qui choisit la première ligne ; `suivi`
+# (ADR 0029, point 6.5) : REPRESENTATION_RESULTAT_SUIVI, même périmètre.
+empreinte_resultat <- function(x, classe = "construction") {
   # stop(simpleError()) et non stop(<chaîne>) : stop() traduit une chaîne
   # marquée UTF-8 vers la locale native (« <U+00C9> » sous C), et le message
   # d'un refus de texte_objet(), formé par formuler(), est marqué UTF-8 (#127,
@@ -939,8 +969,10 @@ empreinte_resultat <- function(x) {
   # controler_rapport() (objet_modifie).
   programmation <- function(message)
     stop(simpleError(sprintf("empreinte_resultat() : %s (erreur de programmation).", message)))
-  if (!is.list(x) || !identical(class(x), "construction"))
-    programmation(sprintf("objet de classe %s au lieu de construction", paste(class(x), collapse = "/")))
+  representation <- switch(classe, construction = REPRESENTATION_RESULTAT, suivi = REPRESENTATION_RESULTAT_SUIVI,
+                           programmation("classe attendue inconnue"))
+  if (!is.list(x) || !identical(class(x), classe))
+    programmation(sprintf("objet de classe %s au lieu de %s", paste(class(x), collapse = "/"), classe))
   # Une liste de classe ou de nom « bytes » est laissée telle quelle (#128) :
   # names() et [[ ]] lèveraient une erreur R ; texte_objet() la refuse ensuite
   # (serialisation_impossible), au lieu d'une erreur R brute.
@@ -953,7 +985,7 @@ empreinte_resultat <- function(x) {
   }
   x <- unclass(x)
   for (chemin in CHEMINS_HORS_RESULTAT) x <- retirer(x, strsplit(chemin, "/", fixed = TRUE)[[1L]])
-  octets <- tryCatch(texte_objet(x, REPRESENTATION_RESULTAT, character(0), "empreinte"),
+  octets <- tryCatch(texte_objet(x, representation, character(0), "empreinte"),
                      refus_tablexp = function(e) programmation(conditionMessage(e)))
   md5_octets(octets)
 }
@@ -1012,12 +1044,25 @@ controler_forme_hors_resultat <- function(x) {
 # Textes des messages des contrôles d'intégrité (controler_rapport(),
 # controler_lignes_conservees(), etat_de_rapport()), par livrable qui les
 # appelle (ADR 0025, point 3.2 ; #437) : rapport (ecrire_rapport() ; textes
-# d'avant #437, à l'octet) et export (ecrire_table_finale()). nom : début de
-# chaque message ; restitue : phrase finale d'un objet modifié ; version :
+# d'avant #437, à l'octet), export (ecrire_table_finale()), table_suivie
+# (suivre_experience()) et rapport_suivi (ecrire_rapport() d'un suivi). nom : début
+# de chaque message ; restitue : phrase finale d'un objet modifié ; version :
 # fin du refus de version de fiche ; sections : fin du refus d'un élément
-# hors des sections du rapport figé ; mentions : incise du refus de l'état de
-# départ. Textes du moteur marqués UTF-8, caractères non ASCII en
+# hors des sections du rapport figé ; sections_absent (rapport_suivi seul) : fin du
+# refus d'une racine absente ; mentions : incise du refus de l'état de
+# départ ; modifie : constat d'un objet modifié ; produit : version de tablexp de
+# l'objet, début. Textes du moteur marqués UTF-8, caractères non ASCII en
 # échappement (incident de 977a21a) ; textes de l'export à viser par actuary.
+#
+# VOIE_TABLE_IMPORTEE : voie restante quand la construction suivie n'est pas lue
+# (ADR 0029, point 2.6), fin des refus de version, de représentation et de forme.
+VOIE_TABLE_IMPORTEE <- texte_moteur(paste(
+  "la table se suit alors en objet table_reference() de statut \u00ab importee \u00bb, sous l'origine",
+  "\u00ab reference \u00bb, en d\u00e9clarant la marge et la p\u00e9riode de construction. Sont alors perdus : les",
+  "segments autres que le sexe, les \u00e9tats des \u00e2ges, la table avant marge, la structure de la construction,",
+  "le nombre de d\u00e9c\u00e8s observ\u00e9s pendant la construction et",
+  "le contr\u00f4le du recouvrement par l'empreinte des donn\u00e9es ; ne sont plus contr\u00f4l\u00e9es : la convention",
+  "d'\u00e2ge, l'unit\u00e9 d'observation, la pond\u00e9ration, la transition et l'int\u00e9grit\u00e9."))
 LIVRABLES_CONTROLE <- texte_moteur(list(
   rapport = c(
     nom = "Rapport fig\u00e9",
@@ -1026,7 +1071,9 @@ LIVRABLES_CONTROLE <- texte_moteur(list(
     sections = paste(
       "non pr\u00e9vu par les sections de ce rapport ; un objet de cette version de fiche n'en porte pas, et le",
       "rapport n'omet aucun \u00e9l\u00e9ment en silence."),
-    mentions = "qui choisit les mentions du rapport"),
+    mentions = "qui choisit les mentions du rapport",
+    modifie = "objet modifi\u00e9 apr\u00e8s sa construction",
+    produit = "objet construit par"),
   export = c(
     nom = "Export de la table finale",
     restitue = "L'export n'\u00e9crit un objet que tel que construire_table() l'a rendu.",
@@ -1034,7 +1081,43 @@ LIVRABLES_CONTROLE <- texte_moteur(list(
     sections = paste(
       "non pr\u00e9vu par les sections du rapport fig\u00e9, dont cet export partage le contr\u00f4le",
       "d'int\u00e9grit\u00e9 ; un objet de cette version de fiche n'en porte pas."),
-    mentions = "qui choisit les mentions de l'export")))
+    mentions = "qui choisit les mentions de l'export",
+    modifie = "objet modifi\u00e9 apr\u00e8s sa construction",
+    produit = "objet construit par"),
+  # Table suivie (suivre_experience() ; ADR 0029, points 2.4 et 2.6 ; #658) :
+  # ni sections, ni mentions, contrôles que le suivi n'appelle pas.
+  table_suivie = c(
+    nom = "Suivi d'exp\u00e9rience, table suivie",
+    restitue = "Le suivi ne lit un objet que tel que construire_table() l'a rendu.",
+    version = VOIE_TABLE_IMPORTEE,
+    modifie = "objet modifi\u00e9 apr\u00e8s sa construction",
+    produit = "objet construit par"),
+  # Rapport figé du suivi (ecrire_rapport() d'un objet `suivi` ; ADR 0029, seconde
+  # annotation, (aa) et (ag) ; #661) : textes de regulatory et d'actuary.
+  rapport_suivi = c(
+    nom = "Rapport fig\u00e9 du suivi d'exp\u00e9rience",
+    restitue = "Le rapport ne restitue un objet que tel que suivre_experience() l'a rendu.",
+    version = "le rapport d'un objet d'une autre version s'\u00e9crit avec le code qui l'a produit.",
+    sections = paste(
+      "non pr\u00e9vu par les sections de ce rapport ; un objet de cette version de fiche de suivi n'en porte",
+      "pas, et le rapport n'omet aucun \u00e9l\u00e9ment en silence."),
+    sections_absent = paste(
+      "absent de l'objet ; un objet de cette version de fiche de suivi le porte, et le rapport ne passe",
+      "aucune absence sous silence."),
+    mentions = "qui choisit les mentions du rapport",
+    modifie = "objet modifi\u00e9 apr\u00e8s sa production",
+    produit = "objet produit par")))
+
+# Classes d'objet contrôlées (controler_classe_version() ; ADR 0029, seconde
+# annotation, (aa) ; #661), table fermée : champ_version, champ de la fiche qui
+# porte sa version ; origine, incise qui dit d'où vient un tel objet.
+CLASSES_CONTROLEES <- texte_moteur(list(
+  construction = c(
+    champ_version = "version_fiche",
+    origine = " (objet rendu par construire_table(), ou \u00e9l\u00e9ment construction du r\u00e9sultat de rejouer_fiche())."),
+  suivi = c(
+    champ_version = "version_fiche_suivi",
+    origine = " (objet rendu par suivre_experience(), ou \u00e9l\u00e9ment suivi du r\u00e9sultat de rejouer_fiche()).")))
 
 # Lignes conservées rapprochées du périmètre de l'empreinte (#294 ; ADR 0012,
 # seconde annotation du 16/11/2026, (b), « exception ancrée » ; décision du
@@ -1076,6 +1159,7 @@ LIVRABLES_CONTROLE <- texte_moteur(list(
 controler_lignes_conservees <- function(x, livrable = "rapport") {
   nom <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]])
   restitue <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["restitue"]])
+  modifie <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["modifie"]])
   # Copie de l'entrée (hors empreinte) et les deux chemins du périmètre de
   # l'empreinte qui l'ancrent : lignes conservées et colonnes de rôle.
   chemin_lignes <- "etapes/donnees/resultat/lignes_conservees"
@@ -1088,9 +1172,9 @@ controler_lignes_conservees <- function(x, livrable = "rapport") {
     # Absence : refusée si numeros_conserves est présent (M522).
     if (!is.null(n))
       refuser("rapport", "objet_modifie",
-              formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+              formuler(paste("%s : %s : %s (copie de l'entr\u00e9e, hors de",
                              "l'empreinte du r\u00e9sultat) est absente, alors que %s \u00e9tablit %d ligne(s) conserv\u00e9e(s). %s"),
-                       nom, chemin_lignes, chemin_numeros, longueur_lue(n), restitue),
+                       nom, modifie, chemin_lignes, chemin_numeros, longueur_lue(n), restitue),
               list(chemin = chemin_lignes, lu = "absente", attendu = "data.frame"))
     return(invisible(TRUE))
   }
@@ -1098,10 +1182,10 @@ controler_lignes_conservees <- function(x, livrable = "rapport") {
   if (!a_classe(v, "data.frame") || !is.list(v)) {
     d <- decrire_valeur(v)
     refuser("rapport", "objet_modifie",
-            formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+            formuler(paste("%s : %s : %s (copie de l'entr\u00e9e, hors de",
                            "l'empreinte du r\u00e9sultat) n'est pas un data.frame (liste de classe data.frame) ; valeur",
                            "lue : %s. %s"),
-                     nom, chemin_lignes, if (is.null(d)) "NULL" else d, restitue),
+                     nom, modifie, chemin_lignes, if (is.null(d)) "NULL" else d, restitue),
             list(chemin = chemin_lignes, lu = class(v), attendu = "data.frame"))
   }
   if (!is.null(n)) {
@@ -1109,9 +1193,9 @@ controler_lignes_conservees <- function(x, livrable = "rapport") {
     lu <- .row_names_info(v, 2L)
     if (is.na(lu) || lu != attendu)
       refuser("rapport", "objet_modifie",
-              formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+              formuler(paste("%s : %s : %s (copie de l'entr\u00e9e, hors de",
                              "l'empreinte du r\u00e9sultat) compte %d ligne(s) au lieu de %d, longueur de %s. %s"),
-                       nom, chemin_lignes, lu, attendu, chemin_numeros, restitue),
+                       nom, modifie, chemin_lignes, lu, attendu, chemin_numeros, restitue),
               list(chemin = chemin_lignes, lu = lu, attendu = attendu))
   }
   r <- lire(chemin_roles)$valeur
@@ -1120,9 +1204,9 @@ controler_lignes_conservees <- function(x, livrable = "rapport") {
     manquantes <- colonnes[!(colonnes %in% attr(v, "names", exact = TRUE))]
     if (length(manquantes))
       refuser("rapport", "objet_modifie",
-              formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+              formuler(paste("%s : %s : %s (copie de l'entr\u00e9e, hors de",
                              "l'empreinte du r\u00e9sultat) ne porte pas la ou les colonne(s) %s, d\u00e9clar\u00e9e(s) par %s. %s"),
-                       nom, chemin_lignes, liste_guillemets(manquantes), chemin_roles, restitue),
+                       nom, modifie, chemin_lignes, liste_guillemets(manquantes), chemin_roles, restitue),
               list(chemin = chemin_lignes, colonnes = manquantes))
   }
   invisible(TRUE)
@@ -1588,6 +1672,16 @@ BLOCS_LECTURE_FICHE <- texte_moteur(list(
                   "hypotheses_recette", "hypotheses_brut", "avertissements"),
   rejeu = c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention", "empreintes",
             "tables_reference", "decalages_age", "graine", "graine_mention", "generateur")))
+# Même rôle pour une fiche de suivi (ADR 0029, seconde annotation, (y) et (ag) ;
+# #661) : partition d'ORDRE_CHAMPS_FICHE_SUIVI, affectation d'actuary ; la table
+# suivie y est l'objet du calcul (tables_reference, construction_suivie).
+BLOCS_LECTURE_FICHE_SUIVI <- texte_moteur(list(
+  "calculé" = c("plan", "declarations", "tables_reference", "construction_suivie", "transition_code", "fin_effective",
+               "unite_observation", "recette", "convention", "unite_exposition", "par_annee"),
+  "hypothèses" = c("exclusions", "nombre_lignes_exclues", "avertissement_unite", "hypothese_censure",
+                  "hypotheses_recette", "avertissements"),
+  rejeu = c("version_fiche_suivi", "versions", "plateforme", "roles", "provenance", "provenance_mention", "empreintes",
+            "graine", "graine_mention", "generateur")))
 
 joindre_chemin <- function(chemin, segment) if (nzchar(chemin)) paste0(chemin, "/", segment) else segment
 
@@ -2018,10 +2112,21 @@ lire_plan <- function(octets) {
   lire_texte(octets, PREMIERE_LIGNE_PLAN, "plan")
 }
 
-# Texte de la fiche de construction `fiche` (x$fiche d'un objet
-# `construction`), en octets ; l'en-tête rappelle aussi version_fiche, la
-# représentation canonique de l'empreinte des données, les blocs de lecture
-# (BLOCS_LECTURE_FICHE, champs présents dans la fiche) et le rejeu (E3.7).
+# Nature d'une fiche (ADR 0029, seconde annotation, (y) ; #661), seul point de
+# jugement, lu par ecrire_fiche() et rejouer_fiche() : « double » si elle porte les
+# deux champs de version, « suivi » si elle porte version_fiche_suivi seul,
+# « construction » sinon (aucun des deux compris : le refus est alors celui d'une
+# fiche de construction). Noms lus par attr(), sans dispatch.
+nature_fiche <- function(fiche) {
+  presents <- c("version_fiche", "version_fiche_suivi") %in% attr(fiche, "names", exact = TRUE)
+  if (all(presents)) "double" else if (presents[2L]) "suivi" else "construction"
+}
+
+# Texte de la fiche `fiche` (x$fiche d'un objet `construction` ou `suivi`), en
+# octets ; l'en-tête rappelle aussi la version de la fiche (version_fiche ou
+# version_fiche_suivi), la représentation canonique de l'empreinte des données, les
+# blocs de lecture (BLOCS_LECTURE_FICHE ou BLOCS_LECTURE_FICHE_SUIVI, champs présents
+# dans la fiche) et le rejeu (E3.7).
 ecrire_fiche <- function(fiche) {
   # Classe lue par a_classe(), non par inherits() (R/outils.R, #128) :
   # inherits() lève une erreur R sur une classe d'encodage « bytes ». Une
@@ -2031,6 +2136,13 @@ ecrire_fiche <- function(fiche) {
   if (a_classe(fiche, "construction"))
     refuser("rapport", "serialisation_impossible",
             formuler("Écriture du texte de fiche : objet `construction` reçu ; écrire sa fiche, x$fiche."),
+            list(chemin = ""))
+  if (a_classe(fiche, "suivi"))
+    refuser("rapport", "serialisation_impossible",
+            formuler("Écriture du texte de fiche : objet `suivi` reçu ; écrire sa fiche, x$fiche."), list(chemin = ""))
+  if (a_classe(fiche, "rejeu") && "suivi" %in% attr(fiche, "names", exact = TRUE))
+    refuser("rapport", "serialisation_impossible",
+            formuler("Écriture du texte de fiche : objet `rejeu` reçu ; écrire la fiche de son suivi, r$suivi$fiche."),
             list(chemin = ""))
   # Un nom du premier niveau d'encodage « bytes » : les lectures par nom
   # ci-dessous lèveraient une erreur R (#114) ; refus sous le motif que
@@ -2054,15 +2166,18 @@ ecrire_fiche <- function(fiche) {
   em <- if (is.list(fiche)) lire_champ(fiche, "empreintes")
   rep_ <- if (is.list(em)) lire_champ(em, "representation")
   presents <- if (is.list(fiche)) attr(fiche, "names", exact = TRUE)
-  blocs <- vapply(names(BLOCS_LECTURE_FICHE), function(b)
-    sprintf("%s : %s", b, paste(intersect(BLOCS_LECTURE_FICHE[[b]], presents), collapse = ", ")), "")
+  suivi <- identical(nature_fiche(fiche), "suivi")
+  lecture <- if (suivi) BLOCS_LECTURE_FICHE_SUIVI else BLOCS_LECTURE_FICHE
+  blocs <- vapply(names(lecture), function(b)
+    sprintf("%s : %s", b, paste(intersect(lecture[[b]], presents), collapse = ", ")), "")
+  champ <- if (suivi) "version_fiche_suivi" else "version_fiche"
   texte_objet(fiche, PREMIERE_LIGNE_FICHE,
               c(CONVENTIONS_TEXTE,
-                version_fiche = rappel(if (is.list(fiche)) lire_champ(fiche, "version_fiche")),
+                stats::setNames(rappel(if (is.list(fiche)) lire_champ(fiche, champ)), champ),
                 representation = rappel(rep_),
                 lecture = paste(blocs, collapse = " | "),
                 # Note de lecture d'E3.7 (docs/exigences.md), en une ligne.
-                rejeu = TEXTE_REJEU_FICHE))
+                rejeu = if (suivi) TEXTE_REJEU_FICHE_SUIVI else TEXTE_REJEU_FICHE))
 }
 
 # Note de lecture d'E3.7 (docs/exigences.md), en une ligne : ligne « # rejeu »
@@ -2077,6 +2192,15 @@ TEXTE_REJEU_FICHE <- texte_moteur(paste(
   "chaque table de tables_reference (table importée ou synthétique reçue comme les données, table",
   "embarquée relue dans le package) ; exécuter construire_table(donnees, fiche$roles, fiche$plan,",
   "fiche$provenance, tables_reference) sur le plan relu de ce texte ; comparer à tolérance par",
+  "classes (ADR 0009) sur une autre machine, au bit près sur la même (E4.6)"))
+
+# Même ligne pour une fiche de suivi (ADR 0029, seconde annotation, (y) ; #661),
+# texte de regulatory ; reprise par la section « Rejeu » du rapport du suivi.
+TEXTE_REJEU_FICHE_SUIVI <- texte_moteur(paste(
+  "vérifier version_fiche_suivi, empreintes/representation et empreintes/donnees ; selon l'origine de la table",
+  "suivie, l'empreinte de chaque table de tables_reference, ou celle de l'objet construction",
+  "(construction_suivie/empreintes/resultat) ; exécuter suivre_experience(donnees, fiche$roles, fiche$plan,",
+  "fiche$provenance, tables_reference, construction) sur le plan relu de ce texte ; comparer à tolérance par",
   "classes (ADR 0009) sur une autre machine, au bit près sur la même (E4.6)"))
 
 # Fiche relue des octets `octets` (raw). Ne contrôle pas version_fiche :
@@ -3613,29 +3737,33 @@ valeur_message <- function(v) {
   decrire_valeur(v)
 }
 
-# Contrôles avant le rendu (ADR 0012, point 2.5, et seconde annotation du
-# 24/10/2026, (b) 3 et 4 ; seconde annotation du 16/11/2026, (a) et (b)), dans
-# l'ordre ; au premier refus, rien n'est rendu. Partagés par les deux rendus
-# (ADR 0025, point 3 ; #437) : `livrable`, clé de LIVRABLES_CONTROLE, nomme
-# dans les messages le livrable qui appelle le contrôle ; sous "rapport"
-# (ecrire_rapport()), messages identiques à l'octet à ceux d'avant #437.
-controler_rapport <- function(x, livrable = "rapport") {
+# Contrôles communs à tout lecteur d'un objet rendu par le moteur (rapport figé,
+# export, table suivie ; ADR 0029, annotation du 30/12/2026), extraits de
+# controler_rapport() en deux fonctions, car le suivi contrôle entre les deux la
+# représentation du résultat (point 2.4, contrôle 3). Aucune option ne saute un
+# contrôle. `livrable` : clé de LIVRABLES_CONTROLE (messages) ; `classe` :
+# classe attendue, qui donne le champ de version et l'origine citée
+# (CLASSES_CONTROLEES) ; `versions` : versions de fiche admises (integer).
+# controler_classe_version() rend la fiche, lue sans dispatch.
+controler_classe_version <- function(x, livrable, classe, versions) {
   refus <- function(motif, texte, details) refuser("rapport", motif, texte, details)
   nom <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]])
   restitue <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["restitue"]])
+  modifie <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["modifie"]])
   # 1. Classe exacte, et fiche qui est une liste ; un objet qui n'est pas une
   #    liste est décrit aussi par son type (classe « construction » posée sur
   #    un vecteur, par exemple).
-  origine <- formuler(" (objet rendu par construire_table(), ou \u00e9l\u00e9ment construction du r\u00e9sultat de rejouer_fiche()).")
+  origine <- texte_moteur(CLASSES_CONTROLEES[[classe]][["origine"]])
   if (!is.list(x))
     refus("rapport_objet_invalide",
-          formuler("%s : objet de type %s au lieu d'une liste de classe \u00ab construction \u00bb%s", nom, typeof(x), origine),
-          list(lu = class(x), attendu = "construction"))
-  if (!identical(class(x), "construction"))
+          formuler("%s : objet de type %s au lieu d'une liste de classe \u00ab %s \u00bb%s", nom, typeof(x),
+                   neutraliser_citation(classe), origine),
+          list(lu = class(x), attendu = classe))
+  if (!identical(class(x), classe))
     refus("rapport_objet_invalide",
-          formuler("%s : objet de classe \u00ab %s \u00bb au lieu de \u00ab construction \u00bb%s",
-                   nom, paste(neutraliser_citation(class(x)), collapse = "/"), origine),
-          list(lu = class(x), attendu = "construction"))
+          formuler("%s : objet de classe \u00ab %s \u00bb au lieu de \u00ab %s \u00bb%s",
+                   nom, paste(neutraliser_citation(class(x)), collapse = "/"), neutraliser_citation(classe), origine),
+          list(lu = class(x), attendu = classe))
   # Un nom d'encodage « bytes » au premier niveau de l'objet : x[["fiche"]]
   # lèverait une erreur R (#114) ; l'empreinte du résultat n'est pas
   # recalculable (refus 3, objet_modifie), pour une position quelconque du nom.
@@ -3643,9 +3771,9 @@ controler_rapport <- function(x, livrable = "rapport") {
   noms_bytes_refus <- function(o, chemin, nb) {
     no <- attr(o, "names", exact = TRUE)
     refus("objet_modifie",
-          formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : empreinte du r\u00e9sultat non recalculable",
+          formuler(paste("%s : %s : empreinte du r\u00e9sultat non recalculable",
                          "(nom de champ d'encodage \u00ab bytes \u00bb : champ n\u00b0 %d de %s, cit\u00e9 %s).", "%s"),
-                   nom, nb[1L], if (nzchar(chemin)) "la fiche" else "l'objet", neutraliser_citation(no[nb[1L]]),
+                   nom, modifie, nb[1L], if (nzchar(chemin)) "la fiche" else "l'objet", neutraliser_citation(no[nb[1L]]),
                    restitue),
           list(chemin = chemin, lignes = nb, lu = no[nb]))
   }
@@ -3658,69 +3786,120 @@ controler_rapport <- function(x, livrable = "rapport") {
   if (!is.list(f)) {
     d <- decrire_valeur(f)
     refus("rapport_objet_invalide",
-          formuler("%s : objet de classe \u00ab construction \u00bb dont la fiche est %s au lieu d'une liste.",
-                   nom, if (is.null(d)) "absente" else d),
+          formuler("%s : objet de classe \u00ab %s \u00bb dont la fiche est %s au lieu d'une liste.",
+                   nom, neutraliser_citation(classe), if (is.null(d)) "absente" else d),
           list(chemin = "fiche", lu = f, attendu = "list"))
   }
   nb <- noms_bytes(f)
   if (length(nb)) noms_bytes_refus(f, "fiche", nb)
-  # 2. Version de la fiche : la version courante seule (même motif que le rejeu).
+  # 2. Version de la fiche, prise dans `versions` (même motif que le rejeu).
   #    Champs de la fiche et de ses sous-listes lus par lire_champ() (R/outils.R,
   #    #128), non par [[ ]] : une fiche de classe « bytes » (sans nom « bytes »)
   #    ou une sous-liste à nom ou à classe « bytes » lèverait une erreur R ;
   #    l'objet est alors refusé à l'intégrité (3., objet_modifie), l'empreinte
   #    du résultat n'étant pas recalculable.
-  v <- lire_champ(f, "version_fiche")
-  if (!identical(v, VERSION_FICHE)) {
+  v <- lire_champ(f, CLASSES_CONTROLEES[[classe]][["champ_version"]])
+  if (!any(vapply(versions, identical, NA, v))) {
     ve <- lire_champ(f, "versions")
     em <- lire_champ(f, "empreintes")
     d <- decrire_valeur(v)
     refus("version_fiche_non_admise",
-          formuler(paste("%s : version de fiche %s au lieu de %s (seule version admise par ce code) ;",
-                         "objet construit par tablexp %s, empreinte du code %s ; code install\u00e9 : empreinte %s.",
+          formuler(paste("%s : version de fiche %s au lieu de %s (%s par ce code) ;",
+                         "%s tablexp %s, empreinte du code %s ; code install\u00e9 : empreinte %s.",
                          "Aucune conversion n'est faite : %s"),
-                   nom, if (is.null(d)) "absente" else d, decrire_valeur(VERSION_FICHE),
+                   nom, if (is.null(d)) "absente" else d,
+                   if (length(versions) == 1L) decrire_valeur(versions) else paste(formuler("%d", versions), collapse = ", "),
+                   if (length(versions) == 1L) "seule version admise" else "versions admises",
+                   texte_moteur(LIVRABLES_CONTROLE[[livrable]][["produit"]]),
                    valeur_message(if (is.list(ve)) lire_champ(ve, "tablexp")),
                    valeur_message(if (is.list(em)) lire_champ(em, "code")),
                    valeur_message(EMPREINTE_CODE), texte_moteur(LIVRABLES_CONTROLE[[livrable]][["version"]])),
-          list(lu = v, attendu = VERSION_FICHE))
+          list(lu = v, attendu = versions))
   }
+  f
+}
+
+# Intégrité de l'objet x, de fiche f (rendue par controler_classe_version()).
+controler_integrite <- function(x, f, livrable, classe) {
+  refus <- function(motif, texte, details) refuser("rapport", motif, texte, details)
+  nom <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]])
+  restitue <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["restitue"]])
+  modifie <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["modifie"]])
   # 3. Intégrité : empreinte du résultat recalculée égale à celle consignée ;
   #    une erreur du recalcul (attribut inconnu, structure altérée) est un objet
   #    modifié, non une erreur de programmation.
   em <- lire_champ(f, "empreintes")
   b <- if (is.list(em)) lire_champ(em, "resultat")
-  a <- tryCatch(empreinte_resultat(x), error = function(e) e)
+  a <- tryCatch(empreinte_resultat(x, classe), error = function(e) e)
   if (inherits(a, "error"))
     refus("objet_modifie",
-          formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : empreinte du r\u00e9sultat non recalculable",
+          formuler(paste("%s : %s : empreinte du r\u00e9sultat non recalculable",
                          "(%s) ; fiche/empreintes/resultat vaut %s."),
-                   nom, neutraliser_citation(conditionMessage(a)), valeur_message(b)),
+                   nom, modifie, neutraliser_citation(conditionMessage(a)), valeur_message(b)),
           list(lu = b, attendu = NA_character_))
   if (!identical(a, b))
     refus("objet_modifie",
-          formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : empreinte du r\u00e9sultat recalcul\u00e9e %s",
+          formuler(paste("%s : %s : empreinte du r\u00e9sultat recalcul\u00e9e %s",
                          "au lieu de %s (fiche/empreintes/resultat). %s"),
-                   nom, a, valeur_message(b), restitue),
+                   nom, modifie, a, valeur_message(b), restitue),
           list(lu = b, attendu = a))
+  invisible(TRUE)
+}
+
+# Contrôles avant le rendu (ADR 0012, point 2.5, et seconde annotation du
+# 24/10/2026, (b) 3 et 4 ; seconde annotation du 16/11/2026, (a) et (b)), dans
+# l'ordre ; au premier refus, rien n'est rendu. Partagés par les deux rendus
+# (ADR 0025, point 3 ; #437) : `livrable`, clé de LIVRABLES_CONTROLE, nomme
+# dans les messages le livrable qui appelle le contrôle ; sous "rapport"
+# (ecrire_rapport()), messages identiques à l'octet à ceux d'avant #437.
+# `classe` : classe attendue de x (contrôle 1) et de l'empreinte recalculée
+# (contrôle 3) (ADR 0029, points 6.5 et 11.2) ; en dépendent aussi la version
+# admise, les champs de premier niveau et la liste des sections (contrôles 2 et 4 ;
+# même ADR, seconde annotation, (aa) ; #661). Le contrôle 4 d'un suivi descend sous
+# suivi, suivi/resultat et suivi/diagnostics, et refuse de plus toute racine absente,
+# sauf fiche/hypotheses_recette, champ conditionnel : sinon une mention choisie sur
+# un état disparaîtrait sans bruit.
+controler_rapport <- function(x, livrable = "rapport", classe = "construction") {
+  refus <- function(motif, texte, details) refuser("rapport", motif, texte, details)
+  nom <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]])
+  # 1 et 2. Classe et fiche ; version de la fiche : la version courante seule.
+  attendu <- switch(classe,
+    construction = list(version = VERSION_FICHE, champs = c("table", "etapes", "avertissements", "fiche", "execution"),
+                        conteneurs = c("etapes", "fiche"), sections = SECTIONS_RAPPORT, facultatives = NULL),
+    suivi = list(version = VERSION_FICHE_SUIVI, champs = c("etapes", "suivi", "avertissements", "fiche", "execution"),
+                 conteneurs = c("etapes", "fiche", "suivi", "suivi/resultat", "suivi/diagnostics"),
+                 sections = SECTIONS_RAPPORT_SUIVI, facultatives = "fiche/hypotheses_recette"),
+    stop("controler_rapport() : classe sans rapport (erreur de programmation).", call. = FALSE))
+  f <- controler_classe_version(x, livrable, classe, attendu$version)
+  # 3. Intégrité.
+  controler_integrite(x, f, livrable, classe)
   # 4. Aucun élément hors des sections : rien n'est omis en silence.
+  lire <- function(chemin) lire_chemin(x, strsplit(chemin, "/", fixed = TRUE)[[1L]])
   non_prevu <- function(chemin)
     refus("rapport_objet_invalide",
           formuler("%s : \u00e9l\u00e9ment \u00ab %s \u00bb de l'objet %s",
                    nom, neutraliser_citation(chemin), texte_moteur(LIVRABLES_CONTROLE[[livrable]][["sections"]])),
           list(chemin = chemin))
-  hors <- setdiff(attr(x, "names", exact = TRUE), c("table", "etapes", "avertissements", "fiche", "execution"))
+  hors <- setdiff(attr(x, "names", exact = TRUE), attendu$champs)
   if (length(hors)) non_prevu(hors[1L])
-  racines_sections <- .subset2(SECTIONS_RAPPORT, "racines")
+  racines_sections <- .subset2(attendu$sections, "racines")
   racines <- unlist(unclass(racines_sections), use.names = FALSE)
-  couvert <- function(chemin) any(racines == chemin | startsWith(chemin, paste0(racines, "/")))
-  for (e in attr(lire_champ(x, "etapes"), "names", exact = TRUE))
-    if (!couvert(joindre_chemin("etapes", e))) non_prevu(joindre_chemin("etapes", e))
-  for (n in attr(f, "names", exact = TRUE)) if (!couvert(joindre_chemin("fiche", n))) non_prevu(joindre_chemin("fiche", n))
-  for (r in unlist(unclass(racines_sections)[.subset2(SECTIONS_RAPPORT, "nature") == "non_produite"], use.names = FALSE)) {
-    l <- lire_chemin(x, strsplit(r, "/", fixed = TRUE)[[1L]])
-    if (l$present && !is.null(l$valeur)) non_prevu(r)
-  }
+  # Un chemin est couvert par une racine, son descendant ou son ancêtre (un
+  # conteneur, dont les éléments sont jugés à leur tour).
+  couvert <- function(chemin)
+    any(racines == chemin | startsWith(chemin, paste0(racines, "/")) | startsWith(racines, paste0(chemin, "/")))
+  for (conteneur in attendu$conteneurs) for (n in attr(lire(conteneur)$valeur, "names", exact = TRUE))
+    if (!couvert(joindre_chemin(conteneur, n))) non_prevu(joindre_chemin(conteneur, n))
+  if (identical(classe, "construction")) {
+    for (r in unlist(unclass(racines_sections)[.subset2(attendu$sections, "nature") == "non_produite"], use.names = FALSE)) {
+      l <- lire(r)
+      if (l$present && !is.null(l$valeur)) non_prevu(r)
+    }
+  } else for (r in setdiff(racines, attendu$facultatives)) if (!lire(r)$present)
+    refus("rapport_objet_invalide",
+          formuler("%s : \u00e9l\u00e9ment \u00ab %s \u00bb %s",
+                   nom, neutraliser_citation(r), texte_moteur(LIVRABLES_CONTROLE[[livrable]][["sections_absent"]])),
+          list(chemin = r))
   # 5. Forme canonique des sous-arbres que l'empreinte du résultat n'écrit pas
   #    (execution, versions, plateforme, trois champs d'empreintes ; #141, M493) :
   #    classe, attribut autre que names ou data.frame refusés type_non_canonique
@@ -3757,6 +3936,240 @@ etat_de_rapport <- function(x, livrable = "rapport") {
                      texte_moteur(LIVRABLES_CONTROLE[[livrable]][["mentions"]])),
             list(chemin = "fiche/transition_code", lu = tc, attendu = codes))
   .subset2(TRANSITIONS, "etat_de")[i]
+}
+
+# --- table suivie reçue en objet `construction` (ADR 0029, points 2.3 à 2.5 ; #658) ---
+
+# Seuls chemins d'une construction que le suivi lit, avec leur forme :
+#   chaine   : chaîne unique, non manquante, non vide, sans attribut, d'encodage
+#              valide ; chaines : vecteur character sans attribut ni NA, `valeurs`
+#              étant la liste fermée de ses éléments, sans doublon ;
+#              `manquante` : NA_character_ admis aussi, valeur qu'écrit le moteur
+#              quand les sources étaient introuvables à l'installation ;
+#   entier   : integer unique non manquant ; date : Date unique non manquante,
+#              double ; periode : liste (debut, fin) de telles dates ;
+#   liste    : liste ;
+#   table    : data.frame nu, dont `colonnes` (nom -> type) sont lues, plus les
+#              clés nommées par le chemin `cles` (hors transition), character ou,
+#              pour un segment reçu en entiers, integer ;
+#              `facultatives` : colonnes dont l'absence est admise.
+# `nul` : valeur NULL admise ; `absent` : chemin absent admis ; `si` : chemin lu
+# seulement si cet autre chemin ne vaut pas NULL.
+# Seule absence admise : table/ponderation, ajouté sous la fiche 8 sans incrément
+# (04829ca), absent se lit « sans pondération », car la table finale pondérée est
+# postérieure (1600284). Tout changement de cette liste ou de ces formes relève
+# d'une annotation de l'ADR 0029 (point 2.5) ; relevé figé :
+# tests/unitaires/test_suivi.R.
+CHEMINS_CONSTRUCTION_SUIVIE <- list(
+  "table/cles" = list(forme = "chaines", valeurs = c("transition", "sexe", "segment")),
+  "table/axes" = list(forme = "chaines", valeurs = "age"),
+  "table/valeurs" = list(forme = "table", cles = "table/cles",
+                         colonnes = c(age = "integer", qx = "double", etat = "character")),
+  "table/marge" = list(forme = "table", cles = "table/cles", colonnes = c(facteur_marge = "double"), nul = TRUE),
+  "table/ponderation" = list(forme = "liste", nul = TRUE, absent = TRUE),
+  "etapes/marge/resultat/valeurs_marge" = list(forme = "table", cles = "table/cles", si = "table/marge",
+                                               colonnes = c(age = "integer", qx_avant = "double")),
+  "fiche/plan/segmentation" = list(forme = "chaines", valeurs = c("sexe", "segment")),
+  "etapes/exposition/resultat/exposition" = list(forme = "table", cles = "fiche/plan/segmentation",
+                                                 colonnes = c(age = "integer", evenements = "integer"),
+                                                 facultatives = c(exposition_centrale = "double")),
+  "fiche/version_fiche" = list(forme = "entier"),
+  "fiche/versions/tablexp" = list(forme = "chaine"),
+  "fiche/empreintes/algorithme" = list(forme = "chaine"),
+  "fiche/empreintes/representation" = list(forme = "chaine"),
+  "fiche/empreintes/donnees" = list(forme = "chaine"),
+  "fiche/empreintes/representation_resultat" = list(forme = "chaine"),
+  "fiche/empreintes/resultat" = list(forme = "chaine"),
+  "fiche/empreintes/code" = list(forme = "chaine", manquante = TRUE),
+  "fiche/plan/periode" = list(forme = "periode"),
+  "fiche/fin_effective" = list(forme = "date"),
+  "fiche/transition_code" = list(forme = "chaine"),
+  "fiche/convention/retenue" = list(forme = "chaine"),
+  "fiche/unite_observation" = list(forme = "chaine"),
+  "fiche/validite_usage/date_certification" = list(forme = "chaine"),
+  "fiche/validite_usage/echeance_validite" = list(forme = "chaine"),
+  "fiche/validite_usage/usage_declare" = list(forme = "chaines"))
+
+# Écart d'une valeur `v` à sa forme `f` (élément de CHEMINS_CONSTRUCTION_SUIVIE) :
+# character(0) sans écart, sinon texte de l'écart. `cles` : clés de la table.
+ecart_forme_suivie <- function(v, f, cles) {
+  date_nue <- function(d) date_unique(d) && is.double(d)
+  chaines <- function(x) forme_exacte(x, "character") && !anyNA(x) && is.na(etat_chaines(x)$motif)
+  simple <- function(ok, attendu) if (ok) character(0) else formuler("%s attendu", citer(attendu))
+  switch(f$forme,
+    chaine = simple((isTRUE(f$manquante) && identical(v, NA_character_)) || (chaine_unique(v) && chaines(v)), formuler("chaîne unique non vide")),
+    chaines = simple(chaines(v) && (is.null(f$valeurs) || (!anyDuplicated(v) && all(v %in% f$valeurs))),
+                     if (is.null(f$valeurs)) formuler("vecteur de chaînes")
+                     else formuler("vecteur de chaînes sans doublon pris dans %s", liste_guillemets(f$valeurs))),
+    entier = simple(forme_exacte(v, "integer") && length(v) == 1L && !is.na(v), "integer unique"),
+    date = simple(date_nue(v), "Date unique"),
+    periode = simple(liste_aux_noms(v, c("debut", "fin")) && date_nue(v[["debut"]]) && date_nue(v[["fin"]]),
+                     formuler("liste de deux dates, debut et fin")),
+    liste = simple(forme_exacte(v, "list", "names"), "liste"),
+    table = {
+      if (!is.list(v) || !identical(attr(v, "class", exact = TRUE), "data.frame")) return(formuler("data.frame attendu"))
+      colonnes <- c(stats::setNames(rep("character ou integer", length(cles)), cles), f$colonnes)
+      presentes <- attr(v, "names", exact = TRUE)
+      colonnes <- c(colonnes, f$facultatives[names(f$facultatives) %in% presentes])
+      ko <- !vapply(names(colonnes), function(k)
+        forme_exacte(lire_champ(v, k), strsplit(colonnes[[k]], " ou ", fixed = TRUE)[[1L]]), NA)
+      if (any(ko)) formuler("colonne(s) absente(s) ou d'un autre type : %s",
+                            paste(formuler("%s (%s)", citer(names(colonnes)[ko]), citer(colonnes[ko])), collapse = ", "))
+      else character(0)
+    },
+    stop("ecart_forme_suivie() : forme inconnue (erreur de programmation).", call. = FALSE))
+}
+
+# Valeurs lues dans la construction x, une par chemin de
+# CHEMINS_CONSTRUCTION_SUIVIE (NULL pour un chemin admis nul, absent ou non lu),
+# après contrôle de leur forme ; premier écart : refus
+# construction_forme_non_admise. Le suivi ne lit rien d'autre de l'objet.
+lire_construction_suivie <- function(x) {
+  lus <- stats::setNames(vector("list", length(CHEMINS_CONSTRUCTION_SUIVIE)), names(CHEMINS_CONSTRUCTION_SUIVIE))
+  for (chemin in names(CHEMINS_CONSTRUCTION_SUIVIE)) {
+    f <- CHEMINS_CONSTRUCTION_SUIVIE[[chemin]]
+    if (!is.null(f$si) && is.null(lus[[f$si]])) next
+    l <- lire_chemin(x, strsplit(chemin, "/", fixed = TRUE)[[1L]])
+    ecart <- if (!l$present) { if (isTRUE(f$absent)) next else formuler("chemin absent") }
+             else if (is.null(l$valeur)) { if (isTRUE(f$nul)) next else formuler("valeur NULL") }
+             else ecart_forme_suivie(l$valeur, f, setdiff(if (!is.null(f$cles)) lus[[f$cles]], "transition"))
+    if (length(ecart))
+      refuser("suivi", "construction_forme_non_admise",
+              formuler(paste("Suivi d'expérience : l'élément « %s » de la construction suivie n'a pas la forme que ce",
+                             "code sait lire (%s). Aucune conversion n'est faite : %s"),
+                       citer(chemin), citer(ecart), texte_moteur(VOIE_TABLE_IMPORTEE)),
+              list(chemin = chemin, forme = f$forme))
+    lus[[chemin]] <- l$valeur
+  }
+  lus
+}
+
+# Contrôle de la construction suivie `x` avant lecture (ADR 0029, points 2.4 et
+# 14), dans l'ordre : classe et fiche, version de fiche, représentation du
+# résultat (la recalculer sous une autre définition échouerait avec un motif
+# trompeur), empreinte du résultat, lignes conservées (module rapport, contrôles
+# partagés avec le rapport figé et l'export) ; puis, module suivi : table finale
+# absente, forme des chemins lus, table pondérée par les montants, transition,
+# convention d'âge. `transition` : code de la transition du suivi ;
+# `convention` : convention d'âge retenue par le suivi ; `versions` : versions de
+# fiche admises (argument, pour être testé par injection). Rend les valeurs lues.
+controler_construction_suivie <- function(x, transition, convention, versions = VERSIONS_FICHE_SUIVIES) {
+  f <- controler_classe_version(x, "table_suivie", "construction", versions)
+  em <- lire_champ(f, "empreintes")
+  rr <- if (is.list(em)) lire_champ(em, "representation_resultat")
+  if (!identical(rr, REPRESENTATION_RESULTAT))
+    refuser("rapport", "representation_resultat_non_admise",
+            formuler(paste("%s : représentation du résultat %s au lieu de « %s » ; l'empreinte du résultat ne peut pas",
+                           "être recalculée, l'intégrité de l'objet n'est pas établie. Aucune conversion n'est faite : %s"),
+                     texte_moteur(LIVRABLES_CONTROLE[["table_suivie"]][["nom"]]), valeur_message(rr),
+                     texte_moteur(REPRESENTATION_RESULTAT), texte_moteur(VOIE_TABLE_IMPORTEE)),
+            list(lu = rr, attendu = REPRESENTATION_RESULTAT))
+  controler_integrite(x, f, "table_suivie", "construction")
+  controler_lignes_conservees(x, "table_suivie")
+  if (is.null(lire_champ(x, "table")))
+    refuser("suivi", "table_suivie_sans_table",
+            formuler(paste("Suivi d'expérience : la construction reçue ne porte pas de table finale (son plan n'a ni",
+                           "étape lissage, ni étape positionnement) ; il n'y a pas de table à suivre.")))
+  lus <- lire_construction_suivie(x)
+  if (!is.null(lus[["table/ponderation"]]))
+    refuser("suivi", "table_ponderee_non_suivie",
+            formuler(paste("Suivi d'expérience : la table de la construction est pondérée par les montants, et le suivi",
+                           "compte des décès : le rapport des décès observés aux décès attendus pourrait s'écarter de 1",
+                           "sans que la mortalité ait changé. L'outil ne produit pas cette comparaison pour cette table dans",
+                           "cette version ; la comparaison avec les données tirées de l'expérience reste à la charge de l'entreprise.")),
+            list(ponderation = lus[["table/ponderation"]]))
+  if (!identical(lus[["fiche/transition_code"]], transition))
+    refuser("suivi", "table_transition_incompatible",
+            formuler("Suivi d'expérience : la construction porte sur la transition « %s », le suivi sur « %s ».",
+                     citer(lus[["fiche/transition_code"]]), citer(transition)),
+            list(lu = lus[["fiche/transition_code"]], attendu = transition))
+  if (!identical(lus[["fiche/convention/retenue"]], convention))
+    refuser("suivi", "table_convention_incompatible",
+            formuler(paste("Suivi d'expérience : la table de la construction est sous la convention d'âge « %s », les",
+                           "observations du suivi sous « %s » ; les âges ne désignent pas les mêmes cellules."),
+                     citer(lus[["fiche/convention/retenue"]]), citer(convention)),
+            list(lu = lus[["fiche/convention/retenue"]], attendu = convention))
+  lus
+}
+
+# --- fiche de suivi (ADR 0029, point 10 ; #658) ---------------------------------
+
+# Ordre des champs de la fiche de suivi, sur le modèle d'ORDRE_CHAMPS_FICHE :
+# mêmes noms pour le même sens ; champs propres : version_fiche_suivi,
+# construction_suivie, declarations.
+ORDRE_CHAMPS_FICHE_SUIVI <- c(
+  "version_fiche_suivi", "versions", "plateforme",
+  "roles", "provenance", "provenance_mention", "empreintes", "tables_reference", "construction_suivie",
+  "plan", "declarations",
+  "transition_code", "fin_effective", "unite_observation", "recette", "convention", "unite_exposition", "par_annee",
+  "exclusions", "nombre_lignes_exclues",
+  "avertissement_unite", "hypothese_censure", "hypotheses_recette",
+  "graine", "graine_mention", "generateur",
+  "avertissements")
+
+# Fiche de suivi. Les champs communs sont ceux d'assembler_fiche() sur
+# `observation`, plan de construction réduit (plan_observation(), canonique) :
+# une seule définition de chacun. `plan` : plan de suivi canonique ;
+# `construction_suivie` : NULL sous l'origine « reference », sinon identité de la
+# construction (identite_construction_suivie()). `tirages` : nombre de
+# réplications effectuées, dont graine_mention dit s'il y en a eu (ADR 0029,
+# seconde annotation du 30/12/2026, (v)) ; `recouvrement` : valeurs rendues par
+# controler_recouvrement_suivi(), dont deux drapeaux des déclarations.
+assembler_fiche_suivi <- function(roles, plan, observation, recette, etapes, avertissements, empreintes, provenance,
+                                  tables_reference, construction_suivie, tirages, recouvrement) {
+  f <- assembler_fiche(roles, observation, recette, etapes, avertissements, empreintes, provenance, tables_reference)
+  f <- f[intersect(names(f), ORDRE_CHAMPS_FICHE_SUIVI)]
+  f$version_fiche_suivi <- VERSION_FICHE_SUIVI
+  f$plan <- plan
+  # list() garde un élément NULL (champ présent).
+  f["construction_suivie"] <- list(construction_suivie)
+  f$declarations <- fiche_declarations_suivi(plan[["declarations"]], recouvrement)
+  avec_graine <- "graine" %in% names(plan)
+  f$graine <- if (avec_graine) plan[["graine"]] else NA_integer_
+  f$graine_mention <- texte_moteur(
+    if (!avec_graine) "aucun test prévu par le plan : aucun tirage" else if (tirages > 0L) "graine du plan"
+    else "graine du plan non employée : la table testée n'a aucune cellule comparée, aucun tirage")
+  ordonner_fiche(f, ORDRE_CHAMPS_FICHE_SUIVI)
+}
+
+# Champ fiche$construction_suivie, à partir des valeurs lues dans la construction
+# (lire_construction_suivie()).
+identite_construction_suivie <- function(lus)
+  list(version_fiche = lus[["fiche/version_fiche"]], version_tablexp = lus[["fiche/versions/tablexp"]],
+       empreintes = list(algorithme = lus[["fiche/empreintes/algorithme"]],
+                         representation = lus[["fiche/empreintes/representation"]],
+                         donnees = lus[["fiche/empreintes/donnees"]],
+                         representation_resultat = lus[["fiche/empreintes/representation_resultat"]],
+                         resultat = lus[["fiche/empreintes/resultat"]], code = lus[["fiche/empreintes/code"]]),
+       transition_code = lus[["fiche/transition_code"]], periode = lus[["fiche/plan/periode"]],
+       fin_effective = lus[["fiche/fin_effective"]],
+       validite_usage = list(date_certification = lus[["fiche/validite_usage/date_certification"]],
+                             echeance_validite = lus[["fiche/validite_usage/echeance_validite"]],
+                             usage_declare = lus[["fiche/validite_usage/usage_declare"]]))
+
+# Champ fiche$declarations (ADR 0029, points 9.4 et 10.2) : bloc `declarations`
+# du plan canonique, un champ vide s'écrivant MENTION_NON_DECLARE, puis les quatre
+# drapeaux que le rapport lit pour choisir ses mentions (seconde annotation, (y) et
+# (ag) ; #661), logical uniques, toujours présents : mention_best_estimate et
+# mention_certification, évalués ici une fois sur usage_suivi seul (prédicats du
+# module donnees) ; mention_periode_construction et mention_agregats_sans_annee,
+# évalués par controler_recouvrement_suivi() et lus dans `recouvrement`.
+# periode_construction n'y est que sous l'origine « reference ».
+fiche_declarations_suivi <- function(d, recouvrement) {
+  non_declare <- texte_moteur(MENTION_NON_DECLARE)
+  date_fiche <- function(x) if (length(x)) texte_date(unclass(x)) else non_declare
+  texte <- function(x) if (length(x)) x else non_declare
+  pc <- d[["periode_construction"]]
+  c(list(usage_suivi = texte(d[["usage_suivi"]]), date_extraction = date_fiche(d[["date_extraction"]]),
+         date_certification = date_fiche(d[["date_certification"]]),
+         echeance_validite = date_fiche(d[["echeance_validite"]])),
+    if (!is.null(pc)) list(periode_construction = list(debut = date_fiche(pc[["debut"]]), fin = date_fiche(pc[["fin"]]))),
+    list(statistiques_demandees = texte(d[["statistiques_demandees"]]),
+         changement_selection = texte(d[["changement_selection"]]),
+         mention_best_estimate = usage_comprend_best_estimate(d[["usage_suivi"]]),
+         mention_certification = usage_comprend_certification(d[["usage_suivi"]]),
+         mention_periode_construction = recouvrement$mention_periode_construction,
+         mention_agregats_sans_annee = recouvrement$mention_agregats_sans_annee))
 }
 
 # Table de colonnes d'un data.frame v de chemin `chemin` : légende (chemin,
@@ -3910,6 +4323,26 @@ marge_quantile_lue <- function(x) marge_par_quantile(.subset(lire_chemin(x, c("t
 # Mention `cle` de `m`, ou sa variante sous la marge par quantile (suffixe _quantile).
 mention_marge <- function(x, m, cle) m[[if (marge_quantile_lue(x)) paste0(cle, "_quantile") else cle]]
 
+# Corps HTML des sections « lecture » et « identification », communs aux deux
+# rapports figés (construction et suivi ; ADR 0029, seconde annotation, (ab)) ; `m` :
+# mentions du rapport.
+corps_lecture <- function(m) {
+  conventions <- vapply(seq_along(CONVENTIONS_TEXTE), function(i)
+    element_liste(names(CONVENTIONS_TEXTE)[i], " : ", CONVENTIONS_TEXTE[i]), "")
+  c(paragraphe(m[["lecture_1"]]), paragraphe(m[["lecture_2"]]), paragraphe(m[["lecture_3"]]),
+    "<ul>", conventions, "</ul>",
+    paragraphe(m[["lecture_4"]]), paragraphe(m[["lecture_5"]]), paragraphe(m[["lecture_6"]]),
+    paragraphe(m[["lecture_7_debut"]], texte_valeurs(EMPREINTE_CODE, "EMPREINTE_CODE")$texte, m[["lecture_7_fin"]]))
+}
+corps_identification <- function(x, racines, m)
+  c(lignes_racines(x, racines, m),
+    "<ul>", element_liste(m[["empreinte_algorithme"]]), element_liste(m[["empreinte_donnees"]]),
+    element_liste(m[["empreinte_fichier"]]), element_liste(m[["empreinte_resultat_code"]]), "</ul>",
+    paragraphe(m[["plateforme"]]),
+    paragraphe(m[["integrite"]], m[["integrite_hors_1"]],
+               paste(setdiff(CHEMINS_HORS_RESULTAT, c("execution", "fiche/empreintes/resultat")), collapse = ", "),
+               m[["integrite_hors_2"]]))
+
 # Corps HTML de la section k de SECTIONS_RAPPORT pour l'objet x (contrôlé).
 # Champs de l'objet et colonnes de SECTIONS_RAPPORT lus sans dispatch
 # (lire_champ(), lire_chemin(), attr(), .subset2() ; #313), comme dans
@@ -3920,22 +4353,8 @@ corps_section <- function(x, k, m) {
   nature <- .subset2(SECTIONS_RAPPORT, "nature")[k]
   racines <- .subset2(.subset2(SECTIONS_RAPPORT, "racines"), k)
   etapes <- attr(lire_champ(x, "etapes"), "names", exact = TRUE)
-  if (identical(id, "lecture")) {
-    conventions <- vapply(seq_along(CONVENTIONS_TEXTE), function(i)
-      element_liste(names(CONVENTIONS_TEXTE)[i], " : ", CONVENTIONS_TEXTE[i]), "")
-    return(c(paragraphe(m[["lecture_1"]]), paragraphe(m[["lecture_2"]]), paragraphe(m[["lecture_3"]]),
-             "<ul>", conventions, "</ul>",
-             paragraphe(m[["lecture_4"]]), paragraphe(m[["lecture_5"]]), paragraphe(m[["lecture_6"]]),
-             paragraphe(m[["lecture_7_debut"]], texte_valeurs(EMPREINTE_CODE, "EMPREINTE_CODE")$texte,
-                        m[["lecture_7_fin"]])))
-  }
-  if (identical(id, "identification"))
-    return(c(lignes_racines(x, racines, m),
-             "<ul>", element_liste(m[["empreinte_algorithme"]]), element_liste(m[["empreinte_donnees"]]),
-             element_liste(m[["empreinte_fichier"]]), element_liste(m[["empreinte_resultat_code"]]), "</ul>",
-             paragraphe(m[["plateforme"]]),
-             paragraphe(m[["integrite"]], m[["integrite_hors_1"]],
-                        paste(setdiff(CHEMINS_HORS_RESULTAT, c("execution", "fiche/empreintes/resultat")), collapse = ", "), m[["integrite_hors_2"]])))
+  if (identical(id, "lecture")) return(corps_lecture(m))
+  if (identical(id, "identification")) return(corps_identification(x, racines, m))
   # Section donnees_recues : mention tables_reference_parametres après le
   # tableau, une fois, si une table de fiche/tables_reference est de statut
   # synthetique (lu dans l'objet, #163) ; rien sinon. vapply(tr, …) parcourt la
@@ -4478,20 +4897,15 @@ titre_section <- function(x, k, m) {
          stop("titre_section() : relation de l'étape validation sans titre (erreur de programmation).", call. = FALSE))
 }
 
-# Rapport figé de l'objet `construction` x (ADR 0012, point 2) : contrôles
-# (controler_rapport()), puis octets UTF-8 du document HTML, LF seul, LF final,
-# sans BOM. Aucune option : le rapport a une forme. L'appelant écrit le fichier
-# (writeBin(ecrire_rapport(x), "rapport.html")). Mentions : élément de
-# MENTIONS_RAPPORT_PAR_ETAT_DE de l'état de départ de la transition de x
-# (etat_de_rapport() ; #479), choisi une fois et passé à chaque rendu.
-ecrire_rapport <- function(x) {
-  controler_rapport(x)
-  m <- selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x))
-  titre <- echapper_html(m[["titre_document"]])
-  ids <- .subset2(SECTIONS_RAPPORT, "section")
-  titres <- echapper_html(vapply(seq_along(ids), function(k) titre_section(x, k, m), ""))
+# Document HTML des deux rapports figés, en octets UTF-8, LF seul, LF final, sans BOM :
+# en-tête, sommaire, une section par élément. `titre`, `ids`, `titres` : titre du
+# document, ancres et titres des sections ; `corps` : liste des lignes HTML de chaque
+# section.
+document_html <- function(titre, ids, titres, corps) {
+  titre <- echapper_html(titre)
+  titres <- echapper_html(titres)
   sections <- lapply(seq_along(ids), function(k)
-    c(paste0("<section id=\"", ids[k], "\">"), paste0("<h2>", titres[k], "</h2>"), corps_section(x, k, m), "</section>"))
+    c(paste0("<section id=\"", ids[k], "\">"), paste0("<h2>", titres[k], "</h2>"), corps[[k]], "</section>"))
   lignes <- c("<!DOCTYPE html>", "<html lang=\"fr\">", "<head>", "<meta charset=\"utf-8\">",
               paste0("<title>", titre, "</title>"), STYLE_RAPPORT, "</head>", "<body>",
               paste0("<h1>", titre, "</h1>"),
@@ -4499,6 +4913,504 @@ ecrire_rapport <- function(x) {
               unlist(sections, use.names = FALSE),
               "</body>", "</html>")
   charToRaw(enc2utf8(paste0(lignes, "\n", collapse = "")))
+}
+
+# Rapport figé de l'objet x : un objet de classe exacte `suivi` a son document
+# (rapport_suivi(), section suivante ; ADR 0029, point 11) ; tout autre suit le
+# chemin de la construction, dont le contrôle refuse une autre classe.
+#
+# Rapport figé de l'objet `construction` x (ADR 0012, point 2) : contrôles
+# (controler_rapport()), puis octets UTF-8 du document HTML, LF seul, LF final,
+# sans BOM. Aucune option : le rapport a une forme. L'appelant écrit le fichier
+# (writeBin(ecrire_rapport(x), "rapport.html")). Mentions : élément de
+# MENTIONS_RAPPORT_PAR_ETAT_DE de l'état de départ de la transition de x
+# (etat_de_rapport() ; #479), choisi une fois et passé à chaque rendu.
+ecrire_rapport <- function(x) {
+  if (identical(class(x), "suivi")) return(rapport_suivi(x))
+  # Un suivi d'une autre classe exacte, ou un rejeu de suivi, n'est pas une
+  # construction manquée : refus qui nomme les deux classes admises.
+  if (a_classe(x, "suivi") || (a_classe(x, "rejeu") && "suivi" %in% attr(x, "names", exact = TRUE)))
+    refuser("rapport", "rapport_objet_invalide",
+            formuler(paste("Rapport figé : objet de classe « %s » au lieu de « construction » ou « suivi » (objet rendu par",
+                           "construire_table() ou suivre_experience(), ou élément construction ou suivi du résultat de",
+                           "rejouer_fiche())."), paste(neutraliser_citation(class(x)), collapse = "/")),
+            list(lu = class(x), attendu = c("construction", "suivi")))
+  controler_rapport(x)
+  m <- selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x))
+  ids <- .subset2(SECTIONS_RAPPORT, "section")
+  document_html(m[["titre_document"]], ids, vapply(seq_along(ids), function(k) titre_section(x, k, m), ""),
+                lapply(seq_along(ids), function(k) corps_section(x, k, m)))
+}
+
+# --- Rapport figé du suivi d'expérience (ADR 0029, point 11 et seconde annotation, (aa) à (ag) ; #661) ---
+#
+# Document d'un objet `suivi`, rendu par ecrire_rapport() : mêmes règles que la
+# section « Rapport figé » (aucun calcul, aucune horloge, écrivain unique, mêmes
+# primitives lignes_racines() et table_colonnes()). Chaque mention est un texte fixe
+# choisi par lecture de l'objet ; aucune ne cite une valeur, sauf deux morceaux qui
+# encadrent une déclaration (selection_*) ou l'empreinte du code (lecture_7_*).
+
+# Sections du document, dans l'ordre : identifiant (ancre), titre, racines (chemins
+# dans l'objet). Chaque élément de l'objet hors execution est couvert par une racine
+# (controler_rapport(), contrôle 4).
+SECTIONS_RAPPORT_SUIVI <- data.frame(
+  section = c("portee", "lecture", "table_suivie", "declarations", "donnees_recues", "plan", "fiche_hypotheses",
+              "etape_donnees", "etape_exposition", "avertissements", "parametres_suivi", "comparaison", "non_compares",
+              "tests", "structure", "cellules", "limites", "identification", "rejeu"),
+  titre = texte_moteur(c(
+    "Portée du document",
+    "Lecture du document",
+    "Table suivie",
+    "Déclarations et recouvrement",
+    "Rôles, provenance, recette et unité d'observation",
+    "Plan de suivi (plan canonique), transition, fin effective de la période et graine",
+    "Paramètres retenus et hypothèses consignés dans la fiche",
+    "Étape donnees : exclusions, unité d'observation et relevés",
+    "Étape exposition : convention d'âge, exposition et événements par cellule",
+    "Avertissements",
+    "Paramètres du suivi et statuts des grandeurs",
+    "Décès observés et décès attendus : total, années, sous-groupes et intervalles",
+    "Cellules non comparées et lignes exclues",
+    "Tests sur le cumul des années et table par âge",
+    "Structure du portefeuille suivi",
+    "Cellules : exposition, décès, taux de la table et décès attendus",
+    "Limites : ce que ce document ne dit pas",
+    "Identification : empreintes, versions et plateforme",
+    "Rejeu")),
+  racines = I(list(
+    character(0),
+    character(0),
+    c("fiche/tables_reference", "fiche/construction_suivie"),
+    "fiche/declarations",
+    c("fiche/roles", "fiche/provenance", "fiche/provenance_mention", "fiche/recette", "fiche/unite_observation",
+      "fiche/avertissement_unite"),
+    c("fiche/plan", "fiche/transition_code", "fiche/fin_effective", "fiche/graine", "fiche/graine_mention",
+      "fiche/generateur"),
+    c("fiche/convention", "fiche/unite_exposition", "fiche/par_annee", "fiche/exclusions", "fiche/nombre_lignes_exclues",
+      "fiche/hypothese_censure", "fiche/hypotheses_recette", "fiche/avertissements"),
+    "etapes/donnees",
+    "etapes/exposition",
+    "avertissements",
+    "suivi/parametres",
+    c("suivi/resultat/lignes", "suivi/resultat/intervalles"),
+    c("suivi/resultat/non_compares", "suivi/resultat/lignes_exclues", "suivi/diagnostics/identite"),
+    c("suivi/resultat/tests", "suivi/resultat/ages", "suivi/diagnostics/tirages"),
+    "suivi/resultat/structure",
+    "suivi/resultat/cellules",
+    character(0),
+    c("fiche/version_fiche_suivi", "fiche/empreintes", "fiche/versions", "fiche/plateforme"),
+    character(0))),
+  stringsAsFactors = FALSE)
+
+# Textes fixes du document, marqués UTF-8 ; noms ASCII. Rédigés par regulatory et
+# actuary (docs/recherche/2026-12-31-suivi-experience-rapport-textes-regulatory.md,
+# § 2) : un texte modifié repasse le contrôle des expressions proscrites
+# (tests/unitaires/test_rapport_suivi.R).
+MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
+  titre_document = "Suivi d'expérience : comparaison d'une table aux décès observés (rapport figé, tablexp)",
+  portee = paste(
+    "Ce document compare, sur les seules cellules comparées, le nombre de décès observés au nombre de décès",
+    "attendus sous la table, à exposition observée. Il ne porte ni sur l'écart entre l'exposition observée et",
+    "une exposition prévue, ni sur les montants de prestations, ni sur les provisions, ni sur l'évolution future",
+    "de la mortalité. Il répartit l'écart entre des sous-groupes, sans en établir les causes."),
+  best_estimate = paste(
+    "Meilleure estimation : la comparaison avec les données tirées de l'expérience revient à l'entreprise et à",
+    "sa fonction actuarielle (directive 2009/138/CE, art. 48, § 1, d), et 83 ; règlement délégué (UE) 2015/35,",
+    "art. 264 et 272 ; orientation 87 de l'EIOPA sur la valorisation des provisions techniques, reprise par la",
+    "notice de l'ACPR du 17 décembre 2015, § 161 et 162, p. 36). Ce document leur fournit des éléments de",
+    "calcul. Il ne remplace pas l'examen des données de marché et des tendances pertinentes, et ne formule aucune",
+    "recommandation."),
+  best_estimate_sources = paste(
+    "Sources : ACPR, notice « Solvabilité II », Provisions techniques, version du 17/12/2015, section 6, § 161",
+    "et 162, p. 36,",
+    "https://acpr.banque-france.fr/system/files/import/acpr/media/2020/08/07/9._notice-solvabilite2-provisions-techniques.pdf,",
+    "consultée le 31/12/2026, SHA-256 cdc88bcaf29ab2c4b1af3c62dae3082f876a153c4eb5b853574628c6a1fde524 ; EIOPA,",
+    "orientations sur la valorisation des provisions techniques, EIOPA-BoS-14/166, version française, orientation",
+    "87, § 1.145 et 1.146, p. 31,",
+    "https://www.eiopa.europa.eu/document/download/d362668c-e692-4059-b07f-2660d29a3ba9_fr, consultées le",
+    "31/12/2026, SHA-256 23db927489d3006ff95a21455c36b112aa3c9e79c2b49c222d682cf98e518a69."),
+  certification = paste(
+    "Usage déclaré : suivi d'une table certifiée ; l'outil ne vérifie pas cette certification. Les statistiques",
+    "à préparer sont celles que le certificateur a définies dans son rapport de certification. L'actuaire chargé",
+    "du suivi vérifie les données et leurs sources, les hypothèses, les conditions d'application et de validité",
+    "et ces statistiques, puis se prononce sur le maintien ou l'abandon de la certification (Institut des actuaires,",
+    "cahier des règles professionnelles, novembre 2004, section 3, 1.4 et 1.5, p. 98 et 99 ; rapport 2015 de la",
+    "Commission d'agrément, partie 2, e, p. 17 et 18). Ce document fournit des éléments de calcul ; l'outil ne",
+    "dit pas s'ils couvrent les statistiques demandées."),
+  certification_sources = paste(
+    "Sources : Institut des actuaires, cahier des règles professionnelles, version 1, novembre 2004,",
+    "https://www.institutdesactuaires.com/docs/1122740094ReglesProfv1.pdf, consulté le 31/12/2026, SHA-256",
+    "f04562d060ecf24fd8dde4ac2a5dbd925311cc21bcb4ebc045d0d5afb83dd7ba ; rapport de la Commission d'agrément 2015,",
+    "https://www.institutdesactuaires.com/global/gene/link.php?doc_id=8243&fg=1, consulté le 31/12/2026, SHA-256",
+    "8e663a9968a64d68c22d74d135ece9fc06ac94155f9fc2cd6c1e648e310dc395. L'outil ne dit pas si une version",
+    "postérieure existe."),
+  effet_financier = paste(
+    "L'effet financier d'un écart dépend de la garantie : il peut être de sens opposé selon que la prestation",
+    "est due au décès ou versée tant que l'assuré est en vie. Le nombre de décès ne suffit pas à l'établir."),
+  lecture_1 = paste(
+    "Ce document est le rapport figé d'un suivi d'expérience de tablexp : il restitue, sans recalcul, l'objet",
+    "rendu par suivre_experience() (E3.5). Aucune valeur n'y est calculée : chaque valeur est lue dans l'objet et",
+    "écrite telle quelle, dans l'ordre de l'objet ; chaque tableau cite le chemin de ses valeurs dans l'objet."),
+  lecture_2 = paste(
+    "Ce rapport ne porte pas la date de sa production ; le suivi est identifié par ses empreintes. Le rapport ne",
+    "lit rien dans execution (date, durée, session) : deux suivis identiques hors execution donnent le même",
+    "rapport, octet pour octet."),
+  lecture_3 = "Conventions d'écriture, identiques à celles de l'en-tête de la fiche de suivi :",
+  lecture_5 = paste(
+    "Un data.frame est présenté en table de colonnes (une colonne par colonne de l'objet, avec son type ; valeurs",
+    "dans l'ordre des lignes de l'objet) ; tout autre élément en table de lignes (chemin, type, longueur,",
+    "valeurs), comme le corps de la fiche ; plusieurs valeurs d'une même ligne sont séparées par un retour à la",
+    "ligne. Les tables dont le volume croît avec la base sont citées par leur chemin, leur type et leur dimension,",
+    "sans leurs valeurs ; les valeurs restent dans l'objet."),
+  lecture_6 = paste(
+    "Statuts des résultats (E2.20) : résultat exact, résultat asymptotique, approximation numérique, constat de",
+    "simulation ; ils ne se confondent pas. « descriptif » désigne une grandeur sans loi supposée. Le statut de",
+    "chaque grandeur est donné par le tableau suivi/parametres/statuts et, pour les tests, par la colonne statut de",
+    "suivi/resultat/tests."),
+  lecture_7_debut = "Écrit par ecrire_rapport() ; empreinte du code de tablexp qui a écrit ce rapport : ",
+  lecture_7_fin = ". Elle peut différer de fiche/empreintes/code, empreinte du code qui a produit l'objet.",
+  table_construction = paste(
+    "Table suivie : table finale de la construction identifiée par fiche/construction_suivie. Avant sa lecture ont",
+    "été contrôlés la version de sa fiche, l'empreinte de son résultat, la forme des éléments lus, sa",
+    "transition et sa convention d'âge. La version de tablexp et l'empreinte du code de cette construction sont",
+    "reportées sans vérification."),
+  table_reference = paste(
+    "Table suivie reçue en objet table_reference. L'outil ne connaît ni l'état de ses âges (estimés, remplacés",
+    "ou extrapolés), ni le nombre de décès de sa construction, ni la structure du portefeuille dont elle vient ;",
+    "aucune ligne par état de l'âge n'est donc produite."),
+  table_importee = paste(
+    "Table de statut importee (fiche/tables_reference) : ses valeurs sont fournies par l'utilisateur, sous sa",
+    "responsabilité. L'outil ne la présente pas comme homologuée, même si ses valeurs viennent d'une table",
+    "homologuée ou la corrigent. Il ne connaît ni sa convention d'âge, ni son unité d'observation, ni la",
+    "transition qu'elle décrit, ni une éventuelle pondération par les montants : si l'un de ces éléments",
+    "diffère de ceux du suivi, le rapport peut s'écarter de 1 sans que la mortalité ait changé."),
+  table_embarquee = paste(
+    "Table de statut embarquee (fiche/tables_reference) : transcription du package, lue sans décalage d'âge. Si",
+    "des décalages d'âge sont appliqués à l'emploi (Code des assurances, A132-18, huitième alinéa), les taux",
+    "lus ici ne sont pas ceux qui sont employés."),
+  table_synthetique = paste(
+    "Table de statut synthetique (fiche/tables_reference) : table simulée, non homologuée, restituée comme telle."),
+  table_code_manquant = paste(
+    "Empreinte du code de la construction suivie : non calculée, sources introuvables à l'installation."),
+  marge_sans_marge = paste(
+    "Table suivie sans marge. Sous l'origine construction, l'objet reçu le dit ; sous l'origine reference, c'est la",
+    "déclaration de l'utilisateur, que l'outil ne vérifie pas."),
+  marge_avec_marge = paste(
+    "Table suivie avec marge. Sous l'origine construction, l'objet reçu le dit ; sous l'origine reference, c'est",
+    "la déclaration de l'utilisateur, que l'outil ne vérifie pas. Là où la marge est appliquée, 1 n'est pas la",
+    "valeur attendue du rapport : un intervalle qui exclut 1 peut venir de la seule marge. Quand la table avant",
+    "marge est connue, ses résultats sont à côté, sous le nom avant_marge. L'avertissement suivi_table_avec_marge",
+    "cite les tables concernées."),
+  marge_non_declare = paste(
+    "L'utilisateur n'a pas déclaré si la table suivie porte une marge. Si elle en porte une, 1 n'est pas la valeur",
+    "attendue du rapport, le plafond du décompte des intervalles ne vaut pas, et l'hypothèse des tests est fausse",
+    "par construction : un intervalle qui exclut 1 ou une petite valeur de p peuvent venir de la seule marge."),
+  marge_avant_inconnue = paste(
+    "La table avant marge n'est pas donnée : l'outil ne peut pas séparer l'effet de la marge du reste de l'écart."),
+  marge_neutre = paste(
+    "La construction a une étape marge, neutre pour toutes ses tables (facteur égal à 1) : la table suivie est",
+    "lue comme une table sans marge. Les résultats de la table avant marge sont donnés à côté, sous le nom",
+    "avant_marge."),
+  table_sans_sexe = paste(
+    "La table suivie ne distingue pas les sexes. Son rapport global dépend aussi de la répartition du portefeuille",
+    "entre sexes, si leur mortalité diffère. Il se lit avant les lignes par sexe, s'il y en a : 1 n'est pas la",
+    "valeur attendue de leur rapport, et leurs intervalles sont décomptés à part (intervalles_non_comptes)."),
+  declarations_reportees = paste(
+    "Les déclarations de fiche/declarations sont reportées telles quelles et ne changent aucun calcul ; le",
+    "recouvrement et la marge, déclarés dans le bloc suivi du plan, changent ce qui est produit. « non déclaré",
+    "» : l'utilisateur n'a rien déclaré, et l'outil n'en déduit rien. Il ne calcule ni durée ni échéance, ne",
+    "compare aucune date à celle du jour, et ne dit pas si une certification a encore effet. Sans usage déclaré,",
+    "aucune mention propre à un usage n'est affichée ; cela ne dit rien des obligations de l'entreprise."),
+  declarations_construction = paste(
+    "Deux jeux de dates de certification et d'échéance sont restitués : celles que déclare ce suivi",
+    "(fiche/declarations) et celles que déclare la construction (fiche/construction_suivie/validite_usage). S'ils",
+    "diffèrent, l'outil ne choisit pas. L'usage déclaré à la construction est celui de la table ; il est",
+    "distinct de l'usage du suivi et ne choisit aucune mention."),
+  declarations_statistiques = paste(
+    "Statistiques demandées (fiche/declarations/statistiques_demandees) : reportées telles que l'utilisateur les a",
+    "écrites. L'outil ne les interprète pas et ne signale pas celles qu'il ne produit pas."),
+  selection_debut = paste(
+    "Un changement de sélection ou de segmentation commerciale ne se voit pas dans ces données. Déclaration de",
+    "l'utilisateur : "),
+  selection_fin = ".",
+  recouvrement_controle_partiel = paste(
+    "Recouvrement déclaré « aucun » : selon l'utilisateur, aucun décès du suivi n'a servi à construire la",
+    "table ; les mêmes têtes, suivies après la construction, sont admises. L'outil ne vérifie cette déclaration",
+    "qu'en partie, en comparant les périodes et les données à celles de la construction. Une nouvelle extraction",
+    "du même portefeuille, ou les mêmes lignes présentées autrement, peuvent ne pas être reconnues."),
+  recouvrement_non_verifiable = paste(
+    "Recouvrement déclaré « aucun » : selon l'utilisateur, aucun décès du suivi n'a servi à construire la",
+    "table ; les mêmes têtes, suivies après la construction, sont admises. L'outil ne connaît pas les données",
+    "de cette construction et ne peut pas vérifier cette déclaration."),
+  recouvrement_chevauchement = paste(
+    "Recouvrement déclaré « chevauchement » : selon l'utilisateur, des décès du suivi ont servi à construire",
+    "la table. L'écart est alors tiré vers zéro, et la table paraît plus proche des observations qu'elle ne",
+    "l'est. L'exposition, les décès, l'écart et le rapport sont donnés, sans intervalle ni test."),
+  recouvrement_inconnu = paste(
+    "Recouvrement déclaré « inconnu » : l'utilisateur ne sait pas si des décès du suivi ont servi à",
+    "construire la table. S'il y en a, l'écart est tiré vers zéro, et la table paraît plus proche des",
+    "observations qu'elle ne l'est. L'exposition, les décès, l'écart et le rapport sont donnés, sans intervalle",
+    "ni test."),
+  recouvrement_periode_construction = paste(
+    "La période de construction de la table n'est pas déclarée en entier : son chevauchement avec la période de",
+    "suivi n'a pas pu être écarté."),
+  recouvrement_agregats_sans_annee = paste(
+    "Les agrégats du suivi ne portent ni date ni année : l'outil ne peut pas établir que leurs décès sont ceux",
+    "de la période déclarée, ni qu'ils n'ont pas servi à la construction. L'absence de recouvrement repose sur",
+    "la déclaration de l'utilisateur."),
+  unite_contrat = paste(
+    "Unité d'observation : contrat, sans identifiant de tête. Un décès compte une fois par contrat, et les",
+    "décès des contrats d'une même tête ne sont pas indépendants. Quand les décès attendus sont nombreux, les",
+    "intervalles et le test du X², s'ils sont produits, signalent alors trop souvent un écart. Quand ils sont peu",
+    "nombreux, et dans tous les cas pour les tests des signes et des suites, le sens de l'erreur n'est pas établi.",
+    "L'effet ne se mesure pas sans identifiant de tête."),
+  unite_non_determinee = paste(
+    "Unité d'observation non déterminée (agrégats). Si les agrégats comptent des contrats, ce que",
+    "l'avertissement dit des intervalles trop étroits et des tests ne vaut que pour les intervalles et le test du",
+    "X², quand ils sont produits. Pour les tests des signes et des suites, le sens de l'erreur n'est pas établi."),
+  lignes_sens = paste(
+    "Lecture du rapport des décès observés aux décès attendus : au-dessous de 1, la table donne plus de décès",
+    "que le nombre observé ; au-dessus de 1, elle en donne moins. Ce document ne qualifie pas l'écart. Pour un",
+    "groupe que la table ne distingue pas (sexe ou segment), un rapport différent de 1 peut exister dès la",
+    "construction, sans changement de la mortalité."),
+  lignes_recouvrement_declare = "État recouvrement_declare : aucun intervalle, en raison du recouvrement déclaré.",
+  lignes_recouvrement_inconnu = "État recouvrement_inconnu : aucun intervalle, car le recouvrement est inconnu.",
+  lignes_aucune_cellule_comparee = paste(
+    "État aucune_cellule_comparee : le groupe n'a aucune cellule comparée sous cette table ; ni écart, ni",
+    "rapport. Ses décès éventuels sont décomptés dans suivi/resultat/non_compares."),
+  lignes_zone_fermee = paste(
+    "Lignes de regroupement etat_age : âges estimés, âges remplacés et âges extrapolés à la fermeture de la",
+    "table. Les valeurs des âges remplacés et extrapolés reposent sur des hypothèses de construction. La ligne",
+    "globale et les tests, s'ils sont produits, les comprennent ; la ligne estimee les laisse de côté."),
+  intervalle_table_exacte = paste(
+    "Le niveau des intervalles (suivi/parametres/niveau) est un choix de l'utilisateur, non une norme. Un intervalle",
+    "qui contient 1 n'établit pas que la mortalité est celle de la table : avec peu de décès, il est large.",
+    "L'intervalle, et les tests quand ils sont produits, ne mesurent que l'aléa des décès du suivi. Ils tiennent",
+    "la table pour exacte et ne comprennent pas l'incertitude de son estimation. Si la table a été estimée sur un",
+    "nombre de décès qui n'est pas très supérieur à celui du suivi, les intervalles excluent 1 plus souvent que",
+    "leur niveau ne l'annonce, même à mortalité inchangée, et les tests peuvent donner plus souvent de petites",
+    "valeurs de p."),
+  plafond_produite = paste(
+    "Décompte des intervalles, état produite : si la mortalité est celle de la table dans chaque cellule, le",
+    "nombre moyen d'intervalles qui excluent 1 ne dépasse pas le plafond indiqué. Ce plafond porte sur une moyenne",
+    ": même dans ce cas, le nombre constaté dans un suivi peut le dépasser."),
+  plafond_sans_objet = paste(
+    "Décompte des intervalles, état sans_objet : aucun plafond, car la table porte une marge et 1 n'est pas la",
+    "valeur attendue de ses rapports."),
+  plafond_sans_intervalle = paste(
+    "Décompte des intervalles, état sans_intervalle : aucun intervalle n'est compté pour cette table."),
+  suivis_repetes = paste(
+    "Refaire cette comparaison d'année en année augmente la probabilité d'obtenir, une fois au moins, un",
+    "intervalle qui exclut 1 ou une petite valeur de p, même si la mortalité est celle de la table. L'outil",
+    "n'applique aucune correction."),
+  non_compares_lecture = paste(
+    "L'exposition et les décès des cellules non comparées n'entrent dans aucun rapport, pas même dans celui de la",
+    "dernière tranche d'âges, qui n'a pas de borne supérieure ; ils sont décomptés ici par table et par motif.",
+    "age_hors_table : la table n'a pas de valeur à cet âge. evenement_sans_exposition : décès sans exposition.",
+    "taux_table_egal_un : taux de 1 à un âge exposé, aucun nombre attendu fini. evenement_sous_taux_nul : taux",
+    "nul, avec décès. taux_table_nul : taux nul, sans décès. Écarter des décès de motif evenement_sans_exposition",
+    "ou evenement_sous_taux_nul abaisse le rapport, car aucun décès attendu ne leur répond."),
+  non_compares_deux_tables = paste(
+    "La table suivie et la table avant marge peuvent ne pas comparer les mêmes cellules. Si une colonne",
+    "cellules_autre_table, evenements_autre_table ou exposition_autre_table porte une valeur non nulle, leurs deux",
+    "rapports ne portent pas sur les mêmes décès ou la même exposition."),
+  lignes_exclues = paste(
+    "Les décès déclarés par les lignes exclues (suivi/resultat/lignes_exclues) ne sont pas dans les décès",
+    "observés. La colonne lignes_issue_inconnue compte les lignes dont on ne sait pas si elles portent un décès,",
+    "ou combien, par exemple un nombre illisible ou trop grand pour être admis ; leurs décès éventuels ne sont",
+    "dans aucune des autres colonnes. Exclure des lignes selon leur issue peut déplacer le rapport vers le haut",
+    "ou vers le bas. Les décès déclarés après l'extraction manquent aussi, si le délai de déclaration du plan est trop court :",
+    "cela abaisse le rapport, surtout pour la dernière année. L'outil ne corrige rien."),
+  tests_produite = paste(
+    "État produite. Les tests des signes, des suites et du X² portent sur la table que nomme",
+    "suivi/parametres/table_testee, toutes années réunies ; leurs p viennent d'une simulation de Monte-Carlo sous",
+    "l'hypothèse testée, qui tient l'exposition pour fixe. Une grande valeur de p n'établit pas cette hypothèse.",
+    "Les trois tests portent sur les mêmes décès et ne sont pas indépendants. Si chacun est lu au seuil α, la",
+    "probabilité qu'un au moins donne une p inférieure ou égale à α peut dépasser α, sans dépasser 3 α, sous",
+    "cette hypothèse. Or un décès interrompt l'exposition : aux âges où très peu de décès sont attendus, il",
+    "réduit le nombre attendu auquel il est comparé. La p du X² est alors plus souvent petite que le seuil ne",
+    "l'annonce, même si la mortalité est celle de la table, et la limite de 3 α peut être dépassée. Une petite",
+    "valeur de p du X² se lit donc avec la table par âge. Les trois tests réagissent aussi au niveau général : si",
+    "le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de plus que lui. L'outil ne",
+    "propose aucun seuil."),
+  tests_aucun_residu_non_nul = paste(
+    "État aucun_residu_non_nul : dans chaque cellule testée, les décès observés égalent les décès attendus ;",
+    "il n'y a aucun signe à tester, ni aucune suite."),
+  tests_recouvrement_declare = paste(
+    "Tests non produits : le recouvrement déclaré fait que l'hypothèse des tests ne tient plus."),
+  tests_recouvrement_inconnu = paste(
+    "Tests non produits : des décès du suivi ont pu servir à construire la table, et l'outil ne peut pas dire si",
+    "l'hypothèse des tests tient."),
+  tests_table_avec_marge = paste(
+    "Tests non produits : la table suivie porte une marge et la table avant marge n'est pas donnée. Sous une table",
+    "avec marge, l'hypothèse des tests est fausse par construction."),
+  tests_aucune_cellule_comparee = paste(
+    "Tests non produits : la table avant marge, seule table à tester, n'a aucune cellule comparée. Aucun tirage",
+    "n'est fait."),
+  tests_table_avant_marge = paste(
+    "La table à tester est la table avant marge : sous la table suivie, qui porte une marge, l'hypothèse des tests",
+    "est fausse par construction."),
+  ages_produite = paste(
+    "Table par âge, état produite : les bornes de fluctuation portent sur le nombre de décès observés à chaque",
+    "âge, sous l'hypothèse testée. Elles valent âge par âge, non pour tous les âges ensemble."),
+  ages_table_non_testee = paste(
+    "Table par âge, état table_non_testee : aucun test ne porte sur cette table, et ses bornes de fluctuation ne",
+    "sont pas données."),
+  structure_produite = paste(
+    "État produite : répartition de l'exposition centrale reçue, pour le suivi et pour la construction, cellules",
+    "non comparées comprises. Le rapport global est la moyenne des rapports des groupes, pondérée par leurs",
+    "décès attendus. Si ces rapports diffèrent, un changement de répartition peut donc le déplacer, même à",
+    "mortalité inchangée dans chaque groupe ; l'outil ne mesure pas cet effet. La ligne avant_premiere_tranche, si",
+    "elle paraît, porte les âges de la construction inférieurs à la première tranche déclarée."),
+  structure_construction_inconnue = paste(
+    "État construction_inconnue : la table suivie n'est pas reçue avec sa construction ; seule la structure du",
+    "suivi est donnée."),
+  structure_exposition_centrale_absente = paste(
+    "État exposition_centrale_absente : la construction ne porte pas d'exposition centrale. La comparaison n'est",
+    "pas produite, et l'exposition initiale n'est pas employée à sa place."),
+  structure_cle_non_commune = paste(
+    "État cle_non_commune : la construction ne distingue pas cette clé ; seule la structure du suivi est donnée."),
+  jugement = paste(
+    "Ce document fournit des éléments de calcul et ne conclut pas. Le maintien ou l'abandon de la certification",
+    "d'une table revient à l'actuaire chargé de son suivi. L'appréciation du caractère systématique d'un",
+    "écart, l'ajustement d'une hypothèse et le niveau des provisions reviennent à l'entreprise. Ce document ne",
+    "tient lieu ni du document annuel de cet actuaire, ni de ceux de l'entreprise et de sa fonction actuarielle."),
+  non_produit = paste(
+    "Ce document ne donne ni ventilation par durée écoulée depuis l'adhésion, ni rapport en montants, ni",
+    "intervalle qui comprenne l'incertitude de la table, ni test de l'évolution du rapport d'une année à l'autre,",
+    "ni mesure de l'effet d'un changement de structure, ni correction pour comparaisons répétées."),
+  rejeu_1 = "Ligne de rejeu de la fiche de suivi (en-tête de la fiche écrite par ecrire_fiche()) : ",
+  rejeu_2 = paste(
+    "Rejeu outillé : rejouer_fiche(donnees, fiche, tables_reference, construction), sur la fiche relue par",
+    "lire_fiche(), contrôle la fiche, les données et la table suivie, refuse à la première discordance, puis",
+    "appelle suivre_experience() une seule fois ; elle rend le suivi et un bilan de rejeu. Une table embarquée est",
+    "relue dans le package ; toute autre table se fournit. L'objet construction doit être le même, bit pour bit :",
+    "refait sur une autre machine, il peut différer au dernier chiffre, et le rejeu le refuse. Le rapport du suivi",
+    "rejoué s'écrit par ecrire_rapport() appliquée à l'élément suivi de ce résultat."),
+  rejeu_3 = "Le bilan d'un rejeu n'entre pas dans l'objet : ce rapport ne le porte pas."))
+# Textes repris du rapport d'une construction par leur clé
+# (MENTIONS_RAPPORT_PAR_ETAT_DE, élément de l'état de départ), liste fermée : les
+# autres parlent d'une construction ou d'étapes qu'un suivi n'a pas.
+MENTIONS_COMMUNES_SUIVI <- c("racine_absente", "structure_seule", "structure_colonnes", "structure_exclues", "lecture_4",
+                             "empreinte_algorithme", "empreinte_donnees", "empreinte_fichier", "empreinte_resultat_code",
+                             "plateforme", "integrite", "integrite_hors_1", "integrite_hors_2")
+# Seul état d'une liste fermée qui n'a pas de mention (seconde annotation, (ag)).
+ETATS_SANS_MENTION_SUIVI <- "lignes_produite"
+
+# Clés des mentions des états présents dans `valeurs`, <prefixe><état>, dans l'ordre
+# de la liste fermée `etats`. Valeur hors de la liste, ou état sans texte autre
+# qu'ETATS_SANS_MENTION_SUIVI : erreur de programmation, jamais un silence.
+cles_etats_suivi <- function(prefixe, valeurs, etats) {
+  presents <- etats[etats %in% valeurs]
+  cles <- if (length(presents)) setdiff(paste0(prefixe, presents), ETATS_SANS_MENTION_SUIVI)
+  if (!is.character(valeurs) || !all(valeurs %in% etats) || !all(cles %in% names(MENTIONS_RAPPORT_SUIVI)))
+    stop(paste0("cles_etats_suivi() : état sans mention, préfixe ", prefixe, " (erreur de programmation)."), call. = FALSE)
+  cles
+}
+
+# Clés des mentions du document de l'objet `suivi` x (contrôlé), par section, dans
+# l'ordre d'affichage : choix par lecture des paramètres, des drapeaux de
+# fiche/declarations et des états, sans rien évaluer d'autre. Un drapeau qui n'est pas
+# un logical unique non manquant (absent, par exemple, d'une fiche écrite avant lui)
+# est refusé, rapport_objet_invalide, chemin cité : sa mention disparaîtrait sinon
+# sans bruit. La condition d'une clé
+# est écrite à côté d'elle ; portee, lecture_*, selection_* et rejeu_*, toujours
+# affichées, sont placées par corps_section_suivi().
+cles_mentions_suivi <- function(x) {
+  lire <- function(...) lire_chemin(x, c(...))$valeur
+  p <- function(nom) lire("suivi", "parametres", nom)
+  drapeau <- function(...) {
+    v <- lire(...)
+    if (!(forme_exacte(v, "logical") && length(v) == 1L && !is.na(v)))
+      refuser("rapport", "rapport_objet_invalide",
+              formuler("%s : %s vaut %s au lieu de TRUE ou FALSE : les mentions du rapport qui en dépendent ne sont pas déterminées.",
+                       texte_moteur(LIVRABLES_CONTROLE[["rapport_suivi"]][["nom"]]), citer(paste(c(...), collapse = "/")),
+                       valeur_message(v)),
+              list(chemin = paste(c(...), collapse = "/"), lu = v, attendu = c(TRUE, FALSE)))
+    v
+  }
+  declare <- function(nom) drapeau("fiche", "declarations", nom)
+  si <- function(...) { v <- c(...); names(v)[v] }
+  etats <- function(table, colonne, prefixe, liste) cles_etats_suivi(prefixe, lire("suivi", "resultat", table, colonne), liste)
+  construction <- identical(p("origine"), "construction")
+  aucun <- identical(p("recouvrement"), "aucun")
+  avec_marge <- identical(p("marge"), "avec_marge")
+  avant <- drapeau("suivi", "parametres", "avant_marge_connue")
+  code <- lire("fiche", "construction_suivie", "empreintes", "code")
+  statuts <- vapply(lire("fiche", "tables_reference"), function(t) lire_champ(t, "statut"), "")
+  unite <- lire("fiche", "unite_observation")
+  avertie <- !is.na(lire("fiche", "avertissement_unite"))
+  best_estimate <- declare("mention_best_estimate")
+  certification <- declare("mention_certification")
+  list(
+    portee = si(best_estimate = best_estimate, best_estimate_sources = best_estimate,
+                certification = certification, certification_sources = certification, effet_financier = TRUE),
+    table_suivie = c(
+      cles_etats_suivi("table_", p("origine"), ORIGINES_TABLE_SUIVIE),
+      # Statuts des tables de l'origine « reference » ; aucun sous « construction ».
+      if (length(statuts)) cles_etats_suivi("table_", unname(statuts), rev(STATUTS_TABLE)),
+      si(table_code_manquant = construction && is.na(code)),
+      cles_etats_suivi("marge_", p("marge"), MARGES_TABLE_SUIVIE),
+      si(marge_avant_inconnue = avec_marge && !avant, marge_neutre = identical(p("marge"), "sans_marge") && avant,
+         table_sans_sexe = !("sexe" %in% p("cles_appariement")))),
+    declarations = c(
+      si(declarations_reportees = TRUE, declarations_construction = construction,
+         # Lue dans le plan, où un champ vide est de longueur nulle.
+         declarations_statistiques = length(lire("fiche", "plan", "declarations", "statistiques_demandees")) > 0L,
+         selection_debut = TRUE,
+         recouvrement_controle_partiel = aucun && construction, recouvrement_non_verifiable = aucun && !construction),
+      if (!aucun) cles_etats_suivi("recouvrement_", p("recouvrement"), RECOUVREMENTS_SUIVI),
+      si(recouvrement_periode_construction = declare("mention_periode_construction"),
+         recouvrement_agregats_sans_annee = declare("mention_agregats_sans_annee"))),
+    donnees_recues = si(unite_contrat = avertie && identical(unite, "contrat"),
+                        unite_non_determinee = avertie && identical(unite, "non_determinee")),
+    comparaison = c(
+      "lignes_sens", etats("lignes", "etat", "lignes_", ETATS_LIGNES_SUIVI),
+      si(lignes_zone_fermee = "etat_age" %in% lire("suivi", "resultat", "lignes", "regroupement"), intervalle_table_exacte = aucun),
+      etats("intervalles", "etat_plafond", "plafond_", ETATS_PLAFOND_SUIVI), si(suivis_repetes = aucun)),
+    non_compares = si(non_compares_lecture = TRUE, non_compares_deux_tables = avant, lignes_exclues = TRUE),
+    tests = c(
+      etats("tests", "etat", "tests_", ETATS_TESTS_SUIVI),
+      si(tests_table_avant_marge = identical(p("table_testee"), "avant_marge")),
+      etats("ages", "etat_fluctuation", "ages_", ETATS_FLUCTUATION_SUIVI)),
+    structure = etats("structure", "etat_construction", "structure_", ETATS_STRUCTURE_SUIVI),
+    limites = c("jugement", "non_produit"))
+}
+
+# Corps HTML de la section k de SECTIONS_RAPPORT_SUIVI : mentions, puis tableaux des
+# racines. `m` : textes ; `cles` : cles_mentions_suivi(x). Deux textes sont lus dans
+# l'objet, non dans `m` : suivi/parametres/definition_attendus et hypothese_nulle.
+corps_section_suivi <- function(x, k, m, cles) {
+  id <- .subset2(SECTIONS_RAPPORT_SUIVI, "section")[k]
+  racines <- .subset2(.subset2(SECTIONS_RAPPORT_SUIVI, "racines"), k)
+  if (identical(id, "lecture")) return(corps_lecture(m))
+  if (identical(id, "identification")) return(corps_identification(x, racines, m))
+  if (identical(id, "rejeu"))
+    return(c(paragraphe(m[["rejeu_1"]], TEXTE_REJEU_FICHE_SUIVI), paragraphe(m[["rejeu_2"]]), paragraphe(m[["rejeu_3"]])))
+  lu <- function(nom) lire_chemin(x, c("suivi", "parametres", nom))$valeur
+  mention <- function(cle)
+    if (identical(cle, "selection_debut")) {
+      chemin <- "fiche/declarations/changement_selection"
+      paragraphe(m[[cle]], texte_valeurs(lire_chemin(x, strsplit(chemin, "/", fixed = TRUE)[[1L]])$valeur, chemin)$texte,
+                 m[["selection_fin"]])
+    } else paragraphe(m[[cle]])
+  hypothese <- if (identical(id, "tests")) lu("hypothese_nulle")
+  c(if (identical(id, "portee")) c(paragraphe(m[["portee"]]), paragraphe(lu("definition_attendus"))),
+    if (!is.null(hypothese) && !is.na(hypothese)) paragraphe(hypothese),
+    vapply(cles[[id]], mention, "", USE.NAMES = FALSE),
+    lignes_racines(x, racines, m))
+}
+
+# Rapport figé de l'objet `suivi` x, appelé par ecrire_rapport() : contrôles
+# (controler_rapport(), livrable rapport_suivi), puis document.
+rapport_suivi <- function(x) {
+  controler_rapport(x, "rapport_suivi", "suivi")
+  communes <- selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x, "rapport_suivi"))[MENTIONS_COMMUNES_SUIVI]
+  m <- c(communes, MENTIONS_RAPPORT_SUIVI)
+  cles <- cles_mentions_suivi(x)
+  ids <- .subset2(SECTIONS_RAPPORT_SUIVI, "section")
+  document_html(m[["titre_document"]], ids, .subset2(SECTIONS_RAPPORT_SUIVI, "titre"),
+                lapply(seq_along(ids), function(k) corps_section_suivi(x, k, m, cles)))
 }
 
 # --- Export de la table finale (ADR 0025 ; #437) ---

@@ -5,6 +5,7 @@
 
 refus_tablexp <- tablexp:::refus_tablexp
 refuser <- tablexp:::refuser
+reformuler_refus <- tablexp:::reformuler_refus
 sous_graine <- tablexp:::sous_graine
 GENERATEUR <- tablexp:::GENERATEUR
 
@@ -118,6 +119,16 @@ verifier("denombrement_entier() (#199) : 2^31 -> refus de l'étape passée, moti
          "Le dénombrement « evenements_total » (2147483648) est hors de la plage des entiers du moteur (au plus",
          "2147483647) : la construction est refusée.")),
        details = identical(r$details, list(grandeur = "evenements_total", valeur = 2^31, limite = imax)))
+})
+verifier("reformuler_refus() : expression remplacée partout dans le message, classe, module, motif et details gardés ; message sans l'expression, valeur rendue et erreur de programmation inchangés", {
+  lever <- function(expr) tryCatch({ expr; NULL }, error = function(e) e)
+  r <- refus_tablexp("donnees", "un_motif", "« x » : la clé est refusée ; la clé est refusée.", list(lu = "la clé est refusée", n = NULL))
+  attendu <- r; attendu$message <- "« x » : le rôle est refusé ; le rôle est refusé."
+  autre <- refus_tablexp("donnees", "un_motif", "message é sans rapport")
+  f <- function(expr) reformuler_refus(expr, "la clé est refusée", "le rôle est refusé")
+  e <- simpleError("la clé est refusée")
+  tous(remplace = identical(lever(f(stop(r))), attendu), autre = identical(lever(f(stop(autre))), autre),
+       valeur = identical(f(3L), 3L), erreur = identical(lever(f(stop(e))), e))
 })
 # Valeur non finie (NaN compris), négative, non entière, type autre :
 # erreur de programmation (stop()), jamais un refus typé.

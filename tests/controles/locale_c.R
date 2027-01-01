@@ -42,7 +42,8 @@
 #       trois refus de lire_texte() et deux type_incompatible sur un rôle
 #       date (libellé « entières » de TYPES_ADMIS), et le refus
 #       fermeture_transition_contrat (gabarit non ASCII, #461) : marqués UTF-8, sans
-#       octet « <xx> » (#127) ; pour R15 (table finale), refus d'intégrité
+#       octet « <xx> » (#127), et un refus commun levé par suivre_experience(),
+#       dont le message est reformulé (« le suivi est refusé ») ; pour R15 (table finale), refus d'intégrité
 #       d'ecrire_rapport() et d'ecrire_table_finale() : lignes conservées
 #       absentes, en liste, tronquées, privées d'une colonne de rôle
 #       (objet_modifie), version de fiche autre (#572) ; TYPES_ADMIS,
@@ -661,6 +662,36 @@ travailleur <- function(args) {
       for (o in list(c(0x67, 0x72, 0x61, 0x6e, 0x64, 0x73, 0x20, 0xc3, 0xa2, 0x67, 0x65, 0x73), c(0x71, 0x5f, 0xcf, 0x89)))
         if (!grepl(rawToChar(as.raw(o)), octets_bruts(m), fixed = TRUE, useBytes = TRUE))
           d(sprintf("%s : gabarit altéré : %s", nom, m))
+      msgs <- c(msgs, m); noms <- c(noms, nom)
+    }
+    # Refus commun levé par suivre_experience() (reformuler_refus()) : agrégats
+    # découpés par année sans rôle annee ; « le suivi est refusé » attendu, « la
+    # construction est refusée » absente. Motif et remplacement non ASCII, écrits
+    # dans R/ : non marqués par texte_moteur(), gsub() lève « 'pattern' is invalid
+    # UTF-8 » avec un paquet installé et exécuté sous la locale C (mesuré).
+    vide_ <- as.Date(character(0))
+    plan_suivi_ <- list(transition = list(depart = "vivant", arrivee = "deces"),
+                        periode = list(debut = as.Date("2020-01-01"), fin = as.Date("2023-12-31")), delai_declaration = 0,
+                        segmentation = "sexe",
+                        etapes = list(donnees = list(exclusions = character(0)),
+                                      exposition = list(convention = "dernier_anniversaire", par_annee = TRUE)),
+                        suivi = list(table = list(origine = "reference", cle = "tv", avant_marge = character(0), marge = "sans_marge"),
+                                     recouvrement = "aucun", tranches_age = c(0, 50), niveau = 0.95, replications = 99),
+                        declarations = list(usage_suivi = character(0), date_extraction = vide_, date_certification = vide_,
+                                            echeance_validite = vide_, periode_construction = list(debut = vide_, fin = vide_),
+                                            statistiques_demandees = character(0), changement_selection = character(0)),
+                        graine = 1L)
+    nom <- "suivre_experience(), refus reformulé"
+    cond <- tryCatch({ force(suivre_experience(data.frame(sexe = "H", age = 60, evenements = 1, exposition_centrale = 10),
+                                               c(sexe = "sexe", age = "age", evenements = "evenements",
+                                                 exposition_centrale = "exposition_centrale"), plan_suivi_)); NULL },
+                     refus_tablexp = function(r) r)
+    if (is.null(cond)) d(sprintf("%s : refus attendu non levé", nom)) else {
+      m <- conditionMessage(cond)
+      if (!identical(cond$motif, "par_annee_sans_annee")) d(sprintf("%s : refus de motif « %s »", nom, cond$motif))
+      if (!grepl(rawToChar(c(charToRaw("le suivi est refus"), as.raw(c(0xc3, 0xa9)))), octets_bruts(m), fixed = TRUE, useBytes = TRUE) ||
+          grepl("la construction est refus", octets_bruts(m), fixed = TRUE, useBytes = TRUE))
+        d(sprintf("%s : message non reformulé : %s", nom, octets_bruts(m)))
       msgs <- c(msgs, m); noms <- c(noms, nom)
     }
     # Constantes non ASCII du module donnees (#151, M355 (a)) : toute chaîne non

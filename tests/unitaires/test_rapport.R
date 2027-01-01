@@ -160,6 +160,33 @@ verifier("U6 : refus 1 b, fiche qui vaut \"a\" : rapport_objet_invalide, details
                  list(chemin = "fiche", lu = "a", attendu = "list"), "\"a\" (character)")
 })
 
+# Contrôle d'intégrité paramétré par la classe (#658 ; ADR 0029, points 6.5 et
+# 11.2) : objet x1 sous la classe suivi, seule la classe diffère d'une
+# construction. Depuis #661 (même ADR, seconde annotation, (aa) et (ab)), la version
+# se lit dans version_fiche_suivi et ecrire_rapport() rend un objet suivi : cet objet
+# de façade est refusé par les deux ; le document d'un vrai suivi est éprouvé par
+# test_rapport_suivi.R.
+verifier("controler_rapport(classe = \"suivi\") : construction sous la classe suivi refusée pour sa version, par ecrire_rapport() aussi ; sous version_fiche_suivi, refusée objet_modifie avec l'empreinte d'une construction ; construction, type et fiche refusés, classe attendue citée", {
+  controler <- function(x) refus_de(tablexp:::controler_rapport(x, classe = "suivi"))
+  s <- x1; class(s) <- "suivi"
+  admis <- s; admis$fiche$empreintes$resultat <- tablexp:::empreinte_resultat(s, "suivi")
+  sans_fiche <- s; sans_fiche$fiche <- NULL
+  versionne <- s; names(versionne$fiche)[names(versionne$fiche) == "version_fiche"] <- "version_fiche_suivi"
+  versionne$fiche$version_fiche_suivi <- 1L
+  r <- list(version = controle_refus(controler(admis), "version_fiche_non_admise", list(attendu = 1L), "version de fiche absente"),
+            empreinte = controle_refus(controler(versionne), "objet_modifie", list(lu = x1$fiche$empreintes$resultat)),
+            classe = controle_refus(controler(x1), "rapport_objet_invalide", list(lu = "construction", attendu = "suivi"),
+                                    "objet de classe « construction » au lieu de « suivi »"),
+            type = controle_refus(controler(1), "rapport_objet_invalide", list(lu = "numeric", attendu = "suivi"),
+                                  "objet de type double au lieu d'une liste de classe « suivi »"),
+            fiche = controle_refus(controler(sans_fiche), "rapport_objet_invalide", list(chemin = "fiche", attendu = "list"),
+                                   "objet de classe « suivi » dont la fiche est absente"),
+            ecriture = controle_refus(refus_de(ecrire_rapport(admis)), "version_fiche_non_admise", list(attendu = 1L),
+                                      "Rapport figé du suivi d'expérience : version de fiche absente"))
+  ko <- !vapply(r, isTRUE, NA)
+  if (any(ko)) paste(names(r)[ko], vapply(r[ko], paste, "", collapse = " ; "), sep = " : ") else TRUE
+})
+
 # Classes citées par neutraliser_citation() (reprise de #94) : refus 1 (classe
 # de l'objet) et refus 1 b (repli de decrire_valeur()) ; classe « a<VT>b »
 # citée <U+000B>, classe d'encodage bytes citée sous le repère (auparavant :

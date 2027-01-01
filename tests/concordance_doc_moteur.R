@@ -59,9 +59,9 @@
 #         VERSION_FICHE (tout entier qui suit \code{VERSION\_FICHE} à au plus
 #         15 caractères non numériques près, ou entier « (N) » de la 4e colonne
 #         d'une ligne de catalogue), ENTETE_CANONIQUE, REPRESENTATION_RESULTAT,
-#         REPRESENTATION_TABLE (#73), REPRESENTATION_DECALAGES (#273),
-#         PREMIERE_LIGNE_PLAN et PREMIERE_LIGNE_FICHE (en-têtes « tablexp
-#         <nature> N » cités dans le texte). Limite : toute mention d'une
+#         REPRESENTATION_RESULTAT_SUIVI (#658), REPRESENTATION_TABLE (#73),
+#         REPRESENTATION_DECALAGES (#273), PREMIERE_LIGNE_PLAN et
+#         PREMIERE_LIGNE_FICHE (en-têtes « tablexp <nature> N » cités dans le texte). Limite : toute mention d'une
 #         autre valeur (« passe de 2 à 3 » à moins de 15 caractères de
 #         \code{VERSION\_FICHE}, « tablexp canonique 1 » historique) est lue
 #         comme une citation et échoue ; un entier plus loin ou sans
@@ -346,8 +346,9 @@ LATEX_EXIGE <- TRUE
 COLONNES_ATTENTE <- c("type", "nom", "issue", "motif")
 TYPES_ATTENTE <- c("export", "catalogue", "entree", "fiche", "citation", "renvoi")
 # Contrôles 5 : constantes de version (nom de la constante) et deux listes.
-CONSTANTES_VERSION <- c("VERSION_FICHE", "ENTETE_CANONIQUE", "REPRESENTATION_RESULTAT", "REPRESENTATION_TABLE",
-                        "REPRESENTATION_DECALAGES", "PREMIERE_LIGNE_PLAN", "PREMIERE_LIGNE_FICHE")
+CONSTANTES_VERSION <- c("VERSION_FICHE", "ENTETE_CANONIQUE", "REPRESENTATION_RESULTAT", "REPRESENTATION_RESULTAT_SUIVI",
+                        "REPRESENTATION_TABLE", "REPRESENTATION_DECALAGES", "PREMIERE_LIGNE_PLAN",
+                        "PREMIERE_LIGNE_FICHE")
 NOMS_ATTENTE_FICHE <- c(CONSTANTES_VERSION, "champs_fiche", "blocs_lecture")
 # Contrôle 7 : constantes de R/rapport.R dont une citation est contrôlée
 # (vecteurs character nommés), jeux par porteur de l'état de départ (listes

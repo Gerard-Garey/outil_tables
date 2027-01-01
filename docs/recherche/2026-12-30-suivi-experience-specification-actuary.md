@@ -8,6 +8,8 @@ Exigences XS et lectures LS : `docs/recherche/2026-12-30-suivi-experience-textes
 
 **Notations** : O décès observés, A décès attendus sous la table, E exposition centrale, par cellule ou par somme de cellules. H0 : dans chaque cellule, O ~ Poisson(A), cellules indépendantes, table tenue pour vraie.
 
+> *Annotation du 31/12/2026 (session, à la demande d'actuary, avis cité ci-dessous, § 6.3)* : pour le **X²**, le « niveau garanti » du § 3 et le statut « asymptotique sous le modèle de survie » des § 4.1 et 4.2 ne valent qu'à exposition tenue pour fixe. Sur des portefeuilles individuels, il rejette trop souvent une table vraie quand des cellules ont très peu de décès attendus : `2026-12-31-suivi-experience-khi2-niveau-reel-actuary.md`, #667, M1316. Signes, suites et intervalles : inchangés.
+
 ## 0. Conclusions
 
 1. **Le calcul central existe déjà.** `construire_table()`, avec une table fixée et la relation `independante`, rend O, A, O − A, O/A et leurs intervalles exacts. Il manque surtout l'exposition par sous-groupe, les tables de génération, le décompte de ce qui n'est pas comparé, l'identité de la table suivie et le rapport dédié.
@@ -335,3 +337,4 @@ Commande : `Rscript <dossier>/<script>`. Les scripts lisent une installation de 
 - Propriété de martingale : dérivée et confirmée par simulation. Andersen, Borgan, Gill et Keiding, déjà cités dans la documentation, n'ont pas été relus pour ce point.
 - Formules d'intervalle et de tests données sans attribution d'auteur, selon la règle du dépôt (M50, repli (b)).
 
+*Note du 30/12/2026.* Le § 3 est corrigé : les cellules des tests sont âge × **clés que porte la table**, et non âge × segment, car sous une table unique des tests par sexe rejettent une table juste (`docs/recherche/2026-12-30-suivi-experience-adr0029-avis-actuary.md`, C3). L'ADR 0029, point 5.4, l'emporte sur ce paragraphe.

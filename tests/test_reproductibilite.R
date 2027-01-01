@@ -19,11 +19,14 @@
 #  3.8) : plans R1 à R36 sur l'entrée de chaque plan (jeu_reference(),
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14, stocks_multi_reference() pour R30 et R34,
-#  multi_reference() pour R31, montants_reference() pour R32 et R33), aplatis,
+#  multi_reference() pour R31, montants_reference() pour R32 et R33) et plans
+#  de suivi R37 et R38 sur la leur (suivi_reference, #661), aplatis,
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : vide depuis la création de R36 (#531) à l'étape (R2) de
+#  SANS_REFERENCE : vide depuis la création de R37 et R38 (#661) à l'étape (R) de
+#  B78, sur la CI, exécution 53001681600 sur e99c22f ; vide aussi
+#  auparavant, depuis la création de R36 (#531) à l'étape (R2) de
 #  B76, sur la CI, exécution 52594071559 sur 31342f3 ; vide aussi auparavant,
 #  depuis la création de R34 et R35 (#644) à l'étape
 #  (R) de B75, sur la CI, exécution 52159321102 sur 148535c ; vide aussi
@@ -396,7 +399,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, plans de suivi R37 et R38 (entrée suivi_reference), aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -492,6 +495,10 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # : marge par quantile du bootstrap ; créée à l'étape (R2) de B76, sur la CI
 # (exécution 52594071559, sur 31342f3), après deux productions comparées et le
 # visa du mainteneur (M1273).
+# R37 et R38 (#661, B78, claude/suivi-experience ; ADR 0029, point 13 et seconde
+# annotation, (ae)) : suivi d'expérience ; créées à l'étape (R) de B78, sur la CI
+# (exécution 53001681600, sur e99c22f), après deux productions comparées et
+# le visa du mainteneur ; leur boucle suit celle des constructions.
 SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
@@ -840,7 +847,7 @@ CHAMPS_EXIGES <- list(type = c("de", "vers"), valeur = "valeurs", "valeur de cha
 
 # Problèmes de forme d'une liste de transitions (character(0) si elle est
 # bien formée).
-valider_transitions <- function(transitions, plans = names(plans_reference())) {
+valider_transitions <- function(transitions, plans = names(tous_plans_reference())) {
   if (!is.list(transitions)) return("la liste des transitions n'est pas une liste")
   p <- character(0)
   # Élément non liste (ex. list("#35")) : issue NA ici, problème nommé par la
@@ -1369,6 +1376,10 @@ doubles_table_mal_classes <- function(doubles, tolerances = TOLERANCES) {
   d <- doubles[startsWith(doubles, "table/")]
   d[vapply(d, function(c_) { k <- cles_de(c_, tolerances); !length(k) || !all(startsWith(k, "table/")) }, NA)]
 }
+doubles_suivi_mal_classes <- function(doubles, tolerances = TOLERANCES) {
+  d <- doubles[startsWith(doubles, "suivi/")]
+  d[vapply(d, function(c_) { k <- cles_de(c_, tolerances); !length(k) || !all(startsWith(k, "suivi/")) }, NA)]
+}
 doubles_multi_cles <- function(doubles, tolerances = TOLERANCES)
   doubles[vapply(doubles, function(c_) length(cles_de(c_, tolerances)) > 1L, NA)]
 verifier("TOLERANCES : toute tolérance est une classe de CLASSES_TOLERANCE (#168)", {
@@ -1477,15 +1488,19 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # clés de la marge par quantile ajoutées avant la création de R36 (12 exactes, 2 à
 # 1e-14, 7 en optimisation) ; les deux recopies du facteur (facteur_marge) passent
 # d'exacte à optimisation : 599 clés, exacte 175, 1e-14 47, optimisation 103.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 599 clés dont 175 exactes, 47 à 1e-14, 241 à 1e-12, 33 à 1e-10, 103 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10)", {
+# Préparation de l'étape (R) de B78 (#661 ; ADR 0029, seconde annotation, (ae)) : 39
+# clés de suivi/ et de fiche/plan/suivi/, visées par actuary, avant la création de R37 et R38
+# (8 exactes, 2 à 1e-14, 12 à 1e-12, 17 à 1e-10) : 638 clés, exacte 183, 1e-14 49,
+# 1e-12 253, 1e-10 50, optimisation 103.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 638 clés dont 183 exactes, 49 à 1e-14, 253 à 1e-12, 50 à 1e-10, 103 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10 ; préparation de (R) de B78 : 39 clés du suivi d'expérience, visées par actuary le 31/12/2026 (#661))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 175L, "1e-14" = 47L, "1e-12" = 241L, "1e-10" = 33L, optimisation = 103L)
+  attendu_ <- c(exacte = 183L, "1e-14" = 49L, "1e-12" = 253L, "1e-10" = 50L, optimisation = 103L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 599L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 599 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 638L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 638 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -1519,12 +1534,12 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 599 clés 
 # (b) 4 ; #243) : invariants de la déclaration, indépendants de toute donnée,
 # sauf (v), qui lit les fichiers commités. Rend les défauts (character(0) si
 # conforme) ; `references` : liste nommée des références lues.
-# Seuls les fichiers des plans de plans_reference() sont lus (tous les usages
+# Seuls les fichiers des plans de tous_plans_reference() sont lus (tous les usages
 # de REFERENCES_LUES portent sur des identifiants de plan) : un fichier
 # orphelin, même malformé, n'arrête pas la batterie, il est nommé par le test
 # « aucune référence orpheline ». Une lecture qui échoue est consignée dans
 # `erreurs` (rapportée par verifier()), non propagée.
-lire_references_plans <- function(dossier, plans = plans_reference()) {
+lire_references_plans <- function(dossier, plans = tous_plans_reference()) {
   ids <- names(plans)[file.exists(file.path(dossier, paste0(names(plans), ".tsv")))]
   lues <- list(); erreurs <- character(0)
   for (id in ids) {
@@ -1535,7 +1550,7 @@ lire_references_plans <- function(dossier, plans = plans_reference()) {
 }
 .LECTURE_REFERENCES <- lire_references_plans(DOSSIER_REFERENCES)
 REFERENCES_LUES <- .LECTURE_REFERENCES$lues
-verifier("références des plans de plans_reference() : chaque fichier commité est lisible (lecture stricte)", {
+verifier("références des plans de tous_plans_reference() : chaque fichier commité est lisible (lecture stricte)", {
   e <- .LECTURE_REFERENCES$erreurs
   if (length(e)) sprintf("%s : %s", names(e), e) else TRUE
 })
@@ -1571,11 +1586,18 @@ CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", 
                              "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique",
                              "fermeture/resultat/sensibilite/ecart", "comparaison/resultat/ecarts/ecart",
                              "comparaison/resultat/qx/ecart", "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee",
-                             "marge/resultat/valeurs_marge/ecart_esperance_vie_complete", "marge/resultat/facteurs/ecart")
-FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2)
-CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 6L))
+                             "marge/resultat/valeurs_marge/ecart_esperance_vie_complete", "marge/resultat/facteurs/ecart",
+                             paste0("suivi/resultat/lignes/", c("ecart", "ecart_borne_inf", "ecart_borne_sup")),
+                             "suivi/resultat/ages/ecart")
+FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1)
+CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 6L), rep("abs_1e-10", 4L))
+# Échelles attendues, écrites en dur dans l'ordre de CLES_ECHELLES_ATTENDUES (#661).
+ECHELLES_ATTENDUES <- c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
+                        "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale",
+                        "facteur_experience", "qx_experience", "esperance_vie_complete_avant",
+                        "esperance_vie_complete_avant", "facteur_avant", "attendus", "attendus", "attendus", "attendus")
 # Échelle nulle admise (annotation du 13/12/2026, B3 (a) ; #542) : les trois écarts de la marge, seuls.
-NULLES_ECHELLES_ATTENDUES <- c(rep(FALSE, 13L), rep(TRUE, 3L))
+NULLES_ECHELLES_ATTENDUES <- c(rep(FALSE, 13L), rep(TRUE, 3L), rep(FALSE, 4L))
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
   d <- defauts_echelles()
   if (length(d)) d else TRUE
@@ -1592,32 +1614,37 @@ verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de
 # écarts de la marge (échelles soeurs esperance_vie_complete_avant pour les deux
 # espérances, M1271, et facteur_avant), facteur 2, abs_1e-12, seules à
 # admettre l'échelle nulle (`echelle_nulle`), annotation du 13/12/2026, B3 (a),
-# #542) : TRUE ou la raison.
+# #542 ; puis à l'étape (R) de B78 : vingt lignes, les quatre écarts O - A du suivi,
+# échelle attendus, facteur 1, abs_1e-10, #661) : TRUE ou la raison.
 defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
-  if (nrow(echelles) != 16L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
+  if (nrow(echelles) != 20L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
     sprintf("%d ligne(s), clés : %s", nrow(echelles), paste(echelles$cle, collapse = ", "))
   else if (!identical(classes, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
   else if (any(names(classes) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
   else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
            !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
-    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46, de (R) de B58 et de l'étape (5) de B60"
+    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46, de (R) de B58, de l'étape (5) de B60 et de (R) de B78"
+  else if (!identical(echelles$echelle[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], ECHELLES_ATTENDUES))
+    "échelles différentes d'ECHELLES_ATTENDUES"
   else if (!identical(echelles$echelle_nulle[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], NULLES_ECHELLES_ATTENDUES))
     "echelle_nulle différente de l'annotation du 13/12/2026, B3 (a) : TRUE pour les trois écarts de la marge seuls"
   else TRUE
 }
-verifier("ECHELLES_ABSOLUES : (vi) seize lignes, clés, facteurs, classes et échelle nulle admise fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, du 29/11/2026, (b) 5 et du 13/12/2026, B3 (a) ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524 ; étape (5) de B60 : les trois écarts de la marge, #542)",
+verifier("ECHELLES_ABSOLUES : (vi) vingt lignes, clés, facteurs, classes, échelles et échelle nulle admise fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, du 29/11/2026, (b) 5 et du 13/12/2026, B3 (a) ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524 ; étape (5) de B60 : les trois écarts de la marge, #542 ; (R) de B78 : les quatre écarts du suivi, #661)",
          defaut_vi())
-verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1, ou echelle_nulle TRUE sur une ligne hors marge (residu_conservation_0), ou FALSE sur une des trois clés de la marge (annotation du 13/12/2026, B3 (a)) -> le test de (vi) échoue", {
+verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1, ou echelle_nulle TRUE sur une ligne hors marge (residu_conservation_0), ou FALSE sur une des trois clés de la marge (annotation du 13/12/2026, B3 (a)), ou échelle observes sur suivi/resultat/lignes/ecart (#661) -> le test de (vi) échoue", {
   e <- ECHELLES_ABSOLUES
   cles <- CLES_ECHELLES_ATTENDUES[7:10]
   amputees <- vapply(cles, function(k) is.character(defaut_vi(e[e$cle != k, , drop = FALSE])), NA)
   changes <- vapply(cles[2:3], function(k) { x <- e; x$facteur[x$cle == k] <- 1; is.character(defaut_vi(x)) }, NA)
   hors_marge <- { x <- e; x$echelle_nulle[x$cle == CLES_ECHELLES_ATTENDUES[1L]] <- TRUE; is.character(defaut_vi(x)) }
   retirees <- vapply(CLES_ECHELLES_ATTENDUES[14:16], function(k) { x <- e; x$echelle_nulle[x$cle == k] <- FALSE; is.character(defaut_vi(x)) }, NA)
-  if (all(amputees) && all(changes) && hors_marge && all(retirees)) TRUE else
+  echelle_suivi <- { x <- e; x$echelle[x$cle == "suivi/resultat/lignes/ecart"] <- "observes"; is.character(defaut_vi(x)) }
+  if (all(amputees) && all(changes) && hors_marge && all(retirees) && echelle_suivi) TRUE else
     sprintf("défaut non relevé : %s", paste(c(names(amputees)[!amputees], sprintf("%s (facteur 1)", names(changes)[!changes]),
                                               if (!hors_marge) "echelle_nulle TRUE hors marge",
-                                              sprintf("%s (echelle_nulle FALSE)", CLES_ECHELLES_ATTENDUES[14:16][!retirees])), collapse = ", "))
+                                              sprintf("%s (echelle_nulle FALSE)", CLES_ECHELLES_ATTENDUES[14:16][!retirees]),
+                                              if (!echelle_suivi) "suivi/resultat/lignes/ecart (échelle observes)"), collapse = ", "))
 })
 verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référence dans chaque fichier commité qui porte un chemin couvert (aucune déclaration d'échelle invalide)", {
   inv <- unlist(lapply(names(REFERENCES_LUES), function(id) {
@@ -1955,6 +1982,47 @@ objets_b76 <- list()
 # 26/11/2026, (f) 3) ; régime et comparaison de chaque plan.
 PLATEFORME <- identifiant_plateforme(RACINE)
 REGIMES <- list(); COMPARAISONS <- list()
+# Comparaison de l'objet aplati `g` du plan `p` à son fichier commité, pour les
+# plans de construction et de suivi (#661) : régime, impression, puis échec attendu
+# (SANS_REFERENCE, fichier absent) ou controler_plan(), transitions comprises.
+# `entree_p` : entrée du plan, pour la garde 3.2.
+juger_plan <- function(p, g, entree_p) {
+  id <- p$identifiant
+  # Régime de comparaison du plan (ADR 0009, annotation du 26/11/2026, (f) 3
+  # et 5) : calculé une fois, d'après les lignes « plateforme : » de l'en-tête
+  # du fichier commité et le relevé de la plateforme d'exécution ; en régime
+  # de constat, les chemins du plan de CONSTATS_HORS_PLATEFORME sont passés à
+  # la comparaison ordinaire et, sous transition, à seul_ecart().
+  f_p <- file.path(DOSSIER_REFERENCES, paste0(id, ".tsv"))
+  regime_p <- if (file.exists(f_p)) regime_comparaison(PLATEFORME, lire_reference(f_p)$entete)
+              else list(regime = "strict", raison = "fichier de référence absent", mixte = FALSE)
+  REGIMES[[id]] <<- regime_p$regime
+  constats_p <- if (identical(regime_p$regime, "constat"))
+    CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id] else character(0)
+  comparer_au_fichier <- function(id, g) {
+    f <- file.path(DOSSIER_REFERENCES, paste0(id, ".tsv"))
+    if (!file.exists(f)) return(sprintf("fichier de référence absent : tests/reference/%s.tsv", id))
+    r <- comparer_references(lire_reference(f), g, constats = constats_p)
+    COMPARAISONS[[id]] <<- r
+    cat(imprimer_comparaison(r, sprintf("  -- %s : tests/reference/%s.tsv contre l'objet recalcul\u00e9 (r\u00e9gime du plan : %s ; %s%s)", id, id,
+                                        regime_p$regime, regime_p$raison,
+                                        if (isTRUE(regime_p$mixte)) " ; mention : r\u00e9gime strict, aucun \u00e9chec nouveau" else "")), sep = "\n")
+    if (r$ok) TRUE else sprintf("comparaison en échec (%d écart(s) structurel(s), %d grandeur(s) en écart ou sans tolérance%s)",
+                                length(r$structure), sum(!(r$grandeurs$verdict %in% c("identique", VERDICT_CONSTAT) |
+                                                           grepl("^sous tol", r$grandeurs$verdict, useBytes = TRUE))),
+                                if (r$entree$differente) ", entrée différente" else "")
+  }
+  nom <- sprintf("%s (%s) : comparaison \u00e0 tests/reference/%s.tsv", id, p$description, id)
+  present <- file.exists(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))
+  # Échec attendu seulement si le fichier est absent : un plan encore listé
+  # dont le fichier existe échoue (marque à retirer ; la comparaison devient
+  # alors un test ordinaire).
+  if (id %in% names(SANS_REFERENCE) && !present) echec_attendu(nom, SANS_REFERENCE[[id]], comparer_au_fichier(id, g))
+  else if (id %in% names(SANS_REFERENCE))
+    verifier(nom, sprintf("tests/reference/%s.tsv existe : retirer %s de SANS_REFERENCE", id, id))
+  else controler_plan(id, nom, lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv"))), g,
+                      comparer_au_fichier(id, g), TRANSITIONS_EN_COURS, entree_p$donnees, entree_p$roles, constats_p)
+}
 for (p in plans_reference()) {
   id <- p$identifiant
   entree_p <- entrees_ref[[p$entree]]
@@ -1969,6 +2037,11 @@ for (p in plans_reference()) {
   verifier(sprintf("%s : empreinte du résultat égale à celle de l'oracle d'avant #71 (écrivains des entiers et des dates par une chaîne par ligne)", id),
            grepl("^[0-9a-f]{32}$", x_ref$fiche$empreintes$resultat) &&
              identical(x_ref$fiche$empreintes$resultat, oracle_empreinte_resultat(x_ref)))
+  # Formes lues par le suivi d'expérience (#658 ; ADR 0029, points 2.5 et 15) :
+  # le relevé figé lui-même est dans tests/unitaires/test_suivi.R.
+  if (!is.null(x_ref$table))
+    verifier(sprintf("%s : chemins lus par suivre_experience() présents et de la forme attendue (lire_construction_suivie(), aucun refus)", id),
+             identical(names(tablexp:::lire_construction_suivie(x_ref)), names(tablexp:::CHEMINS_CONSTRUCTION_SUIVIE)))
   # Rejeu outillé de la fiche écrite puis relue (#86, critère 4 ; identité
   # exacte hors execution ; verdicts des témoins, valeur calculée à la main).
   # Ligne 16 (temoin_catalogue, #267) : « identique », statut « comparaison
@@ -2387,41 +2460,87 @@ for (p in plans_reference()) {
     identical(lu$types, g$types) && identical(lu$valeurs, g$valeurs)
   })
   unlink(f)
-  # Régime de comparaison du plan (ADR 0009, annotation du 26/11/2026, (f) 3
-  # et 5) : calculé une fois, d'après les lignes « plateforme : » de l'en-tête
-  # du fichier commité et le relevé de la plateforme d'exécution ; en régime
-  # de constat, les chemins du plan de CONSTATS_HORS_PLATEFORME sont passés à
-  # la comparaison ordinaire et, sous transition, à seul_ecart().
-  f_p <- file.path(DOSSIER_REFERENCES, paste0(id, ".tsv"))
-  regime_p <- if (file.exists(f_p)) regime_comparaison(PLATEFORME, lire_reference(f_p)$entete)
-              else list(regime = "strict", raison = "fichier de référence absent", mixte = FALSE)
-  REGIMES[[id]] <- regime_p$regime
-  constats_p <- if (identical(regime_p$regime, "constat"))
-    CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id] else character(0)
-  comparer_au_fichier <- function(id, g) {
-    f <- file.path(DOSSIER_REFERENCES, paste0(id, ".tsv"))
-    if (!file.exists(f)) return(sprintf("fichier de référence absent : tests/reference/%s.tsv", id))
-    r <- comparer_references(lire_reference(f), g, constats = constats_p)
-    COMPARAISONS[[id]] <<- r
-    cat(imprimer_comparaison(r, sprintf("  -- %s : tests/reference/%s.tsv contre l'objet recalcul\u00e9 (r\u00e9gime du plan : %s ; %s%s)", id, id,
-                                        regime_p$regime, regime_p$raison,
-                                        if (isTRUE(regime_p$mixte)) " ; mention : r\u00e9gime strict, aucun \u00e9chec nouveau" else "")), sep = "\n")
-    if (r$ok) TRUE else sprintf("comparaison en échec (%d écart(s) structurel(s), %d grandeur(s) en écart ou sans tolérance%s)",
-                                length(r$structure), sum(!(r$grandeurs$verdict %in% c("identique", VERDICT_CONSTAT) |
-                                                           grepl("^sous tol", r$grandeurs$verdict, useBytes = TRUE))),
-                                if (r$entree$differente) ", entrée différente" else "")
-  }
-  nom <- sprintf("%s (%s) : comparaison \u00e0 tests/reference/%s.tsv", id, p$description, id)
-  present <- file.exists(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))
-  # Échec attendu seulement si le fichier est absent : un plan encore listé
-  # dont le fichier existe échoue (marque à retirer ; la comparaison devient
-  # alors un test ordinaire).
-  if (id %in% names(SANS_REFERENCE) && !present) echec_attendu(nom, SANS_REFERENCE[[id]], comparer_au_fichier(id, g))
-  else if (id %in% names(SANS_REFERENCE))
-    verifier(nom, sprintf("tests/reference/%s.tsv existe : retirer %s de SANS_REFERENCE", id, id))
-  else controler_plan(id, nom, lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv"))), g,
-                      comparer_au_fichier(id, g), TRANSITIONS_EN_COURS, entree_p$donnees, entree_p$roles, constats_p)
+  juger_plan(p, g, entree_p)
 }
+# Plans de suivi R37 et R38 (#661 ; ADR 0029, seconde annotation, (ae)), sur leur
+# entrée commune, tirée une fois ; R38 suit l'objet de R25 construit par la boucle
+# précédente. Contrôles : rejeu depuis la fiche écrite, rapport figé, aplatissement et
+# jetons, aller-retour du format, complétude et invariants de TOLERANCES, puis
+# comparaison au fichier par juger_plan(), comme une construction. Invariant (f) : tout
+# double du suivi (suivi/…) n'est classé que par des clés qui commencent par suivi/.
+# Ne sont pas repris ici les contrôles propres à une construction (oracle de
+# l'empreinte, chemins lus par le suivi, contenu détaillé du rapport), éprouvés pour un
+# suivi, s'il y a lieu, par les tests unitaires.
+entree_suivi <- entrees_des_plans(plans_suivi_reference())[["suivi_reference"]]
+aplatis_suivi <- list()
+for (p in plans_suivi_reference()) {
+  id <- p$identifiant
+  suivie <- if (!is.null(p$construction_suivie)) objets_b59[[p$construction_suivie]]
+  x_s <- suivre_experience(entree_suivi$donnees, entree_suivi$roles, p$plan, tables_reference = tables_du_plan(p), construction = suivie)
+  verifier(sprintf("%s : rejouer_fiche() sur la fiche écrite puis relue, identical() hors execution, témoins 10 à 14 et 16 « identique »", id), {
+    r <- rejouer_fiche(entree_suivi$donnees, lire_fiche(ecrire_fiche(x_s$fiche)), tables_reference = tables_du_plan(p), construction = suivie)
+    identical(sans_execution(r$suivi), sans_execution(x_s)) &&
+      identical(r$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique"))
+  })
+  t_rapport <- system.time(o_rapport <- ecrire_rapport(x_s))[["elapsed"]]
+  cat(sprintf("  -- %s : rapport figé, %d octets, rendu en %.2f s\n", id, length(o_rapport), t_rapport))
+  verifier(sprintf("%s : rapport figé : UTF-8, deux rendus aux mêmes octets, mentions des usages selon les drapeaux", id), {
+    t <- rawToChar(o_rapport)
+    usages <- length(p$plan$declarations$usage_suivi) > 0L
+    validUTF8(t) && identical(ecrire_rapport(x_s), o_rapport) && identical(grepl("EIOPA", t, fixed = TRUE), usages) &&
+      identical(grepl("Institut des actuaires", t, fixed = TRUE), usages)
+  })
+  g <- tryCatch(aplatir_construction(x_s), refus_reference = function(e) e)
+  verifier(sprintf("%s : aplatissement sans refus d'écriture, classe suivi", id),
+           if (inherits(g, "refus_reference")) conditionMessage(g) else identical(g$valeurs[["@classe"]], "suivi"))
+  if (inherits(g, "refus_reference")) next
+  aplatis_suivi[[id]] <- g
+  verifier(sprintf("%s : empreintes du résultat et du code, celles de la construction suivie comprises, comparées par jeton ; version de tablexp de la construction suivie écartée, son empreinte des données gardée (ADR 0009, annotation du 31/12/2026)", id), {
+    ch <- names(g$types); racine <- "fiche/construction_suivie"
+    jetons <- c("fiche/empreintes/", if (!is.null(suivie)) paste0(racine, "/empreintes/"))
+    all(vapply(g$valeurs[paste0(rep(jetons, each = 2L), c("resultat", "code"))], identical, NA, JETON_MD5)) &&
+      !(paste0(racine, "/version_tablexp") %in% ch) &&
+      (is.null(suivie) || identical(g$valeurs[[paste0(racine, "/empreintes/donnees")]], suivie$fiche$empreintes$donnees))
+  })
+  verifier(sprintf("%s : aller-retour exact du format de référence", id), {
+    f <- tempfile(); ecrire_reference(g, f); l <- lire_reference(f); unlink(f)
+    identical(l$types, g$types) && identical(l$valeurs, g$valeurs)
+  })
+  d <- names(g$types)[g$types == "double"]
+  verifier(sprintf("%s : aucun double sans classe de tolérance, aucun classé par deux clés ; doubles d'étape, de fiche et (f) de suivi classés par des clés de leur racine ; aucun dénombrement non integer", id), {
+    defauts <- c(doubles_sans_tolerance(g), doubles_multi_cles(d), doubles_etape_mal_classes(d), doubles_fiche_mal_classes(d),
+                 doubles_suivi_mal_classes(d), denombrements_non_entiers(g))
+    if (length(defauts)) paste(utils::head(unique(defauts), 5L), collapse = ", ")
+    else if (sum(startsWith(d, "suivi/")) < 30L) "trop peu de doubles de suivi" else TRUE
+  })
+  juger_plan(p, g, entree_suivi)
+}
+verifier("plans de suivi : R37 et R38, hors de plans_reference(), nature suivi ; construction suivie prise dans plans_reference(), avant eux dans tous_plans_reference() ; une référence R37.tsv ou R38.tsv n'est pas orpheline", {
+  s <- plans_suivi_reference(); t <- names(tous_plans_reference())
+  d <- tempfile("references_"); dir.create(d); on.exit(unlink(d, recursive = TRUE))
+  file.create(file.path(d, c("R37.tsv", "R38.tsv", "R99.tsv")))
+  identical(names(s), c("R37", "R38")) && identical(unname(vapply(s, function(p) p$identifiant, "")), names(s)) &&
+    !any(names(s) %in% names(plans_reference())) && all(vapply(s, function(p) identical(p$nature, "suivi"), NA)) &&
+    is.null(s$R37$construction_suivie) && match(s$R38$construction_suivie, t) < match("R38", t) && identical(references_orphelines(d), "R99.tsv")
+})
+verifier("témoin (références de suivi lues, #661) : une clé d'échelle de suivi est morte sans référence de suivi, et ne l'est plus si R37.tsv est au dossier lu ; un double de suivi sans clé y est relevé", {
+  d <- tempfile("references_"); dir.create(d); on.exit(unlink(d, recursive = TRUE))
+  ecrire_reference(aplatis_suivi$R37, file.path(d, "R37.tsv"))
+  lues <- lire_references_plans(d)$lues
+  cle <- "suivi/resultat/lignes/ecart"
+  e <- data.frame(cle = cle, selection = NA_character_, echelle = "attendus", facteur = 1, classe = "abs_1e-10", echelle_nulle = FALSE,
+                  stringsAsFactors = FALSE)
+  morte <- defauts_echelles(e, references = REFERENCES_LUES["R1"])
+  if (!identical(names(lues), "R37")) "R37.tsv non lue"
+  else if (length(morte) != 1L || !grepl("(v)", morte, fixed = TRUE)) "clé sans référence de suivi non relevée"
+  else if (length(defauts_echelles(e, references = lues))) "clé portée par R37 déclarée morte"
+  else identical(doubles_sans_tolerance(lues$R37, TOLERANCES[names(TOLERANCES) != cle]), cle)
+})
+verifier("témoin (invariant (f)) : double de suivi sans clé suivi/, ou classé par une clé d'une autre racine, relevé", {
+  c1 <- "suivi/resultat/lignes/attendus"
+  identical(doubles_suivi_mal_classes(c1), character(0)) && identical(doubles_suivi_mal_classes(c1, c(TOLERANCES, "lignes/attendus" = 0)), c1) &&
+    identical(doubles_suivi_mal_classes(c1, TOLERANCES[names(TOLERANCES) != c1]), c1)
+})
 # R30 et R31 (#190), sur les objets construits, indépendamment des fichiers.
 # Valeurs mesurées par actuary-approfondi (spécification, § 7, amendée le
 # 22/12/2026), recopiées ; exposition totale à quatre décimales.
@@ -3452,7 +3571,7 @@ verifier("témoin : un chemin classé par deux clés -> (d) le relève", {
 # commitée à lire : son objet aplati est contrôlé par la boucle des plans
 # (aucun double sans classe de tolérance).
 restes_commites <- function() lapply(Filter(function(p) file.exists(file.path(DOSSIER_REFERENCES, paste0(p$identifiant, ".tsv"))) ||
-                                                    !p$identifiant %in% names(SANS_REFERENCE), plans_reference()), function(p) {
+                                                    !p$identifiant %in% names(SANS_REFERENCE), tous_plans_reference()), function(p) {
   f <- file.path(DOSSIER_REFERENCES, paste0(p$identifiant, ".tsv"))
   if (!file.exists(f)) return(paste("absent :", f))
   doubles_sans_tolerance(lire_reference(f))
@@ -3636,7 +3755,7 @@ verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (
   d_v <- defauts_echelles(references = REFERENCES_LUES["R1"])
   any(grepl("(i)", d_i, fixed = TRUE)) && any(grepl("(ii)", d_ii, fixed = TRUE)) && any(grepl("(iii)", d_iii, fixed = TRUE)) &&
     any(grepl("répété", d_iv, fixed = TRUE, useBytes = TRUE)) && any(grepl("grammaire", d_g, fixed = TRUE)) &&
-    length(d_v) == 16L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+    length(d_v) == 20L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
 })
 # Échelle nulle admise, ligne par ligne (annotation du 13/12/2026, B3 (a) ; #542) :
 # les trois écarts de la marge, là où S = 0 sous une valeur de référence nulle
@@ -4340,7 +4459,7 @@ for (mode_ci in c("creation", "regeneration", "bascule")) for (ga in c("GITHUB_A
 # le sous-processus (le producteur n'écrit le résumé que si elle est non vide) :
 # le résumé du job CI ne doit pas recevoir l'échec du témoin ; posée ici sur un
 # fichier, elle prouve que le sous-processus ne l'écrit pas.
-verifier("producteur : plan dont la construction échoue -> non produit, autres plans produits, ecarts.txt écrit, code 1", local({
+verifier("producteur : plan dont la construction échoue -> non produit, autres plans produits, ecarts.txt écrit, code 1 ; plan de suivi produit par suivre_experience(), non produit si la construction suivie ne l'est pas", local({
   d <- tempfile("producteur_temoin_"); dir.create(file.path(d, "tests", "reference"), recursive = TRUE)
   dir.create(file.path(d, "tests", "controles"))
   on.exit(unlink(d, recursive = TRUE))
@@ -4354,6 +4473,10 @@ verifier("producteur : plan dont la construction échoue -> non produit, autres 
   cat("plans_reference <- function() list(",
       "R1 = list(identifiant = 'R1', description = 'temoin valide', plan = plan_reference(), entree = 'reference'),",
       "R2 = list(identifiant = 'R2', description = 'temoin invalide', plan = plan_reference(niveau = 2), entree = 'reference'))",
+      # Plans de suivi (#661) : S1 suit une table reçue, S2 la construction en échec.
+      "SUIVIS <- plans_suivi_reference()",
+      "SUIVIS$R37$identifiant <- 'S1'; SUIVIS$R38$identifiant <- 'S2'; SUIVIS$R38$construction_suivie <- 'R2'",
+      "plans_suivi_reference <- function() list(S1 = SUIVIS$R37, S2 = SUIVIS$R38)",
       sep = "\n", file = file.path(d, "tests", "reference", "outils_reference.R"), append = TRUE)
   sortie_t <- file.path(d, "sortie")
   resume_t <- file.path(d, "resume_job.md")
@@ -4373,6 +4496,9 @@ verifier("producteur : plan dont la construction échoue -> non produit, autres 
   else if (!file.exists(file.path(sortie_t, "references", "R1.tsv"))) "R1 non produit"
   else if (file.exists(file.path(sortie_t, "references", "R2.tsv"))) "R2.tsv produit malgré l'échec"
   else if (!grepl("R1 : fichier commit.+ non ; comparaison sans fichier commit.+ ; admis oui", texte, useBytes = TRUE)) "R1 non comparé"
+  else if (!file.exists(file.path(sortie_t, "references", "S1.tsv")) ||
+           !identical(lire_reference(file.path(sortie_t, "references", "S1.tsv"))$valeurs[["@classe"]], "suivi")) "plan de suivi S1 non produit"
+  else if (!grepl("S2 : construction en .+chec : construction suivie R2 non produite", texte, useBytes = TRUE)) "S2 non consigné : construction suivie absente"
   else TRUE
 }))
 # Témoin de #28 : en LC_ALL=C, les libellés non ASCII du producteur ne sont pas
@@ -4392,6 +4518,7 @@ verifier("producteur, sous-processus LC_ALL=C : libellés non ASCII d'ecarts.txt
             file.path(d, "tests", "reference"))
   cat("plans_reference <- function() list(",
       "R1 = list(identifiant = 'R1', description = 'd\\u00e9c\\u00e8s', plan = plan_reference(), entree = 'reference'))",
+      "plans_suivi_reference <- function() list()",
       sep = "\n", file = file.path(d, "tests", "reference", "outils_reference.R"), append = TRUE)
   sortie_t <- file.path(d, "sortie")
   r <- executer_rscript(file.path(d, "tests", "reference", "produire_references.R"),

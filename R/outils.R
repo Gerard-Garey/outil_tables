@@ -4,7 +4,8 @@
 #  - GENERATEUR et sous_graine() : exécution sous graine locale, générateur
 #    fixé, état de l'appelant restauré (ADR 0007, point 8) ;
 #  - refus_tablexp() et refuser() : un refus est une condition R typée, jamais
-#    un objet retourné (ADR 0007, point 6.4) ;
+#    un objet retourné (ADR 0007, point 6.4) ; reformuler_refus() : refus levé
+#    par une expression, relevé avec une expression remplacée dans son message ;
 #  - avertissements_vides() et avertir() : les avertissements métier sont
 #    inscrits dans l'objet, jamais émis par warning() (ADR 0007, point 6.5) ;
 #  - denombrement_entier() : rangement en integer d'une somme d'événements
@@ -101,6 +102,18 @@ refus_tablexp <- function(module, motif, message, details = list()) {
 # Lève le refus (ne retourne jamais).
 refuser <- function(module, motif, message, details = list()) {
   stop(refus_tablexp(module, motif, message, details))
+}
+
+# Évalue `expr` ; un refus levé est relevé, l'expression `ancien` remplacée par
+# `nouveau` dans son message ; classe, module, motif et details gardés. Toute
+# autre condition passe sans changement. `ancien` et `nouveau` : constantes du
+# moteur. Limite : une valeur citée qui contient `ancien` est réécrite dans le
+# message ; elle reste exacte dans les details.
+reformuler_refus <- function(expr, ancien, nouveau) {
+  tryCatch(expr, refus_tablexp = function(r) {
+    r$message <- gsub(texte_moteur(ancien), texte_moteur(nouveau), r$message, fixed = TRUE)
+    stop(r)
+  })
 }
 
 # Forme exacte d'une valeur reçue (#23) : TRUE si son type de base (typeof)

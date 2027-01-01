@@ -43,13 +43,13 @@ refus <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function
 
 verifier(paste("NAMESPACE : exports = catalogue_roles, construire_table, decalages_embarques, ecrire_fiche, ecrire_plan,",
                "ecrire_rapport, ecrire_table_finale, empiler_stocks, lire_fiche, lire_plan, rejouer_fiche, simuler_portefeuille,",
-               "table_embarquee, table_reference, tables_embarquees, valider_plan (ADR 0007, point 3.4 ; ADR 0015, point 6.2 ;",
+               "suivre_experience, table_embarquee, table_reference, tables_embarquees, valider_plan (ADR 0007, point 3.4 ; ADR 0015, point 6.2 ;",
                "ADR 0018, point 8.4 ; ADR 0019, point 6.5 ; ADR 0025, point 12.4 ; #9, #10, #11, #50, #73, #86, #87, #181, #263,",
-               "#273, #437)"),
+               "#273, #437 ; ADR 0029, point 1.4, #658)"),
          identical(sort(getNamespaceExports("tablexp"), method = "radix"),
                    c("catalogue_roles", "construire_table", "decalages_embarques", "ecrire_fiche", "ecrire_plan", "ecrire_rapport",
                      "ecrire_table_finale",
-                     "empiler_stocks", "lire_fiche", "lire_plan", "rejouer_fiche", "simuler_portefeuille",
+                     "empiler_stocks", "lire_fiche", "lire_plan", "rejouer_fiche", "simuler_portefeuille", "suivre_experience",
                      "table_embarquee", "table_reference", "tables_embarquees", "valider_plan")))
 verifier("construire_table : signature (donnees, roles, plan, provenance = NULL, tables_reference = NULL) (ADR 0015, point 1.1 ; #73)",
          identical(names(formals(construire_table)), c("donnees", "roles", "plan", "provenance", "tables_reference")) &&
@@ -1029,6 +1029,19 @@ verifier(paste("empreinte du résultat (valeur calculée à la main, hors R, Pyt
                "(doubles en octets, jetons, -0, Date, facteur, chaînes échappées, data.frame, liste sans noms ;",
                "lignes_conservees, versions, plateforme, trois champs d'empreinte et execution hors du texte)"),
          identical(empreinte_resultat(XT), "62ba547dde2bde7096af769a0af2a372"))
+# Valeur sous la classe suivi : texte de XT ci-dessus, première ligne remplacée
+# par « tablexp suivi 1 », haché en Python (hashlib.md5), hors de R.
+verifier("empreinte du résultat d'un objet suivi (#658 ; ADR 0029, point 6.5) : première ligne propre (valeur calculée hors R : 1aadab072a7b60527da2a97a99605e83), même périmètre ; classe reçue autre que la classe attendue, ou classe attendue inconnue -> erreur de programmation", {
+  msg <- function(expr) tryCatch({ force(expr); "" }, refus_tablexp = function(e) "refus", error = function(e) conditionMessage(e))
+  s <- XT; class(s) <- "suivi"
+  h <- s; h$execution <- NULL; h$fiche$versions <- list(R = "z"); h$etapes$donnees$resultat$lignes_conservees <- NULL
+  identical(empreinte_resultat(s, "suivi"), "1aadab072a7b60527da2a97a99605e83") &&
+    identical(empreinte_resultat(h, "suivi"), "1aadab072a7b60527da2a97a99605e83") &&
+    identical(empreinte_resultat(XT, "construction"), empreinte_resultat(XT)) &&
+    identical(msg(empreinte_resultat(s)), "empreinte_resultat() : objet de classe suivi au lieu de construction (erreur de programmation).") &&
+    identical(msg(empreinte_resultat(XT, "suivi")), "empreinte_resultat() : objet de classe construction au lieu de suivi (erreur de programmation).") &&
+    grepl("erreur de programmation", msg(empreinte_resultat(structure(unclass(XT), class = "autre"), "autre")), fixed = TRUE)
+})
 verifier("empreinte du résultat : lignes_conservees hors du périmètre (colonne, classe, attribut ou noms de lignes de l'entrée sans effet ; M71, Q1, #67)", {
   y <- x
   lc <- y$etapes$donnees$resultat$lignes_conservees
