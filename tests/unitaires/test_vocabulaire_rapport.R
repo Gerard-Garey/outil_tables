@@ -237,20 +237,28 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
 #    2db9a512f99823df6697c3fad853d916, 9c7e2d4e25d55d39256c9af88210901f et
 #    fc2962003fe0f3e39a8008b4eef66fd5 ; MD5 des 90 autres entrées (93 avant,
 #    ac47cb8f9d64eefc2682ca82a0b248ae, avec les trois anciennes) :
-#    33a99cb1795be59bf8dabd1fc853acdc, mesuré identique avant et après #667.
+#    33a99cb1795be59bf8dabd1fc853acdc, mesuré identique avant et après #667 ;
+#  - validation_h0_lissee (déjà à part) et validation_hypotheses_tests_lissee (#650 :
+#    signes, suites et Wilcoxon après lissage, avertissement de #408) ; MD5 avant
+#    #650 : ef0af61a6e281b7b4d7ed9a66b2becf0 et f1e2c1976a2b36fa3e28df1175baf566 ;
+#    MD5 des 89 autres entrées (90 avant, 33a99cb1795be59bf8dabd1fc853acdc, avec
+#    l'ancienne validation_hypotheses_tests_lissee) :
+#    4dcea1c8bbb569420146c487396d069c, mesuré identique avant et après #650.
 MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur", "validation_lissee", "validation_h0_lissee",
-                         "validation_hypotheses_tests", "validation_monte_carlo", "validation_monte_carlo_positionnee")
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (90 ; lecture_5, positionnement_ecart_note, largeur, validation_lissee, validation_h0_lissee et trois mentions de #667, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+                         "validation_hypotheses_tests", "validation_monte_carlo", "validation_monte_carlo_positionnee",
+                         "validation_hypotheses_tests_lissee")
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (89 ; lecture_5, positionnement_ecart_note, largeur, validation_lissee, validation_h0_lissee, trois mentions de #667 et validation_hypotheses_tests_lissee de #650, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k2])), "33a99cb1795be59bf8dabd1fc853acdc") &&
+    entrees = identical(empreinte(unname(MT[k2])), "4dcea1c8bbb569420146c487396d069c") &&
       identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4") &&
       identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51") &&
       identical(empreinte(unname(MT[["largeur"]])), "d95013d2fa12425c33306cb384a633b4") &&
       identical(empreinte(unname(MT[["validation_lissee"]])), "9910f21aa83e6120b28ec44d558433e0") &&
-      identical(empreinte(unname(MT[["validation_h0_lissee"]])), "ef0af61a6e281b7b4d7ed9a66b2becf0") &&
+      identical(empreinte(unname(MT[["validation_h0_lissee"]])), "430df6161e05c54eefa7d9dc2a20bc38") &&
+      identical(empreinte(unname(MT[["validation_hypotheses_tests_lissee"]])), "2f82633852b96af1a6f71e61a7efe826") &&
       identical(empreinte(unname(MT[["validation_hypotheses_tests"]])), "58cb8d85655ade6ed5572431273a9eb2") &&
       identical(empreinte(unname(MT[["validation_monte_carlo"]])), "b0ebbc1c0fca62ca4a053190b92e5f60") &&
       identical(empreinte(unname(MT[["validation_monte_carlo_positionnee"]])), "e244864c1fd27784d89340aff3746901"),
@@ -349,7 +357,9 @@ SUBST_RAPPORT <- list(
     "Conditionnellement aux décès observés O_s de chaque segment, les décès des cellules retenues",
     paste0("Conditionnellement aux ", ev, " observés O_s de chaque segment, les ", ev, " des cellules retenues"))),
   validation_h0_lissee = list(c("ajustée sur ces décès (nu_s", paste0("ajustée sur ces ", ev, " (nu_s"))),
-  validation_hypotheses_tests_lissee = list(c("ajustée sur ces mêmes décès :", paste0("ajustée sur ces mêmes ", ev, " :"))),
+  # #650 : seconde substitution, avertissement de #408.
+  validation_hypotheses_tests_lissee = list(c("ajustée sur ces mêmes décès :", paste0("ajustée sur ces mêmes ", ev, " :")),
+                                            c("entre deux âges à décès :", paste0("entre deux âges à ", ev, " :"))),
   validation_monte_carlo_positionnee = list(
     c("les décès D*_c", paste0("les ", ev, " D*_c")),
     c("conditionnellement aux décès observés O_s du segment", paste0("conditionnellement aux ", ev, " observés O_s du segment"))),

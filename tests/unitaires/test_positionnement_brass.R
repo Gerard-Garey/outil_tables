@@ -147,7 +147,7 @@ verifier("A élément tete de STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE : (table,
        auteur = if (!any(grepl("Liddell|Garwood|Byar|Wilson|Hilferty|Brass", SB$statut))) TRUE else "attribution",
        contrat = if (!any(grepl("décès", sc$statut, fixed = TRUE)) && identical(sc[1:2], SB[1:2])) TRUE else "contrat")
 })
-verifier("A HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE : chaque élément porte une fois la parenthèse d'unité de son etat_de (parenthese_unite_validation(), comme sous smr) et, sans elle, égale la mention validation_h0_positionnee_ajustee de l'élément de même etat_de de MENTIONS_RAPPORT_PAR_ETAT_DE (copie de R/rapport.R, G5) ; X2 et G2 asymptotiques (Q3)", {
+verifier("A HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE : chaque élément porte une fois la parenthèse d'unité de son etat_de (parenthese_unite_validation(), comme sous smr) et, sans elle, égale la mention validation_h0_positionnee_ajustee de l'élément de même etat_de de MENTIONS_RAPPORT_PAR_ETAT_DE (copie de R/rapport.R, G5) ; X2 et G2 asymptotiques (Q3) ; suites, signes et Wilcoxon (#650, spécification du 01/01/2027, § 16.3)", {
   j <- tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE
   h <- tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE
   all(vapply(tablexp:::ETATS_DE_MENTION, function(e) {
@@ -157,8 +157,9 @@ verifier("A HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE : chaque élém
       identical(sub(par, "", x, fixed = TRUE),
                 unname(tablexp:::selon_etat_de(j, e)[["validation_h0_positionnee_ajustee"]]))
   }, NA)) &&
-    grepl("X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique", tablexp:::selon_etat_de(h, "tete"),
-          fixed = TRUE)
+    grepl(paste("X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; suites : attendus tenus pour connus",
+                "d'avance, niveau non établi ; signes et Wilcoxon : aucune p ; unités d'observation indépendantes"),
+          tablexp:::selon_etat_de(h, "tete"), fixed = TRUE)
 })
 verifier("A statuts de validation sous brass (Q3, Q2, m2) : p asymptotiques de X2 et G2 au statut asymptotique (khi-deux à n - p S), avec la mention d'indépendance des tests ; SMR : identité exacte O - A = somme (D - A)(1 - q^/mu^) ; segments saturés contraint_par_positionnement dans les statuts smr/* et sous_groupes/*", {
   b <- tablexp:::statuts_validation("positionnee", "tete", "brass")
@@ -193,6 +194,21 @@ verifier("A statuts_validation() sous positionnee : brass -> élément de STATUT
 # d'actuary-approfondi de B76, § 1.4) : textes écrits à la main, lignes
 # entières, sous les deux méthodes ajustées et les deux porteurs de l'état de
 # départ.
+verifier("A statuts des signes, des suites et de Wilcoxon sous brass et glm_reference (#650 ; spécification du 01/01/2027, § 9.4) : textes de la relation lissee, à l'état près (non_etabli_sous_positionnement, contraint_par_positionnement) et à la condition près (n - p S = 0)", {
+  l <- tablexp:::statuts_validation("lissee", "tete", NULL)
+  k <- (l$statistique %in% c("signes", "runs", "wilcoxon") &
+          l$grandeur %in% c("esperance_positifs_h0", "esperance", "variance", "statistique", "p_asymptotique", "p_exacte"))
+  attendu <- l$statut[k]
+  for (r in list(c("non_etabli_sous_lissage", "non_etabli_sous_positionnement"), c("si n - somme des leviers retenus < 1 :", "si n - p S = 0 :"),
+                 c("contraint_par_lissage", "contraint_par_positionnement")))
+    attendu <- sub(r[1L], r[2L], attendu, fixed = TRUE)
+  fin <- c(" ; si n - p S = 0 : \u00e9tat contraint_par_positionnement", " ; si n - p S = 0 : non produit (\u00e9tat contraint_par_positionnement)")
+  tous(lignes = if (sum(k) == 13L) TRUE else paste(sum(k), "lignes"),
+       fins = if (sum(endsWith(attendu, fin[1L])) == 7L && sum(endsWith(attendu, fin[2L])) == 5L) TRUE else "fins de statut",
+       brass = if (identical(tablexp:::statuts_validation("positionnee", "tete", "brass")$statut[k], attendu)) TRUE else "brass",
+       glm_reference = if (identical(tablexp:::statuts_validation("positionnee", "tete", "glm_reference")$statut[k], attendu)) TRUE
+                       else "glm_reference")
+})
 verifier("A statuts d'une cellule retenue d'attendu nul en double (#605) : textes exacts de sept lignes de validation (statistique de X2, ddl et p asymptotiques de X2 et G2, résidus nuls des signes et de Wilcoxon) et de deux lignes de positionnement (ajustement/khi2_pearson, cellules/attendus_positionnes), sous brass et glm_reference, porteurs tete et contrat ; aucun de ces ajouts sous independante, ajustee_hors_outil, lissee, ni positionnee après smr", {
   ajout <- "nul en double"
   un <- function(m, etat) {
@@ -923,14 +939,19 @@ verifier("F segment saturé (n_s = p = 2) : ajustement H interpolant (attendus =
               else e_("segment_tranche", "H", 50),
        tranche = if (identical(e_("tranche", NA, 50), "non_etabli_sous_positionnement")) TRUE else e_("tranche", NA, 50))
 })
-verifier("F tous les segments saturés (ddl = n - p S = 0) : grandeurs sous H0 du SMR global et p asymptotiques de X2 et G2 contraint_par_positionnement (priorité de la règle ddl = 0), aucun tirage", {
+verifier("F tous les segments saturés (ddl = n - p S = 0) : grandeurs sous H0 du SMR global, p asymptotiques de X2 et G2, signes, suites et Wilcoxon contraint_par_positionnement (priorité de la règle ddl = 0), état que nomme le statut de ces lignes (#650) ; signes/esperance_positifs_h0 produite ; aucun tirage", {
   e <- EXPO_SAT[EXPO_SAT$sexe == "H", setdiff(names(EXPO_SAT), "sexe")]
   r <- cv_sat(e, character(0))
   st <- r$v$resultat$statistiques
   et <- function(k) st$etat[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
   k <- c("smr/borne_inf_exacte", "smr/p_centrale", "smr/p_racine_cubique", "khi2_pearson/p_asymptotique",
          "deviance/p_asymptotique")
-  tous(etats = if (all(et(k) == "contraint_par_positionnement")) TRUE else paste(et(k), collapse = " "),
+  t_ <- st$statistique %in% c("signes", "runs", "wilcoxon") & is.na(st$valeur) &
+    !(st$grandeur %in% c("p_monte_carlo", "erreur_monte_carlo"))
+  tous(tests = if (sum(t_) == 12L && all(st$etat[t_] == "contraint_par_positionnement") &&
+                   all(grepl("contraint_par_positionnement", st$statut[t_], fixed = TRUE))) TRUE else "signes, suites, Wilcoxon",
+       esperance = if (identical(et("signes/esperance_positifs_h0"), "produite")) TRUE else "esperance_positifs_h0",
+       etats = if (all(et(k) == "contraint_par_positionnement")) TRUE else paste(et(k), collapse = " "),
        ddl = if (identical(st$valeur[st$statistique == "khi2_pearson" & st$grandeur == "ddl"], 0)) TRUE else "ddl",
        tirages = if (identical(r$v$resultat$monte_carlo$tirages_effectues, 0L)) TRUE else "tirages")
 })
@@ -1004,17 +1025,21 @@ verifier("E validation positionnee (G3) : p = 2 lu du positionnement, ddl = n - 
                      stats::pchisq(val("deviance/statistique"), n - 2, lower.tail = FALSE), 0, 0),
        tirages = if (identical(V$resultat$monte_carlo$tirages_effectues, 0L)) TRUE else "tirages")
 })
-verifier("E validation positionnee, états (G3) : non_etabli_sous_positionnement pour les espérances sous H0, variance_h0, fluctuation, Monte-Carlo et grandeurs sous H0 du SMR (brass) ; signes, suites, Wilcoxon produits ; sous-groupes à cellule retenue non_etabli_sous_positionnement ; hypothèse nulle et statuts de la méthode", {
+# Signes et Wilcoxon après ajustement : aucune p, ni grandeur dont elle dérive (#650).
+NE_650 <- c(paste0("signes/", c("statistique", "p_asymptotique", "p_exacte")),
+            paste0("wilcoxon/", c("variance", "statistique", "p_asymptotique", "p_exacte")))
+verifier("E validation positionnee, états (G3) : non_etabli_sous_positionnement pour les espérances sous H0, variance_h0, fluctuation, Monte-Carlo, grandeurs sous H0 du SMR (brass), signes et Wilcoxon (#650) ; suites et signes/esperance_positifs_h0 produites ; sous-groupes à cellule retenue non_etabli_sous_positionnement ; hypothèse nulle et statuts de la méthode", {
   st <- V$resultat$statistiques
   et <- function(k) st$etat[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
   ne <- c("residus/esperance_au_dela_2", "residus/esperance_au_dela_3", "khi2_pearson/variance_h0",
-          "khi2_pearson/p_monte_carlo", "deviance/erreur_monte_carlo", "signes/esperance_positifs_h0",
-          "runs/p_monte_carlo", "wilcoxon/erreur_monte_carlo", "fluctuation/hors_intervalle_exact",
+          "khi2_pearson/p_monte_carlo", "deviance/erreur_monte_carlo", NE_650, "runs/p_monte_carlo", "wilcoxon/erreur_monte_carlo", "fluctuation/hors_intervalle_exact",
           "fluctuation/esperance_hors_intervalle_asymptotique", "smr/borne_inf_exacte", "smr/p_racine_cubique")
-  pr <- c("khi2_pearson/p_asymptotique", "deviance/p_asymptotique", "signes/p_exacte", "runs/p_asymptotique",
-          "wilcoxon/statistique", "smr/smr")
+  pr <- c("khi2_pearson/p_asymptotique", "deviance/p_asymptotique", "signes/esperance_positifs_h0",
+          paste0("runs/", c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")),
+          paste0("signes/", c("positifs", "effectif")), paste0("wilcoxon/", c("effectif", "w_plus")), "smr/smr")
   sg <- V$resultat$sous_groupes
   tous(non_etablies = if (all(et(ne) == "non_etabli_sous_positionnement")) TRUE else paste(ne[et(ne) != "non_etabli_sous_positionnement"], collapse = " "),
+       valeurs_na = if (all(is.na(st$valeur[match(NE_650, paste(st$statistique, st$grandeur, sep = "/"))]))) TRUE else "valeurs",
        produites = if (all(et(pr) == "produite")) TRUE else paste(pr[et(pr) != "produite"], collapse = " "),
        sous_groupes = if (all(sg$etat[sg$cellules_retenues > 0L] == "non_etabli_sous_positionnement") &&
                           all(is.na(sg$p_centrale)) && !anyNA(sg$smr[sg$cellules_retenues > 0L])) TRUE else "sous-groupes",
@@ -1191,7 +1216,10 @@ verifier("G n4 à l'étape (#605) : brass, deux cellules retenues d'attendu nul 
          nuls = if (identical(val(c("signes/nuls", "wilcoxon/nuls")), if (nul) c(2, 2) else c(0, 0))) TRUE else "nuls",
          effectifs = if (identical(val(c("signes/effectif", "wilcoxon/effectif")), if (nul) c(3, 3) else c(5, 5))) TRUE
                      else "effectifs",
-         negatifs = if (identical(val("signes/negatifs"), sg + if (nul) 0 else 2)) TRUE else "négatifs")
+         negatifs = if (identical(val("signes/negatifs"), sg + if (nul) 0 else 2)) TRUE else "négatifs",
+         # Suites et espérance des signes positifs après ajustement (#650) : ni NaN, ni erreur.
+         suites = if (all(is.finite(val(c("runs/esperance", "runs/variance", "runs/p_exacte", "signes/esperance_positifs_h0")))) &&
+                      !any(is.nan(st$valeur))) TRUE else "suites")
   }
   tous(nul = un(N4$X[, 2L], TRUE), infime = un(c(-8, -7.8, N4$X[3:5, 2L]), FALSE))
 })

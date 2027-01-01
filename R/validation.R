@@ -29,6 +29,10 @@
 #    (une colonne par jeu) : observé et répliques passent par la même fonction ;
 #  - loi_runs(), wilcoxon_rangs(), probabilite_hors(),
 #    probabilite_hors_binomiale() : briques exactes et asymptotiques ;
+#  - cotes_signes(), loi_runs_sequence(), lois_runs_attendus(),
+#    moments_lois_runs() : loi des suites calculée sur les attendus de chaque
+#    cellule, après ajustement (#650) ; convoluer_lois_runs(), convolution
+#    commune à cette loi et à loi_runs() ;
 #  - statuts_validation() : statuts des grandeurs selon la relation
 #    (STATUTS_VALIDATION_PAR_ETAT_DE, STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE,
 #    STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE), puis selon etat_de (#403) ;
@@ -118,14 +122,14 @@
 #  les méthodes brass (#588) et glm_reference (#589), A_c = E^c mu^_c lu
 #  dans la colonne attendus_positionnes du positionnement, p = 2 ou 3 par
 #  segment (lu du positionnement), ddl = n - p S, aucune loi exacte : p asymptotiques de
-#  X2 et G2 (khi-deux à n - p S), p des signes, des suites et de Wilcoxon
-#  sous leurs hypothèses propres, aucun tirage ; `lissee` (#224 ; ADR 0017,
+#  X2 et G2 (khi-deux à n - p S), p des suites, attendus tenus pour connus,
+#  aucune p des signes ni de Wilcoxon (#650), aucun tirage ; `lissee` (#224 ; ADR 0017,
 #  points 1.5, 5 et 10.2) : table lissée de l'étape `lissage` de la même
 #  construction, reçue en valeur (table construite), A_c = E^c mu_c, mu_c =
 #  -ln(1 - g_c), ddl = n - somme des leviers des cellules retenues (= n -
 #  somme des nu_s, degrés de liberté effectifs du lissage, quand toute
 #  cellule pondérée est retenue ; non entier), aucune loi exacte : p asymptotiques de X2 et G2 et
-#  p des signes, des suites et de Wilcoxon seules produites, au statut
+#  p des suites (attendus tenus pour connus) seules produites, au statut
 #  d'approximation non établie, et aucune si ce ddl est inférieur à
 #  DDL_MIN_TESTS_LISSAGE (#241) ; aucun tirage. Aucun verdict, aucun seuil (M217,
 #  Q4). Formules sans attribution d'auteur (M200).
@@ -171,9 +175,12 @@ RELATIONS_TABLE <- c(independante = 0L, ajustee_hors_outil = NA_integer_, positi
 # finie jusqu'à n = 1038 sur l'hôte de mesure, hypothèse non mesurée ailleurs.
 N_MAX_WILCOXON_EXACT <- 1000
 # Nombre maximal de résidus non nuls (somme sur les séquences) pour la loi
-# exacte des suites par loi_runs() (M2 de l'audit de #4) : au-delà, p exacte
+# exacte des suites par convolution (M2 de l'audit de #4) : au-delà, p exacte
 # NA (effectif_au_dela_n_max), asymptotique et Monte-Carlo produites ; choix
-# technique validé par actuary.
+# technique validé par actuary. Elle ne borne que la convolution, donc
+# runs/p_exacte : après ajustement (#650), les lois par séquence sont toujours
+# calculées, leur coût étant borné par AGE_ABERRANT (130 cellules au plus par
+# séquence).
 N_MAX_RUNS_EXACT <- 10000
 # Attendus au moins réunis dans chaque groupe de cellules sur lequel X2 et G2 de
 # Monte-Carlo sont formés (regrouper_cellules() ; #667 ; M1331, M1332).
@@ -270,8 +277,8 @@ HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE <- jeux_par_etat_de(functio
   "(etapes/positionnement/parametres/methode), p paramètres inconnus par segment",
   "(etapes/positionnement/parametres/parametres_estimes) estimés par maximum de vraisemblance sur ces mêmes",
   "cellules ; A_c = E^c_c mu^_c (colonne taux_positionne de etapes/positionnement/resultat/cellules) ; aucune loi",
-  "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; signes, suites, Wilcoxon : sous",
-  "leurs hypothèses propres, niveau non établi ; unités d'observation indépendantes",
+  "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; suites : attendus tenus pour",
+  "connus d'avance, niveau non établi ; signes et Wilcoxon : aucune p ; unités d'observation indépendantes",
   parenthese_unite_validation(etat_de), "; cellule [x, x+1) de la convention dernier_anniversaire.")))
 # Hypothèse nulle sous la relation lissee (#224, spécification de forme,
 # § 2) : aucune loi exacte. Un jeu par porteur de l'état de départ
@@ -282,9 +289,9 @@ HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) te
   "cette construction, ajustée sur ces", vocabulaire_transition("pluriel", etat_de = etat_de),
   "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
   "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
-  "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
-  "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
-  "n - somme des leviers des cellules retenues <", DDL_MIN_TESTS_LISSAGE, "(état contraint_par_lissage) ;",
+  "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des suites, attendus",
+  "tenus pour connus d'avance, au statut d'approximation non établie ; aucune p des signes ni de Wilcoxon ; aucune p",
+  "n'est produite si n - somme des leviers des cellules retenues <", DDL_MIN_TESTS_LISSAGE, "(état contraint_par_lissage) ;",
   "unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire.")))
 
 # États d'une cellule (M253, point 1), lus sur A = E^c mu~ de la table
@@ -313,8 +320,9 @@ ETATS_CELLULE_VALIDATION <- c("retenue", "sans_exposition", "taux_table_nul", "e
 # et G2, p des signes, des suites et de Wilcoxon et grandeurs dont elles
 # dérivent, quand n - somme des leviers retenus < 1,
 # DDL_MIN_TESTS_LISSAGE, #241) ; non_etabli_sous_lissage (espérances sous
-# H0, variance_h0, intervalles de fluctuation, p et erreurs de Monte-Carlo :
-# A_c dépend des décès, aucun tirage).
+# H0 (hors signes/esperance_positifs_h0), variance_h0, intervalles de fluctuation, p et erreurs de Monte-Carlo :
+# A_c dépend des décès, aucun tirage ; p des signes et de Wilcoxon et
+# grandeurs dont elles dérivent, #650).
 # Sous la relation positionnee et une méthode ajustée (brass, #588 ; avis
 # de forme (0'') de B65, G3) : non_etabli_sous_positionnement (mêmes
 # grandeurs que non_etabli_sous_lissage ; grandeurs sous H0 du SMR global
@@ -407,6 +415,35 @@ PHRASES_ATTENDUS_FAIBLES <- list(
                      "trop grande et le test ne signale presque plus rien, que la table soit juste ou fausse ; quand les",
                      "cellules les plus âgées ne comptent que quelques unités d'observation, elle est un peu trop",
                      "souvent petite pour une table juste"))
+# Statuts des signes, des suites et de Wilcoxon après ajustement (#650 ; M1334 à
+# M1336 ; spécification du 01/01/2027, § 9.4, variante P6 (a)), posés une fois
+# pour `lissee` et pour `positionnee` après brass ou glm_reference : aucune p des
+# signes ni de Wilcoxon (l'état de la relation est ajouté en fin de texte),
+# suites jugées sur les attendus de chaque cellule (lois_runs_attendus()).
+# Chaînes non marquées, comme PHRASES_ATTENDUS_FAIBLES.
+STATUTS_TESTS_AJUSTES <- list(
+  esperance_positifs = paste("descriptif : somme sur C+ de P(X_c - A_c > 1e-10 A_c), X_c de loi de Poisson de moyenne A_c,",
+                             "attendus tenus pour connus ; à comparer à positifs ; très inférieure à la moitié des cellules",
+                             "quand beaucoup d'attendus sont faibles"),
+  signes = paste("non produite : la table est ajustée sur ces observations ; la loi « une chance sur deux » rejette une",
+                 "table juste quand des attendus sont très faibles, et la loi calculée sur les attendus ne rejette presque",
+                 "jamais, que la table soit juste ou non (constats de simulation du projet) ; lire positifs et",
+                 "esperance_positifs_h0, et le test des suites ; état"),
+  runs_moments = paste("moments de la loi de runs/p_exacte, somme sur les séquences : résultat exact pour des attendus",
+                       "connus d'avance, approximation ici, la table étant ajustée sur ces observations"),
+  runs_asymptotique = paste("asymptotique pour des attendus connus d'avance : (R - esperance) / sqrt(variance), loi normale",
+                            "centrée réduite, queue inférieure ; approximation ici, la table étant ajustée sur ces",
+                            "observations ; état variance_nulle (NA) quand R est certain"),
+  runs_exacte = paste("P(R <= r), conditionnellement à (n+, n-) par séquence, signes indépendants de probabilité",
+                      "P(X_c > A_c), X_c de loi de Poisson de moyenne A_c : loi exacte pour des attendus connus d'avance",
+                      "(récurrence sur les cellules, convolution par séquence, arithmétique flottante) ; elle redonne la loi",
+                      "des ordres équiprobables quand ces probabilités sont égales ; approximation ici, la table étant",
+                      "ajustée sur ces observations : niveau non établi, inférieur à alpha dans les constats de simulation",
+                      "du projet ; peu puissante, et presque sans puissance quand l'ajustement est souple ; produite si la",
+                      "somme des n est au plus N_MAX_RUNS_EXACT"),
+  wilcoxon = paste("non produite : la table est ajustée sur ces observations ; l'hypothèse de différences symétriques",
+                   "rejette une table juste quand des attendus sont très faibles, et le test ne rejette presque jamais sinon",
+                   "(constats de simulation du projet) ; état"))
 
 # Statuts (E2.20) des grandeurs de resultat$statistiques, une ligne par
 # (statistique, grandeur), dans l'ordre du tableau ; sous_h0 : grandeur
@@ -421,7 +458,7 @@ PHRASES_ATTENDUS_FAIBLES <- list(
 # affirment une loi (intervalle, p-valeur, loi de référence, espérance ou
 # variance sous H0, niveau de Monte-Carlo ; sous_groupes : avant la relation
 # ajustee_hors_outil), jamais dans les fragments exact_h0, mc ou chi2 ; les fragments collés par completer() (nc
-# de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, cpl de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE) ne
+# de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE) et STATUTS_TESTS_AJUSTES ne
 # contiennent jamais le marqueur « unités d'observation indépendantes » ;
 # une table dérivée qui remplace une ligne de loi écrit sa propre mention.
 # Pas de mention sur les estimations ponctuelles, décomptes, descriptifs,
@@ -804,12 +841,11 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
   lis <- "A_c attendus de la table lissée, A_c = E^c mu_c, mu_c = -ln(1 - g_c)"
   ne <- paste("non produit : A_c dépend des", ev, "observés par le lissage, aucune loi de D_c sous une hypothèse",
               "nulle n'est établie ; état non_etabli_sous_lissage")
-  # cpl est collé à un statut de STATUTS_VALIDATION_PAR_ETAT_DE, marqué UTF-8 :
-  # marqué aussi (même raison que nc de
-  # STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE).
-  cpl <- texte_moteur(paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des",
-                            "résidus voisine de 0, corrélation locale négative), niveau non établi ; si n - somme des",
-                            "leviers retenus <", DDL_MIN_TESTS_LISSAGE, ": non produit (état contraint_par_lissage)"))
+  # État qui l'emporte sous un ddl insuffisant (#650), ajouté en fin de statut :
+  # suites (insuffisant), signes et Wilcoxon, jamais produits (contraint).
+  insuffisant <- paste("; si n - somme des leviers retenus <", DDL_MIN_TESTS_LISSAGE,
+                       ": non produit (état contraint_par_lissage)")
+  contraint <- paste("; si n - somme des leviers retenus <", DDL_MIN_TESTS_LISSAGE, ": état contraint_par_lissage")
   mc <- paste("non produite : aucune réplication sous la relation lissee (la table devrait être réajustée sur chaque",
               "réplique, hors du périmètre) ; état non_etabli_sous_lissage ; aucun tirage")
   ddl <- paste("n - somme sur les cellules retenues des éléments diagonaux de la matrice de lissage (leviers, colonne",
@@ -847,10 +883,9 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
     if (length(k) != 1L) stop("statuts_validation_lissee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
-  completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], cpl))
   for (k in 2:3) remplacer("residus", paste0("esperance_au_dela_", k), ne)
   remplacer("khi2_pearson", "variance_h0", ne)
-  remplacer("signes", "esperance_positifs_h0", ne)
+  remplacer("signes", "esperance_positifs_h0", STATUTS_TESTS_AJUSTES$esperance_positifs)
   for (g in c("hors_intervalle_exact", "esperance_hors_intervalle_exact", "hors_intervalle_asymptotique",
               "esperance_hors_intervalle_asymptotique"))
     remplacer("fluctuation", g, ne)
@@ -875,9 +910,14 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
   for (g in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale", "z_racine_cubique",
               "p_racine_cubique"))
     remplacer("smr", g, non)
-  for (g in c("statistique", "p_asymptotique", "p_exacte")) completer("signes", g)
-  for (g in c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")) completer("runs", g)
-  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte")) completer("wilcoxon", g)
+  for (g in c("statistique", "p_asymptotique", "p_exacte"))
+    remplacer("signes", g, paste(STATUTS_TESTS_AJUSTES$signes, "non_etabli_sous_lissage", contraint))
+  for (g in c("esperance", "variance")) remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_moments, insuffisant))
+  for (g in c("statistique", "p_asymptotique"))
+    remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_asymptotique, insuffisant))
+  remplacer("runs", "p_exacte", paste(STATUTS_TESTS_AJUSTES$runs_exacte, insuffisant))
+  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte"))
+    remplacer("wilcoxon", g, paste(STATUTS_TESTS_AJUSTES$wilcoxon, "non_etabli_sous_lissage", contraint))
   # Différences, R2 et distance sur la table lissée (mu_lis = -ln(1 - g),
   # q_lis = g), comme sous positionnee (M309).
   remplacer("wilcoxon", "effectif",
@@ -909,11 +949,12 @@ STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
 # sur une copie (le jeu reste inchangé), comme sous lissee ; A_c désigne
 # les attendus de la table positionnée, A_c = E^c mu^_c (colonne
 # attendus_positionnes du positionnement). La loi multinomiale
-# conditionnelle de smr ne vaut plus : espérances sous H0, variance_h0,
+# conditionnelle de smr ne vaut plus : espérances sous H0 (hors
+# signes/esperance_positifs_h0), variance_h0,
 # fluctuation, p et erreurs de Monte-Carlo non produits
 # (non_etabli_sous_positionnement), aucun tirage ; p asymptotiques de X2 et
-# G2 à n - p S ; signes, suites, Wilcoxon au statut d'approximation non
-# établie. `methode` : brass (SMR global et sous-groupes non établis, lien
+# G2 à n - p S ; suites jugées sur les attendus, au statut d'approximation ;
+# aucune p des signes ni de Wilcoxon (#650). `methode` : brass (SMR global et sous-groupes non établis, lien
 # non canonique) ; glm_reference (#589 : lien canonique avec constante, O_s
 # = A_s dans chaque segment à la convergence près, d'où SMR global et
 # sous-groupes formés de segments entiers contraint_par_positionnement,
@@ -928,8 +969,6 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   ne <- paste("non produit : A_c dépend des observations par l'ajustement du positionnement (maximum de",
               "vraisemblance sur ces données), aucune loi de D_c sous une hypothèse nulle n'est établie ; état",
               "non_etabli_sous_positionnement")
-  cpl <- texte_moteur(paste(" ; table positionnée ajustée sur ces données (p paramètres par segment) : résidus",
-                            "contraints par l'ajustement, niveau non établi"))
   mc <- paste("non produite : aucune réplication sous la relation positionnee après un positionnement ajusté (la",
               "table devrait être réajustée sur chaque réplique, hors du périmètre) ; état",
               "non_etabli_sous_positionnement ; aucun tirage")
@@ -937,7 +976,8 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   # M1258) : ni le ddl ni le classement des résidus ne testent « A_c vaut 0
   # en double » ; la cellule compte dans n et son résidu est nul par la règle
   # de signe_residu(), les statuts le disent. Fragments collés par
-  # completer() à un statut marqué UTF-8 : marqués aussi, comme cpl.
+  # completer() à un statut marqué UTF-8 : marqués aussi, sinon paste0() les
+  # traduirait depuis le codage natif (installation sous la locale C).
   terme_nul <- texte_moteur(paste(" ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement),",
                                   "approximation numérique de la valeur exacte du terme, égale à l'attendu exact,",
                                   "strictement positif"))
@@ -985,11 +1025,11 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
       stop("statuts_validation_positionnee_ajustee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
-  completer <- function(stat, gr, suite = cpl)
+  completer <- function(stat, gr, suite)
     remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], suite))
   for (k in 2:3) remplacer("residus", paste0("esperance_au_dela_", k), ne)
   remplacer("khi2_pearson", "variance_h0", ne)
-  remplacer("signes", "esperance_positifs_h0", ne)
+  remplacer("signes", "esperance_positifs_h0", STATUTS_TESTS_AJUSTES$esperance_positifs)
   for (g in c("hors_intervalle_exact", "esperance_hors_intervalle_exact", "hors_intervalle_asymptotique",
               "esperance_hors_intervalle_asymptotique"))
     remplacer("fluctuation", g, ne)
@@ -1012,9 +1052,17 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   for (g in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale", "z_racine_cubique",
               "p_racine_cubique"))
     remplacer("smr", g, non)
-  for (g in c("statistique", "p_asymptotique", "p_exacte")) completer("signes", g)
-  for (g in c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")) completer("runs", g)
-  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte")) completer("wilcoxon", g)
+  # ddl = 0 (#650) : même règle que insuffisant et contraint sous lissee.
+  insuffisant <- "; si n - p S = 0 : non produit (état contraint_par_positionnement)"
+  contraint <- "; si n - p S = 0 : état contraint_par_positionnement"
+  for (g in c("statistique", "p_asymptotique", "p_exacte"))
+    remplacer("signes", g, paste(STATUTS_TESTS_AJUSTES$signes, "non_etabli_sous_positionnement", contraint))
+  for (g in c("esperance", "variance")) remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_moments, insuffisant))
+  for (g in c("statistique", "p_asymptotique"))
+    remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_asymptotique, insuffisant))
+  remplacer("runs", "p_exacte", paste(STATUTS_TESTS_AJUSTES$runs_exacte, insuffisant))
+  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte"))
+    remplacer("wilcoxon", g, paste(STATUTS_TESTS_AJUSTES$wilcoxon, "non_etabli_sous_positionnement", contraint))
   # Différences, R2 et distance sur la table positionnée (mu_pos = mu^,
   # q_pos = 1 - exp(-mu^) ; M309).
   remplacer("wilcoxon", "effectif",
@@ -1353,8 +1401,7 @@ probabilite_hors_binomiale <- function(n, p, l, u)
 # R = 1 si une seule modalité, 0 si la séquence est vide ; convolution
 # directe. Rend le vecteur P(R = 0), P(R = 1)...
 loi_runs <- function(n1, n2) {
-  loi <- 1
-  for (s in seq_along(n1)) {
+  convoluer_lois_runs(lapply(seq_along(n1), function(s) {
     a <- n1[s]; b <- n2[s]; n <- a + b
     p <- numeric(n + 1L)
     if (!n) p[1L] <- 1
@@ -1367,6 +1414,15 @@ loi_runs <- function(n1, n2) {
       impair <- exp(lchoose(a - 1, k - 1) + lchoose(b - 1, k) - lc) + exp(lchoose(a - 1, k) + lchoose(b - 1, k - 1) - lc)
       p[r + 1L] <- ifelse(r %% 2 == 0, exp(pair), impair)
     }
+    p
+  }))
+}
+
+# Loi d'une somme de nombres de suites indépendants, d'après leurs lois
+# (vecteurs P(R = 0), P(R = 1)...) : convolution directe, dans leur ordre.
+convoluer_lois_runs <- function(lois) {
+  loi <- 1
+  for (p in lois) {
     v <- numeric(length(loi) + length(p) - 1L)
     for (j in seq_along(p)) {
       ix <- j - 1L + seq_along(loi)
@@ -1375,6 +1431,73 @@ loi_runs <- function(n1, n2) {
     loi <- v
   }
   loi
+}
+
+# Loi des suites après ajustement (#650 ; M1335 ; spécification du 01/01/2027,
+# § 5.2) : au lieu d'ordres équiprobables, chaque signe est positif avec la
+# probabilité propre à sa cellule, P(X_c > A_c), X_c de loi de Poisson de moyenne
+# A_c, attendus tenus pour connus, conditionnellement à (n+, n-) par séquence.
+#
+# Log-cotes ln P(X > A) - ln P(X < A), à la tolérance de signe_residu() : X est
+# positif si X > A (1 + TOLERANCE_RESIDU_NUL), négatif si X < A (1 -
+# TOLERANCE_RESIDU_NUL) ; un A entier à l'arrondi près ne change donc pas de côté.
+# Logarithmes de ppois() : finis pour tout A > 0, même infime.
+cotes_signes <- function(A) {
+  if (any(!(A > 0)))
+    stop("cotes_signes() : attendu nul d'une cellule de résidu non nul (erreur de programmation).", call. = FALSE)
+  stats::ppois(floor(A * (1 + TOLERANCE_RESIDU_NUL)), A, lower.tail = FALSE, log.p = TRUE) -
+    stats::ppois(ceiling(A * (1 - TOLERANCE_RESIDU_NUL)) - 1, A, log.p = TRUE)
+}
+# Loi du nombre de suites d'une séquence, sachant que n1 de ses signes sont
+# positifs ; cotes : log-cotes de ses cellules de résidu non nul, par âge
+# croissant. Vecteur P(R = 0), P(R = 1)... Ajouter une constante aux cotes ne
+# change pas cette loi (résultat exact) : elle est prise telle que l'espérance du
+# nombre de positifs soit n1, leur nombre le plus probable, ce qui évite un
+# dénominateur nul en double ; sa valeur, donc la tolérance de uniroot(), est
+# sans effet au-delà de l'arrondi. Récurrence sur les cellules : neg et pos,
+# probabilités selon le signe de la dernière cellule, le nombre de suites (lignes)
+# et le nombre de positifs (colonnes, à partir de 0).
+loi_runs_sequence <- function(cotes, n1) {
+  n <- length(cotes)
+  if (!n) return(1)
+  if (!n1 || n1 == n) return(c(0, 1))
+  centre <- stats::qlogis(n1 / n)
+  constante <- stats::uniroot(function(u) sum(stats::plogis(cotes + u)) - n1,
+                              c(centre - max(cotes) - 1, centre - min(cotes) + 1))$root
+  p <- stats::plogis(cotes + constante)
+  q <- stats::plogis(-(cotes + constante))
+  K <- min(2 * min(n1, n - n1) + 1, n)
+  neg <- pos <- matrix(0, K, n1 + 1)
+  neg[1L, 1L] <- q[1L]
+  pos[1L, 2L] <- p[1L]
+  suite <- function(m) rbind(0, m[-K, , drop = FALSE])
+  for (k in 2:n) {
+    suivant <- cbind(0, (pos + suite(neg))[, -(n1 + 1), drop = FALSE]) * p[k]
+    neg <- (neg + suite(pos)) * q[k]
+    pos <- suivant
+  }
+  loi <- neg[, n1 + 1] + pos[, n1 + 1]
+  c(0, loi / sum(loi))
+}
+# Lois des séquences, dans leur ordre ; cellules rangées par séquence puis âge,
+# résidus nuls retirés (signe = 0).
+lois_runs_attendus <- function(signe, A, sequence)
+  lapply(split(seq_along(A), match(sequence, unique(sequence))), function(i) {
+    i <- i[signe[i] != 0]
+    loi_runs_sequence(cotes_signes(A[i]), sum(signe[i] > 0))
+  })
+# Espérance et variance de la somme R des nombres de suites, et écart de R
+# observé à l'espérance. Moments pris autour de la valeur la plus probable de
+# chaque séquence : quand R est presque certain (attendus infimes), un moment
+# calculé autour de 0 perdrait l'écart et la variance dans l'arrondi, et leur
+# rapport serait quelconque.
+moments_lois_runs <- function(lois, R) {
+  m <- vapply(lois, function(l) {
+    mode <- which.max(l) - 1
+    d <- seq_along(l) - 1 - mode
+    c(mode, sum(d * l), sum(d^2 * l) - sum(d * l)^2)
+  }, numeric(3L))
+  list(esperance = sum(m[1L, ]) + sum(m[2L, ]), variance = sum(m[3L, ]), ecart = R - sum(m[1L, ]) - sum(m[2L, ]))
 }
 
 # Rangs signés (S8) sur les différences d : zéros retirés et décomptés ;
@@ -1753,7 +1876,8 @@ pvaleur_monte_carlo <- function(t, t_rep, sens) {
 #   parametres_estimes : relation positionnee seule, p par segment lu dans
 #   etapes$positionnement$parametres$parametres_estimes (NULL sinon). Sous
 #   positionnee et une méthode ajustée (brass), aucune loi conditionnelle :
-#   espérances sous H0, variance_h0, fluctuation, p et erreurs de Monte-Carlo
+#   espérances sous H0 (hors signes/esperance_positifs_h0), variance_h0,
+#   fluctuation, p et erreurs de Monte-Carlo, signes et Wilcoxon (#650)
 #   non_etabli_sous_positionnement, aucun tirage ; p asymptotiques de X2 et
 #   G2 à n - p S ; grandeurs sous H0 du SMR global
 #   non_etabli_sous_positionnement (brass), contraint_par_positionnement
@@ -1977,20 +2101,30 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
            call. = FALSE)
     seqs <- data.frame(sequence = us, positifs = as.integer(n1), negatifs = as.integer(n2), runs = as.integer(runs_s))
     m <- n1 + n2
-    mu_r <- ifelse(m > 0, 1 + ifelse(n1 * n2 > 0, 2 * n1 * n2 / m, 0), 0)
-    v_r <- ifelse(n1 * n2 > 0, 2 * n1 * n2 * (2 * n1 * n2 - m) / (m^2 * (m - 1)), 0)
     R <- t_obs$runs
+    # Après ajustement (lissee, positionnee après brass ou glm_reference), loi
+    # calculée sur les attendus de chaque cellule (#650) ; ordres équiprobables
+    # sinon, et là où les grandeurs sont remplacées plus bas (contraint_par_*).
+    lois <- if ((lissee || pos_ajuste) && !ddl_insuffisant && !degenere) lois_runs_attendus(sgn, Ar, sr)
+    moments <- if (is.null(lois)) {
+      mu_r <- ifelse(m > 0, 1 + ifelse(n1 * n2 > 0, 2 * n1 * n2 / m, 0), 0)
+      v_r <- ifelse(n1 * n2 > 0, 2 * n1 * n2 * (2 * n1 * n2 - m) / (m^2 * (m - 1)), 0)
+      list(esperance = sum(mu_r), variance = sum(v_r), ecart = R - sum(mu_r))
+    } else moments_lois_runs(lois, R)
     pose("runs", "sequences", length(us)); pose("runs", "runs", R)
-    pose("runs", "esperance", sum(mu_r)); pose("runs", "variance", sum(v_r))
+    pose("runs", "esperance", moments$esperance); pose("runs", "variance", moments$variance)
     if (!sum(m)) {
       for (g in c("statistique", "p_asymptotique", "p_exacte")) pose("runs", g, NA_real_, "aucun_residu_non_nul")
     } else {
-      if (sum(v_r) > 0) {
-        xr <- (R - sum(mu_r)) / sqrt(sum(v_r))
+      if (moments$variance > 0) {
+        xr <- moments$ecart / sqrt(moments$variance)
         pose("runs", "statistique", xr); pose("runs", "p_asymptotique", stats::pnorm(xr))
       } else for (g in c("statistique", "p_asymptotique")) pose("runs", g, NA_real_, "variance_nulle")
       if (sum(m) > N_MAX_RUNS_EXACT) pose("runs", "p_exacte", NA_real_, "effectif_au_dela_n_max")
-      else pose("runs", "p_exacte", min(1, sum(loi_runs(n1, n2)[seq_len(R + 1)])))
+      else {
+        loi <- if (is.null(lois)) loi_runs(n1, n2) else convoluer_lois_runs(lois)
+        pose("runs", "p_exacte", min(1, sum(loi[seq_len(R + 1)])))
+      }
     }
     # S8 : Wilcoxon sur d = D / E^c - mu~ (= (D - A) / E^c, forme qui garde les
     # ex aequo exacts des cellules D = 0 ; mu~ est mu_pos = theta^_s mu~ sous
@@ -2075,14 +2209,16 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     regroupees <- list(khi2_pearson = c("groupes", "statistique_regroupee", "esperance_regroupee_h0"),
                        deviance = "statistique_regroupee")
     # Positionnement ajusté (brass, #588, G3) : mêmes grandeurs non établies
-    # que sous lissee (non_etabli_sous_positionnement), colonnes fluctuation_*
-    # NA, aucun tirage ; avant la règle ddl = 0, qui l'emporte.
+    # que sous lissee (non_etabli_sous_positionnement), dont celles des signes et
+    # de Wilcoxon (#650), colonnes fluctuation_* NA, aucun tirage ; avant la
+    # règle ddl = 0, qui l'emporte.
     if (pos_ajuste) {
       mc_ <- c("p_monte_carlo", "erreur_monte_carlo")
       non_etablies <- list(residus = c("esperance_au_dela_2", "esperance_au_dela_3"),
                            khi2_pearson = c("variance_h0", regroupees$khi2_pearson, mc_),
                            deviance = c(regroupees$deviance, mc_),
-                           signes = c("esperance_positifs_h0", mc_), runs = mc_, wilcoxon = mc_,
+                           signes = c("statistique", "p_asymptotique", "p_exacte", mc_), runs = mc_,
+                           wilcoxon = c("variance", "statistique", "p_asymptotique", "p_exacte", mc_),
                            fluctuation = c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
                                            "hors_intervalle_asymptotique", "esperance_hors_intervalle_asymptotique"))
       for (st in names(non_etablies)) for (g in non_etablies[[st]])
@@ -2110,15 +2246,18 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
            "fluctuation_sup_asymptotique")] <- list(rep_na())
     }
     # Relation lissee (#224) : A_c dépend des décès par le lissage, aucune
-    # loi de D_c sous une hypothèse nulle : espérances sous H0, variance_h0,
+    # loi de D_c sous une hypothèse nulle : espérances sous H0 (hors
+    # signes/esperance_positifs_h0), variance_h0,
     # intervalles de fluctuation, p et erreurs de Monte-Carlo non produits
     # (non_etabli_sous_lissage) ; colonnes fluctuation_* NA ; aucun tirage.
+    # Signes et Wilcoxon : aucune p après ajustement (#650 ; M1334, M1336).
     if (lissee) {
       mc_ <- c("p_monte_carlo", "erreur_monte_carlo")
       non_etablies <- list(residus = c("esperance_au_dela_2", "esperance_au_dela_3"),
                            khi2_pearson = c("variance_h0", regroupees$khi2_pearson, mc_),
                            deviance = c(regroupees$deviance, mc_),
-                           signes = c("esperance_positifs_h0", mc_), runs = mc_, wilcoxon = mc_,
+                           signes = c("statistique", "p_asymptotique", "p_exacte", mc_), runs = mc_,
+                           wilcoxon = c("variance", "statistique", "p_asymptotique", "p_exacte", mc_),
                            fluctuation = c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
                                            "hors_intervalle_asymptotique", "esperance_hors_intervalle_asymptotique"))
       for (st in names(non_etablies)) for (g in non_etablies[[st]]) pose(st, g, NA_real_, "non_etabli_sous_lissage")

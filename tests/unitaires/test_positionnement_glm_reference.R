@@ -591,13 +591,18 @@ verifier("F sous-groupes (règle C1 sous glm_reference) : segments F et H contra
        egalite = proche(sg$attendus[ct], as.numeric(sg$observes[ct]), 1e-10, 0),
        na = if (all(is.na(sg$p_centrale)) && all(is.na(sg$borne_inf_exacte))) TRUE else "colonnes NA")
 })
-verifier("F tous les segments saturés (ddl = n - p S = 0) : p asymptotiques de X2 et G2 contraint_par_positionnement, aucun tirage", {
+verifier("F tous les segments saturés (ddl = n - p S = 0) : p asymptotiques de X2 et G2, signes, suites et Wilcoxon contraint_par_positionnement, état que nomme le statut de ces lignes (#650) ; signes/esperance_positifs_h0 produite ; aucun tirage", {
   e <- EXPO_SAT[EXPO_SAT$sexe == "H", setdiff(names(EXPO_SAT), "sexe")]
   r <- cv_g(e, character(0))
   st <- r$v$resultat$statistiques
   et <- function(k) st$etat[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
   k <- c("smr/p_centrale", "khi2_pearson/p_asymptotique", "deviance/p_asymptotique")
-  tous(etats = if (all(et(k) == "contraint_par_positionnement")) TRUE else paste(et(k), collapse = " "),
+  t_ <- st$statistique %in% c("signes", "runs", "wilcoxon") & is.na(st$valeur) &
+    !(st$grandeur %in% c("p_monte_carlo", "erreur_monte_carlo"))
+  tous(tests = if (sum(t_) == 12L && all(st$etat[t_] == "contraint_par_positionnement") &&
+                   all(grepl("contraint_par_positionnement", st$statut[t_], fixed = TRUE))) TRUE else "signes, suites, Wilcoxon",
+       esperance = if (identical(et("signes/esperance_positifs_h0"), "produite")) TRUE else "esperance_positifs_h0",
+       etats = if (all(et(k) == "contraint_par_positionnement")) TRUE else paste(et(k), collapse = " "),
        tirages = if (identical(r$v$resultat$monte_carlo$tirages_effectues, 0L)) TRUE else "tirages")
 })
 # Cellule retenue à m^ = 0 (#597, A1 ; cas d'étape d'actuary-approfondi,
@@ -652,9 +657,40 @@ verifier("F cellule retenue à m^ = 0 (#605) : glm_reference, q~(50) = 1e-97 -> 
          nuls = if (identical(val(c("signes/nuls", "wilcoxon/nuls")), if (nul) c(1, 1) else c(0, 0))) TRUE else "nuls",
          effectifs = if (identical(val(c("signes/effectif", "wilcoxon/effectif")), if (nul) c(9, 9) else c(10, 10))) TRUE
                      else "effectifs",
-         negatifs = if (identical(val("signes/negatifs"), sg + if (nul) 0 else 1)) TRUE else "négatifs")
+         negatifs = if (identical(val("signes/negatifs"), sg + if (nul) 0 else 1)) TRUE else "négatifs",
+         suites = if (all(is.finite(val(c("runs/esperance", "runs/variance", "runs/p_exacte", "signes/esperance_positifs_h0")))) &&
+                      !any(is.nan(st$valeur))) TRUE else "suites")
   }
   tous(nul = un(1e-97, TRUE), infime = un(1e-60, FALSE))
+})
+# Niveau des suites après ajustement (#650 ; M1335 ; spécification du 01/01/2027,
+# § 10) : 40 âges à attendus ordinaires et 30 âges à 5 années-têtes, où l'attendu
+# est infime. Les suites y rejetaient une table juste dans plus d'un cas sur deux
+# sous la loi des ordres équiprobables, recalculée ici pour témoin.
+GRAINE_NIVEAU_SUITES <- 22930000L
+verifier("F niveau des suites après glm_reference sous une table vraie (constat de simulation, version courte à graine fixée), 30 cellules infimes sur 70, 200 jeux : au plus 23 rejets à 5 % ; plus de 100 sous la loi des ordres équiprobables ; signes et Wilcoxon non produits, espérance des signes positifs voisine de leur nombre moyen", {
+  x <- 20:89
+  mr <- 2e-4 + 2.5e-5 * 1.1^x
+  mu <- exp(-0.2 + 0.95 * log(mr) + 0.002 * x)
+  E <- ifelse(x < 50, 5, 1500 * exp(-((x - 50) / 24)^2))
+  t_ <- table_reference(data.frame(age = x, sexe = "ensemble", qx = -expm1(-mr)), "V", "importee", "test")
+  R <- 200L
+  d <- tablexp:::sous_graine(GRAINE_NIVEAU_SUITES, matrix(stats::rpois(length(x) * R, E * mu), ncol = R))
+  r <- vapply(seq_len(R), function(j) {
+    e <- data.frame(age = x, exposition_jours = 0, exposition_centrale = E, evenements = d[, j], sorties_concurrentes = 0L)
+    p <- pg(expo = e, table = t_, plage = c(20, 89))
+    s <- tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t_, "t", "positionnee", c(20, 89), 20,
+                                       0.95, 99, 1L, p, NULL, NULL, "tete")$resultat$statistiques
+    v <- function(k) s$valeur[match(k, paste(s$statistique, s$grandeur, sep = "/"))]
+    n <- v(c("signes/positifs", "signes/negatifs"))
+    c(v("runs/p_exacte"), sum(tablexp:::loi_runs(n[1L], n[2L])[seq_len(v("runs/runs") + 1)]), n[1L], v("signes/esperance_positifs_h0"),
+      all(is.na(v(c("signes/p_exacte", "signes/p_asymptotique", "wilcoxon/p_exacte", "wilcoxon/p_asymptotique")))))
+  }, numeric(5L))
+  rejets <- rowSums(r[1:2, ] <= 0.05)
+  tous(niveau = if (stats::qbinom(1 - 1e-4, R, 0.05) == 23 && rejets[1L] <= 23) TRUE else paste("rejets :", rejets[1L]),
+       temoin = if (rejets[2L] > 100) TRUE else paste("rejets, ordres équiprobables :", rejets[2L]),
+       non_produites = if (all(r[5L, ] == 1)) TRUE else "p des signes ou de Wilcoxon",
+       esperance = if (abs(mean(r[3L, ]) - mean(r[4L, ])) < 1) TRUE else paste(signif(rowMeans(r[3:4, ]), 4), collapse = " "))
 })
 
 # --- E. Constructions : TD 88-90 (ensemble) et TH 00-02 (segment H), portefeuilles simulés ---

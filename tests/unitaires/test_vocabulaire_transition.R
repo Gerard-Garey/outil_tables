@@ -108,11 +108,15 @@ empreinte <- function(x) {
 # après #667 (quatre lignes de plus, textes de X2, de G2 et limites de Wilcoxon et des
 # signes), installations C.UTF-8 et C, chargement sous C.UTF-8 et C, valeurs égales ; la
 # même mesure sur dcc366d redonne cc3502a368e085cd5918f9c012d67a71 et
-# d391a93b8d73283f74205bee4c00a85a.
+# d391a93b8d73283f74205bee4c00a85a. STATUTS_VALIDATION_LISSEE et
+# HYPOTHESE_VALIDATION_LISSEE remesurées après #650 (signes, suites et Wilcoxon
+# après ajustement), mêmes quatre combinaisons, valeurs égales ; la même mesure sur
+# 6743b24 redonne 8b9c893a5ff83eaf6d875d6b45a084c6 et
+# ef0af61a6e281b7b4d7ed9a66b2becf0.
 EMPREINTES_TETE <- c(STATUTS_HOMOGENEITE = "be64e0e502d5a4a9b5192628e6f82166",
                      STATUTS_VALIDATION_POSITIONNEE = "44c37ec99c395bca85bb975d3facec6d",
-                     STATUTS_VALIDATION_LISSEE = "8b9c893a5ff83eaf6d875d6b45a084c6",
-                     HYPOTHESE_VALIDATION_LISSEE = "ef0af61a6e281b7b4d7ed9a66b2becf0",
+                     STATUTS_VALIDATION_LISSEE = "da2aad3ebb75417952c7fd1e1671bc51",
+                     HYPOTHESE_VALIDATION_LISSEE = "430df6161e05c54eefa7d9dc2a20bc38",
                      STATUTS_LISSAGE = "1987e0768a4acdd19764864a027ac35b",
                      HYPOTHESE_LISSAGE_POISSON = "b8c66c352a4513853deef58b38da5f49")
 EMPREINTES_CONTRAT_AVANT <- c(EMPREINTES_TETE[c("STATUTS_VALIDATION_LISSEE", "HYPOTHESE_VALIDATION_LISSEE", "STATUTS_LISSAGE",
@@ -126,7 +130,7 @@ sbt <- function(avant, apres, lignes) list(avant = avant, apres = apres, lignes 
 CND <- c("residus/esperance_au_dela_2", "residus/esperance_au_dela_3", "signes/esperance_positifs_h0",
          "fluctuation/esperance_hors_intervalle_exact", "fluctuation/esperance_hors_intervalle_asymptotique")
 NE <- c("residus/esperance_au_dela_2", "residus/esperance_au_dela_3", "khi2_pearson/variance_h0",
-        "signes/esperance_positifs_h0", "fluctuation/hors_intervalle_exact",
+        "fluctuation/hors_intervalle_exact",
         "fluctuation/esperance_hors_intervalle_exact", "fluctuation/hors_intervalle_asymptotique",
         "fluctuation/esperance_hors_intervalle_asymptotique")
 SMR_NON <- paste0("smr/", c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale",
@@ -168,8 +172,10 @@ SUBSTITUTIONS <- list(
     sbt("qui comptent toutes des d\u00e9c\u00e8s)", "qui comptent toutes des \u00e9v\u00e9nements de la transition)", ""),
     sbt("aux cellules expos\u00e9es sans d\u00e9c\u00e8s (D / m", "aux cellules expos\u00e9es sans \u00e9v\u00e9nement de la transition (D / m",
         "")))
-# Chaînes changées par table (spécification, recensement) : 3, 6, 20, 1, 2, 1.
-CHANGEES <- c(STATUTS_HOMOGENEITE = 3L, STATUTS_VALIDATION_POSITIONNEE = 6L, STATUTS_VALIDATION_LISSEE = 20L,
+# Chaînes changées par table (spécification, recensement) : 3, 6, 20, 1, 2, 1 ; 19 pour
+# STATUTS_VALIDATION_LISSEE depuis #650 (signes/esperance_positifs_h0 sans mot de la
+# transition).
+CHANGEES <- c(STATUTS_HOMOGENEITE = 3L, STATUTS_VALIDATION_POSITIONNEE = 6L, STATUTS_VALIDATION_LISSEE = 19L,
               HYPOTHESE_VALIDATION_LISSEE = 1L, STATUTS_LISSAGE = 2L, HYPOTHESE_LISSAGE_POISSON = 1L)
 # Clé d'une ligne : (table ou statistique)/grandeur ; grandeur seule pour une
 # table à deux colonnes (grandeur, statut) ; "" pour une hypothèse.

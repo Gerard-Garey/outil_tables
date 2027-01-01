@@ -2868,23 +2868,25 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Relation « positionnee » : la table validée est la table positionnée de cette construction",
     "(etapes/positionnement), ajustée sur ces mêmes cellules par maximum de vraisemblance (p paramètres par",
     "segment, etapes/positionnement/parametres/parametres_estimes ; ddl = n - p S). Aucune loi exacte sous",
-    "hypothèse nulle n'est établie : le SMR et les sous-groupes sont descriptifs, aucune espérance ni variance",
-    "sous H0, aucun intervalle de fluctuation n'est produit ; si le ddl vaut 0, aucune p n'est produite",
-    "(contraint_par_positionnement)."),
+    "hypothèse nulle n'est établie : le SMR et les sous-groupes sont descriptifs, et ni la variance de X² sous H0",
+    "ni aucun intervalle de fluctuation n'est produit. Les seuls moments produits, l'espérance du nombre de signes",
+    "positifs et l'espérance et la variance du nombre de suites, sont calculés comme si les attendus étaient connus",
+    "d'avance (colonne statut). Si le ddl vaut 0, aucune p n'est produite (contraint_par_positionnement)."),
   validation_h0_positionnee_ajustee = paste(
     "H0 : D_c ~ Poisson(E^c_c mu_c) indépendants, mu_c de la forme du positionnement",
     "(etapes/positionnement/parametres/methode), p paramètres inconnus par segment",
     "(etapes/positionnement/parametres/parametres_estimes) estimés par maximum de vraisemblance sur ces mêmes",
     "cellules ; A_c = E^c_c mu^_c (colonne taux_positionne de etapes/positionnement/resultat/cellules) ; aucune loi",
-    "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; signes, suites, Wilcoxon : sous",
-    "leurs hypothèses propres, niveau non établi ; unités d'observation indépendantes",
+    "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; suites : attendus tenus pour",
+    "connus d'avance, niveau non établi ; signes et Wilcoxon : aucune p ; unités d'observation indépendantes",
     "; cellule [x, x+1) de la convention dernier_anniversaire."),
   validation_hypotheses_tests_positionnee_ajustee = paste(
     "Sous la relation « positionnee » après un positionnement ajusté par maximum de vraisemblance, les p-valeurs",
     "de X² et G² sont asymptotiques (loi du khi-deux à n - p S degrés de liberté), leur niveau réel à exposition",
-    "finie n'étant pas établi ; les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon,",
-    "calculées sous leurs hypothèses propres (colonne statut), n'ont pas de niveau établi, la table étant ajustée",
-    "sur ces mêmes cellules ; aucune p-valeur de Monte-Carlo n'est produite."),
+    "finie n'étant pas établi. Celles des suites, calculées comme si les attendus étaient connus d'avance (colonne",
+    "statut), n'ont pas de niveau établi, la table étant ajustée sur ces mêmes cellules. Aucune p-valeur n'est",
+    "produite pour les signes ni pour Wilcoxon ; le nombre de signes positifs se lit à côté de son espérance. Aucune",
+    "p-valeur de Monte-Carlo n'est produite."),
   validation_monte_carlo_positionnee_ajustee = paste(
     "Aucune p-valeur de Monte-Carlo : après un positionnement ajusté par maximum de vraisemblance, une réplication",
     "devrait réajuster la table positionnée ; aucun tirage n'est effectué",
@@ -2909,21 +2911,25 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Aucune loi exacte sous hypothèse nulle : A_c = E^c_c mu_c, mu_c = -ln(1 - g_c), g_c taux de la table lissée de",
     "cette construction, ajustée sur ces", vt("pluriel"), "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
     "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
-    "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
-    "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
-    "n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ;",
+    "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des suites, attendus",
+    "tenus pour connus d'avance, au statut d'approximation non établie ; aucune p des signes ni de Wilcoxon ; aucune p",
+    "n'est produite si n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ;",
     "unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."),
   validation_hypotheses_tests = paste(
     "Les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon reposent sur une hypothèse",
     "qui n'est pas H0 (i) (colonne statut) ; seules les p-valeurs de Monte-Carlo ont un niveau garanti sous",
     "H0 (i), exposition tenue pour fixe."),
   # Hypothèses des tests sous la relation lissee, à la place de
-  # validation_hypotheses_tests (#245, b ; avis d'actuary du 12/11/2026).
+  # validation_hypotheses_tests (#245, b ; avis d'actuary du 12/11/2026) ; texte
+  # de #650 (spécification du 01/01/2027, § 16.3), dont l'avertissement sur les
+  # taux presque nuls entre deux âges à événements (#408 ; § 16.5).
   validation_hypotheses_tests_lissee = paste(
     "Sous la relation « lissee », aucune p-valeur n'a de niveau établi, la table étant ajustée sur ces mêmes", vt("pluriel"), ":",
-    "ni les p-valeurs asymptotiques de X² et G², ni les p-valeurs asymptotiques et exactes des signes, des suites",
-    "et de Wilcoxon, calculées sous leurs hypothèses propres (colonne statut) ; aucune p-valeur de Monte-Carlo",
-    "n'est produite."),
+    "ni les p-valeurs asymptotiques de X² et G², ni celles des suites, calculées comme si les attendus étaient connus",
+    "d'avance (colonne statut). Aucune p-valeur n'est produite pour les signes ni pour Wilcoxon ; le nombre de signes",
+    "positifs se lit à côté de son espérance. Aucune p-valeur de Monte-Carlo n'est produite. Ces tests peuvent ne rien",
+    "signaler quand le lissage donne des taux presque nuls entre deux âges à", vt("pluriel"), ": lire aussi la colonne",
+    "qx de la table lissée et, sous la méthode wh_poisson, sa colonne borne_sup_credibilite."),
   validation_multiplicite = paste(
     "Aucune correction de multiplicité : chaque p-valeur (statistiques et sous-groupes) est marginale ; sous H0,",
     "la probabilité qu'au moins une de ces p-valeurs soit petite croît avec leur nombre."),

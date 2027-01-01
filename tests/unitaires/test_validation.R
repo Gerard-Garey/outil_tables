@@ -226,11 +226,13 @@ verifier("aucun résidu non nul (E = 2, mu~ = 0,5, D = A = 1 partout) : p de Mon
 })
 # Plafond de la loi exacte des suites (M2 de l'audit de #4 ; valeur calculée à
 # la main) : somme des n = 10 000 produite, 10 001 -> NA, effectif_au_dela_n_max,
-# asymptotique et Monte-Carlo produites.
+# asymptotique et Monte-Carlo produites ; séquences de 100 cellules au plus (une
+# loi par séquence sur un tel effectif, en cas de régression, bloquerait le test).
 for (nr in c(10000, 10001))
   verifier(sprintf("suites : %d résidus non nuls -> p exacte %s ; asymptotique et Monte-Carlo produites", nr,
                    if (nr > 10000) "NA (effectif_au_dela_n_max)" else "produite"), {
-    s <- stat_j(rep(1, nr), rep(0.5, nr), rep(c(0L, 1L), length.out = nr), B = 1)$statistiques
+    s <- sv(rep(c(0L, 1L), length.out = nr), rep(1, nr), rep(-expm1(-0.5), nr), rep(0.5, nr), rep(0.5, nr), rep("retenue", nr),
+            rep(1:101, each = 100L, length.out = nr), seq_len(nr), 0.95, "independante", 1, 1L)$statistiques
     e <- etat_de(s, c("runs/p_exacte", "runs/p_asymptotique", "runs/p_monte_carlo"))
     if (nr > 10000) identical(e, c("effectif_au_dela_n_max", "produite", "produite")) && is.na(valeur(s, "runs/p_exacte"))
     else all(e == "produite") && !is.na(valeur(s, "runs/p_exacte"))
@@ -254,6 +256,118 @@ verifier("J4 : séquences (1, 1) et (3, 1) -> P(R = 4) = P(R = 5) = 0,5", {
 for (nn in list(c(5, 4), c(7, 2), c(1, 6), c(6, 6)))
   verifier(sprintf("J4 : loi des suites (%d, %d) égale à l'énumération (combn)", nn[1L], nn[2L]),
            proche(tablexp:::loi_runs(nn[1L], nn[2L])[-1L], runs_enum(nn[1L], nn[2L]), 1e-12, 0))
+
+# --- C bis. Loi des suites après ajustement (#650 ; M1335 ; spécification du
+#     01/01/2027, § 5.2 et 10) : signes indépendants de probabilité P(X_c > A_c),
+#     sachant n+. Référence : énumération de toutes les suites de signes.
+
+runs_enum_attendus <- function(A, n1) {
+  n <- length(A)
+  p <- stats::ppois(floor(A * (1 + 1e-10)), A, lower.tail = FALSE)
+  q <- stats::ppois(ceiling(A * (1 - 1e-10)) - 1, A)
+  g <- as.matrix(expand.grid(rep(list(c(FALSE, TRUE)), n)))
+  w <- apply(g, 1L, function(s) prod(ifelse(s, p, q))) * (rowSums(g) == n1)
+  r <- apply(g, 1L, function(s) 1 + sum(s[-1L] != s[-n]))
+  vapply(seq_len(n), function(k) sum(w[r == k]), 0) / sum(w)
+}
+# Loi P(R = 1), P(R = 2)..., complétée à la longueur n.
+loi_attendus <- function(A, n1) {
+  l <- tablexp:::loi_runs_sequence(tablexp:::cotes_signes(A), n1)[-1L]
+  c(l, numeric(length(A) - length(l)))
+}
+A_650 <- c(0.01, 0.01, 25, 25, 25, 25)
+verifier("#650 loi des suites sur les attendus : A = (0,01 ; 0,01 ; 25 x 4), n+ = 2 -> P(R <= 3) = 0,496511722487881 (valeur de la spécification), 0,4 sous les ordres équiprobables ; égale à l'énumération des 64 suites de signes", {
+  l <- loi_attendus(A_650, 2)
+  tous(spec = proche(sum(l[1:3]), 0.496511722487881, 1e-14, 0), actuelle = proche(sum(tablexp:::loi_runs(2, 4)[1:4]), 0.4, 1e-14, 0),
+       enum = proche(l, runs_enum_attendus(A_650, 2), 0, 1e-14))
+})
+verifier("#650 loi des suites sur les attendus, attendus de 0,003 à 60, dont des entiers, tous les n+ de 1 à n - 1 : égale à l'énumération à 1e-14 près", {
+  e <- vapply(list(c(0.3, 7, 1, 60, 0.003), c(2, 0.5, 3.7, 12, 0.08, 1, 5, 30.2)), function(A)
+    max(vapply(seq_len(length(A) - 1L), function(k) max(abs(loi_attendus(A, k) - runs_enum_attendus(A, k))), 0)), 0)
+  if (all(e < 1e-14)) TRUE else paste("écarts :", paste(signif(e, 3), collapse = " "))
+})
+verifier("#650 probabilités égales : loi égale à loi_runs() à 1e-14 près, n = 2, 9, 40 et 110, cotes de -300 à 3 (résultat exact : une constante ajoutée aux cotes ne change rien)", {
+  e <- unlist(lapply(c(2, 9, 40, 110), function(n) lapply(unique(c(1, n %/% 2, n - 1)), function(k) vapply(c(-300, -2, 0, 3), function(u) {
+    l <- tablexp:::loi_runs_sequence(rep(u, n), k); r <- tablexp:::loi_runs(k, n - k)
+    max(abs(c(l, numeric(length(r) - length(l))) - r))
+  }, 0))))
+  if (length(e) == 40L && all(e < 1e-14)) TRUE else paste("écart maximal :", signif(max(e), 3))
+})
+verifier("#650 séquence vide, n+ = 0 et n+ = n : loi certaine (R = 0, R = 1), moments exacts, variance identical() à 0 ; (1, 1) : R = 2, variance identical() à 0", {
+  s <- tablexp:::loi_runs_sequence
+  m <- function(l, R) tablexp:::moments_lois_runs(list(l), R)
+  identical(s(numeric(0), 0), 1) && identical(s(c(-1, 2, 0), 0), c(0, 1)) && identical(s(c(-1, 2, 0), 3), c(0, 1)) &&
+    identical(s(c(-3, 2), 1), c(0, 0, 1)) && identical(m(c(0, 1), 1), list(esperance = 1, variance = 0, ecart = 0)) &&
+    identical(m(c(0, 0, 1), 2), list(esperance = 2, variance = 0, ecart = 0))
+})
+verifier("#650 cotes des signes : un attendu entier à l'arrondi près (A = 1, 3, 25, 1000, plus ou moins un et mille ulp) ne change pas de côté (écart au plus 1e-10) ; finies pour A = 1e-100 et 4,9e-324 ; attendu nul -> erreur de programmation", {
+  f <- tablexp:::cotes_signes
+  d <- vapply(c(1, 3, 25, 1000), function(a) max(abs(f(a * (1 + c(-1000, -1, 1, 1000) * .Machine$double.eps)) - f(a))), 0)
+  e <- tryCatch({ f(c(1, 0)); "" }, error = conditionMessage)
+  tous(entiers = if (all(d < 1e-10)) TRUE else paste(signif(d, 3), collapse = " "),
+       infimes = proche(f(c(1e-100, 4.9406564584124654e-324)), log(c(1e-100, 4.9406564584124654e-324)), 1e-14, 0),
+       nul = if (grepl("erreur de programmation", e, fixed = TRUE)) TRUE else paste("message :", e))
+})
+verifier("#650 R presque certain (A = 1e-100 ; 25 ; 25, signes - + +) : espérance 2, variance et écart voisins de 1e-100, statistique -1,03e-50 et non un quotient d'arrondis ; attendus infimes nombreux : loi finie, de somme 1", {
+  l <- tablexp:::lois_runs_attendus(c(-1, 1, 1), c(1e-100, 25, 25), rep(1L, 3))
+  m <- tablexp:::moments_lois_runs(l, 2)
+  # P(R = 3 | n+ = 2) = cote de 1e-100 / cote de 25, au premier ordre ; suite + - +
+  # comprise dans R = 3, + + - dans R = 2.
+  p3 <- 1e-100 * stats::ppois(24, 25) / stats::ppois(25, 25, lower.tail = FALSE)
+  g <- tablexp:::loi_runs_sequence(tablexp:::cotes_signes(c(rep(1e-100, 30), rep(25, 10))), 15)
+  tous(esperance = if (identical(m$esperance, 2)) TRUE else "espérance", variance = proche(m$variance, p3, 1e-12, 0),
+       statistique = proche(m$ecart / sqrt(m$variance), -sqrt(p3), 1e-12, 0),
+       infimes = if (all(is.finite(g)) && abs(sum(g) - 1) < 1e-14) TRUE else "loi non finie ou de somme différente de 1")
+})
+verifier("#650 deux séquences et résidus nuls retirés : loi de R égale à la convolution des lois de chaque séquence, espérance et variance sommées (énumération)", {
+  A <- c(A_650, 3, 0.2, 8, 1.5); sg <- c(-1, -1, 1, -1, 1, -1, 1, -1, 0, 1); sq <- rep(c(7L, 2L), c(6L, 4L))
+  l <- tablexp:::lois_runs_attendus(sg, A, sq)
+  a <- runs_enum_attendus(A_650, 2); b <- runs_enum_attendus(c(3, 0.2, 1.5), 2)
+  s <- outer(1:6, 1:3, "+"); loi <- vapply(1:9, function(k) sum(outer(a, b)[s == k]), 0)
+  m <- tablexp:::moments_lois_runs(l, 8); e <- sum(1:9 * loi)
+  co <- tablexp:::convoluer_lois_runs(l)[-1L]
+  tous(loi = proche(c(co, numeric(9L - length(co))), loi, 0, 1e-14),
+       moments = proche(unlist(m), c(e, sum((1:9 - e)^2 * loi), 8 - e), 1e-13, 0))
+})
+
+# Aiguillage par relation et méthode, et attendus entiers à l'arrondi près (audit de
+# #650, C1 et C2) : un segment, six cellules, signes - - - + + -, somme D = somme A.
+cellules_650 <- function(A, D, relation, methode = NULL, p = NULL)
+  tablexp:::statistiques_validation(D, rep(1000, length(A)), -expm1(-A / 1000), A / 1000, A, rep("retenue", length(A)),
+                                    rep(1L, length(A)), seq_along(A), 0.95, relation, 9, 1L,
+                                    segment = if (relation == "positionnee") rep(1L, length(A)),
+                                    somme_ddl = if (relation == "lissee") 0, etat_de = "tete",
+                                    methode_positionnement = methode, parametres_estimes = p)$statistiques
+A_AIGUILLAGE <- c(0.2, 0.3, 12, 10, 15, 9.5)
+D_AIGUILLAGE <- c(0, 0, 10, 14, 16, 7)
+verifier("#650 aiguillage de la loi des suites : sous smr, comme sous independante, loi des ordres équiprobables (n+ = 2, n- = 4, R = 3 : espérance 11/3, variance 8/9, p exacte 0,4 ; valeur calculée à la main) ; après brass, glm_reference et sous lissee, loi sur les attendus (énumération), p exacte différente", {
+  v <- function(s) valeur(s, paste0("runs/", c("runs", "esperance", "variance", "p_exacte")))
+  l <- runs_enum_attendus(A_AIGUILLAGE, 2); e <- sum(1:6 * l)
+  attendus <- c(3, e, sum((1:6 - e)^2 * l), sum(l[1:3]))
+  u <- function(...) v(cellules_650(A_AIGUILLAGE, D_AIGUILLAGE, ...))
+  tous(smr = proche(u("positionnee", "smr", 1L), c(3, 11 / 3, 8 / 9, 0.4), 1e-13, 0),
+       independante = proche(u("independante"), c(3, 11 / 3, 8 / 9, 0.4), 1e-13, 0),
+       brass = proche(u("positionnee", "brass", 2L), attendus, 1e-13, 0),
+       glm_reference = proche(u("positionnee", "glm_reference", 3L), attendus, 1e-13, 0),
+       lissee = proche(u("lissee"), attendus, 1e-13, 0),
+       distinctes = if (abs(attendus[4L] - 0.4) > 0.01) TRUE else "les deux lois ne se distinguent pas sur ce cas")
+})
+verifier("#650 signes/esperance_positifs_h0 : somme des P(X_c > A_c), X_c de Poisson(A_c), après brass, glm_reference, sous lissee et independante ; X_c de Bin(O_s, A_c / A_s) sous smr ; un attendu entier à deux ulp près, par défaut ou par excès, garde la valeur de l'entier (A = 12 et 10)", {
+  # Référence : sommes des probabilités de x > A, les entiers comptés comme tels.
+  poisson <- sum(vapply(A_AIGUILLAGE, function(a) 1 - sum(stats::dpois(0:floor(a), a)), 0))
+  binomiale <- sum(vapply(A_AIGUILLAGE, function(a) 1 - sum(stats::dbinom(0:floor(a), 47, a / 47)), 0))
+  u <- function(A, ...) valeur(cellules_650(A, D_AIGUILLAGE, ...), "signes/esperance_positifs_h0")
+  ecarts <- c(exact = 0, defaut = -2, exces = 2) * .Machine$double.eps
+  r <- vapply(ecarts, function(d) {
+    A <- A_AIGUILLAGE; A[3:4] <- A[3:4] * (1 + d)
+    c(u(A, "positionnee", "brass", 2L), u(A, "positionnee", "glm_reference", 3L), u(A, "lissee"), u(A, "independante"),
+      u(A, "positionnee", "smr", 1L))
+  }, numeric(5L))
+  tous(construit = if (floor(12 * (1 + ecarts[["defaut"]])) == 11 && floor(10 * (1 + ecarts[["defaut"]])) == 9) TRUE
+                   else "attendus entiers par défaut non construits",
+       valeurs = proche(as.vector(r), rep(c(rep(poisson, 4L), binomiale), 3L), 1e-12, 0),
+       distinctes = if (abs(poisson - binomiale) > 0.001) TRUE else "les deux lois ne se distinguent pas sur ce cas")
+})
 
 # --- D. J5 : Monte-Carlo (identité exacte ; constat de simulation) -----------------
 

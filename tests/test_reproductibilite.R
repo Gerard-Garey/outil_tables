@@ -747,7 +747,8 @@ CHEMINS_199 <- list(
 # n'existe, les lignes ajoutées portent l'état et le statut de la p de Monte-Carlo de
 # X2, inchangés. Le seuil, chemin ajouté, est contrôlé par les tests unitaires
 # (test_validation.R, test_suivi.R). Close par la régénération unique (R) de B79, avec
-# transition_667() et les constantes *_667.
+# transition_667() et les constantes *_667. Pour les treize plans de #650, les colonnes de
+# statistiques portent les valeurs finales des deux issues (appliquer_650(), plus bas).
 VALEURS_667 <- list(
   R8 = list(groupes = 97, x2 = 96.582233161415232, esperance = 97, p_x2 = 0.497, e_x2 = 0.015803196164067571,
             g2 = 98.627741157774267, p_g2 = 0.46, e_g2 = 0.015752828317480008),
@@ -906,6 +907,7 @@ transition_667 <- function(id) {
     if (relation != "aucune") remplacer("khi2_pearson", "statistique", TEXTES_667$x2_cellules)
     inserer(k, do.call(rbind, l[1:3]))
     inserer(rang("deviance", "p_monte_carlo"), l[[4L]])
+    if (id %in% names(PLANS_650)) s <- appliquer_650(id, s)
   }
   noms <- ref[[paste0(etape, "parametres/@noms")]]
   apres <- match(if (suivi) "replications" else "n_max_runs_exact", noms)
@@ -923,7 +925,96 @@ transition_667 <- function(id) {
                 valeurs = sub(TEXTES_667$suivi$exclues[1L], TEXTES_667$suivi$exclues[2L], st, fixed = TRUE)))
     }))
 }
-TRANSITIONS_EN_COURS <- lapply(c(names(RELATIONS_667), "R37", "R38"), transition_667)
+# Transition #650 (B79, étape (2) ; M1334 à M1336 ; ADR 0009, annotation du 01/01/2027,
+# (c) ; ADR 0015 et 0017, annotations du même jour) : après ajustement (relation lissee,
+# et positionnee après brass ou glm_reference), aucune p des signes ni de Wilcoxon,
+# signes/esperance_positifs_h0 produite, suites jugées sur les attendus de chaque
+# cellule. Treize références : R15 à R21, R25, R26, R28, R29, R35 et R36. Aucune table
+# finale. #667 et #650 changent les mêmes colonnes de statistiques, déclarées entières :
+# appliquer_650() pose les valeurs finales dans transition_667(), et transition_650()
+# déclare à l'identique ses colonnes valeur, etat et statut ; hypothese_nulle n'est
+# déclarée que par #650. Valeurs : littéraux %.17g relevés sur l'installation mesurée
+# (VALEURS_650 ; même table lissée, mêmes cellules, donc mêmes valeurs, pour R15, R18 à
+# R21, R25, R26, R35 et R36) ; textes de la spécification du 01/01/2027 (§ 9.4 et 16.3).
+# Close avec #667 par la régénération unique (R) de B79.
+VALEURS_650 <- list(
+  R15 = c(66.827963528838112, 72.297755353104861, 35.062554265588503, -0.72580493126164114, 0.23397918172511528, 0.26074612786344026),
+  R16 = c(65.685887800030059, 71.318374980498078, 34.409877851699633, -0.90664524714923789, 0.18229721309188038, 0.20565602266196076),
+  R17 = c(65.189031009671993, 71.072072431658071, 34.441603204150908, -0.86425871457348202, 0.19372289220291744, 0.21801442163637189),
+  R28 = c(67.053043240025758, 70.787716502903834, 32.911453346443253, -1.5318015598765611, 0.062785705516737012, 0.07455426679714898),
+  R29 = c(66.240740315764384, 71.650552514627606, 34.460599077997671, 0.059527892611692189, 0.52373417511376796, 0.55734897087394164))
+PLANS_650 <- c(R15 = "R15", R16 = "R16", R17 = "R17", R28 = "R28", R29 = "R29",
+               stats::setNames(rep("R15", 8L), paste0("R", c(18:21, 25, 26, 35, 36))))
+# Textes échappés (\u), comme TEXTES_667.
+TEXTES_650 <- local({
+  ajustee <- "la table \u00e9tant ajust\u00e9e sur ces observations"
+  list(
+    esperance = paste("descriptif : somme sur C+ de P(X_c - A_c > 1e-10 A_c), X_c de loi de Poisson de moyenne A_c, attendus",
+                      "tenus pour connus ; \u00e0 comparer \u00e0 positifs ; tr\u00e8s inf\u00e9rieure \u00e0 la moiti\u00e9 des cellules quand",
+                      "beaucoup d'attendus sont faibles"),
+    signes = paste("non produite : la table est ajust\u00e9e sur ces observations ; la loi \u00ab une chance sur deux \u00bb rejette une",
+                   "table juste quand des attendus sont tr\u00e8s faibles, et la loi calcul\u00e9e sur les attendus ne rejette presque",
+                   "jamais, que la table soit juste ou non (constats de simulation du projet) ; lire positifs et",
+                   "esperance_positifs_h0, et le test des suites ; \u00e9tat"),
+    moments = paste0("moments de la loi de runs/p_exacte, somme sur les s\u00e9quences : r\u00e9sultat exact pour des attendus connus ",
+                     "d'avance, approximation ici, ", ajustee),
+    asymptotique = paste0("asymptotique pour des attendus connus d'avance : (R - esperance) / sqrt(variance), loi normale centr\u00e9e ",
+                          "r\u00e9duite, queue inf\u00e9rieure ; approximation ici, ", ajustee, " ; \u00e9tat variance_nulle (NA) quand R est ",
+                          "certain"),
+    exacte = paste0("P(R <= r), conditionnellement \u00e0 (n+, n-) par s\u00e9quence, signes ind\u00e9pendants de probabilit\u00e9 P(X_c > A_c), ",
+                    "X_c de loi de Poisson de moyenne A_c : loi exacte pour des attendus connus d'avance (r\u00e9currence sur les ",
+                    "cellules, convolution par s\u00e9quence, arithm\u00e9tique flottante) ; elle redonne la loi des ordres ",
+                    "\u00e9quiprobables quand ces probabilit\u00e9s sont \u00e9gales ; approximation ici, ", ajustee, " : niveau non \u00e9tabli, ",
+                    "inf\u00e9rieur \u00e0 alpha dans les constats de simulation du projet ; peu puissante, et presque sans puissance ",
+                    "quand l'ajustement est souple ; produite si la somme des n est au plus N_MAX_RUNS_EXACT"),
+    # État qui l'emporte sous un ddl insuffisant, par relation : suites, puis signes et Wilcoxon.
+    insuffisant = c(non_etabli_sous_lissage = " ; si n - somme des leviers retenus < 1 : non produit (\u00e9tat contraint_par_lissage)",
+                    non_etabli_sous_positionnement = " ; si n - p S = 0 : non produit (\u00e9tat contraint_par_positionnement)"),
+    contraint = c(non_etabli_sous_lissage = " ; si n - somme des leviers retenus < 1 : \u00e9tat contraint_par_lissage",
+                  non_etabli_sous_positionnement = " ; si n - p S = 0 : \u00e9tat contraint_par_positionnement"),
+    wilcoxon = paste("non produite : la table est ajust\u00e9e sur ces observations ; l'hypoth\u00e8se de diff\u00e9rences sym\u00e9triques rejette",
+                     "une table juste quand des attendus sont tr\u00e8s faibles, et le test ne rejette presque jamais sinon (constats",
+                     "de simulation du projet) ; \u00e9tat"),
+    # Hypothèse nulle : passage remplacé, par relation.
+    h0_lissage = c(paste("et les p des signes, des suites et de Wilcoxon sous leurs hypoth\u00e8ses propres, au statut d'approximation non",
+                         "\u00e9tablie ; aucune de ces p n'est produite si"),
+                   paste("et les p des suites, attendus tenus pour connus d'avance, au statut d'approximation non \u00e9tablie ; aucune p",
+                         "des signes ni de Wilcoxon ; aucune p n'est produite si")),
+    h0_positionnement = c("signes, suites, Wilcoxon : sous leurs hypoth\u00e8ses propres, niveau non \u00e9tabli ;",
+                          paste("suites : attendus tenus pour connus d'avance, niveau non \u00e9tabli ; signes et Wilcoxon : aucune p ;")))
+})
+# Relation du plan, d'après l'état qu'elle donne aux grandeurs non produites.
+etat_650 <- function(id) if (id %in% c("R28", "R29")) "non_etabli_sous_positionnement" else "non_etabli_sous_lissage"
+# Valeurs finales de #650 dans `s`, lignes de statistiques de transition_667().
+appliquer_650 <- function(id, s) {
+  etat <- etat_650(id); x <- TEXTES_650
+  poser <- function(st, g, valeur, statut, etat = "produite") {
+    k <- which(s$statistique == st & s$grandeur == g)
+    if (length(k) != 1L) stop(sprintf("appliquer_650(%s) : ligne %s/%s inattendue", id, st, g))
+    s[k, c("valeur", "etat", "statut")] <<- list(valeur, etat, statut)
+  }
+  v <- VALEURS_650[[PLANS_650[[id]]]]
+  poser("signes", "esperance_positifs_h0", v[1L], x$esperance)
+  for (g in c("statistique", "p_asymptotique", "p_exacte")) poser("signes", g, NA_real_, paste0(x$signes, " ", etat, x$contraint[[etat]]), etat)
+  runs <- c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")
+  textes <- x[c("moments", "moments", "asymptotique", "asymptotique", "exacte")]
+  for (k in seq_along(runs)) poser("runs", runs[k], v[k + 1L], paste0(textes[[k]], x$insuffisant[[etat]]))
+  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte"))
+    poser("wilcoxon", g, NA_real_, paste0(x$wilcoxon, " ", etat, x$contraint[[etat]]), etat)
+  s
+}
+transition_650 <- function(id) {
+  chemins <- paste0("etapes/validation/resultat/statistiques/", c("valeur", "etat", "statut"))
+  communs <- Filter(function(ch) ch$chemin %in% chemins, transition_667(id)$changements)
+  h0 <- "etapes/validation/parametres/hypothese_nulle"
+  avant <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs[[h0]]
+  passage <- TEXTES_650[[if (etat_650(id) == "non_etabli_sous_lissage") "h0_lissage" else "h0_positionnement"]]
+  if (length(communs) != 3L || lengths(regmatches(avant, gregexpr(passage[1L], avant, fixed = TRUE))) != 1L)
+    stop(sprintf("transition_650(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+  list(issue = "#650", plans = id, changements = c(communs, list(
+    list(chemin = h0, nature = "valeur de chaîne", valeurs = sub(passage[1L], passage[2L], avant, fixed = TRUE)))))
+}
+TRANSITIONS_EN_COURS <- c(lapply(c(names(RELATIONS_667), "R37", "R38"), transition_667), lapply(names(PLANS_650), transition_650))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et

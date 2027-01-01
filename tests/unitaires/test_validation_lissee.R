@@ -57,10 +57,19 @@ PRODUITES_241 <- c("khi2_pearson/statistique", "khi2_pearson/ddl", "deviance/sta
                    paste0("wilcoxon/", c("effectif", "nuls", "groupes_ex_aequo", "w_plus")))
 MC_241 <- as.vector(outer(c("khi2_pearson", "deviance", "signes", "runs", "wilcoxon"),
                           c("p_monte_carlo", "erreur_monte_carlo"), paste, sep = "/"))
+# Signes et Wilcoxon : aucune p après ajustement, quel que soit le ddl (#650) ;
+# l'état contraint_par_lissage l'emporte sous un ddl < 1.
+NE_650 <- grep("^(signes|wilcoxon)/", NP_241, value = TRUE)
+# Le statut de chaque ligne `cles` contient l'état qu'elle porte (#650, T9).
+statut_dit_etat <- function(s, cles) {
+  k <- match(cles, paste(s$statistique, s$grandeur, sep = "/"))
+  all(mapply(grepl, s$etat[k], s$statut[k], MoreArgs = list(fixed = TRUE)))
+}
 # TRUE si aucune p des cinq tests n'est produite, et elles seules.
 sans_p_241 <- function(s) {
   length(NP_241) == 14L && all(is.na(valeur(s, NP_241))) && all(etat_de(s, NP_241) == "contraint_par_lissage") &&
-    !anyNA(valeur(s, PRODUITES_241)) && all(etat_de(s, PRODUITES_241) == "produite") &&
+    identical(etat_de(s, "signes/esperance_positifs_h0"), "produite") && !is.na(valeur(s, "signes/esperance_positifs_h0")) &&
+    statut_dit_etat(s, NP_241[-(1:2)]) && !anyNA(valeur(s, PRODUITES_241)) && all(etat_de(s, PRODUITES_241) == "produite") &&
     all(etat_de(s, MC_241) == "non_etabli_sous_lissage")
 }
 
@@ -121,12 +130,10 @@ verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_so
 # tests/unitaires/test_vocabulaire_transition.R).
 SVL_TETE <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE, "tete")
 HVL_TETE <- tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE, "tete")
-verifier("A élément tete de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE : mêmes (statistique, grandeur, sous_h0) que l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE ; textes de la spécification (ddl n - somme des leviers retenus, M417 ; p asymptotiques, Monte-Carlo, SMR, complément des tests, sous-groupes S5) ; statuts_validation(\"lissee\")", {
+verifier("A élément tete de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE : mêmes (statistique, grandeur, sous_h0) que l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE ; textes de la spécification (ddl n - somme des leviers retenus, M417 ; p asymptotiques, Monte-Carlo, SMR, signes, suites et Wilcoxon après ajustement (#650), sous-groupes S5) ; statuts_validation(\"lissee\")", {
   a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- SVL_TETE
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
-  cpl <- paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des résidus voisine",
-               "de 0, corrélation locale négative), niveau non établi ; si n - somme des leviers retenus < 1 : non",
-               "produit (état contraint_par_lissage)")
+  insuffisant <- " ; si n - somme des leviers retenus < 1 : non produit (état contraint_par_lissage)"
   ne <- paste("non produit : A_c dépend des décès observés par le lissage, aucune loi de D_c sous une hypothèse nulle",
               "n'est établie ; état non_etabli_sous_lissage")
   limite <- c(khi2_pearson = paste(" ; constats de simulation du projet : quand des attendus A_c sont très faibles, cette p est souvent",
@@ -173,12 +180,36 @@ verifier("A élément tete de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE : mêmes (st
                                                                                             "erreur_monte_carlo")],
                    fixed = TRUE)) && sum(b$grandeur %in% c("p_monte_carlo", "erreur_monte_carlo")) == 10L,
     ne = identical(c(k("residus", "esperance_au_dela_2"), k("residus", "esperance_au_dela_3"),
-                     k("khi2_pearson", "variance_h0"), k("signes", "esperance_positifs_h0"),
-                     b$statut[b$statistique == "fluctuation"]), rep(ne, 8L)),
+                     k("khi2_pearson", "variance_h0"), b$statut[b$statistique == "fluctuation"]), rep(ne, 7L)),
     smr = identical(k("smr", "p_centrale"), "non produit : table lissée ajustée sur ces décès ; état contraint_par_lissage") &&
       startsWith(k("smr", "smr"), "descriptif : O / A ; égal à 1 par construction sous wh_poisson"),
-    cpl = all(vapply(strsplit(NP_241[-(1:2)], "/", fixed = TRUE), function(x)
-      identical(k(x[1L], x[2L]), paste0(a$statut[a$statistique == x[1L] & a$grandeur == x[2L]], cpl)), NA)),
+    # Textes de la spécification du 01/01/2027, § 9.4 (#650).
+    signes = all(vapply(c("statistique", "p_asymptotique", "p_exacte"), function(g) identical(k("signes", g), paste(
+      "non produite : la table est ajustée sur ces observations ; la loi « une chance sur deux » rejette une table juste",
+      "quand des attendus sont très faibles, et la loi calculée sur les attendus ne rejette presque jamais, que la table",
+      "soit juste ou non (constats de simulation du projet) ; lire positifs et esperance_positifs_h0, et le test des",
+      "suites ; état non_etabli_sous_lissage ; si n - somme des leviers retenus < 1 : état contraint_par_lissage")), NA)),
+    esperance_positifs = identical(k("signes", "esperance_positifs_h0"), paste(
+      "descriptif : somme sur C+ de P(X_c - A_c > 1e-10 A_c), X_c de loi de Poisson de moyenne A_c, attendus tenus pour",
+      "connus ; à comparer à positifs ; très inférieure à la moitié des cellules quand beaucoup d'attendus sont faibles")),
+    wilcoxon = all(vapply(c("variance", "statistique", "p_asymptotique", "p_exacte"), function(g) identical(k("wilcoxon", g), paste(
+      "non produite : la table est ajustée sur ces observations ; l'hypothèse de différences symétriques rejette une table",
+      "juste quand des attendus sont très faibles, et le test ne rejette presque jamais sinon (constats de simulation du",
+      "projet) ; état non_etabli_sous_lissage ; si n - somme des leviers retenus < 1 : état contraint_par_lissage")), NA)),
+    runs_moments = all(vapply(c("esperance", "variance"), function(g) identical(k("runs", g), paste0(
+      "moments de la loi de runs/p_exacte, somme sur les séquences : résultat exact pour des attendus connus d'avance, ",
+      "approximation ici, la table étant ajustée sur ces observations", insuffisant)), NA)),
+    runs_asymptotique = all(vapply(c("statistique", "p_asymptotique"), function(g) identical(k("runs", g), paste0(
+      "asymptotique pour des attendus connus d'avance : (R - esperance) / sqrt(variance), loi normale centrée réduite, ",
+      "queue inférieure ; approximation ici, la table étant ajustée sur ces observations ; état variance_nulle (NA) ",
+      "quand R est certain", insuffisant)), NA)),
+    runs_exacte = identical(k("runs", "p_exacte"), paste0(
+      "P(R <= r), conditionnellement à (n+, n-) par séquence, signes indépendants de probabilité P(X_c > A_c), X_c de loi ",
+      "de Poisson de moyenne A_c : loi exacte pour des attendus connus d'avance (récurrence sur les cellules, convolution ",
+      "par séquence, arithmétique flottante) ; elle redonne la loi des ordres équiprobables quand ces probabilités sont ",
+      "égales ; approximation ici, la table étant ajustée sur ces observations : niveau non établi, inférieur à alpha ",
+      "dans les constats de simulation du projet ; peu puissante, et presque sans puissance quand l'ajustement est ",
+      "souple ; produite si la somme des n est au plus N_MAX_RUNS_EXACT", insuffisant)),
     mu_lis = grepl("mu_lis = -ln(1 - g)", k("r2", "valeur"), fixed = TRUE) &&
       grepl("q_lis = g", k("distance_probabilites", "valeur"), fixed = TRUE),
     s5 = all(vapply(c("bornes_exactes", "p_valeurs", "p_valeurs_asymptotiques"), function(g)
@@ -192,10 +223,10 @@ verifier("A STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE et HYPOTHESE_VALIDATION_LISSEE
                                                              use.names = FALSE))
   length(s) > 1L && all(Encoding(s) == "UTF-8") && all(validUTF8(s))
 })
-verifier("A HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE : sous tete et contrat, dit qu'aucune p n'est produite sous un ddl < 1 (#241 ; littéral d'actuary)",
+verifier("A HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE : sous tete et contrat, suites jugées sur les attendus, aucune p des signes ni de Wilcoxon (#650), aucune p sous un ddl < 1 (#241 ; littéral de la spécification du 01/01/2027, § 16.3)",
          all(vapply(tablexp:::HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE, endsWith, NA, paste(
-           "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
-           "n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ; unités d'observation",
+           "et les p des suites, attendus tenus pour connus d'avance, au statut d'approximation non établie ; aucune p des",
+           "signes ni de Wilcoxon ; aucune p n'est produite si n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ; unités d'observation",
            "indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."))))
 verifier("A chaque élément de HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE égal à la mention validation_h0_lissee de l'élément de même etat_de de MENTIONS_RAPPORT_PAR_ETAT_DE (copie de R/rapport.R ; élément contrat, #479) ; élément tete égal à MENTIONS_RAPPORT",
          identical(HVL_TETE, unname(tablexp:::MENTIONS_RAPPORT[["validation_h0_lissee"]])) &&
@@ -435,7 +466,7 @@ local({
     r <- rejouer_fiche(j4, x4$fiche)
     identical(r$construction$etapes$validation, x4$etapes$validation) && identical(r$construction$table, x4$table)
   })
-  verifier("C ddl total autour de 1 (#241), 42 cellules, z = 3 : h = 1e-8 et 1e-3 (ddl < 1, aucun segment n'interpole) non produites ; h = 1e-2 (ddl > 1) produites : p de X2 et G2 identical() à pchisq(statistique, ddl), signes, suites et Wilcoxon identical() à ceux des mêmes cellules sous independante (identité exacte)", {
+  verifier("C ddl total autour de 1 (#241), 42 cellules, z = 3 : h = 1e-8 et 1e-3 (ddl < 1, aucun segment n'interpole) non produites ; h = 1e-2 (ddl > 1) produites : p de X2 et G2 identical() à pchisq(statistique, ddl), suites identical() à la loi sur les attendus des mêmes cellules (lois_runs_attendus()), signes et Wilcoxon non_etabli_sous_lissage (#650), esperance_positifs_h0 identical() à celle des mêmes cellules sous independante (identité exacte)", {
     x <- lapply(c(1e-8, 1e-3, 1e-2), function(h)
       construire_table(JEU, ROLES, plan_l(lissage = modifyList(L3, list(parametre_lissage = h)))))
     d <- lapply(x, ddl_p)
@@ -447,11 +478,20 @@ local({
     tous(list(ddl = d[[1L]]$valeur[1L] > 0 && d[[2L]]$valeur[1L] > 0.5 && d[[2L]]$valeur[1L] < 1 && d[[3L]]$valeur[1L] > 1,
               interp = !any(vapply(d, function(y) any(y$de$interpolation_exacte), NA)),
               sans_p = d[[1L]]$sans_p && d[[2L]]$sans_p,
-              produites = all(etat_de(s, NP_241) == "produite") && !anyNA(valeur(s, NP_241)),
+              produites = all(etat_de(s, setdiff(NP_241, NE_650)) == "produite") && !anyNA(valeur(s, setdiff(NP_241, NE_650))),
+              non_etablies = length(NE_650) == 7L && all(etat_de(s, NE_650) == "non_etabli_sous_lissage") && all(is.na(valeur(s, NE_650))),
               khi2 = identical(valeur(s, NP_241[1:2]),
                                stats::pchisq(valeur(s, c("khi2_pearson/statistique", "deviance/statistique")),
                                              d[[3L]]$valeur[1L], lower.tail = FALSE)),
-              autres = identical(valeur(s, NP_241[-(1:2)]), valeur(i, NP_241[-(1:2)]))))
+              esperance = identical(valeur(s, "signes/esperance_positifs_h0"), valeur(i, "signes/esperance_positifs_h0")),
+              suites = {
+                l <- tablexp:::lois_runs_attendus(tablexp:::signe_residu(v$evenements - v$attendus, v$attendus), v$attendus,
+                                                  match(v$sexe, c("F", "H")))
+                m <- tablexp:::moments_lois_runs(l, valeur(s, "runs/runs")); z <- m$ecart / sqrt(m$variance)
+                identical(valeur(s, paste0("runs/", c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte"))),
+                          c(m$esperance, m$variance, z, stats::pnorm(z),
+                            sum(tablexp:::convoluer_lois_runs(l)[seq_len(valeur(s, "runs/runs") + 1)])))
+              }))
   })
 })
 verifier("C p asymptotiques de X2 et G2 produites (état produite) bien que parametres_estimes soit NA : pchisq(statistique, n - somme des nu_s, queue supérieure) (identité exacte ; ADR 0017, point 5.1)", {
@@ -468,15 +508,14 @@ verifier("C attendus : qx_table = g de la table lissée, taux_table = -log1p(-g)
   identical(CV$qx_table, tl$qx) && identical(CV$taux_table, -log1p(-tl$qx)) &&
     identical(CV$attendus, CV$exposition_centrale * -log1p(-tl$qx)) && identical(CV[c("sexe", "age")], tl[c("sexe", "age")])
 })
-verifier("C états : bornes, p et racine cubique du SMR contraint_par_lissage ; espérances, variance_h0, fluctuation, p et erreurs de Monte-Carlo non_etabli_sous_lissage ; colonnes fluctuation_* NA ; aucun tirage", {
+verifier("C états : bornes, p et racine cubique du SMR contraint_par_lissage ; espérances, variance_h0, fluctuation, p et erreurs de Monte-Carlo, signes et Wilcoxon (#650) non_etabli_sous_lissage ; signes/esperance_positifs_h0 produite, somme des P(X_c > A_c) ; colonnes fluctuation_* NA ; aucun tirage", {
   smr_h0 <- paste0("smr/", c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale",
                              "z_racine_cubique", "p_racine_cubique"))
   mc <- c("p_monte_carlo", "erreur_monte_carlo")
   ne <- c("residus/esperance_au_dela_2", "residus/esperance_au_dela_3", "khi2_pearson/variance_h0",
           paste0("khi2_pearson/", c("groupes", "statistique_regroupee", "esperance_regroupee_h0")), "deviance/statistique_regroupee",
-          "signes/esperance_positifs_h0", paste0("fluctuation/", c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
-                                                                    "hors_intervalle_asymptotique",
-                                                                    "esperance_hors_intervalle_asymptotique")),
+          NE_650, paste0("fluctuation/", c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
+                                           "hors_intervalle_asymptotique", "esperance_hors_intervalle_asymptotique")),
           as.vector(outer(c("khi2_pearson", "deviance", "signes", "runs", "wilcoxon"), mc, paste, sep = "/")))
   cles <- paste(ST$statistique, ST$grandeur, sep = "/")
   autres <- setdiff(cles, c(smr_h0, ne))
@@ -486,6 +525,8 @@ verifier("C états : bornes, p et racine cubique du SMR contraint_par_lissage ; 
     autres = all(etat_de(ST, autres) == "produite") && !anyNA(valeur(ST, autres)),
     fluctuation = all(vapply(CV[grep("^fluctuation_", names(CV))], function(v) all(is.na(v)), NA)) &&
       length(grep("^fluctuation_", names(CV))) == 4L,
+    esperance = proche(valeur(ST, "signes/esperance_positifs_h0"),
+                       sum(1 - stats::ppois(CV$attendus[CV$etat == "retenue"], CV$attendus[CV$etat == "retenue"])), 1e-12, 0),
     tirages = identical(V$resultat$monte_carlo$tirages_effectues, 0L),
     statuts = identical(ST$statut, SVL_TETE$statut[
       SVL_TETE$statistique != "sous_groupes"])))
@@ -516,7 +557,7 @@ verifier("C1 SMR sous pondération exposition (type B) : O - A égal à l'écart
             smr = proche(abs(valeur(ST, "smr/smr") - 1), abs(ecart) / A, rel = 0, abs = 1e-8 * sum(JEU$evenements) / A),
             voisin = abs(valeur(ST, "smr/smr") - 1) < 0.01))
 })
-verifier("C borne du ddl total (#241 ; statistiques_validation(), trois cellules fabriquées) : somme_ddl = n - 1 (ddl identical() à 1) -> p des cinq tests produites ; juste au-dessus, ddl nul et ddl négatif -> aucune, sans avertissement de R ; résidus tous nuls sous le seuil : contraint_par_lissage l'emporte sur aucun_residu_non_nul", {
+verifier("C borne du ddl total (#241 ; statistiques_validation(), trois cellules fabriquées) : somme_ddl = n - 1 (ddl identical() à 1) -> p de X2, de G2 et des suites produites, signes et Wilcoxon non_etabli_sous_lissage (#650) ; juste au-dessus, ddl nul et ddl négatif -> aucune, sans avertissement de R ; résidus tous nuls sous le seuil : contraint_par_lissage l'emporte sur aucun_residu_non_nul", {
   A <- 100 * rep(-log1p(-0.03), 3)
   sv <- function(somme, D = c(3, 5, 2)) tryCatch(
     tablexp:::statistiques_validation(D, c(100, 100, 100), rep(0.03, 3), A / 100, A, rep("retenue", 3), rep(1L, 3),
@@ -525,15 +566,16 @@ verifier("C borne du ddl total (#241 ; statistiques_validation(), trois cellules
     warning = function(w) NULL)
   un <- sv(2); dessous <- sv(2 + 4 * .Machine$double.eps); nul <- sv(3); negatif <- sv(3.5)
   tous(list(
-    un = identical(valeur(un, "khi2_pearson/ddl"), 1) && all(etat_de(un, NP_241) == "produite") &&
-      !anyNA(valeur(un, NP_241)),
+    un = identical(valeur(un, "khi2_pearson/ddl"), 1) && all(etat_de(un, setdiff(NP_241, NE_650)) == "produite") &&
+      !anyNA(valeur(un, setdiff(NP_241, NE_650))) && all(etat_de(un, NE_650) == "non_etabli_sous_lissage") &&
+      all(is.na(valeur(un, NE_650))),
     dessous = valeur(dessous, "khi2_pearson/ddl") < 1 && valeur(dessous, "khi2_pearson/ddl") > 1 - 1e-15 &&
       sans_p_241(dessous),
     nul = identical(valeur(nul, "khi2_pearson/ddl"), 0) && sans_p_241(nul),
     negatif = !is.null(negatif) && identical(valeur(negatif, "deviance/ddl"), -0.5) && sans_p_241(negatif),
     residus_nuls = sans_p_241(sv(3, D = A))))
 })
-verifier("C ddl total < 1 (#241) : contraint_par_lissage l'emporte sur ex_aequo (JEU, segment F recopié de H, z = 3, h = 1e-8) et sur effectif_au_dela_n_max (10 001 cellules fabriquées, ddl nul), états que les mêmes cellules portent sous independante (identité exacte)", {
+verifier("C ddl total < 1 (#241) : contraint_par_lissage l'emporte sur ex_aequo (JEU, segment F recopié de H, z = 3, h = 1e-8) et sur effectif_au_dela_n_max (10 001 cellules fabriquées en 101 séquences, ddl nul), états que les mêmes cellules portent sous independante (identité exacte)", {
   j <- JEU
   for (n in c("evenements", "exposition_initiale", "exposition_centrale")) j[[n]][j$sexe == "F"] <- j[[n]][j$sexe == "H"]
   v <- construire_table(j, ROLES, plan_l(lissage = modifyList(LISSAGE, list(ordre_difference = 3, parametre_lissage = 1e-8))))$
@@ -547,7 +589,7 @@ verifier("C ddl total < 1 (#241) : contraint_par_lissage l'emporte sur ex_aequo 
   n <- tablexp:::N_MAX_RUNS_EXACT + 1
   q <- rep(0.03, n); Ec <- 100 + seq_len(n) / n; A <- Ec * -log1p(-q); D <- rep_len(c(3, 5, 2), n)
   grand <- lapply(list(independante = NULL, lissee = n), function(s)
-    sv(if (is.null(s)) "independante" else "lissee", D, Ec, q, A, rep(1L, n), seq_len(n), s))
+    sv(if (is.null(s)) "independante" else "lissee", D, Ec, q, A, rep(1:101, each = 100L, length.out = n), seq_len(n), s))
   px <- c("runs/p_exacte", "wilcoxon/p_exacte")
   tous(list(
     ddl = valeur(v$statistiques, "khi2_pearson/ddl") > 0 && valeur(v$statistiques, "khi2_pearson/ddl") < 1,
@@ -556,6 +598,25 @@ verifier("C ddl total < 1 (#241) : contraint_par_lissage l'emporte sur ex_aequo 
     ex_aequo = sans_p_241(v$statistiques),
     effectif_ailleurs = identical(etat_de(grand$independante, px), rep("effectif_au_dela_n_max", 2L)),
     effectif = sans_p_241(grand$lissee)))
+})
+verifier("C suites sous lissee (#650) : valeur de la spécification (A = 0,01 x 2 et 25 x 4, D = 0, 0, 30, 20, 30, 20 : R = 5, n+ = 2, p exacte 1 ; D = 0, 0, 20, 30, 30, 20 : R = 3, p exacte 0,496511722487881) ; n+ = 0 ou (1, 1) : p exacte 1, variance_nulle ; résidus tous nuls : aucun_residu_non_nul ; 10 001 résidus en 101 séquences : effectif_au_dela_n_max, moments et p asymptotique produits", {
+  sv <- function(D, A, sequence = rep(1L, length(A))) tablexp:::statistiques_validation(
+    D, rep(1e4, length(A)), -expm1(-A / 1e4), A / 1e4, A, rep("retenue", length(A)), sequence, seq_along(A), 0.95, "lissee", 9,
+    1L, NULL, 0, etat_de = "tete", methode_positionnement = NULL)$statistiques
+  A <- c(0.01, 0.01, 25, 25, 25, 25)
+  p <- paste0("runs/", c("statistique", "p_asymptotique", "p_exacte"))
+  nulle <- function(s) identical(etat_de(s, p), c("variance_nulle", "variance_nulle", "produite")) && identical(valeur(s, p), c(NA, NA, 1)) &&
+    identical(valeur(s, "runs/variance"), 0)
+  cinq <- sv(c(0, 0, 30, 20, 30, 20), A); trois <- sv(c(0, 0, 20, 30, 30, 20), A)
+  grand <- sv(rep_len(c(0, 30, 20, 26), 10001), rep_len(c(0.01, 25, 25, 25), 10001), rep(1:101, each = 100L, length.out = 10001))
+  tous(list(
+    cinq = identical(valeur(cinq, c("signes/positifs", "runs/runs")), c(2, 5)) && proche(valeur(cinq, "runs/p_exacte"), 1, 1e-14, 0),
+    trois = identical(valeur(trois, "runs/runs"), 3) && proche(valeur(trois, "runs/p_exacte"), 0.496511722487881, 1e-14, 0),
+    un_signe = nulle(sv(c(0, 0, 20), A[c(1, 2, 3)])), un_de_chaque = nulle(sv(c(0, 30), A[2:3])),
+    nuls = identical(etat_de(sv(c(25, 25), A[3:4]), p), rep("aucun_residu_non_nul", 3L)) &&
+      identical(etat_de(sv(c(25, 25), A[3:4]), NE_650), rep("non_etabli_sous_lissage", 7L)),
+    grand = identical(etat_de(grand, c("runs/p_exacte", "runs/p_asymptotique", "runs/variance")),
+                      c("effectif_au_dela_n_max", "produite", "produite")) && is.na(valeur(grand, "runs/p_exacte"))))
 })
 verifier("C statistiques_validation() : somme_ddl requise sous la seule relation lissee (erreur de programmation)", {
   sv <- function(rel, somme) tablexp:::statistiques_validation(c(3, 5), c(100, 100), rep(0.03, 2), rep(-log1p(-0.03), 2),
@@ -678,9 +739,11 @@ verifier("D rapport figé : titre propre à la relation lissee, mentions validat
     mc = grepl(e(m[["validation_monte_carlo_lissee"]]), h, fixed = TRUE),
     hypotheses = grepl(e(paste(
       "Sous la relation « lissee », aucune p-valeur n'a de niveau établi, la table étant ajustée sur ces mêmes",
-      "décès : ni les p-valeurs asymptotiques de X² et G², ni les p-valeurs asymptotiques et exactes des signes, des",
-      "suites et de Wilcoxon, calculées sous leurs hypothèses propres (colonne statut) ; aucune p-valeur de",
-      "Monte-Carlo n'est produite.")), h, fixed = TRUE) &&
+      "décès : ni les p-valeurs asymptotiques de X² et G², ni celles des suites, calculées comme si les attendus",
+      "étaient connus d'avance (colonne statut). Aucune p-valeur n'est produite pour les signes ni pour Wilcoxon ; le",
+      "nombre de signes positifs se lit à côté de son espérance. Aucune p-valeur de Monte-Carlo n'est produite. Ces",
+      "tests peuvent ne rien signaler quand le lissage donne des taux presque nuls entre deux âges à décès : lire aussi",
+      "la colonne qx de la table lissée et, sous la méthode wh_poisson, sa colonne borne_sup_credibilite.")), h, fixed = TRUE) &&
       !grepl(e(m[["validation_hypotheses_tests"]]), h, fixed = TRUE),
     sans_table = !grepl(e(m[["validation_sans_verdict_table"]]), h, fixed = TRUE)))
 })
