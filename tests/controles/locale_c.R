@@ -58,12 +58,15 @@
 #       enfin chaque table embarquée est lue et passe l'étape (d) de
 #       controler_forme_tables() (TF 00-02 reste refusée sous son motif
 #       connu), et la propriété « admis implique écrit et relu » des chaînes
-#       de table_reference() (propriete_chaines_table(), #417) ;
+#       de table_reference() (propriete_chaines_table(), #417) ; et les textes
+#       du suivi d'expérience (textes_suivi(), #668) : pour tous les plans de
+#       plans_suivi_reference(), fiche, plan, rapport figé, aller-retour
+#       identical(), bilan du rejeu et avertissements ; messages de refus ;
 #    3. les textes (fiche, plan et rapport figé de tous les plans de
 #       plans_reference() et des trois constructions synthétiques, bilan du
 #       rejeu et messages de refus de R1, refus d'intégrité de R15, messages
-#       de refus par module) écrits sous C et sous UTF-8 sont comparés
-#       octet à octet. Aucune différence n'est admise : à entrées, rôles,
+#       de refus par module, textes du suivi) écrits sous C et sous UTF-8 sont
+#       comparés octet à octet. Aucune différence n'est admise : à entrées, rôles,
 #       plan et graine identiques sur la même machine, la locale ne change
 #       aucun octet de la fiche, du plan ni du rapport, empreinte du
 #       code (MD5 du relevé des MD5 de R/*.R, fait à l'installation :
@@ -83,6 +86,7 @@ LOCALES_UTF8 <- c("C.UTF-8", "C.utf8", "en_US.UTF-8")  # comme tests/harnais.R
 LOCALE_INVENTEE <- "xx_XX.UTF-8"  # comme tests/harnais.R (critère de #109)
 IDENTIFIANTS_SYNTHETIQUES <- c("S_gm", "S_logistique", "S_constante")  # #156 : tables synthétiques lues par une construction
 IDENTIFIANTS <- paste0("R", 1:36)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée) ; R25 à R27 : #530, #529, #485, marge de prudence (sur q_x, sur l'intensité avec une structure déclarée, neutre avec la fermeture des tables de comparaison) ; R28 et R29 : #588, #589, positionnement par les méthodes brass et glm_reference sur TD 88-90 embarquée ; R30 et R31 : #190, plusieurs contrats par tête, en stocks successifs et en lignes ; R32 : #627, taux bruts pondérés par les montants ; R33 : #632, #633, table finale pondérée par les montants ; R34 et R35 : #644, étape incertitude ; R36 : #531, marge par quantile du bootstrap
+IDENTIFIANTS_SUIVI <- c("R37", "R38", "R39")  # #668 : plans de suivi (plans_suivi_reference()), textes de textes_suivi()
 
 # Orchestration commune (installer, executer, avec_environnement, duree,
 # ecart_octets : tests/controles/orchestration_locale.R, #117), chargée dans
@@ -387,6 +391,9 @@ travailleur <- function(args) {
   # Une entrée par plan (`entree`, ADR 0009, point 4.1 amendé), chaque entrée
   # distincte tirée une seule fois.
   entrees <- entrees_des_plans(plans_reference())
+  # Constructions suivies par un plan de suivi (#668), gardées pour textes_suivi().
+  suivies <- unlist(lapply(plans_suivi_reference(), `[[`, "construction_suivie"))
+  constructions <- list()
   # IDENTIFIANTS (comparaison octet à octet du processus principal) couvre
   # tous les plans de plans_reference() : un plan ajouté sans mise à jour de
   # IDENTIFIANTS serait construit ici et jamais comparé.
@@ -394,12 +401,18 @@ travailleur <- function(args) {
   if (!identical(unname(ids_plans), IDENTIFIANTS))
     defauts <- c(defauts, sprintf("plans_reference() (%s) different de IDENTIFIANTS (%s)",
                                   paste(ids_plans, collapse = ", "), paste(IDENTIFIANTS, collapse = ", ")))
+  # De même pour les plans de suivi (#668).
+  ids_suivi <- vapply(plans_suivi_reference(), function(p) p$identifiant, "")
+  if (!identical(unname(ids_suivi), IDENTIFIANTS_SUIVI))
+    defauts <- c(defauts, sprintf("plans_suivi_reference() (%s) different de IDENTIFIANTS_SUIVI (%s)",
+                                  paste(ids_suivi, collapse = ", "), paste(IDENTIFIANTS_SUIVI, collapse = ", ")))
   for (p in plans_reference()) {
     id <- p$identifiant
     jeu <- entrees[[p$entree]]
     d <- function(m) defauts <<- c(defauts, sprintf("%s : %s", id, octets_bruts(m)))
     r <- tryCatch({
       x <- construire_table(jeu$donnees, jeu$roles, p$plan, tables_reference = tables_du_plan(p))
+      if (id %in% suivies) constructions[[id]] <- x
       f <- x$fiche
       tf <- ecrire_fiche(f); tp <- ecrire_plan(f$plan)
       if (!is.raw(tf) || !is.raw(tp)) stop("texte non écrit en octets (raw)")
@@ -491,6 +504,8 @@ travailleur <- function(args) {
     if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
     cat(sprintf("  %s : %s\n", id, if (length(defauts) && any(startsWith(defauts, paste0(id, " :")))) "ECHEC" else "ok"))
   }
+  # Plans de suivi (#668) : fiche, plan, rapport figé, bilan du rejeu et refus.
+  defauts <- c(defauts, textes_suivi(sortie, constructions, octets_bruts))
   # Tables synthétiques lues par une construction (#156 ; M500) : le nom et la
   # source des trois constructeurs sont des textes du moteur marqués UTF-8
   # (texte_moteur()) ; non marqués, ils sont refusés sous la locale C par
@@ -770,7 +785,8 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   if (length(defauts)) echec()
   for (c_ in cas) {
-    cat(sprintf("  %s, fiche, plan et rapport figé, sous LC_ALL=%s :\n", paste(IDENTIFIANTS, collapse = ", "), c_$locale))
+    cat(sprintf("  %s, fiche, plan et rapport figé, sous LC_ALL=%s :\n",
+                paste(c(IDENTIFIANTS, IDENTIFIANTS_SUIVI), collapse = ", "), c_$locale))
     e <- executer(script, racine, c_$lib, environnement_locale(c_$locale), c_$attendu, c_$sortie)
     cat(paste0("  ", e$sortie), sep = "\n")
     cat(sprintf("  durée : %s\n", e$duree))
@@ -822,10 +838,23 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
       defauts <- c(defauts, sprintf("modules.refus.txt : messages de refus par module sous C différents de ceux sous %s (%s)",
                                     utf8, ecart_octets(a, b)))
   }
-  if (n_comparees != 3L * (length(IDENTIFIANTS) + length(IDENTIFIANTS_SYNTHETIQUES)) + 4L && !length(defauts)) defauts <- "nombre de textes comparés inattendu"
+  # Textes du suivi (#668).
+  noms_suivi <- c(sprintf("%s.%s.txt", rep(IDENTIFIANTS_SUIVI, each = 4L), c("fiche", "plan", "rapport", "bilan")),
+                  "suivi.refus.txt")
+  for (nom in noms_suivi) {
+    f <- file.path(vapply(cas, `[[`, "", "sortie"), nom)
+    if (!all(file.exists(f))) { defauts <- c(defauts, sprintf("%s : texte du suivi absent", nom)); next }
+    a <- readBin(f[1L], "raw", file.size(f[1L])); b <- readBin(f[2L], "raw", file.size(f[2L]))
+    n_comparees <- n_comparees + 1L
+    if (!length(a) || !identical(a, b))
+      defauts <- c(defauts, sprintf("%s : texte du suivi écrit sous C différent de celui écrit sous %s (%s)", nom, utf8, ecart_octets(a, b)))
+  }
+  if (n_comparees != 3L * (length(IDENTIFIANTS) + length(IDENTIFIANTS_SYNTHETIQUES)) + 4L + length(noms_suivi) && !length(defauts))
+    defauts <- "nombre de textes comparés inattendu"
   if (length(defauts)) echec()
-  cat(sprintf("  OK : %d textes (fiche, plan et rapport figé de %s, bilan du rejeu et messages de refus de R1, refus d'intégrité du rapport et de l'export sur R15, messages de refus par module) identiques octet à octet sous C et sous %s ; aller-retour identical() ; durée totale %s.\n",
-              n_comparees, paste(c(IDENTIFIANTS, IDENTIFIANTS_SYNTHETIQUES), collapse = ", "), utf8, duree(t_debut)))
+  cat(sprintf("  OK : %d textes (fiche, plan et rapport figé de %s, bilan du rejeu et messages de refus de R1, refus d'intégrité du rapport et de l'export sur R15, messages de refus par module ; suivi : fiche, plan, rapport figé et bilan du rejeu de %s, messages de refus) identiques octet à octet sous C et sous %s ; aller-retour identical() ; durée totale %s.\n",
+              n_comparees, paste(c(IDENTIFIANTS, IDENTIFIANTS_SYNTHETIQUES), collapse = ", "),
+              paste(IDENTIFIANTS_SUIVI, collapse = ", "), utf8, duree(t_debut)))
   invisible(TRUE)
 }
 
