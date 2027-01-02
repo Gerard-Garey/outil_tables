@@ -4225,12 +4225,13 @@ table_colonnes <- function(v, chemin) {
 # l'objet (segments de chemin de la fiche, segments_texte() et
 # joindre_chemin()) : table de lignes chemin | type | longueur | valeurs (les
 # lignes du texte de la grammaire 1, texte_objet()), interrompue par une table
-# de colonnes à chaque data.frame ; structure seule pour CHEMINS_STRUCTURE_SEULE ;
-# racine absente : « absent de l'objet ». `m` : mentions choisies par
+# de colonnes à chaque data.frame ; structure seule pour CHEMINS_STRUCTURE_SEULE
+# et pour les chemins qui nomment `en_structure` (mention de chacun, à la place de
+# structure_seule), propres à l'appelant ; racine absente : « absent de l'objet ». `m` : mentions choisies par
 # ecrire_rapport() (élément de MENTIONS_RAPPORT_PAR_ETAT_DE). `apres` : lignes
 # HTML insérées après la table de colonnes du chemin qui les nomme. Lecture
 # sans dispatch, la même que celle de texte_objet() (#313).
-lignes_racines <- function(x, racines, m, apres = list()) {
+lignes_racines <- function(x, racines, m, apres = list(), en_structure = character(0)) {
   sortie <- character(0)
   en_cours <- character(0)
   fermer <- function() {
@@ -4254,7 +4255,7 @@ lignes_racines <- function(x, racines, m, apres = list()) {
     else vecteur(n, joindre_chemin(chemin, "@noms"))
   }
   structure_seule <- function(v, chemin) {
-    mention <- echapper_html(m[["structure_seule"]])
+    mention <- echapper_html(if (chemin %in% names(en_structure)) en_structure[[chemin]] else m[["structure_seule"]])
     if (is.data.frame(v)) {
       # Lecture sans dispatch (.row_names_info(), attr()), la même que celle du
       # contrôle 6 : une classe de l'entrée définissant dim() ou names() ne
@@ -4276,7 +4277,7 @@ lignes_racines <- function(x, racines, m, apres = list()) {
     # (type_non_canonique, chemin cité), y compris aux chemins que l'empreinte
     # du résultat exclut (fiche/versions, fiche/plateforme...).
     if (classe_bytes(v)) return(vecteur(v, chemin))
-    if (chemin %in% CHEMINS_STRUCTURE_SEULE) return(structure_seule(v, chemin))
+    if (chemin %in% c(CHEMINS_STRUCTURE_SEULE, names(en_structure))) return(structure_seule(v, chemin))
     if (is.null(v)) return(ligne(chemin, "NULL", texte_entier(0L, chemin), ""))
     if (is.data.frame(v)) {
       fermer()
@@ -5025,6 +5026,11 @@ SECTIONS_RAPPORT_SUIVI <- data.frame(
     character(0))),
   stringsAsFactors = FALSE)
 
+# Table citée en structure seule (ADR 0012, point 2.7), en plus de
+# CHEMINS_STRUCTURE_SEULE, sous une table de génération : son volume croît avec la grille
+# (segments, années de naissance, âges, années), non avec la base.
+CHEMIN_STRUCTURE_GENERATION <- "etapes/exposition/resultat/exposition"
+
 # Textes fixes du document, marqués UTF-8 ; noms ASCII. Rédigés par regulatory et
 # actuary (docs/recherche/2026-12-31-suivi-experience-rapport-textes-regulatory.md,
 # § 2) : un texte modifié repasse le contrôle des expressions proscrites
@@ -5155,6 +5161,17 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
   exposition_generation = paste(
     "Table de génération : le suivi ajoute l'année de naissance (generation) aux clés de segmentation de cette étape.",
     "Elle ne figure donc pas dans la segmentation du plan."),
+  exposition_generation_structure = paste(
+    "Table de génération : l'exposition est découpée par année de naissance, et etapes/exposition/resultat/exposition",
+    "peut porter beaucoup de lignes sans exposition ni décès, d'autant plus que la période est longue. Cette table est",
+    "donc citée en structure seule (chemin, type et dimension), quelle que soit la taille de la base ; ses valeurs,",
+    "dont les colonnes exposition_jours et sorties_concurrentes, restent dans l'objet. L'exposition centrale et les",
+    "décès de chaque cellule qui a une exposition ou un décès sont dans suivi/resultat/cellules."),
+  structure_seule_generation = "non reproduites (table de génération : voir la mention de cette section)",
+  cellules_generation = paste(
+    "Table de génération : seules figurent ici les cellules qui ont une exposition ou un décès. Les autres lignes de la",
+    "table d'exposition n'ajoutent rien à l'exposition ni aux décès de ce document ; leur nombre n'entre que dans la",
+    "dimension de cette table et dans etapes/exposition/diagnostics/cellules."),
   non_compares_generation = paste(
     "Table de génération : une cellule réunit un âge, une année de naissance et, si l'exposition est découpée par",
     "année, une année civile. generation_hors_table : la table n'a de valeur à aucun âge pour cette année de naissance",
@@ -5425,7 +5442,7 @@ cles_mentions_suivi <- function(x) {
          recouvrement_agregats_sans_annee = declare("mention_agregats_sans_annee"))),
     donnees_recues = si(unite_contrat = avertie && identical(unite, "contrat"),
                         unite_non_determinee = avertie && identical(unite, "non_determinee")),
-    etape_exposition = si(exposition_generation = generation),
+    etape_exposition = si(exposition_generation = generation, exposition_generation_structure = generation),
     comparaison = c(
       "lignes_sens", etats("lignes", "etat", "lignes_", ETATS_LIGNES_SUIVI),
       si(lignes_zone_fermee = "etat_age" %in% lire("suivi", "resultat", "lignes", "regroupement"), intervalle_table_exacte = aucun),
@@ -5439,6 +5456,7 @@ cles_mentions_suivi <- function(x) {
          tests_generation = generation && !is.na(p("hypothese_nulle"))),
       etats("ages", "etat_fluctuation", "ages_", ETATS_FLUCTUATION_SUIVI), si(ages_generation = generation)),
     structure = etats("structure", "etat_construction", "structure_", ETATS_STRUCTURE_SUIVI),
+    cellules = si(cellules_generation = generation),
     limites = c("jugement", "non_produit"))
 }
 
@@ -5463,7 +5481,8 @@ corps_section_suivi <- function(x, k, m, cles) {
   c(if (identical(id, "portee")) c(paragraphe(m[["portee"]]), paragraphe(lu("definition_attendus"))),
     if (!is.null(hypothese) && !is.na(hypothese)) paragraphe(hypothese),
     vapply(cles[[id]], mention, "", USE.NAMES = FALSE),
-    lignes_racines(x, racines, m))
+    lignes_racines(x, racines, m, en_structure = if (identical(lu("axe_table"), "generation"))
+      stats::setNames(m[["structure_seule_generation"]], CHEMIN_STRUCTURE_GENERATION)))
 }
 
 # Rapport figé de l'objet `suivi` x, appelé par ecrire_rapport() : contrôles

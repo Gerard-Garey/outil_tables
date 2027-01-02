@@ -1583,6 +1583,28 @@ verifier("table de génération avec marge : table avant marge de mêmes génér
        axe = controle(refus_de(suivre_g(list(tv = TG, av = T_HF), p)), "avant_marge_discordante", fragment = "une seule des deux"))
 })
 
+verifier("cellules restituées sous une table de génération (#663) : celles qui ont une exposition ou un décès, comptées comme reçues ; table d'exposition entière dans l'objet ; une année sans exposition garde ses lignes ; sous une table du moment, l'état sans_exposition reste", {
+  ex <- S_G$etapes$exposition$resultat$exposition
+  vide <- ex$exposition_centrale == 0 & ex$evenements == 0
+  c_ <- S_G$suivi$resultat$cellules
+  recues <- function(x) { i <- x$suivi$diagnostics$identite; i$recus[i$grandeur == "cellules"] }
+  cle <- function(d) paste(d$sexe, d$generation, d$age, d$annee, d$exposition_centrale, d$evenements)
+  # Entrées au plus tôt le 01/01/2021 : aucune exposition en 2020. Décès un 1er janvier, seul dans sa cellule : sans exposition.
+  d <- JEU_L[JEU_L$sexe == "H" & JEU_L$date_entree >= D_("2021-01-01"), names(JEU_L) != "groupe"]
+  d <- rbind(JEU_L[JEU_L$sexe == "H" & JEU_L$date_entree < D_("2021-01-01") & is.na(JEU_L$date_sortie), names(JEU_L) != "groupe"], d)
+  d$date_entree <- pmax(d$date_entree, D_("2021-01-01"))
+  d <- rbind(d, transform(d[1L, ], id_contrat = 1e6, id_tete = 1e6, date_naissance = D_("1925-07-01"), date_sortie = D_("2022-01-01"), cause_sortie = "deces"))
+  s <- suivre_g(donnees = d)
+  annees <- lignes_de(s, "annee")
+  cs <- s$suivi$resultat$cellules
+  m <- suivre_g(list(tv = T_HF))$suivi$resultat$cellules
+  tous(exposees = !any(c_$etat == "sans_exposition") && identical(as.numeric(nrow(c_)), recues(S_G)) && setequal(cle(c_), cle(ex[!vide, ])),
+       rangs = identical(rownames(c_), as.character(seq_len(nrow(c_)))), entiere = sum(vide) > 100L && identical(nrow(ex), S_G$etapes$exposition$diagnostics$cellules),
+       annee_vide = identical(annees$annee, 2020:2023) && identical(annees$etat[1:2], c("aucune_cellule_comparee", "produite")),
+       deces_seul = identical(cs$etat[cs$exposition_centrale == 0], "evenement_sans_exposition"),
+       moment = any(m$etat == "sans_exposition"))
+})
+
 # --- J. une table par sexe, table de génération « ensemble » (#663 ; points 2.1 et 3) ----------
 
 # Plan sous une table par sexe, clés h et f ; `avant` : clés des tables avant marge.

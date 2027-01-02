@@ -304,7 +304,8 @@ verifier("mentions affichées (valeur calculée à la main), section par section
   sections("lignes", "donnees_recues", character(0))
   # Table de génération, une section par mention ; rien sous une autre table (VUES, plus bas).
   sections("generation", "table_suivie", c("table_reference", "table_embarquee", "table_generation", "table_par_sexe", "marge_sans_marge"))
-  sections("generation", "etape_exposition", "exposition_generation")
+  sections("generation", "etape_exposition", c("exposition_generation", "exposition_generation_structure"))
+  sections("generation", "cellules", "cellules_generation")
   sections("generation", "non_compares", c("non_compares_lecture", "non_compares_generation", "lignes_exclues"))
   sections("generation", "tests", c(NA, "tests_produite", "tests_generation", "ages_produite", "ages_generation"))
   sections("generation_marge", "tests", c(NA, "tests_produite", "tests_table_avant_marge", "tests_generation", "ages_produite", "ages_table_non_testee",
@@ -333,12 +334,13 @@ verifier("textes lus dans l'objet : définition des attendus sous portee ; hypot
 VUES <- lapply(stats::setNames(names(CAS), names(CAS)), function(cas) unlist(lapply(IDS, affichees, cas = cas)))
 verifier("chaque mention paraît dans un cas au moins, et une fois au plus par document", {
   vues <- unique(unlist(VUES))
-  # Hors des paragraphes du corps : titre, et fins des deux mentions en deux morceaux.
-  jamais <- setdiff(names(M_), c(vues, "titre_document", "selection_fin", "lecture_7_fin"))
-  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 76L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
+  # Hors des paragraphes du corps : titre, et fins des deux mentions en deux morceaux ; cellule d'un tableau.
+  jamais <- setdiff(names(M_), c(vues, "structure_seule_generation", "titre_document", "selection_fin", "lecture_7_fin"))
+  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 79L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
 })
 verifier("mentions d'une table de génération : toutes, et elles seules, sous axe_table = generation (tests_generation si des tests sont produits) ; table_par_sexe si deux clés ; aucune ailleurs", {
-  g <- c("table_generation", "exposition_generation", "non_compares_generation", "tests_generation", "ages_generation")
+  g <- c("table_generation", "exposition_generation", "non_compares_generation", "tests_generation", "ages_generation",
+         "exposition_generation_structure", "cellules_generation")
   e <- vapply(names(CAS), function(n) {
     p <- CAS[[n]]$suivi$parametres
     attendues <- c(if (p$axe_table == "generation") setdiff(g, if (is.na(p$hypothese_nulle)) "tests_generation"), if (length(p$cle) == 2L) "table_par_sexe")
@@ -347,6 +349,20 @@ verifier("mentions d'une table de génération : toutes, et elles seules, sous a
   tous(accord = if (all(e)) TRUE else names(CAS)[!e], generation = sum(vapply(VUES, function(v) "table_generation" %in% v, NA)) == 5L,
        autres = !any(vapply(L_[setdiff(names(CAS), c("generation", "generation_marge", "generation_inconnu", "generation_ensemble", "par_sexe_marge"))],
                             function(l) any(grepl("Table de génération", l, fixed = TRUE)), NA)))
+})
+verifier("table d'exposition : structure seule sous une table de génération, chemin, type et dimension cités, aucune valeur ; en entier sous toute autre table ; cellules rendues en entier", {
+  chemin <- "etapes/exposition/resultat/exposition"
+  titre <- paste0("<caption><code>", chemin, "</code>")
+  e <- vapply(names(CAS), function(n) {
+    s <- section(L_[[n]], "etape_exposition"); d <- CAS[[n]]$etapes$exposition$resultat$exposition
+    seule <- sum(startsWith(s, paste0("<tr><td>", chemin, "</td><td>data.frame</td><td>", nrow(d), "</td><td>non reproduites (table de génération : voir la mention de cette section) ; colonnes : "))) == 1L
+    entiere <- sum(startsWith(s, paste0(titre, " : data.frame ; lignes : ", nrow(d), " ;"))) == 1L
+    c_ <- paste0("<caption><code>suivi/resultat/cellules</code> : data.frame ; lignes : ", nrow(CAS[[n]]$suivi$resultat$cellules), " ;")
+    croit <- any(startsWith(s, paste0("<tr><td>", chemin, "</td>")) & grepl("volume croissant avec la base", s, fixed = TRUE))
+    !croit && identical(c(seule, entiere), if (CAS[[n]]$suivi$parametres$axe_table == "generation") c(TRUE, FALSE) else c(FALSE, TRUE)) &&
+      sum(startsWith(section(L_[[n]], "cellules"), c_)) == 1L
+  }, NA)
+  if (all(e)) TRUE else names(CAS)[!e]
 })
 verifier("table_par_sexe, marge sur un seul sexe : la mention renvoie à suivi_table_avec_marge, qui cite dans le rapport la seule table modifiée, et son sexe", {
   a <- section(L_$par_sexe_marge, "avertissements")

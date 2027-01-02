@@ -7665,7 +7665,8 @@ observations_generation <- function(observations) {
 # portefeuille, et non avec ses seuls âges observés. Ces lignes restent en majorité
 # sans exposition sur une longue période découpée par année : la table d'exposition
 # croise les âges de chaque génération avec toutes les années, alors qu'une génération
-# n'a que deux âges par année civile. Elles sont gardées, à l'état sans_exposition.
+# n'a que deux âges par année civile. calculer_suivi() les garde pour tous ses calculs,
+# à l'état sans_exposition, et ne les restitue pas.
 # Ordre : segment (clés de segmentation, dans l'ordre de la table d'exposition), âge,
 # année, génération. Rend les éléments `cellules` et `segment` de grille_plage(), plus
 # la colonne `generation`.
@@ -8290,6 +8291,13 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
                if (!identical(suivi$recouvrement, "aucun")) "lignes/bornes", if (!is.null(sans_test)) "ages/fluctuation")
   statuts <- STATUTS_SUIVI[!(STATUTS_SUIVI$grandeur %in% absents), ]
   rownames(statuts) <- NULL
+  # Sous une table de génération, les cellules sans exposition ni décès, hors de
+  # l'identité, ne sont pas restituées ; ôtées après tout calcul, pour qu'une année sans
+  # exposition garde ses lignes. La table de l'étape `exposition` les porte toutes.
+  if (generation) {
+    cel <- cel[cel$etat != "sans_exposition", , drop = FALSE]
+    rownames(cel) <- NULL
+  }
   definition <- DEFINITION_ATTENDUS_SUIVI
   if (generation) {
     statuts$statut[match(names(STATUTS_GENERATION_SUIVI), statuts$grandeur)] <- unname(STATUTS_GENERATION_SUIVI)
