@@ -142,6 +142,8 @@ Aucune p, aucun état, aucun verdict, aucune table finale ne change.
 | Après #666 | `2e8c906236954fb1fb504e23f9880bca` | `0f8e9e725b0256174783706c8460f365` |
 | **Final** | **`6cc4f18eb1a5c044ae4be8c2823f176d`** | **`0f8e9e725b0256174783706c8460f365`** |
 
+*[Note de la session principale, 02/01/2027 : la valeur finale de R10 est `c998b6b03ca6c3d012c5ac9d3fb0beef`, et non `6cc4f18eb1a5c044ae4be8c2823f176d`, qui venait d'une installation du paquet sous la locale C, où six textes étaient altérés (positions 7, 8, 16, 39, 48 et 58). Confirmé par `actuary` et par l'audit ; `completer()` marque désormais ces textes, et les deux installations donnent la même valeur.]*
+
 Au commit de #673, les transitions des deux issues déclarent cette valeur finale pour R10. Au commit de #666 seul, la valeur est l'intermédiaire.
 
 **R38** : l'empreinte de son résultat change aussi, sans qu'aucune valeur comparée ne bouge. Elle couvre l'empreinte du code de la construction suivie (`CHEMINS_HORS_RESULTAT` ne l'exclut pas) et change donc à tout commit du moteur. Elle est masquée dans la comparaison : R38 n'est pas à régénérer.
