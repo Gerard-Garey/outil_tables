@@ -112,9 +112,9 @@ Puis, par le suivi (`module = "suivi"`) : table finale absente (`table_suivie_sa
 
 Sous `construction`, les trois derniers paramètres sont refusés (`parametre_inattendu`) : tout se lit dans l'objet.
 
-3.2. **Une table par sexe : forme admise par la grammaire, refusée en B78** (`table_par_sexe_non_produite`), codée avec #663 (TGH05 et TGF05). L'adapter réunira alors les tables en une forme interne de clé `sexe`. Une seule construction par suivi : elle porte déjà ses segments.
+3.2. **Une table par sexe : forme admise par la grammaire, refusée en B78** (`table_par_sexe_non_produite`), codée avec #663 (TGH05 et TGF05). L'adapter réunira alors les tables en une forme interne de clé `sexe`. Une seule construction par suivi : elle porte déjà ses segments. *[02/01/2027 : codée, refus levé ; voir (aq)]*
 
-3.3. **Table avant marge** (M1292). Sous `construction` : lue dans l'objet. Sous `reference` : clé `avant_marge`, admise seulement si `marge` vaut `avec_marge` (sinon `marge_incoherente`), et de mêmes clés, modalités et âges que la table suivie (sinon `avant_marge_discordante`). Les lignes O/A sont rendues pour la table suivie, puis pour la table avant marge si elle est connue. **Les tests ne portent que sur une table sans marge** : la table suivie si elle est sans marge ou de marge non déclarée (avec mention), sinon la table avant marge, sinon aucun test. La règle vaut aussi quand la marge n'est neutre que pour certaines tables.
+3.3. **Table avant marge** (M1292). Sous `construction` : lue dans l'objet. Sous `reference` : clé `avant_marge`, admise seulement si `marge` vaut `avec_marge` (sinon `marge_incoherente`), et de mêmes clés, modalités et âges que la table suivie (sinon `avant_marge_discordante`). Les lignes O/A sont rendues pour la table suivie, puis pour la table avant marge si elle est connue. **Les tests ne portent que sur une table sans marge** : la table suivie si elle est sans marge ou de marge non déclarée (avec mention), sinon la table avant marge, sinon aucun test. La règle vaut aussi quand la marge n'est neutre que pour certaines tables. *[02/01/2027 : table avant marge par sexe ; voir (aq)]*
 
 ### 4. Axe de génération (question 4) — prévu ici, codé avec #663
 
@@ -124,7 +124,7 @@ Sous `construction`, les trois derniers paramètres sont refusés (`parametre_in
 
 4.3. **Refus de B78** : table à colonne `generation` : `table_generation_non_admise`, message « non produit par cette version, #663 ». Table à colonne `annee` : `table_annee_non_admise` (v2). Avec #663 : recette sans date de naissance : `generation_sans_date_naissance`.
 
-4.4. **Coût** (mesure V). *Mesuré* : + 2 % de durée et + 13 % de mémoire à 3·10⁶ têtes sur 10 ans. La table d'exposition passe de 1 690 à 17 590 lignes ; la grille dense de `grille_plage()`, de 1 700 à 144 500 cellules, dont 2 % exposées. *Estimé, non mesuré* : à 10 segments, 100 générations, 100 âges et 30 années, la grille dense compterait 3·10⁶ cellules. #663 mesure ce cas ; si la grille dense pèse, l'appariement du suivi se fera sur les lignes de la table d'exposition, sous le même critère d'égalité (point 5.5).
+4.4. **Coût** (mesure V). *Mesuré* : + 2 % de durée et + 13 % de mémoire à 3·10⁶ têtes sur 10 ans. La table d'exposition passe de 1 690 à 17 590 lignes ; la grille dense de `grille_plage()`, de 1 700 à 144 500 cellules, dont 2 % exposées. *Estimé, non mesuré* : à 10 segments, 100 générations, 100 âges et 30 années, la grille dense compterait 3·10⁶ cellules. #663 mesure ce cas ; si la grille dense pèse, l'appariement du suivi se fera sur les lignes de la table d'exposition, sous le même critère d'égalité (point 5.5). *[02/01/2027 : cas mesuré, appariement fait sur ces lignes ; voir (ao)]*
 
 ### 5. Exécution et lieux du code (question 5)
 
@@ -187,7 +187,7 @@ Il n'a pas de champ `table`. Aucun champ de `construction` n'est renommé ni ré
 | Ordre | État | Cellule | Classement |
 |---|---|---|---|
 | 1 | `sans_exposition` | ni exposition, ni décès | hors de l'identité : ni comparée, ni non comparée |
-| 2 | `age_hors_table`, `generation_hors_table` (#663) | sans valeur dans la table | non comparée |
+| 2 | `age_hors_table`, `generation_hors_table` (#663) | sans valeur dans la table *[02/01/2027 : l'année de naissance est jugée d'abord ; voir (ap)]* | non comparée |
 | 3 | `evenement_sans_exposition` | décès sans exposition ; recette `agregats` seule (*constaté* sur quatre essais, avis) *[31/12/2026 : inexact, aussi sous une recette en lignes ; seconde annotation, (aj)]* | non comparée |
 | 4 | `taux_table_egal_un` | q = 1 (fin de table, ω) | non comparée |
 | 5 | `evenement_sous_taux_nul`, `taux_table_nul` | q = 0, avec ou sans décès | non comparée |
@@ -596,7 +596,7 @@ Le rapport (#661) choisit ses mentions sur ces valeurs : en ajouter une est une 
   - **de toute racine absente**, sauf `fiche/hypotheses_recette`, conditionnel : sinon une mention qui dépend d'un état disparaîtrait sans bruit. Ce second refus ne vaut que pour le suivi.
 - **Liste fermée** : `SECTIONS_RAPPORT_SUIVI`, de mêmes colonnes utiles que `SECTIONS_RAPPORT`.
 
-**(ab) Points 11.1 et 11.4 : document.** `ecrire_rapport(x)` : classe exacte `suivi`, document du suivi ; sinon, chemin actuel. Le squelette HTML (en-tête, sommaire, sections, octets) devient une fonction commune aux deux. La section « Rapport figé du suivi » de `R/rapport.R` se place entre `ecrire_rapport()` et l'export : elle reste sous le contrôle statique du test (aucun `format`, `sprintf`…).
+**(ab) Points 11.1 et 11.4 : document.** *[02/01/2027 : ordre des sections changé, M1327 ; voir (ar)]* `ecrire_rapport(x)` : classe exacte `suivi`, document du suivi ; sinon, chemin actuel. Le squelette HTML (en-tête, sommaire, sections, octets) devient une fonction commune aux deux. La section « Rapport figé du suivi » de `R/rapport.R` se place entre `ecrire_rapport()` et l'export : elle reste sous le contrôle statique du test (aucun `format`, `sprintf`…).
 
 | Ordre | Section | Racines | Mentions (clés de (ac)) |
 |---|---|---|---|
@@ -785,3 +785,61 @@ Les autres formes de (y) à (ah) relues dans ce diff sont celles de l'ADR. *Ajou
 **(an) Point 6.2 : statut `lignes_exclues`** (complément de #667, M1319) : texte de la spécification, § 9.7. Il dit qu'un agrégat au nombre d'événements illisible ou hors de la plage des entiers est d'issue inconnue, ce que le code fait depuis (ak).
 
 **Effet sur les résultats** : R37 et R38, sur visa (V1). Aucun rapport, aucune borne, aucun décompte ne change.
+
+**Suite, seconde branche du suivi, 02/01/2027 : (ao) à (as).** *Rédigée par `architect` (Opus, sans Fable), étape (3) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `eeea91c`, après le code de #663 : étape (3a), `98415fb`, et étape (3b), `eeea91c`. **Statut : proposée le 02/01/2027, à accepter par le mainteneur.** (ao) à (ar) consignent ce qui est codé et conforme au présent ADR ; (as) nomme ce qui attend une réponse. Textes et fond : `docs/recherche/2027-01-02-suivi-generation-specification-actuary.md` (« spécification de #663 ») et `…-visa-regulatory.md` (« visa »). (a) à (an) ne sont pas réécrits ; cinq repères datés sont ajoutés, aux points 3.2, 3.3, 4.4 et 7.3 (rang 2) et à (ab).*
+
+**(ao) Points 4.1, 4.4 et 7.2 : sous une table de génération, les cellules sont les lignes de la table d'exposition.** Le point 4.4 demandait de mesurer la grille dense à 10 segments : elle compte six fois plus de cellules que la table d'exposition. L'appariement se fait donc sur les lignes de celle-ci (`cellules_generation_suivi()`), et non sur `grille_plage()`, que garde une table du moment.
+
+| 3·10⁶ têtes | Table d'exposition | Grille dense | Cellules comparées | Table de génération | Table du moment, avant #663 |
+|---|---|---|---|---|---|
+| 1 segment, 10 ans | 13 030 lignes | 80 520 | 2 371 | 27,3 s ; 4,60 Go | 26,6 s ; 4,57 Go |
+| 10 segments, 10 ans | 129 200 lignes | 805 200 | 23 538 | 28,9 s ; 4,02 Go | 27,9 s ; 4,84 Go |
+| 10 segments, 30 ans | 1 152 180 lignes | non mesurée | 74 193 | 46,8 s ; 7,96 Go | 42,3 s ; 8,30 Go |
+
+- *Mesures de `coder-approfondi`, une par cas, hôte de session ; relues dans leur sortie par `architect`.* La grille dense à 10 segments et 10 ans prend 32,3 s et 4,11 Go.
+- **Ce que le point 4.4 n'avait pas vu** : ces lignes sont elles-mêmes surtout vides quand la période est longue. L'étape `exposition` croise, pour chaque année de naissance, tous ses âges et toutes les années, alors qu'une génération n'a que deux âges par année civile. Elles sont gardées, à l'état `sans_exposition`, hors de l'identité (point 7.3, rang 1). Effet sur la taille du rapport : (as).
+- **Forme du point 4.2 tenue** : colonne `generation` de `cellules`, `axe_table` à `generation`, une ligne `generation_hors_table` par table dans `non_compares`. Ces valeurs n'existent que sous une telle table. `R/exposition.R` n'a pas changé.
+
+**(ap) Point 7.3, rang 2 : l'année de naissance est jugée d'abord, l'âge ensuite.** Le rang 2 citait deux motifs sans dire lequel l'emporte. Tranché par `actuary-approfondi` (spécification de #663, § 1) :
+- `generation_hors_table` : la table n'a aucune valeur pour cette année de naissance, quel que soit l'âge, dans la modalité de sexe de la cellule ;
+- `age_hors_table` : elle en a pour cette année de naissance, mais pas à cet âge.
+
+Motif : avec l'ordre inverse, `age_hors_table` aurait deux sens, et le classement d'une cellule dépendrait des autres générations. Aucun total ne dépend de ce choix. Sous une table du moment, seul `age_hors_table` existe.
+
+**(aq) Points 3.2, 3.3, 4.3 et 7.4 : une table par sexe, table « ensemble » de génération, table avant marge.**
+- **Une table par sexe** : `cle` porte exactement deux noms, `H` et `F`, dans un ordre sans effet. L'adapter réunit les deux tables en une forme interne de clé `sexe` ; le résultat est `identical()` à celui des mêmes valeurs reçues en une table à deux sexes (*rapporté*, test unitaire). Les deux tables ont le même axe. Leurs âges et leurs générations peuvent différer, comme ceux de TGH05 et de TGF05.
+- **Table « ensemble » de génération**, dont la table unique 2024 : admise, avec ou sans sexe dans la segmentation, sous les mêmes protections qu'une table du moment sans sexe.
+- **Table avant marge** : comparée à la table suivie du même sexe (mêmes modalité, générations et âges). Une marge sur un seul sexe est admise : la même clé est alors donnée des deux côtés pour l'autre sexe, et l'avertissement ne cite que la table modifiée.
+- **Refus** :
+
+| Code | Changement |
+|---|---|
+| `table_par_sexe_non_produite` | disparaît, comme le prévoyait le point 3.2 |
+| `table_generation_non_admise` | ne vise plus que deux tables d'axes différents |
+| `generation_sans_date_naissance` | créé, comme le prévoyait le point 4.3 |
+| `cle_table_invalide` | aussi un seul sexe nommé, ou `avant_marge` d'une autre forme que `cle` |
+| `table_modalite_absente` | aussi la table donnée pour un sexe qu'elle ne porte pas |
+| `table_sexes_ambigus` | aussi la table donnée pour un sexe et qui en porte un autre |
+| `avant_marge_discordante` | aussi des générations différentes |
+
+- `table_annee_non_admise` ne change pas.
+
+**(ar) Points 6 et 11, (ab) et (ac) : textes et ordre du document.**
+- **Objet** : sous une table de génération, l'hypothèse des tests et les statuts `ages` et `tests` sont remplacés, et la définition des attendus est complétée. Aucun champ nouveau ; `VERSION_FICHE_SUIVI` reste 1.
+- **Mentions, 70 textes → 76** (*vérifié*) : `table_generation`, `exposition_generation`, `non_compares_generation`, `tests_generation`, `ages_generation`, choisies par `axe_table` ; `table_par_sexe`, si `cle` a deux valeurs. Textes d'`actuary-approfondi`, visés par `regulatory-approfondi`.
+- **« En général »** : une table sans sexe ne permet pas d'attendre 1 par sexe, sauf cas particulier. `table_sans_sexe` et l'avertissement `suivi_table_unique_par_sexe` le disent désormais ainsi.
+- **Ordre des sections (M1327)** : `comparaison`, `non_compares` et `tests` passent des rangs 12 à 14 aux rangs 5 à 7, juste après `declarations`. L'ordre relatif des seize autres sections et les racines de chacune sont inchangés (*vérifié*, `SECTIONS_RAPPORT_SUIVI` à `4748094` et à `eeea91c`). Le tableau de (ab) se lit avec ces nouveaux rangs.
+
+**(as) Soumis au mainteneur, sans réponse au 02/01/2027.** Aucun de ces trois points n'est décidé par la présente annotation.
+1. **Cellules vides et taille du rapport** (points 4.4, 6.3, 7.3 et 11, (ab)). À 3·10⁶ têtes, 10 segments et 30 ans, le rapport pèse 354,7 Mo (*mesuré* par `coder-approfondi`, sortie relue).
+   - **Proposé, sous une table de génération seulement** : `suivi/resultat/cellules` ne garde que les cellules qui ont une exposition ou un décès ; le rapport cite `etapes/exposition/resultat/exposition` en structure seule (règle de l'ADR 0012, point 2.7). L'objet garde la table d'exposition entière.
+   - **Effet** : 1 152 180 cellules → 74 287, et 354,7 → 16,0 Mo (*rapporté*).
+   - **Le retrait se ferait après tous les calculs**. Fait avant, il ôterait de `lignes` une année sans aucune observation, au lieu de la rendre à l'état `aucune_cellule_comparee` (spécification de #663, § 7).
+   - **Filtrer au rendu est exclu** par l'ADR 0012, point 2.2.
+   - **État** : correctif prêt et audité, non appliqué (`docs/recherche/2027-01-02-suivi-generation-patchs-en-attente.md`) ; `eeea91c` garde toutes les cellules. À trancher avant la création de R39, qui fixera la forme de `cellules`. Si la réponse est oui, une annotation décrira la forme retenue, ici et à l'ADR 0012.
+2. **Un sexe suivi sous la table embarquée de l'autre** : refusé aujourd'hui, par l'effet de la clé exacte (point 7.2). C'est une limite de l'outil, non une règle de droit (visa, § 2). Est soumis : garder ce refus en v1 et nommer l'écart dans E2.18.
+3. **Champ légal de la table unique 2024** : mention recommandée par `regulatory-approfondi`, qu'aucun texte n'exige (visa, § 3). Correctif prêt et audité, non appliqué (même fichier).
+
+**Effet sur les résultats de (ao) à (ar)** : aucun sur R1 à R38. Seuls changent les octets des rapports de R37 et de R38, dont les sections changent d'ordre (*rapporté*, message de `eeea91c` ; CI verte sur ce commit, *vérifié*). Le contrôle « table de génération » est tenu : attendus et exposition égaux à un calcul tête par tête, à moins de 1e-12 en relatif (*rapporté*, `98415fb`).
+
+Issue : #663. Décisions M1290, M1327, M1345. Branche `claude/suivi-experience-suites` (B79), PR #669.

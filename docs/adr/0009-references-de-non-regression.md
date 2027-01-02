@@ -2529,3 +2529,17 @@ Tout autre chemin en écart est une régression. Hormis le seuil, des *valeurs* 
 **Effet sur les résultats** : aucun par la présente annotation ; ceux de #667 et de #650 relèvent des visas V1 et V2. Un constat suivra (R).
 
 Issues : #667, #650. Décisions M1325, M1331 à M1336. ADR 0015, 0017 et 0029, annotations du même jour. Branche `claude/suivi-experience-suites` (B79), PR #669.
+
+## Annotation du 2 janvier 2027 — constat après l'étape (R) de B79 : dix-neuf références régénérées, transitions #667 et #650 closes
+
+*Rédigée par `architect` (Opus, sans Fable) le 02/01/2027, sur `eeea91c` (B79, PR brouillon #669). **Statut : constat**, annoncé par l'annotation précédente ; aucune décision. Rien de ce qui précède n'est réécrit.*
+
+- **Régénération** : commit `7749fd9`, le 01/01/2027, par le workflow de la CI (exécution 53212671959, sur `b0de86c`, en `success`, *vérifié*). Elle porte sur les dix-neuf références annoncées en (a), et sur elles seules (*vérifié*, `git diff`). Les MD5 des fichiers sont ceux du message du commit (*vérifié*).
+- **Écarts** : chaque valeur changée figure aux tableaux visés de #667 (V1, M1341) et de #650 (V2, M1344). Aucun autre écart, aucune table finale changée ; corps des dix-neuf autres références identiques (*rapporté*, message du commit).
+- **(b) et (c), transitions** : `TRANSITIONS_EN_COURS` est de nouveau vide (*vérifié*). La comparaison stricte est redevenue un test ordinaire.
+- **(d) à (f), critère** : 640 clés dans `TOLERANCES`, 12 lignes dans `VALIDATION_HORS_TABLE_LISSEE`, 20 dans `ECHELLES_ABSOLUES`, comme annoncé (*vérifié*).
+- **Depuis** : le code de #663 (`98415fb`, `eeea91c`) ne change aucune de ces références ; CI verte sur `eeea91c` (*vérifié*). R39 n'est pas créée.
+
+**Effet sur les résultats** : aucun par la présente annotation.
+
+Issues : #667, #650. Décisions M1341, M1344, M1345. Branche `claude/suivi-experience-suites` (B79), PR #669.
