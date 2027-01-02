@@ -25,7 +25,8 @@
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R39, #663, à créer sur visa ; vide auparavant, depuis la
+#  SANS_REFERENCE : vide depuis la création de R39 (#663) à l'étape (C) de B79, sur
+#  la CI, exécution 53279035915 sur 9176758f ; vide aussi auparavant, depuis la
 #  création de R37 et R38 (#661) à l'étape (R) de
 #  B78, sur la CI, exécution 53001681600 sur e99c22f ; vide aussi
 #  auparavant, depuis la création de R36 (#531) à l'étape (R2) de
@@ -502,8 +503,9 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # (exécution 53001681600, sur e99c22f), après deux productions comparées et
 # le visa du mainteneur ; leur boucle suit celle des constructions.
 # R39 (#663, B79, claude/suivi-experience-suites) : suivi sous une table de génération par
-# sexe ; à créer sur la CI, après le visa du mainteneur.
-SANS_REFERENCE <- c(R39 = "#663")
+# sexe ; créée à l'étape (C) de B79, sur la CI (exécution 53279035915, sur 9176758f), après
+# deux productions comparées et le visa du mainteneur (M1350).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
