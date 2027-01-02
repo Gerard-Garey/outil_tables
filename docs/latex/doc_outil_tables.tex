@@ -259,7 +259,7 @@ hypothèse) sont définis à la section~\ref{sec:statuts}.
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Élément}} & \textcolor{financeblue}{\textbf{Référence}} \\
 Cahier des charges & \code{docs/exigences.md} (exigences E1.1 à E5.5) \\
-Décisions d'architecture & \code{docs/adr/} (ADR 0002 à 0009 et 0011 à 0017) \\
+Décisions d'architecture & \code{docs/adr/} (ADR 0002 à 0009, 0011 à 0020, 0022 à 0025 et 0027 à 0029~; les autres portent sur l'organisation du projet) \\
 Moteur de calcul & package \code{tablexp} (\code{R/}), packages de priorité
 \code{base} seulement (ADR 0002) \\
 Interface & \code{app/app.R}, \code{app/affichage.R} (à venir~; aucun calcul) \\
@@ -20671,7 +20671,7 @@ par aucune fonction de \code{stats}~: leurs attendus sont calculés à la main.
 
 \medskip
 \code{tests/unitaires/test\_appellations.R} (issues~\#31 et~\#440~;
-décisions M267 et M268~; trente-deux tests) vérifie les textes des statuts, par des littéraux de
+décisions M267 et M268) vérifie les textes des statuts, par des littéraux de
 la spécification écrits en dur~: colonnes \code{statut} des lignes~8 et~9
 de \code{STATUTS\_BRUT} (condition de cellule observée entière) et
 \code{calcul} des lignes~3, 9 et~12 («~normal sur l'échelle de log mu~»,
@@ -20696,7 +20696,7 @@ trois estimateurs, des statuts de l'étape et de la fiche \code{identical()}
 
 \medskip
 \code{tests/unitaires/test\_independance\_unites.R} (issues~\#159, \#330,
-\#329, \#359, \#374, \#403, \#452, \#462, \#460, \#622 et~\#627, critères C1 à~C3~; cinquante-trois tests) vérifie la mention d'indépendance des unités, comptée par
+\#329, \#359, \#374, \#403, \#452, \#462, \#460, \#622 et~\#627, critères C1 à~C3) vérifie la mention d'indépendance des unités, comptée par
 ligne sur les octets, donc sans dépendre de la locale, chaque contrôle
 d'une table de statuts ou d'une hypothèse nulle qui est un jeu portant
 sur ses deux éléments, \code{tete} et \code{contrat} (issue~\#403)~: exactement une fois
@@ -20846,7 +20846,7 @@ d'identifiants essayé et admis (issue~\#622).
 
 \medskip
 \code{tests/unitaires/test\_vocabulaire\_transition.R} (issue~\#460,
-décisions M749 et M758~; quinze tests) vérifie le vocabulaire des
+décisions M749 et M758) vérifie le vocabulaire des
 événements de la transition dans les textes de statut et les
 hypothèses, hors mention d'indépendance~:
 \code{vocabulaire\_transition()} (ses trois formes sous chaque valeur
@@ -42557,11 +42557,32 @@ aucun seuil, ne rend aucun verdict et ne dit rien des causes d'un écart. Le
 maintien d'une certification et l'ajustement d'une hypothèse ne relèvent pas de
 l'outil.\par}
 
+\medskip
+{\sloppy \textbf{L'écart rendu n'est pas présenté comme celui de l'orientation~87} (décisions M1309 et
+M1329~; issue~\#664). Cette orientation de l'EIOPA, reprise par la notice de l'ACPR du 17/12/2015
+(§~161 et~162), dit que les entreprises «~devraient veiller~» (orientation) ou «~veillent~» (notice) à
+ce que la fonction actuarielle mette en évidence l'écart total entre les sinistres prévus et les
+sinistres effectivement observés, le ventile par sources principales, en analyse les raisons et, s'il
+ne semble pas être une aberration provisoire, émette des recommandations. Le suivi rend un écart en \textbf{nombre de décès}, à exposition
+\textbf{observée}, sur les cellules comparées, et le répartit par sous-groupes. Or ni l'orientation
+ni la notice ne définissent trois termes~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item «~sinistres~»~: un nombre, ou une charge de prestations~;
+  \item «~prévus~»~: d'après l'exposition projetée avant la période, ou d'après les hypothèses
+    appliquées à l'exposition observée~;
+  \item «~sources principales~»~: les sous-groupes où se répartit l'écart, ou les facteurs qui
+    l'expliquent.
+\end{itemize}
+Le projet ne choisit pas entre ces lectures~: l'outil ne présente ni son écart comme cet écart total,
+ni ses sous-groupes comme cette ventilation. Quelle que soit la lecture, l'analyse des raisons et les
+recommandations relèvent de la fonction actuarielle, et la prise en compte des données de marché et des
+tendances pertinentes (§~162) relève de l'entreprise.\par}
+
 \begin{encadre}
 \small
 {\sloppy\textbf{Écart nommé à E2.18.} L'exigence vise «~n'importe quelle table~»~; sa
 note de lecture nomme les principaux cas que l'outil refuse (décisions M1329 et M1347). Les
-tables de génération, dont la table unique 2024, et deux tables données une par
+tables de génération, dont la table unique 2024, et deux tables de même axe données une par
 sexe sont suivies (issue~\#663). Dans cette version, ne le sont pas~:
 \begin{itemize}[leftmargin=*, itemsep=1pt]
   \item une \textbf{table pondérée par les montants}, construite par l'outil
@@ -43942,7 +43963,7 @@ deux disent à qui revient le jugement~:
     et~272~; orientation~87 de l'EIOPA, reprise par la notice de l'ACPR du
     17~décembre~2015, §~161 et~162). Le rapport ne dit pas qu'il répond à
     l'orientation~87~: il ne porte ni sur l'écart entre exposition observée et exposition
-    prévue, ni sur les montants, et n'établit aucune cause~;
+    prévue, ni sur les montants, et n'établit aucune cause (section~\ref{sec:suivi-objet})~;
   \item \textbf{table certifiée}~: les statistiques à préparer sont celles que le
     certificateur a définies, et l'actuaire chargé du suivi se prononce sur le maintien ou
     l'abandon de la certification (Institut des actuaires, cahier des règles professionnelles, 2004,
@@ -53130,7 +53151,7 @@ E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité ent
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture~; tables du moment, sans évolution future de la mortalité, ce que disent le rapport figé et l'export (issue~\#628) (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; la méthode~4 du positionnement est reportée en v2, décision M1189~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
-E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; sur de nouvelles observations, \code{suivre\_experience()} produit les rapports observés~/ attendus, global et par sous-groupes, leurs intervalles et, sur le cumul des années, les tests ($X^2$ sur des âges regroupés, signes, suites)~; rapport figé et rejeu du suivi produits~; constat de simulation et contre-vérification par le package \code{survival}~; issues~\#658 à~\#662~; tables de génération, dont la table unique 2024, et deux tables données une par sexe suivies (issue~\#663)~; écart nommé (décisions M1329 et M1347)~: «~n'importe quelle table~» n'est tenu ni pour une table pondérée par les montants construite par l'outil (décisions M1307 et M1314), ni pour une table par année calendaire, ni pour une table de génération quand la date de naissance n'est pas connue, ni pour la table embarquée d'un sexe appliquée à l'autre~; une table importée ne distingue que le sexe~; l'écart calculé est en nombre de décès, à exposition observée, et ne couvre pas à lui seul l'écart total de l'orientation~87 (décision M1309, issue~\#664)~; rapports en montants~: E2.8) & \ref{sec:suivi}, \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
+E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; sur de nouvelles observations, \code{suivre\_experience()} produit les rapports observés~/ attendus, global et par sous-groupes, leurs intervalles et, sur le cumul des années, les tests ($X^2$ sur des âges regroupés, signes, suites)~; rapport figé et rejeu du suivi produits~; constat de simulation et contre-vérification par le package \code{survival}~; issues~\#658 à~\#662~; tables de génération, dont la table unique 2024, et deux tables données une par sexe suivies (issue~\#663)~; écart nommé (décisions M1329 et M1347)~: «~n'importe quelle table~» n'est tenu ni pour une table pondérée par les montants construite par l'outil (décisions M1307 et M1314), ni pour une table par année calendaire, ni pour une table de génération quand la date de naissance n'est pas connue, ni pour la table embarquée d'un sexe appliquée à l'autre~; une table importée ne distingue que le sexe~; l'écart calculé est en nombre de décès, à exposition observée, et n'est pas présenté comme l'écart total de l'orientation~87 (décisions M1309 et M1329, issue~\#664)~; rapports en montants~: E2.8) & \ref{sec:suivi}, \ref{sec:validation-statistiques}, \ref{sec:validation-ponderee} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut~; bootstrap par têtes, sous graine et à nombre de réplications déclaré, des tables lissées et positionnées, fermées ou non, table unique construite par l'outil comprise (étape \code{incertitude}~: intervalles percentiles et erreurs types des $q_x$ avant marge, erreur Monte-Carlo à part, statut asymptotique sans couverture garantie, aucun intervalle au-delà d'un quart de réplications refusées~; contrats tirés, avec avertissement, sans identifiant de tête~; refusée sous des agrégats, sous le rôle \code{montant} et sous \code{par\_annee}~; issue~\#643~; restituée par le rapport figé, signalée par l'export, lue par la marge par quantile (E2.16), figée par R34 à R36, couverture mesurée par un constat de simulation hors CI pour les deux lissages, le SMR et les quatre fermetures~; issues~\#644 et~\#648) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8), \ref{sec:incertitude}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale}, \ref{sec:non-regression} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; bornes et erreurs types par âge de la table finale avant marge quand l'étape \code{incertitude} les rend, la largeur elle-même n'étant pas calculée~; issue~\#644) & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:incertitude}, \ref{sec:rapport-fige} \\
 E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; marge par quantile de l'incertitude d'estimation, facteur calculé par table sur une rente déclarée d'après les réplications du bootstrap par têtes, au niveau et pour le risque déclarés, avec son erreur Monte-Carlo, échelle \code{intensite\_quantile}~; issue~\#531~; niveau atteint mesuré par un constat de simulation hors CI, issue~\#648) & \ref{sec:marge}, \ref{sec:marge-quantile}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
@@ -53172,7 +53193,8 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     SHA-256 \code{cdc88bcaf29ab2c4b1af3c62dae3082f}\allowbreak\code{876a153c4eb5b853574628c6a1fde524}),
     section~6, §~161 et~162, p.~36 (orientation~87), lus sur l'image par \code{regulatory} le
     31/12/2026, SHA-256 remesuré le même jour~; abrogation ou remplacement de cette
-    version~: aucune mention trouvée, statut non établi~; section~\ref{sec:suivi-rapport}.\par}
+    version~: aucune mention trouvée, statut non établi~; sections~\ref{sec:suivi-objet}
+    et~\ref{sec:suivi-rapport}.\par}
   \item J.\,H.~Ahrens, U.~Dieter, \emph{Computer methods for sampling from
     the exponential and normal distributions}, \emph{Communications of the
     ACM}, 15, 1972, p.~873--882 (cité par l'en-tête de la routine C
@@ -53188,7 +53210,8 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     (\url{https://www.eiopa.europa.eu/document/download/d362668c-e692-4059-b07f-2660d29a3ba9_fr}~;
     SHA-256 \code{23db927489d3006ff95a21455c36b112}\allowbreak\code{aa3c9e79c2b49c222d682cf98e518a69}),
     orientation~87, §~1.145 et~1.146, p.~31, lus sur l'image par \code{regulatory} le
-    31/12/2026, SHA-256 remesuré le même jour~; section~\ref{sec:suivi-rapport}.\par}
+    31/12/2026, SHA-256 remesuré le même jour~; sections~\ref{sec:suivi-objet}
+    et~\ref{sec:suivi-rapport}.\par}
   \item {\sloppy M.\,P.~Fay, \code{asht}~: \emph{Applied Statistical Hypothesis
     Tests}, package R, version 1.0.3, CRAN, archive du 20/08/2025
     (\url{https://cloud.r-project.org/src/contrib/asht_1.0.3.tar.gz}~; SHA-256
