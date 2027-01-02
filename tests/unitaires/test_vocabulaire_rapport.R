@@ -243,7 +243,11 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
 #    #650 : ef0af61a6e281b7b4d7ed9a66b2becf0 et f1e2c1976a2b36fa3e28df1175baf566 ;
 #    MD5 des 89 autres entrées (90 avant, 33a99cb1795be59bf8dabd1fc853acdc, avec
 #    l'ancienne validation_hypotheses_tests_lissee) :
-#    4dcea1c8bbb569420146c487396d069c, mesuré identique avant et après #650.
+#    4dcea1c8bbb569420146c487396d069c, mesuré identique avant et après #650 ;
+#  - validation_monte_carlo et validation_monte_carlo_positionnee (déjà à part),
+#    remesurées après #666 (erreur de Monte-Carlo des signes et de Wilcoxon) ; MD5
+#    avant #666 : b0ebbc1c0fca62ca4a053190b92e5f60 et
+#    e244864c1fd27784d89340aff3746901.
 MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur", "validation_lissee", "validation_h0_lissee",
                          "validation_hypotheses_tests", "validation_monte_carlo", "validation_monte_carlo_positionnee",
                          "validation_hypotheses_tests_lissee")
@@ -260,8 +264,8 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
       identical(empreinte(unname(MT[["validation_h0_lissee"]])), "430df6161e05c54eefa7d9dc2a20bc38") &&
       identical(empreinte(unname(MT[["validation_hypotheses_tests_lissee"]])), "2f82633852b96af1a6f71e61a7efe826") &&
       identical(empreinte(unname(MT[["validation_hypotheses_tests"]])), "58cb8d85655ade6ed5572431273a9eb2") &&
-      identical(empreinte(unname(MT[["validation_monte_carlo"]])), "b0ebbc1c0fca62ca4a053190b92e5f60") &&
-      identical(empreinte(unname(MT[["validation_monte_carlo_positionnee"]])), "e244864c1fd27784d89340aff3746901"),
+      identical(empreinte(unname(MT[["validation_monte_carlo"]])), "bdc41f759edc119ec6780a54eb1c0f0b") &&
+      identical(empreinte(unname(MT[["validation_monte_carlo_positionnee"]])), "9d15cd22de5a4dfcde536057c1a49561"),
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),

@@ -115,7 +115,9 @@ verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) 
   # intervalle qualifiées, 13 lignes ; avant #359 :
   # 8b23686a0db0aed8993e24c8fdbc62b4) puis par #667 (quatre lignes de plus,
   # X2 et G2 de Monte-Carlo sur des cellules regroupées, limites des p des
-  # signes et de Wilcoxon ; avant #667 : 571dbf165e06f7d2a95ed371558940ec),
+  # signes et de Wilcoxon ; avant #667 : 571dbf165e06f7d2a95ed371558940ec) puis
+  # par #666 (erreur de Monte-Carlo des signes et de Wilcoxon, deux lignes ;
+  # avant #666 : e3acb6250f31ec9d32f32a3ec78fcfc4),
   # valeur écrite en dur (identité exacte) : octets bruts des
   # chaînes (charToRaw, sans conversion), champs séparés par une tabulation,
   # lignes par un saut de ligne ; indépendante de la locale d'installation
@@ -143,7 +145,7 @@ verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) 
                         grepl("pbinom ; table positionnée sur ces données", k("signes", "p_exacte"), fixed = TRUE,
                               useBytes = TRUE))
                       TRUE else paste(grep("[^ ];", b$statut, useBytes = TRUE, value = TRUE), collapse = " | "),
-    independante = if (identical(unname(tools::md5sum(f)), "e3acb6250f31ec9d32f32a3ec78fcfc4")) TRUE
+    independante = if (identical(unname(tools::md5sum(f)), "7170cc2cc7a945b62fd2bce3b0c84d89")) TRUE
                    else "STATUTS_VALIDATION modifié")
 })
 verifier("A statuts_validation() : switch à trois valeurs, erreur de programmation par défaut", tous(

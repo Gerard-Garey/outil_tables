@@ -727,9 +727,7 @@ verifier("mêmes tests que la validation (identité exacte) : agrégats sans ann
   tous(valeurs = identical(tt$valeur[commun], lire(GRANDEURS_T[commun])) && sum(commun) == 13L,
        regroupes = t_(s, "khi2_pearson", "groupes") < t_(s, "khi2_pearson", "cellules") &&
          identical(s$suivi$parametres$seuil_attendus_regroupement, 10) && identical(x$etapes$validation$parametres$seuil_attendus_regroupement, 10),
-       erreurs = identical(tt$erreur_monte_carlo[c(5L, 14L)], lire(paste(c("khi2_pearson", "runs"), "erreur_monte_carlo"))),
-       # Seule valeur qui diffère : la p des signes est le double d'une proportion.
-       erreur_signes = identical(tt$erreur_monte_carlo[11L], sqrt(200 * tt$valeur[11L] * (2 - tt$valeur[11L])) / 201),
+       erreurs = identical(tt$erreur_monte_carlo[c(5L, 11L, 14L)], lire(paste(c("khi2_pearson", "signes", "runs"), "erreur_monte_carlo"))),
        fluctuation = identical(s$suivi$resultat$ages$observes_fluctuation_sup, c_$fluctuation_sup_exacte[c_$etat == "retenue"]) &&
          identical(s$suivi$resultat$ages$observes_fluctuation_inf, c_$fluctuation_inf_exacte[c_$etat == "retenue"]),
        tirages = identical(s$suivi$diagnostics$tirages, 200L))

@@ -2947,8 +2947,10 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle de",
     "survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
     "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
-    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
-    "distincte de l'erreur d'estimation."),
+    "faibles. Erreur de Monte-Carlo, due au nombre fini de réplications, distincte de l'erreur d'estimation :",
+    "e = sqrt(B p_MC (1 - p_MC)) / (B + 1) pour X², G² et les suites ; e = sqrt(B p_MC (2 - p_MC)) / (B + 1) pour",
+    "les signes et Wilcoxon, dont la p est le double d'une proportion ; cette seconde erreur est surestimée quand",
+    "p_MC est voisine de 1."),
   # Déclinaison de validation_monte_carlo sous la relation positionnee
   # (#167, spécification, § 8 ; F9).
   validation_monte_carlo_positionnee = paste(
@@ -2967,8 +2969,10 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Wilcoxon restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle",
     "de survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
     "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
-    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
-    "distincte de l'erreur d'estimation."),
+    "faibles. Erreur de Monte-Carlo, due au nombre fini de réplications, distincte de l'erreur d'estimation :",
+    "e = sqrt(B p_MC (1 - p_MC)) / (B + 1) pour X², G² et les suites ; e = sqrt(B p_MC (2 - p_MC)) / (B + 1) pour",
+    "les signes et Wilcoxon, dont la p est le double d'une proportion ; cette seconde erreur est surestimée quand",
+    "p_MC est voisine de 1."),
   # Monte-Carlo sous la relation lissee (#224, spécification de forme, § 4).
   validation_monte_carlo_lissee = paste(
     "Aucune p-valeur de Monte-Carlo : sous la relation « lissee », une réplication devrait réajuster la table",

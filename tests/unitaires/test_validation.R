@@ -90,6 +90,19 @@ verifier("A erreur de Monte-Carlo (M253) : B = 999, K = 49 -> p = 0,05, e = 0,00
   tous(sup = proche(a, c(0.05, 0.00688857750192302), 1e-15, 0), inf = proche(b[["p"]], 951 / 1000, 1e-15, 0),
        cen = proche(c_[["p"]], 0.1, 1e-15, 0))
 })
+verifier("#666 a. erreur de Monte-Carlo de la p centrale (valeur calculée à la main) : B = 999, K = 49 -> supérieure 0,00688857750192302 (p = 0,05), inférieure 0,00682293199438482 (p = 0,951), centrale 0,013777155003846 (p = 0,1), double de la supérieure", {
+  pv <- tablexp:::pvaleur_monte_carlo
+  t_rep <- c(rep(2, 49), rep(0, 950))
+  e <- vapply(c("superieure", "inferieure", "centrale"), function(s) pv(1, t_rep, s)[["e"]], 0)
+  tous(sup = proche(e[["superieure"]], 0.00688857750192302, 1e-14, 0), inf = proche(e[["inferieure"]], 0.00682293199438482, 1e-14, 0),
+       cen = proche(e[["centrale"]], 0.013777155003846, 1e-14, 0), double = proche(e[["centrale"]], 2 * e[["superieure"]], 1e-14, 0))
+})
+verifier("#666 b. bornes de la p centrale (valeur calculée à la main), B = 999 : toutes les répliques égales à l'observé -> p = 1, e = racine(999)/1000, et 0 en sens supérieur ; aucune au-delà -> p = 0,002, e = 0,001998", {
+  pv <- tablexp:::pvaleur_monte_carlo
+  p1 <- pv(1, rep(1, 999), "centrale")
+  tous(p1 = proche(p1, c(1, sqrt(999) / 1000), 1e-14, 0), sup = proche(pv(1, rep(1, 999), "superieure"), c(1, 0), 0, 0),
+       k0 = proche(pv(1, rep(0, 999), "centrale"), c(0.002, 0.001998), 1e-14, 0))
+})
 
 # --- B. J1, J2, J3 (d) : statistiques sur des cellules (valeur calculée à la main) --
 
@@ -424,6 +437,30 @@ local({
                    paste(sprintf("%.4f", taille[1:5]), collapse = ", "), taille[6L], t_ex),
            all(taille[1:5] <= 0.05 + 3 * sqrt(0.05 * 0.95 / 400)) && abs(t_ex - 0.9187) < 5e-5 &&
              abs(taille[6L] - t_ex) <= 3 * sqrt(t_ex * (1 - t_ex) / 400))
+})
+
+# Constat de simulation (#666 ; spécification du 02/01/2027, § 1.4) : sur des
+# cellules fixées, 400 graines de Monte-Carlo, B = 199 ; rapport de l'erreur
+# affichée moyenne à l'écart type des 400 p. Région d'acceptation 0,9 à 1,1 :
+# l'écart type estimé sur 400 graines porte une erreur d'environ 3,5 %. Les deux
+# jeux donnent des p éloignées de 1 et du plancher 2/(B + 1), où l'erreur est
+# surestimée : ne pas les changer sans remesurer. Avant #666 : 0,53 à 0,67.
+local({
+  GRAINE_666 <- 22940000L  # graines 22940001 à 22940800
+  cas <- list(independante = list(D = c(8, 3, 9, 5, 4, 6, 8), A = c(6, 4, 8, 9, 3, 5, 7), segment = NULL, base = GRAINE_666),
+              positionnee = list(D = c(1, 2, 5, 10, 16, 12, 11, 8, 6, 5), A = c(3, 4, 6, 8, 13, 13, 12, 9, 5, 3),
+                                 segment = rep(1:2, each = 5L), base = GRAINE_666 + 400L))
+  rapports <- unlist(lapply(names(cas), function(relation) {
+    x <- cas[[relation]]; n <- length(x$D)
+    m <- vapply(seq_len(400L), function(i)
+      valeur(sv(x$D, rep(100, n), -expm1(-x$A / 100), x$A / 100, x$A, rep("retenue", n), if (is.null(x$segment)) rep(1L, n) else x$segment,
+                seq_len(n), 0.95, relation, 199, x$base + i, segment = x$segment)$statistiques,
+             c("signes/p_monte_carlo", "wilcoxon/p_monte_carlo", "signes/erreur_monte_carlo", "wilcoxon/erreur_monte_carlo")), numeric(4L))
+    c(mean(m[3L, ]) / stats::sd(m[1L, ]), mean(m[4L, ]) / stats::sd(m[2L, ]))
+  }))
+  verifier(sprintf("#666 c. constat de simulation, 400 graines, B = 199 : erreur affichée moyenne / écart type des p, signes et Wilcoxon, entre 0,9 et 1,1 (independante %.3f et %.3f ; positionnee %.3f et %.3f)",
+                   rapports[1L], rapports[2L], rapports[3L], rapports[4L]),
+           all(rapports > 0.9 & rapports < 1.1))
 })
 
 # --- E. Recoupements indépendants par `stats` --------------------------------------

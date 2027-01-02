@@ -283,9 +283,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    validation_hypotheses_tests_positionnee_ajustee : signes, suites et Wilcoxon après
 #    ajustement ; les 208 autres entrées inchangées, même MD5 sans les cinq
 #    avant et après, ffd86e592c3061a381668207b3bcd445) :
-#    826556a316e740695d7c810a28378376.
+#    826556a316e740695d7c810a28378376 ;
+#  - reporté à #666 (validation_monte_carlo et validation_monte_carlo_positionnee :
+#    erreur de Monte-Carlo des signes et de Wilcoxon ; les 211 autres entrées
+#    inchangées, même MD5 sans les deux avant et après,
+#    d05a5a8a0f9495b26d8e5d5b9eb77b37) : f516460a1a9be1d15e7a9fa71ee4beb1.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "826556a316e740695d7c810a28378376"
+MD5_MENTIONS_RAPPORT <- "f516460a1a9be1d15e7a9fa71ee4beb1"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

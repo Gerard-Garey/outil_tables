@@ -488,6 +488,9 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
                        mention_independance("tests", etat_de = etat_de))
   e_mc <- paste("erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de",
                 "réplications, distincte de l'erreur d'estimation")
+  e_mc_centrale <- paste("erreur de Monte-Carlo e = sqrt(B p_MC (2 - p_MC)) / (B + 1), écart type approché d'une p qui est",
+                         "le double d'une proportion, due au nombre fini de réplications, distincte de l'erreur",
+                         "d'estimation ; surestimée quand p_MC est voisine de 1")
   # Relation ajustee_hors_outil des p-valeurs de sous-groupe (#178, #200) :
   # fragment commun à sous_groupes/p_valeurs et p_valeurs_asymptotiques.
   ajustee_p <- paste("relation ajustee_hors_outil : non produites, nombre p de paramètres estimés non établi,",
@@ -583,7 +586,7 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     c("signes", "p_monte_carlo", "TRUE",
       paste(mc, "; p centrale sur (n+ - n-) / sqrt(n), valeur 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé",
             ";", limite_signes, ";", mention_independance("niveau", etat_de = etat_de))),
-    c("signes", "erreur_monte_carlo", "TRUE", e_mc),
+    c("signes", "erreur_monte_carlo", "TRUE", e_mc_centrale),
     c("runs", "sequences", "FALSE",
       paste("descriptif : nombre de séquences (segment x année), âges croissants, résidus nuls retirés", zero)),
     c("runs", "runs", "FALSE", "descriptif : R = somme sur les séquences du nombre de suites de signes égaux"),
@@ -621,7 +624,7 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     c("wilcoxon", "p_monte_carlo", "TRUE",
       paste(mc, "; p centrale sur z, z = 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé ;",
             limite_wilcoxon, ";", mention_independance("niveau", etat_de = etat_de))),
-    c("wilcoxon", "erreur_monte_carlo", "TRUE", e_mc),
+    c("wilcoxon", "erreur_monte_carlo", "TRUE", e_mc_centrale),
     c("mape", "valeur", "FALSE", "descriptif, fragile : 100 / m+ somme sur C+, D > 0, de |D - A| / D (m+ cellules)"),
     c("r2", "valeur", "FALSE",
       paste("descriptif, fragile : 1 - somme (mu^ - mu~)^2 / somme (mu^ - moyenne de mu^)^2 sur C+ ; peut être",
@@ -1837,14 +1840,18 @@ p_somme_binomiales_normale <- function(n, p, o) {
 # p-valeur de Monte-Carlo (M253, point 1) : p = (1 + K) / (B + 1), K nombre
 # de répliques au moins aussi extrêmes (sens superieure : T* >= T ;
 # inferieure : T* <= T ; centrale : min(1, 2 min(p_inf, p_sup))) ; erreur e =
-# sqrt(B p (1 - p)) / (B + 1). Rend c(p, e).
+# sqrt(B p (1 - p)) / (B + 1), écart type d'une proportion, sous les sens
+# superieure et inferieure ; sous le sens centrale (#666), où p est le double
+# d'une proportion p/2, e = 2 sqrt(B (p/2) (1 - p/2)) / (B + 1) = sqrt(B p
+# (2 - p)) / (B + 1), approchée : le minimum des deux queues et le plafond à 1
+# sont ignorés, e est surestimée quand p est voisine de 1. Rend c(p, e).
 pvaleur_monte_carlo <- function(t, t_rep, sens) {
   B <- length(t_rep)
   p_sup <- (1 + sum(t_rep >= t)) / (B + 1)
   p_inf <- (1 + sum(t_rep <= t)) / (B + 1)
   p <- switch(sens, superieure = p_sup, inferieure = p_inf, centrale = min(1, 2 * min(p_inf, p_sup)),
               stop("pvaleur_monte_carlo() : sens inconnu (erreur de programmation).", call. = FALSE))
-  c(p = p, e = sqrt(B * p * (1 - p)) / (B + 1))
+  c(p = p, e = sqrt(B * p * ((if (sens == "centrale") 2 else 1) - p)) / (B + 1))
 }
 
 # Statistiques S1 à S12 sur des cellules (cœur partagé, ADR 0015, point 7.5) :
@@ -8028,11 +8035,6 @@ tests_suivi <- function(ages, cles, etat, niveau, replications, graine, etat_de)
   tests$etat <- lire(tests$grandeur, "etat")
   p <- tests$grandeur == "p_monte_carlo"
   tests$erreur_monte_carlo[p] <- lire("erreur_monte_carlo", "valeur")[p]
-  # La p des signes est le double d'une proportion p/2 : écart type approché
-  # 2 racine(B (p/2)(1 - p/2)) / (B + 1), et non celui d'une proportion p, que rend
-  # pvaleur_monte_carlo(). Calcul à retirer quand cette brique sera corrigée.
-  signes <- p & tests$statistique == "signes"
-  tests$erreur_monte_carlo[signes] <- sqrt(replications * tests$valeur[signes] * (2 - tests$valeur[signes])) / (replications + 1)
   # Grandeur propre au suivi : nombre de cellules.
   propre <- tests$grandeur == "cellules"
   tests$valeur[propre] <- n
