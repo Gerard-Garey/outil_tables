@@ -246,3 +246,8 @@ Le rapport figé écrit toutes les cellules. Autre jeu, 30 ans (1997-2026), deux
 - **Phrase pour la documentation** :
   > Une table d'un seul sexe appliquée à tous les assurés se déclare sous la modalité « ensemble », non sous H et F : sous H et F, l'outil tiendrait 1 pour la valeur attendue du rapport de chaque sexe. Sous « ensemble », le rapport global et les tests dépendent de la répartition entre sexes, et peuvent s'écarter de ce qui est attendu sans que la mortalité ait changé. Pour comparer la table au sexe qu'elle décrit, faire un second suivi, sur les seules observations de ce sexe, sous la table d'origine.
 - **« En général »** à ajouter dans `table_sans_sexe` (« 1 n'est en général pas la valeur attendue de leur rapport ») et dans l'avertissement `suivi_table_unique_par_sexe` (« par sexe, 1 n'est en général pas la valeur attendue du rapport »). Sans effet sur R1 à R38.
+
+## 7. Annotation du 02/01/2027, après lecture du code de (3b)
+
+- **Correction du § 4 bis** : « le reste de `suivi` est `identical()` dans les deux cas » n'est vrai que si chaque année de la période est exposée. Retirer les cellules vides en tête de `cellules_generation_suivi()` fait disparaître de `lignes` une année sans aucune observation (essai : 21 lignes au lieu de 24, l'année 2016 absente au lieu de l'état `aucune_cellule_comparee`). Le retrait se fait donc **après tous les calculs**.
+- **Empreinte d'une table** : la phrase de `R/rapport.R` sur les tables synthétiques (« âge, sexe, année si présente ») omet la génération. Laissée telle quelle dans #663 ; aucune référence ne la porte.
