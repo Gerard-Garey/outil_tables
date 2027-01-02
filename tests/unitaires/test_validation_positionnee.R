@@ -155,6 +155,30 @@ verifier("A statuts_validation() : switch à trois valeurs, erreur de programmat
       else "positionnee",
   d = programmation(erreur_de(tablexp:::statuts_validation("autre", etat_de = "tete", NULL)))))
 
+# #673 : sous smr, une ligne qui porte l'état contraint_par_positionnement le nomme
+# dans son statut ; toutes les lignes de statistiques sont parcourues. Deux jeux :
+# n = S (une cellule par segment) ; n > S, chaque segment dans un seul groupe.
+for (porteur in c("tete", "contrat")) local({
+  e <- porteur; E <- "contraint_par_positionnement"
+  lignes <- function(D, A, segment) {
+    n <- length(D)
+    s <- tablexp:::statistiques_validation(D, rep(100, n), -expm1(-A / 100), A / 100, A, rep("retenue", n), segment, seq_len(n),
+                                           0.95, "positionnee", 19, 1L, segment = segment, etat_de = e,
+                                           methode_positionnement = "smr", parametres_estimes = 1L)$statistiques
+    list(cle = paste(s$statistique, s$grandeur, sep = "/"), porte = s$etat == E, nomme = grepl(E, s$statut, fixed = TRUE, useBytes = TRUE))
+  }
+  muettes <- function(l) if (!any(l$porte & !l$nomme)) TRUE else paste(l$cle[l$porte & !l$nomme], collapse = ", ")
+  verifier(sprintf("#673 toute ligne à l'état contraint_par_positionnement le nomme dans son statut, sous smr (valeur calculée à la main) : n = S, 33 lignes ; n > S et un seul groupe par segment, lignes incluses dans les 33 ; sans porter l'état quand n = S, seules khi2_pearson/ddl et deviance/ddl le nomment ; etat_de = \"%s\"", e), {
+    a <- lignes(c(11, 12), c(11, 12), 1:2)
+    b <- lignes(c(8, 6, 4, 8), c(6, 8, 5, 7), c(1L, 1L, 2L, 2L))
+    tous(nombre = if (sum(a$porte) == 33L) TRUE else sum(a$porte), n_egal_S = muettes(a), un_groupe = muettes(b),
+         incluses = any(b$porte) && all(b$cle[b$porte] %in% a$cle[a$porte]),
+         # Erreurs de X2 et de G2 : aussi sous n > S, d'où leur texte propre.
+         erreurs = all(c("khi2_pearson/erreur_monte_carlo", "deviance/erreur_monte_carlo") %in% b$cle[b$porte]),
+         reciproque = setequal(a$cle[a$nomme & !a$porte], c("khi2_pearson/ddl", "deviance/ddl")))
+  })
+})
+
 # --- B. J1 positionné (valeur calculée à la main) ------------------------------------
 # J1 (test_validation.R) : E^c = (128, 256, 512, 64), mu~ = (1/256, 1/128,
 # 1/128, 7/128), D = (0, 3, 5, 4) ; A~ = (0,5 ; 2 ; 4 ; 3,5), O = 12, A~_s =

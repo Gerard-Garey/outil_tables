@@ -717,8 +717,10 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
       stop("STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
+  # Statut complété marqué lui aussi (#673) : un texte posé par remplacer() ne
+  # l'est pas encore, et paste0() le traduirait de même.
   completer <- function(stat, gr, suite = nc)
-    remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], suite))
+    remplacer(stat, gr, paste0(texte_moteur(s$statut[s$statistique == stat & s$grandeur == gr]), suite))
   for (k in 2:3)
     remplacer("residus", paste0("esperance_au_dela_", k),
               paste0(cond, " ; somme sur C+ de P(|D_c - A_c| > ", k, " sqrt(A_c))"))
@@ -786,6 +788,21 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
   remplacer("distance_probabilites", "valeur",
             paste("descriptif : somme sur C+ de |q^ - q_pos|, q^ = 1 - exp(-mu^), q_pos = 1 - exp(-theta^_s mu~)",
                   "(table positionnée ; échelle des probabilités)"))
+  # État des grandeurs de test non produites quand n = S (#673), ajouté en fin de
+  # statut ; les erreurs de X2 et de G2 ne le sont pas non plus quand chaque segment
+  # tient dans un seul groupe, comme leur p. Marqués UTF-8, comme nc.
+  contraint_ddl <- texte_moteur(" ; si ddl = 0 (une cellule retenue par segment) : non produite (état contraint_par_positionnement)")
+  contraint_groupe <- texte_moteur(" ; non produite si chaque segment tient dans un seul groupe (état contraint_par_positionnement)")
+  completer("khi2_pearson", "variance_h0", contraint_ddl)
+  for (st in c("khi2_pearson", "deviance")) {
+    completer(st, "p_asymptotique", contraint_ddl)
+    completer(st, "erreur_monte_carlo", contraint_groupe)
+  }
+  for (st in c("signes", "runs", "wilcoxon"))
+    for (g in c("statistique", "p_asymptotique", "p_exacte", "p_monte_carlo", "erreur_monte_carlo"))
+      completer(st, g, contraint_ddl)
+  for (g in c("esperance", "variance")) completer("runs", g, contraint_ddl)
+  completer("wilcoxon", "variance", contraint_ddl)
   remplacer("fluctuation", "hors_intervalle_exact",
             "nombre de cellules retenues où D est hors de [qbinom(alpha/2, O_s, pi_c), qbinom(1 - alpha/2, O_s, pi_c)]")
   remplacer("fluctuation", "esperance_hors_intervalle_exact", paste(cond, ": somme sur C+ de P(D_c hors intervalle)"))

@@ -749,8 +749,10 @@ CHEMINS_199 <- list(
 # R9 et R10, erreur de Monte-Carlo des signes et de Wilcoxon, racine(B p (2 - p)) /
 # (B + 1) au lieu de racine(B p (1 - p)) / (B + 1), et statut de ces deux lignes
 # (positions 40 et 59 de statistiques). Aucune p, aucun état, aucune autre ligne.
-# Valeurs de la spécification d'actuary du 02/01/2027, § 3. À clore par la
-# régénération unique (R) de B80, avec transition_666() et ERREURS_666.
+# Valeurs de la spécification d'actuary du 02/01/2027, § 3. Dans R10, #673 complète
+# aussi ces deux statuts : les deux transitions en déclarent la valeur finale (ADR
+# 0009, annotation du 01/01/2027, (c)). À clore par la régénération unique (R) de
+# B80, avec transition_666() et ERREURS_666.
 ERREURS_666 <- list(R8 = c(0.021533969072142740, 0.011932370929534497), R9 = c(0.021802480959744009, 0.015012474812634990),
                     R10 = c(0.031529429109960108, 0.024494395767195403))
 # Texte échappé (\u) : ce fichier est lu en codage natif sous la locale C, où un
@@ -759,12 +761,30 @@ transition_666 <- function(id) {
   statut <- paste("erreur de Monte-Carlo e = sqrt(B p_MC (2 - p_MC)) / (B + 1), \u00e9cart type approch\u00e9 d'une p qui est le double",
                   "d'une proportion, due au nombre fini de r\u00e9plications, distincte de l'erreur d'estimation ; surestim\u00e9e quand",
                   "p_MC est voisine de 1")
+  if (id == "R10") statut <- paste0(statut, CONTRAINT_DDL_673)
   t_ <- "etapes/validation/resultat/statistiques/"
   list(issue = "#666", plans = id, changements = list(
     list(chemin = paste0(t_, "valeur"), nature = "valeur", positions = c(40L, 59L), valeurs = ERREURS_666[[id]]),
     list(chemin = paste0(t_, "statut"), nature = "valeur de chaîne", positions = c(40L, 59L), valeurs = rep(statut, 2L))))
 }
-TRANSITIONS_EN_COURS <- lapply(names(ERREURS_666), transition_666)
+# Transition #673 (B80, étape (3)) : dans R10, sous smr, 23 statuts de statistiques
+# nomment l'état contraint_par_positionnement, en fin de texte. Aucune valeur, aucun
+# état. Textes de la spécification du 02/01/2027, § 2.2, ajoutés au statut de la
+# référence commitée, ou à celui de #666 pour les positions 40 et 59. À clore par la
+# régénération unique (R) de B80, avec transition_673() et les constantes *_673.
+CONTRAINT_DDL_673 <- " ; si ddl = 0 (une cellule retenue par segment) : non produite (\u00e9tat contraint_par_positionnement)"
+CONTRAINT_GROUPE_673 <- " ; non produite si chaque segment tient dans un seul groupe (\u00e9tat contraint_par_positionnement)"
+transition_673 <- function() {
+  chemin <- "etapes/validation/resultat/statistiques/statut"
+  groupe <- c(13L, 19L)  # erreurs de Monte-Carlo de X2 et de G2
+  k <- c(7L, 8L, 13L, 16L, 19L, 35:37, 39L, 40L, 43:49, 54:59)
+  avant <- lire_reference(file.path(DOSSIER_REFERENCES, "R10.tsv"))$valeurs[[chemin]]
+  apres <- paste0(avant[k], ifelse(k %in% groupe, CONTRAINT_GROUPE_673, CONTRAINT_DDL_673))
+  apres[k %in% c(40L, 59L)] <- transition_666("R10")$changements[[2L]]$valeurs
+  list(issue = "#673", plans = "R10",
+       changements = list(list(chemin = chemin, nature = "valeur de chaîne", positions = k, valeurs = apres)))
+}
+TRANSITIONS_EN_COURS <- c(lapply(names(ERREURS_666), transition_666), list(transition_673()))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
