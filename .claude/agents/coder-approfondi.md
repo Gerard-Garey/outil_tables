@@ -26,7 +26,7 @@ Lis d'abord `CLAUDE.md` : architecture, commandes, règles de reproductibilité.
 ## Vérification avant de rendre la main
 
 1. Le code se charge et s'exécute.
-2. Les batteries de `CLAUDE.md`, « Commandes », passent. En cas d'écart aux références : produis le **tableau avant / après** (grandeur, avant, après, écart, explication) et explique chaque ligne ; une ligne inexpliquée est une régression à corriger. Ne régénère pas les références : c'est la session principale, après visa.
+2. Les batteries de `CLAUDE.md`, « Commandes », passent. En cas d'écart aux références : produis le **tableau avant / après** (grandeur, avant, après, écart, explication) et explique chaque ligne ; une ligne inexpliquée est une régression à corriger. Ne régénère pas les références : c'est la session principale, après visa. Vaut aussi pour un patch mis en attente (visa, décision) : il n'est dit « prêt » qu'après la batterie unitaire entière, sur l'arbre qui le recevra ; sinon, le compte rendu le dit « non éprouvé ».
 3. Si tu ajoutes une fonctionnalité ou un cas, ajoute le test correspondant.
 4. Pour une règle nouvelle ou modifiée de `R/` à trois conditions ou plus, une garde ou un refus : **mutations**. Sur une copie de l'arbre hors du dépôt, retire chaque condition tour à tour et constate qu'un test échoue. Une condition qu'aucun test ne protège reçoit un test, ou figure au compte rendu avec la raison (mutant équivalent, par exemple).
 
