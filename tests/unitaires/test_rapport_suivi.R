@@ -368,7 +368,8 @@ verifier("mention de la table unique embarquée, son nom lu dans la fiche : sous
   importee <- suivre(donnees = JEU_L, roles = ROLES_L, tables = list(tv = table_reference(as.data.frame(table_embarquee("Table unique 2024")), "u", "importee", "jeu")))
   oui <- vapply(VUES, function(v) "table_unique_debut" %in% v, NA)
   tu <- table_embarquee("Table unique 2024"); d <- as.data.frame(tu); d$qx <- 0.9 * d$qx
-  avant <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), JEU_L, ROLES_L, list(tv = table_reference(d, "m", "importee", "jeu"), av = tu))
+  # Clé « zv » : la table unique est seconde dans fiche/tables_reference.
+  avant <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "zv"), JEU_L, ROLES_L, list(tv = table_reference(d, "m", "importee", "jeu"), zv = tu))
   deux <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), JEU_L, ROLES_L, list(tv = tu, av = tu))
   tous(une = identical(names(CAS)[oui], "generation_ensemble"), autres = all(c("embarquee", "generation") %in% names(CAS)),
        avant_seule = sum(startsWith(section(lignes_html(ecrire_rapport(avant)), "table_suivie"), "<p>Table embarquée « Table unique 2024 » (fiche/tables_reference) : table unique pour tous les assurés, annexée à l'article")) == 1L,
