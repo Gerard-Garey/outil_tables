@@ -7242,9 +7242,9 @@ motifs_suivi <- function(axe)
 # Définition des attendus (mention D de l'avis d'actuary-approfondi du
 # 30/12/2026, § 3), restituée dans suivi/parametres/definition_attendus.
 DEFINITION_ATTENDUS_SUIVI <- texte_moteur(paste(
-  "Décès attendus : dans chaque cellule comparée, exposition observée pendant la période de suivi, multipliée par la",
-  "force de mortalité de la table, −ln(1 − q) ; puis somme. Ce nombre n'est pas une prévision faite avant la période.",
-  "Les décès sont comptés selon l'unité d'observation déclarée. Les cellules non comparées sont décomptées à part."))
+  "D\u00e9c\u00e8s attendus : dans chaque cellule compar\u00e9e, exposition observ\u00e9e pendant la p\u00e9riode de suivi, multipli\u00e9e par la",
+  "force de mortalit\u00e9 de la table, \u2212ln(1 \u2212 q) ; puis somme. Ce nombre n'est pas une pr\u00e9vision faite avant la p\u00e9riode.",
+  "Les d\u00e9c\u00e8s sont compt\u00e9s selon l'unit\u00e9 d'observation d\u00e9clar\u00e9e. Les cellules non compar\u00e9es sont d\u00e9compt\u00e9es \u00e0 part."))
 # Phrase ajoutée à cette définition sous une table de génération (#663 ; textes de
 # cet axe : actuary, visés par regulatory, 02/01/2027).
 COMPLEMENT_ATTENDUS_GENERATION <- texte_moteur(paste(
@@ -7261,8 +7261,8 @@ STATUTS_SUIVI <- texte_moteur(data.frame(
   statut = c("descriptif : exposition centrale observée pendant la période de suivi",
              paste("descriptif : décompte exact des décès des lignes conservées, pendant la période de suivi, cellules non",
                    "comparées comprises"),
-             rep(paste("descriptif : exposition observée multipliée par la force de mortalité de la table, −ln(1 − q), sans loi",
-                       "supposée ; valeur manquante sans valeur de table ou sous q = 1 exposé"), 2L),
+             rep(paste("descriptif : exposition observ\u00e9e multipli\u00e9e par la force de mortalit\u00e9 de la table, \u2212ln(1 \u2212 q), sans loi",
+                       "suppos\u00e9e ; valeur manquante sans valeur de table ou sous q = 1 expos\u00e9"), 2L),
              "descriptif : décomptes exacts de cellules et d'événements ; exposition sommée en double précision",
              paste("descriptif : décès observés pendant la construction ; au plus ce nombre a servi à l'estimation ; valeur",
                    "manquante si inconnu"),
@@ -7275,14 +7275,14 @@ STATUTS_SUIVI <- texte_moteur(data.frame(
                    "estimation"),
              paste("descriptif : exposition, décès observés, décès attendus, écart et rapport, par âge et par modalité que la",
                    "table distingue, sur les cellules comparées, toutes années réunies"),
-             paste("exact sous l'hypothèse testée, exposition tenue pour fixe : quantiles de la loi de Poisson dont la moyenne est",
-                   "le nombre de décès attendus. Les bornes portent sur le nombre de décès observés, non sur le rapport. Elles",
-                   "valent âge par âge, non pour tous les âges ensemble : sous cette hypothèse, le nombre moyen d'âges hors de",
-                   "leurs bornes ne dépasse pas le nombre d'âges multiplié par (1 − niveau)"),
-             paste("descriptif : décomptes des intervalles rendus. Plafond exact : nombre d'intervalles comptés multiplié par",
-                   "(1 − niveau) ; si la mortalité est celle de la table dans chaque cellule, le nombre moyen d'intervalles qui",
-                   "excluent 1 ne le dépasse pas, sous la loi de Poisson à exposition fixe. Des lignes se recoupent ou portent les",
-                   "mêmes cellules : leurs intervalles ne sont pas indépendants"),
+             paste("exact sous l'hypoth\u00e8se test\u00e9e, exposition tenue pour fixe : quantiles de la loi de Poisson dont la moyenne est",
+                   "le nombre de d\u00e9c\u00e8s attendus. Les bornes portent sur le nombre de d\u00e9c\u00e8s observ\u00e9s, non sur le rapport. Elles",
+                   "valent \u00e2ge par \u00e2ge, non pour tous les \u00e2ges ensemble : sous cette hypoth\u00e8se, le nombre moyen d'\u00e2ges hors de",
+                   "leurs bornes ne d\u00e9passe pas le nombre d'\u00e2ges multipli\u00e9 par (1 \u2212 niveau)"),
+             paste("descriptif : d\u00e9comptes des intervalles rendus. Plafond exact : nombre d'intervalles compt\u00e9s multipli\u00e9 par",
+                   "(1 \u2212 niveau) ; si la mortalit\u00e9 est celle de la table dans chaque cellule, le nombre moyen d'intervalles qui",
+                   "excluent 1 ne le d\u00e9passe pas, sous la loi de Poisson \u00e0 exposition fixe. Des lignes se recoupent ou portent les",
+                   "m\u00eames cellules : leurs intervalles ne sont pas ind\u00e9pendants"),
              paste("tests sur le cumul des années, cellules comparées de la table testée ; statut de chaque grandeur dans la",
                    "colonne statut. L'erreur de Monte-Carlo ne mesure que l'effet du nombre fini de réplications, non l'aléa des",
                    "décès"),
@@ -7340,10 +7340,10 @@ HYPOTHESE_SEXES_REUNIS_SUIVI <- texte_moteur(paste(
 # (u) ; grandeurs du X2 : annotation du 01/01/2027, (am)), et leur statut (textes
 # d'actuary). Noms de statistiques_validation(), sauf `cellules`, propre au suivi.
 GRANDEURS_TESTS_SUIVI <- local({
-  p <- "Monte-Carlo : proportion des réplications, observation comprise,"
-  niveau <- paste("sous l'hypothèse testée, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus ;",
-                  "asymptotique sous le modèle de survie. Plus petite valeur possible :")
-  general <- paste("Le test réagit aussi au niveau général : si le rapport global s'éloigne nettement de 1, une petite valeur de p",
+  p <- "Monte-Carlo : proportion des r\u00e9plications, observation comprise,"
+  niveau <- paste("sous l'hypoth\u00e8se test\u00e9e, p est inf\u00e9rieure ou \u00e9gale \u00e0 un seuil \u03b1 dans une proportion \u03b1 des cas au plus ;",
+                  "asymptotique sous le mod\u00e8le de survie. Plus petite valeur possible :")
+  general <- paste("Le test r\u00e9agit aussi au niveau g\u00e9n\u00e9ral : si le rapport global s'\u00e9loigne nettement de 1, une petite valeur de p",
                    "ne dit rien de plus que lui")
   g <- rbind(
     c("khi2_pearson", "cellules", "descriptif : nombre de cellules testées, une par âge et par modalité que la table distingue"),
@@ -7353,16 +7353,16 @@ GRANDEURS_TESTS_SUIVI <- local({
             "n'en ont pas autant sont réunies entières ; un reste rejoint un groupe déjà formé. Si le total n'atteint pas",
             paste0(SEUIL_ATTENDUS_REGROUPEMENT, ","), "il n'y a qu'un groupe. Seuil choisi sur des simulations du projet, sans",
             "source")),
-    c("khi2_pearson", "statistique_regroupee", "descriptif : somme sur les groupes de (observés − attendus)² / attendus"),
+    c("khi2_pearson", "statistique_regroupee", "descriptif : somme sur les groupes de (observ\u00e9s \u2212 attendus)\u00b2 / attendus"),
     c("khi2_pearson", "esperance_regroupee_h0",
       paste("exact sous l'hypothèse testée, exposition tenue pour fixe : espérance de la statistique regroupée, égale au",
             "nombre de groupes ; sous le modèle de survie, approximation")),
     c("khi2_pearson", "p_monte_carlo",
-      paste(p, "dont la statistique regroupée est au moins aussi grande que celle observée ; sous l'hypothèse testée,",
-            "exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus.",
-            "Sous le modèle de survie, un décès interrompt l'exposition : cette proportion n'est qu'approchée, et le",
-            "regroupement la ramène près de α (constat de simulation). Plus petite valeur possible : 1/(B + 1), B étant le",
-            "nombre de réplications.", general)),
+      paste(p, "dont la statistique regroup\u00e9e est au moins aussi grande que celle observ\u00e9e ; sous l'hypoth\u00e8se test\u00e9e,",
+            "exposition tenue pour fixe, p est inf\u00e9rieure ou \u00e9gale \u00e0 un seuil \u03b1 dans une proportion \u03b1 des cas au plus.",
+            "Sous le mod\u00e8le de survie, un d\u00e9c\u00e8s interrompt l'exposition : cette proportion n'est qu'approch\u00e9e, et le",
+            "regroupement la ram\u00e8ne pr\u00e8s de \u03b1 (constat de simulation). Plus petite valeur possible : 1/(B + 1), B \u00e9tant le",
+            "nombre de r\u00e9plications.", general)),
     c("signes", "positifs", "descriptif : nombre de cellules testées où les décès observés dépassent les décès attendus"),
     c("signes", "negatifs", "descriptif : nombre de cellules testées où les décès observés sont inférieurs aux décès attendus"),
     c("signes", "nuls", "descriptif : nombre de cellules testées sans écart, retirées du test"),
@@ -7371,18 +7371,18 @@ GRANDEURS_TESTS_SUIVI <- local({
       paste("exact sous l'hypothèse testée, évalué en double précision : espérance du nombre de signes positifs ; elle s'éloigne",
             "de la moitié des cellules quand les décès attendus sont peu nombreux")),
     c("signes", "p_monte_carlo",
-      paste("Monte-Carlo : p centrale, double de la plus petite des deux proportions de réplications, observation comprise, au",
-            "moins aussi extrêmes d'un côté ou de l'autre, 1 au plus ;", niveau,
-            "2/(B + 1), B étant le nombre de réplications. L'erreur de Monte-Carlo est √(B p (2 − p))/(B + 1), écart type",
-            "approché d'une p qui est le double d'une proportion ; elle est surestimée quand p est voisine de 1.", general)),
+      paste("Monte-Carlo : p centrale, double de la plus petite des deux proportions de r\u00e9plications, observation comprise, au",
+            "moins aussi extr\u00eames d'un c\u00f4t\u00e9 ou de l'autre, 1 au plus ;", niveau,
+            "2/(B + 1), B \u00e9tant le nombre de r\u00e9plications. L'erreur de Monte-Carlo est \u221a(B p (2 \u2212 p))/(B + 1), \u00e9cart type",
+            "approch\u00e9 d'une p qui est le double d'une proportion ; elle est surestim\u00e9e quand p est voisine de 1.", general)),
     c("runs", "sequences",
       "descriptif : nombre de séquences, une par modalité que la table distingue et qui a au moins une cellule comparée"),
     c("runs", "runs",
       paste("descriptif : nombre de suites de signes égaux, par âge croissant dans chaque séquence ; un âge non comparé ou sans",
             "écart est sauté")),
     c("runs", "p_monte_carlo",
-      paste(p, "qui ont au plus autant de suites que l'observation ; peu de suites signale des écarts de même signe à des âges",
-            "voisins ;", niveau, "1/(B + 1), B étant le nombre de réplications.", general)))
+      paste(p, "qui ont au plus autant de suites que l'observation ; peu de suites signale des \u00e9carts de m\u00eame signe \u00e0 des \u00e2ges",
+            "voisins ;", niveau, "1/(B + 1), B \u00e9tant le nombre de r\u00e9plications.", general)))
   texte_moteur(data.frame(statistique = g[, 1L], grandeur = g[, 2L], statut = g[, 3L], stringsAsFactors = FALSE))
 })
 
@@ -7466,8 +7466,8 @@ controler_parametres_suivi <- function(suivi) {
   }
   if ("niveau" %in% names(suivi) && !niveau_admis(suivi[["niveau"]]))
     refuser("suivi", "niveau_invalide",
-            formuler(paste("Plan de suivi : le niveau de confiance doit être un nombre (double) unique, sans attribut, fini,",
-                           "strictement supérieur à 0 et au plus égal à 1 − 2⁻⁵².")),
+            formuler(paste("Plan de suivi : le niveau de confiance doit \u00eatre un nombre (double) unique, sans attribut, fini,",
+                           "strictement sup\u00e9rieur \u00e0 0 et au plus \u00e9gal \u00e0 1 \u2212 2\u207b\u2075\u00b2.")),
             list(niveau = suivi[["niveau"]]))
   tr <- suivi[["tranches_age"]]
   if (!valeurs_entieres_double(tr) || !length(tr) || is.unsorted(tr, strictly = TRUE) || tr[1L] < 0 ||

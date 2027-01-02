@@ -1277,8 +1277,8 @@ valider_plan <- function(plan) {
         controler_admission_incertitude(etapes)
         if (etapes[["exposition"]][["par_annee"]])
           refus_plan("incertitude_par_annee",
-                     formuler(paste("L'étape incertitude n'est pas mise en œuvre sous une exposition découpée par année.",
-                                    "Avec une table de référence sans axe d'année, le positionnement par SMR rend la même",
+                     formuler(paste("L'\u00e9tape incertitude n'est pas mise en \u0153uvre sous une exposition d\u00e9coup\u00e9e par ann\u00e9e.",
+                                    "Avec une table de r\u00e9f\u00e9rence sans axe d'ann\u00e9e, le positionnement par SMR rend la m\u00eame",
                                     "table sous par_annee = FALSE.")),
                      list(etape = "incertitude", parametre = "par_annee"))
       },

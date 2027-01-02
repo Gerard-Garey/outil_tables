@@ -499,8 +499,8 @@ RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
     "d'un taux de rachat pondéré n'est pas spécifiée quand les contrats d'une même tête sont dépendants, et le",
     "montant y varie en général au cours du contrat."),
   ponderation_etape_non_admise = paste(
-    "l'étape « %s » n'est pas prise en charge sous ce rôle dans cette version du moteur : sa forme pondérée par",
-    "les montants n'est pas mise en œuvre ; retirer l'étape du plan, ou construire sans le rôle « montant »."),
+    "l'\u00e9tape \u00ab %s \u00bb n'est pas prise en charge sous ce r\u00f4le dans cette version du moteur : sa forme pond\u00e9r\u00e9e par",
+    "les montants n'est pas mise en \u0153uvre ; retirer l'\u00e9tape du plan, ou construire sans le r\u00f4le \u00ab montant \u00bb."),
   binomial_pondere = paste(
     "l'estimateur « binomial » est refusé : l'intervalle d'un taux binomial pondéré par les montants n'est pas",
     "spécifié ; retenir « poisson »."),
@@ -2075,11 +2075,11 @@ controler_definition_montant <- function(definition_montant) {
   date_mesure <- definition_montant[["date_mesure"]]
   if (identical(date_mesure, "sortie_ou_extraction"))
     refuser("donnees", "montant_mesure_apres_debut",
-            formuler(paste("Montant mesuré à la sortie ou à l'extraction : le montant dépend alors de la durée observée",
-                           "et le taux pondéré est biaisé (de l'ordre de −20 %% pour des montants revalorisés de 5 %%",
-                           "par an sur dix ans, +29 %% s'ils baissent de 5 %% par an, à intensité 0,02). Déclarer le",
-                           "montant à l'entrée du contrat ou au début de l'observation ; si le montant ne varie pas,",
-                           "déclarer « constant ».")),
+            formuler(paste("Montant mesur\u00e9 \u00e0 la sortie ou \u00e0 l'extraction : le montant d\u00e9pend alors de la dur\u00e9e observ\u00e9e",
+                           "et le taux pond\u00e9r\u00e9 est biais\u00e9 (de l'ordre de \u221220 %% pour des montants revaloris\u00e9s de 5 %%",
+                           "par an sur dix ans, +29 %% s'ils baissent de 5 %% par an, \u00e0 intensit\u00e9 0,02). D\u00e9clarer le",
+                           "montant \u00e0 l'entr\u00e9e du contrat ou au d\u00e9but de l'observation ; si le montant ne varie pas,",
+                           "d\u00e9clarer \u00ab constant \u00bb.")),
             list(date_mesure = date_mesure))
   if (!(date_mesure %in% MODALITES_DATE_MESURE))
     refuser("donnees", "date_mesure_inconnue",
@@ -4686,11 +4686,11 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
     }
     if (length(debut))
       refuser("donnees", "table_parametres_manquants",
-              formuler(paste("Table synthétique « %s » : %s. Les paramètres d'une table synthétique sont une liste nommée (noms non",
+              formuler(paste("Table synth\u00e9tique \u00ab %s \u00bb : %s. Les param\u00e8tres d'une table synth\u00e9tique sont une liste nomm\u00e9e (noms non",
                              "vides, uniques) de vecteurs atomiques nus : logical, integer, double ou character, sans autre attribut",
-                             "que leurs noms, de longueur non nulle s'ils sont nommés. Une liste imbriquée, un élément NULL, une",
-                             "classe (facteur, date…) ou un autre attribut n'y sont pas admis : passer chaque paramètre sous cette",
-                             "forme (une date en chaîne AAAA-MM-JJ, un groupe de valeurs en vecteur nommé)."), nom_cite, debut),
+                             "que leurs noms, de longueur non nulle s'ils sont nomm\u00e9s. Une liste imbriqu\u00e9e, un \u00e9l\u00e9ment NULL, une",
+                             "classe (facteur, date\u2026) ou un autre attribut n'y sont pas admis : passer chaque param\u00e8tre sous cette",
+                             "forme (une date en cha\u00eene AAAA-MM-JJ, un groupe de valeurs en vecteur nomm\u00e9)."), nom_cite, debut),
               list(chemin = chemin, position = position))
     # Encodage (#417) : la forme étant connue, les chaînes d'un paramètre sont
     # son nom, les noms de ses éléments et ses valeurs caractère ; le premier
@@ -4972,7 +4972,7 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
                                     groupes_cites_table(sexe[o][k], axe, va[o][k]), age[o][k - 1L], age[o][k]),
                            collapse = ", "),
                      if (length(trous) > NB_LIGNES_CITEES)
-                       formuler(" … (%d paires en tout ; liste complète dans les détails du refus)", length(trous))
+                       formuler(" \u2026 (%d paires en tout ; liste compl\u00e8te dans les d\u00e9tails du refus)", length(trous))
                      else ""),
             stats::setNames(list(o[trous], sexe[o][trous], if (is.null(va)) NULL else va[o][trous],
                                  age[o][trous - 1L], age[o][trous], o[trous - 1L]),
@@ -5002,8 +5002,8 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
     if (length(uniques)) {
       k <- utils::head(uniques, NB_LIGNES_CITEES)
       refuser("donnees", "table_lx_age_unique",
-              formuler(paste("Table « %s » : un seul âge pour %s. Une table en l_x donne q_x = (l_x − l_{x+1}) / l_x et",
-                             "demande au moins deux âges consécutifs par sexe (et par année ou par génération)."), nom_cite,
+              formuler(paste("Table \u00ab %s \u00bb : un seul \u00e2ge pour %s. Une table en l_x donne q_x = (l_x \u2212 l_{x+1}) / l_x et",
+                             "demande au moins deux \u00e2ges cons\u00e9cutifs par sexe (et par ann\u00e9e ou par g\u00e9n\u00e9ration)."), nom_cite,
                        paste(formuler("%s (âge %d)", groupes_cites_table(sx[k], axe, an[k]), ag[k]), collapse = " ; ")),
               c(details_groupes(uniques), list(lignes = o[uniques])))
     }
@@ -5023,7 +5023,7 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
                                       ag[k], ag[k + 1L], l[k], l[k + 1L]),
                              collapse = " ; "),
                        if (length(hausses) > NB_LIGNES_CITEES)
-                         formuler(" … (%d paires en tout ; liste complète dans les détails du refus)", length(hausses))
+                         formuler(" \u2026 (%d paires en tout ; liste compl\u00e8te dans les d\u00e9tails du refus)", length(hausses))
                        else ""),
               c(details_groupes(hausses),
                 list(lx = l[hausses], lx_suivants = l[hausses + 1L], lignes = o[hausses], lignes_suivantes = o[hausses + 1L])))
@@ -5393,11 +5393,11 @@ analyser_table_format2 <- function(l, nom, fichier) {
   champs <- lapply(strsplit(paste0(l, ",."), ",", fixed = TRUE, useBytes = TRUE), function(v) v[-length(v)])
   if (!length(l)) {
     ligne <- 1L
-    raison <- formuler("fichier vide, sans en-tête « age,<g_1>,…,<g_n> »")
+    raison <- formuler("fichier vide, sans en-t\u00eate \u00ab age,<g_1>,\u2026,<g_n> \u00bb")
   } else if (!identical(champs[[1L]][1L], "age") || length(champs[[1L]]) < 2L ||
              !all(grepl(MOTIF_ENTIER_TABLE_EMBARQUEE, champs[[1L]][-1L], useBytes = TRUE))) {
     ligne <- 1L
-    raison <- formuler("en-tête « %s » au lieu de « age,<g_1>,…,<g_n> » (générations entières en chiffres seuls)",
+    raison <- formuler("en-t\u00eate \u00ab %s \u00bb au lieu de \u00ab age,<g_1>,\u2026,<g_n> \u00bb (g\u00e9n\u00e9rations enti\u00e8res en chiffres seuls)",
                        citer(l[1L]))
     lu <- l[1L]
   } else {
@@ -5485,11 +5485,11 @@ analyser_table_format2 <- function(l, nom, fichier) {
   }
   if (ligne > 0L)
     refuser("donnees", "table_embarquee_illisible",
-            formuler(paste("Table embarquée « %s » : fichier %s, ligne %d, %s. Le contenu lu à l'installation n'est",
-                           "pas au format 2 des tables embarquées (en-tête « age,<g_1>,…,<g_n> », générations",
-                           "croissantes et consécutives, puis une ligne « <âge>,<c_1>,…,<c_n> » par âge, âges",
-                           "croissants et consécutifs, une cellule par génération : l_x entier en chiffres seuls, ou",
-                           "« - » sans valeur ; au moins une valeur par ligne et par génération) ; réinstaller le",
+            formuler(paste("Table embarqu\u00e9e \u00ab %s \u00bb : fichier %s, ligne %d, %s. Le contenu lu \u00e0 l'installation n'est",
+                           "pas au format 2 des tables embarqu\u00e9es (en-t\u00eate \u00ab age,<g_1>,\u2026,<g_n> \u00bb, g\u00e9n\u00e9rations",
+                           "croissantes et cons\u00e9cutives, puis une ligne \u00ab <\u00e2ge>,<c_1>,\u2026,<c_n> \u00bb par \u00e2ge, \u00e2ges",
+                           "croissants et cons\u00e9cutifs, une cellule par g\u00e9n\u00e9ration : l_x entier en chiffres seuls, ou",
+                           "\u00ab - \u00bb sans valeur ; au moins une valeur par ligne et par g\u00e9n\u00e9ration) ; r\u00e9installer le",
                            "package depuis des sources intactes."),
                      citer(nom), citer(fichier), ligne, raison),
             list(nom = nom, fichier = fichier, ligne = ligne, lu = lu, generation = generation))
@@ -5574,7 +5574,7 @@ bandes_citees <- function(age_min, age_max)
 # NB_LIGNES_CITEES le sont : le total au-delà (même formule que
 # table_ages_non_contigus), rien sinon. Aide de message.
 complement_citees <- function(total)
-  if (total > NB_LIGNES_CITEES) formuler(" … (%d en tout ; liste complète dans les détails du refus)", total) else ""
+  if (total > NB_LIGNES_CITEES) formuler(" \u2026 (%d en tout ; liste compl\u00e8te dans les d\u00e9tails du refus)", total) else ""
 
 # Construit l'objet des décalages d'âge d'une table (classe S3
 # `decalages_age` sur un data.frame age_min, age_max, decalage, integer ;
