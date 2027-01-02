@@ -714,3 +714,16 @@ Aucun groupe de R8, R9, R10, R37 et R38 ne change (écart minimal au seuil : 0,0
   Les cinq lignes `runs` sous `lissee` portent déjà la leur. `signes/esperance_positifs_h0` n'est pas concernée : elle reste produite.
 
 **À dire dans la documentation (étape (4))** : le tableau de niveau et de puissance ; l'absorption du niveau et de la pente ; la loi entière, c'est-à-dire que la probabilité d'un signe positif est prise sachant que le résidu n'est pas nul, ce qui ne joue que pour un attendu entier ; à ddl nul, l'espérance des signes positifs reste affichée à côté de zéro positif, tous les résidus étant nuls.
+
+## 19. Annotation du 01/01/2027 : compléments à la règle de lecture du § 8, avant tout passage
+
+> *Consignée par la session principale (IA) d'après l'avis de l'agent `actuary-approfondi`.*
+
+- **Critère de #650**, que le § 8 omettait : p exacte des suites, loi retenue, au plus 5 % + 2 erreurs types (5,44 % à 10 000 jeux) dans chaque cas de table juste ; aucune p des signes. C'est le critère du § 1, avec l'erreur de Monte-Carlo fixée avant les mesures du § 5. La p asymptotique est imprimée sans critère.
+- **X² des cas `vraie` et `sexe`** : au-dessus de 6 %, « ECART », même dans la bande.
+- **LAML** : 10 000 jeux, comme le dit le § 8 ; les 1 000 du § 5 tenaient au temps de calcul.
+- **« Un au moins des trois tests »** : 10 000 premiers jeux des deux cas à 150 décès.
+- **Écarts alternés** : × 1,2 et ÷ 1,2. Les taux du § 18, à × 1,15, ne vont pas dans la documentation.
+- **Arrêt** : il porte sur le script en cause. Les autres peuvent aller à leur terme ; aucun chiffre de l'étape n'entre dans la documentation avant l'avis d'`actuary`.
+- **Concordance** : un « A CONSIGNER » n'écarte aucun chiffre ; la documentation porte celui du passage.
+- **Manquement fortuit d'un critère bloquant** : le plus probable est l'écart de puissance sous `rentiers`, environ 5 % (mesure : −0,54 point, erreur type 0,62, pour −2 admis). Le critère n'est pas modifié.
