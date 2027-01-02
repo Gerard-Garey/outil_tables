@@ -3053,14 +3053,14 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # Section donnees_recues (#163, option (a), M279 ; texte d'actuary du
   # 12/11/2026) : écrite une seule fois, après le tableau de la section, si au
   # moins une table de fiche/tables_reference est de statut synthetique.
-  # texte révisé par actuary le 30/11/2026 après #397
+  # texte révisé par actuary le 30/11/2026 après #397 ; génération ajoutée (#674)
   tables_reference_parametres = paste(
     "Tables de référence de statut synthetique : leurs paramètres (champ parametres des éléments de",
     "fiche/tables_reference) sont déclarés par l'appelant. Le moteur n'en contrôle que la forme : une liste",
     "dont chaque élément porte un nom non vide et unique et est un vecteur logical, integer, double ou",
     "character sans autre attribut que ses noms. Ni leurs valeurs ni leur cohérence avec les q_x de la table",
     "ne sont contrôlées. Une table de référence entre en valeurs : son empreinte (champ empreinte) porte sur",
-    "son contenu (âge, sexe, année si présente, q_x), non sur ses métadonnées, et aucune étape de la",
+    "son contenu (âge, sexe, année ou génération si présente, q_x), non sur ses métadonnées, et aucune étape de la",
     "construction ne se sert de ces paramètres dans un calcul."),
   # Section table_finale (#430 ; ADR 0020, points 11.2, 11.3, 16.10, 16.12 et
   # 16.13 ; spécification d'actuary-approfondi, § 1.8 et § 1.9) : textes
