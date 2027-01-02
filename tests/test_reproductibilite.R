@@ -20,11 +20,13 @@
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14, stocks_multi_reference() pour R30 et R34,
 #  multi_reference() pour R31, montants_reference() pour R32 et R33) et plans
-#  de suivi R37 et R38 sur la leur (suivi_reference, #661), aplatis,
+#  de suivi R37 et R38 sur la leur (suivi_reference, #661), R39 sur la sienne
+#  (suivi_generation_reference, #663), aplatis,
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : vide depuis la création de R37 et R38 (#661) à l'étape (R) de
+#  SANS_REFERENCE : R39, #663, à créer sur visa ; vide auparavant, depuis la
+#  création de R37 et R38 (#661) à l'étape (R) de
 #  B78, sur la CI, exécution 53001681600 sur e99c22f ; vide aussi
 #  auparavant, depuis la création de R36 (#531) à l'étape (R2) de
 #  B76, sur la CI, exécution 52594071559 sur 31342f3 ; vide aussi auparavant,
@@ -399,7 +401,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, plans de suivi R37 et R38 (entrée suivi_reference), aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, plans de suivi R37 et R38 (entrée suivi_reference) et R39 (entrée suivi_generation_reference), aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -499,7 +501,9 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # annotation, (ae)) : suivi d'expérience ; créées à l'étape (R) de B78, sur la CI
 # (exécution 53001681600, sur e99c22f), après deux productions comparées et
 # le visa du mainteneur ; leur boucle suit celle des constructions.
-SANS_REFERENCE <- character(0)
+# R39 (#663, B79, claude/suivi-experience-suites) : suivi sous une table de génération par
+# sexe ; à créer sur la CI, après le visa du mainteneur.
+SANS_REFERENCE <- c(R39 = "#663")
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -2473,7 +2477,7 @@ for (p in plans_reference()) {
   juger_plan(p, g, entree_p)
 }
 # Plans de suivi R37 et R38 (#661 ; ADR 0029, seconde annotation, (ae)), sur leur
-# entrée commune, tirée une fois ; R38 suit l'objet de R25 construit par la boucle
+# entrée commune, et R39 (#663) sur la sienne, chacune tirée une fois ; R38 suit l'objet de R25 construit par la boucle
 # précédente. Contrôles : rejeu depuis la fiche écrite, rapport figé, aplatissement et
 # jetons, aller-retour du format, complétude et invariants de TOLERANCES, puis
 # comparaison au fichier par juger_plan(), comme une construction. Invariant (f) : tout
@@ -2481,14 +2485,15 @@ for (p in plans_reference()) {
 # Ne sont pas repris ici les contrôles propres à une construction (oracle de
 # l'empreinte, chemins lus par le suivi, contenu détaillé du rapport), éprouvés pour un
 # suivi, s'il y a lieu, par les tests unitaires.
-entree_suivi <- entrees_des_plans(plans_suivi_reference())[["suivi_reference"]]
+entrees_suivi <- entrees_des_plans(plans_suivi_reference())
 aplatis_suivi <- list()
 for (p in plans_suivi_reference()) {
   id <- p$identifiant
+  entree_suivi <- entrees_suivi[[p$entree]]
   suivie <- if (!is.null(p$construction_suivie)) objets_b59[[p$construction_suivie]]
   x_s <- suivre_experience(entree_suivi$donnees, entree_suivi$roles, p$plan, tables_reference = tables_du_plan(p), construction = suivie)
   verifier(sprintf("%s : rejouer_fiche() sur la fiche écrite puis relue, identical() hors execution, témoins 10 à 14 et 16 « identique »", id), {
-    r <- rejouer_fiche(entree_suivi$donnees, lire_fiche(ecrire_fiche(x_s$fiche)), tables_reference = tables_du_plan(p), construction = suivie)
+    r <- rejouer_fiche(entree_suivi$donnees, lire_fiche(ecrire_fiche(x_s$fiche)), tables_reference = tables_du_rejeu(p), construction = suivie)
     identical(sans_execution(r$suivi), sans_execution(x_s)) &&
       identical(r$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique"))
   })
@@ -2525,11 +2530,11 @@ for (p in plans_suivi_reference()) {
   })
   juger_plan(p, g, entree_suivi)
 }
-verifier("plans de suivi : R37 et R38, hors de plans_reference(), nature suivi ; construction suivie prise dans plans_reference(), avant eux dans tous_plans_reference() ; une référence R37.tsv ou R38.tsv n'est pas orpheline", {
+verifier("plans de suivi : R37, R38 et R39, hors de plans_reference(), nature suivi ; construction suivie prise dans plans_reference(), avant eux dans tous_plans_reference() ; une référence R37.tsv ou R38.tsv n'est pas orpheline", {
   s <- plans_suivi_reference(); t <- names(tous_plans_reference())
   d <- tempfile("references_"); dir.create(d); on.exit(unlink(d, recursive = TRUE))
   file.create(file.path(d, c("R37.tsv", "R38.tsv", "R99.tsv")))
-  identical(names(s), c("R37", "R38")) && identical(unname(vapply(s, function(p) p$identifiant, "")), names(s)) &&
+  identical(names(s), c("R37", "R38", "R39")) && identical(unname(vapply(s, function(p) p$identifiant, "")), names(s)) &&
     !any(names(s) %in% names(plans_reference())) && all(vapply(s, function(p) identical(p$nature, "suivi"), NA)) &&
     is.null(s$R37$construction_suivie) && match(s$R38$construction_suivie, t) < match("R38", t) && identical(references_orphelines(d), "R99.tsv")
 })
