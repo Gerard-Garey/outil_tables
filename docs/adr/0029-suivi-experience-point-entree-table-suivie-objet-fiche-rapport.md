@@ -836,7 +836,7 @@ Motif : avec l'ordre inverse, `age_hors_table` aurait deux sens, et le classemen
    - **Effet** : 1 152 180 cellules → 74 287, et 354,7 → 16,0 Mo (*rapporté*).
    - **Le retrait se ferait après tous les calculs**. Fait avant, il ôterait de `lignes` une année sans aucune observation, au lieu de la rendre à l'état `aucune_cellule_comparee` (spécification de #663, § 7).
    - **Filtrer au rendu est exclu** par l'ADR 0012, point 2.2.
-   - **État** : correctif prêt et audité, non appliqué (`docs/recherche/2027-01-02-suivi-generation-patchs-en-attente.md`) ; `eeea91c` garde toutes les cellules. À trancher avant la création de R39, qui fixera la forme de `cellules`. Si la réponse est oui, une annotation décrira la forme retenue, ici et à l'ADR 0012.
+   - **État** : correctif prêt et audité, non appliqué (`docs/recherche/2027-01-02-suivi-generation-patchs-en-attente.md` *[02/01/2027 : document retiré à `f1e329c`, lisible à `9176758`]*) ; `eeea91c` garde toutes les cellules. À trancher avant la création de R39, qui fixera la forme de `cellules`. Si la réponse est oui, une annotation décrira la forme retenue, ici et à l'ADR 0012.
 2. **Un sexe suivi sous la table embarquée de l'autre** : refusé aujourd'hui, par l'effet de la clé exacte (point 7.2). C'est une limite de l'outil, non une règle de droit (visa, § 2). Est soumis : garder ce refus en v1 et nommer l'écart dans E2.18.
 3. **Champ légal de la table unique 2024** : mention recommandée par `regulatory-approfondi`, qu'aucun texte n'exige (visa, § 3). Correctif prêt et audité, non appliqué (même fichier).
 
@@ -855,13 +855,27 @@ Issue : #663. Décisions M1290, M1327, M1345. Branche `claude/suivi-experience-s
    - **Mesure**, 3·10⁶ têtes, 10 segments, 30 ans : 1 152 180 cellules → 74 287 ; rapport, 354,7 → 16,0 Mo (*rapporté*).
    - **Écarté** : tout garder.
 2. **Un sexe sous la table embarquée de l'autre (M1347 ; `711f35c`).** Le refus `table_modalite_absente` est gardé en v1. Le code ne change pas : son message dit déjà que c'est une limite de l'outil, non une règle de droit, et donne la voie de la table importée, sous la seule modalité « ensemble ». E2.18, point (4) de la note, nomme l'écart, dans le texte de `regulatory-approfondi`. **Écarté** : lever le refus.
-3. **Table unique 2024 (M1348 ; `93c0cef`).** Mention `table_unique_2024`, section `table_suivie`, juste après `table_embarquee`.
+3. **Table unique 2024 (M1348 ; `93c0cef`).** Mention `table_unique_2024` *[02/01/2027 : clé remplacée à `1a63fe0` par `table_unique_debut` et `table_unique_fin` ; voir (au), 1]*, section `table_suivie`, juste après `table_embarquee`.
    - **Condition** : une table au moins de `fiche/tables_reference` a la règle propre `table_unique`, que rend `regle_comparaison_table()` sur son nom et son statut. La table suivie ou la table avant marge suffit ; les mêmes valeurs en table importée ne la déclenchent pas.
    - **Texte** : celui du visa, § 3, dont le début nomme désormais la table. Il rappelle le champ de l'article A132-18-1 et dit que l'outil ne vérifie pas que le portefeuille en relève. Aucun texte n'exige ce rappel.
    - **Écarté** : ne rien ajouter.
 
-**Mentions** : 76 textes → 80 (*vérifié*, décompte du test à `93c0cef`), soit trois pour le point 1 et un pour le point 3.
+**Mentions** : 76 textes → 80 (*vérifié*, décompte du test à `93c0cef`), soit trois pour le point 1 et un pour le point 3. *[02/01/2027 : 81 depuis `1a63fe0` ; voir (au), 1]*
 
 **Effet sur les résultats de (at)** : aucun sur R1 à R38, dont aucune ne suit une table de génération (*rapporté*, messages des deux commits). **Conséquence** : la forme de `cellules` est fixée avant la création de R39.
 
 Issues : #663, #664. Décisions M1346 à M1349. Branche `claude/suivi-experience-suites` (B79), PR #669.
+
+**Suite, fin de branche, 02/01/2027 : (au).** *Rédigée par `architect-approfondi` (Opus, sans Fable), sur `df6db04`. **Statut : constat**, aucune décision nouvelle. (a) à (at) ne sont pas réécrits ; trois repères datés sont ajoutés, à (as) et à (at).*
+
+**(au) Mention de la table unique, référence R39, suite du point 7.5.**
+1. **Nom de la table lu dans la fiche** (`1a63fe0`, `80d0f89`). `93c0cef` écrivait ce nom dans `R/rapport.R`, ce qu'exclut l'ADR 0023, point 12 (test T11, en échec sur la CI). La mention est désormais en deux morceaux, `table_unique_debut` et `table_unique_fin`, de part et d'autre du nom que `nom_table_unique_suivi()` lit dans `fiche/tables_reference`.
+   - Condition et texte rendu inchangés (*rapporté* : 30 rapports comparés, identiques hors empreinte du code). Une même table, suivie et avant marge, n'est citée qu'une fois.
+   - **81 textes** au lieu de 80 (*vérifié*, décompte du test).
+   - **Écarté** : une exception à T11.
+2. **R39 créée** (M1350 ; `f1e329c`), sous la forme de `cellules` fixée par (at), 1 : TGH05 et TGF05, une table par sexe, clés `H` et `F`. Elle couvre l'axe `generation`, la table par sexe et le motif `generation_hors_table` (8 cellules, *vérifié*). Elle ne couvre ni la table unique 2024, ni une table avant marge de génération, que seuls les tests unitaires vérifient. Critère de non-régression : ADR 0009, annotation du même jour.
+3. **Point 7.5, `suivi_ages_non_compares` : limite connue.** L'avertissement ne naît que de décès non comparés. Une part d'exposition non comparée, même grande, n'en produit aucun s'il n'y a pas de décès ; elle se lit dans `non_compares`, `identite` et `lignes`. À corriger par **#672** (M1351), qui annotera le point 7.5. Aucun chiffre n'est faux.
+
+**Effet sur les résultats** : aucun sur R1 à R38.
+
+Issues : #663, #672. Décisions M1348, M1350, M1351. Branche `claude/suivi-experience-suites` (B79), PR #669.

@@ -2543,3 +2543,27 @@ Issues : #667, #650. Décisions M1325, M1331 à M1336. ADR 0015, 0017 et 0029, a
 **Effet sur les résultats** : aucun par la présente annotation.
 
 Issues : #667, #650. Décisions M1341, M1344, M1345. Branche `claude/suivi-experience-suites` (B79), PR #669.
+
+## Annotation du 2 janvier 2027 (seconde) — R39 créée, suivi sous une table de génération ; point 9.3 : aucune clé ajoutée, tolérances du suivi mesurées sur R37 à R39 (#663)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 02/01/2027, sur `df6db04` (B79, PR brouillon #669). **Statut : constat**, aucune décision. Rien de ce qui précède n'est réécrit.*
+
+- **Création** : plan au commit `9176758`, fichier au commit `f1e329c`, sur visa (M1350). Deux productions sur la CI, 53279035915 et 53279043817, sur le même commit (*vérifié*), identiques hors en-tête (*rapporté*). Trente-neuf références ; `SANS_REFERENCE` est vide (*vérifié*).
+- **Critère inchangé** : 640 clés dans `TOLERANCES`, 20 lignes dans `ECHELLES_ABSOLUES` (*vérifié*). R39 ne porte aucune clé nouvelle.
+- **Limite de l'annotation du 31/12/2026, (d), sans effet ici** : aucune ligne de R39 n'a d'attendus nuls. Les plus faibles valent 14,86 par ligne et 0,0055 par âge (*vérifié* sur le fichier).
+- **Mesure des tolérances, règle des dix fois**, refaite sur les 40 clés du suivi et sur R37 à R39 : mode `b78` de `tests/mesures/regle_absolue_permutation.R`, 23 permutations des lignes de l'entrée. 9 tests, 0 échec (*vérifié*, journal relu). Constat de mesure, sur l'hôte de session, **hors plateforme de référence** : LAPACK 3.12.0 au lieu de 3.10.0, arbre à `df6db04` avec le script corrigé, non encore commité.
+
+| Classe | Plus petite marge | Clé, référence |
+|---|---|---|
+| exacte (9 clés) | aucun écart | |
+| 1e-14 (2 clés) | aucun écart | |
+| 1e-12 (12 clés) | 264 | `suivi/resultat/cellules/exposition_centrale`, R37 |
+| 1e-10, relative (13 clés) | 587 | `suivi/resultat/cellules/attendus`, R38 |
+| `abs_1e-10` (4 écarts O − A) | 589 | `suivi/resultat/ages/ecart` |
+
+- Les deux plus petites marges relatives ne viennent pas de R39. Toutes dépassent largement 10 : aucune classe à changer.
+- **Script corrigé** : ce mode exigeait encore 39 clés, et ne pouvait plus passer depuis #667. Il est hors CI : rien ne l'avait signalé avant `/code-review`.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #663, #667. Décision M1350. ADR 0029, (au). Branche `claude/suivi-experience-suites` (B79), PR #669.
