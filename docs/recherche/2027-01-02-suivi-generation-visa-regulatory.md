@@ -134,7 +134,7 @@ Aucune issue à créer : tout tient dans #663.
 - *Vérifié* : les sources du tableau du § 2 et la pièce du § 3 ; les mesures et essais des § 1 à 3 ; les expressions proscrites.
 - *Repris, non relu ce jour* : directive, art. 83 ; règlement délégué, art. 264 ; silence des textes sur le contenu du rapport (notes des 30 et 31/12/2026) ; M486.
 - *Interprétation* : portée de l'avis de l'ANC sur le septième alinéa.
-- *Non vérifié* : version consolidée de A132-18 et de A132-18-1 au 02/01/2027 (Légifrance répond 403).
+- *Non vérifié* : version consolidée de A132-18 et de A132-18-1 au 02/01/2027 (Légifrance répond 403). *[02/01/2027, plus tard : réserve levée. Lue dans la base LEGI de la DILA (archive du 08/11/2026 et ses mises à jour jusqu'au 01/01/2027) : septième alinéa de A132-18 identique au JO de 2015 (LEGIARTI000035514715) ; A132-18-1, LEGIARTI000050653202.]*
 - Scripts : un dossier de travail hors dépôt (`m2.R` à `m5.R`, `p.R`, `t.txt`). Dépôt non modifié.
 
 **Informations manquantes** : deux réponses ministérielles (Assemblée nationale, 15e législature, questions 14295 et 41093) traitent peut-être de TGF05 pour tous. L'hôte est refusé par le réseau de la session ; je ne les ai pas lues et ne les cite pas comme appui.

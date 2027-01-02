@@ -12782,7 +12782,12 @@ rachat compris (précision~(a) ci-dessus), et le sens est \emph{non établi}.\pa
 \textbf{Exclusion d'un motif de ligne~: sens du biais sur les taux}
 (issue~\#459~; dérivation propre). L'événement étudié est le décès ou le
 rachat, selon la transition. On compare la base conservée à la base qu'on
-aurait sans le défaut, toutes les lignes étant alors justes et gardées. Soit, à
+aurait sans le défaut, toutes les lignes étant alors justes et gardées.
+Les lignes conservées sont supposées justes~: le sens donné est celui de
+l'exclusion seule. Une même cause d'erreur peut laisser dans la base des
+lignes fausses que le motif ne relève pas, par exemple une date de sortie
+fausse mais postérieure à l'entrée~; leur effet s'ajoute, et il n'est pas
+établi ici. Soit, à
 l'instant $t$, $\eta_0(t)$ la probabilité que l'exclusion retire de l'exposition
 une unité d'observation exposée en $t$, et $\eta_1(t)$ la probabilité qu'elle
 retire un événement étudié survenu en $t$. Si $\eta_0(t) < 1$, l'intensité de la
@@ -12819,6 +12824,10 @@ déduisent~:\par}
     ci-dessus.
 \end{itemize}
 {\sloppy\hbadness=10000
+(L1) à (L3) gardent leur sens sur une cellule ou un total~; (F$\uparrow$) vaut
+à chaque instant, et son sens n'est pas établi pour une cellule qui réunit des
+durées d'avant et d'après cette date.
+
 Le tableau~\ref{tab:selection-lignes} applique ces cas à chaque motif de ligne,
 d'après la condition que le moteur évalue (tableaux~\ref{tab:motifs},
 \ref{tab:motifs-agregats} et~\ref{tab:motifs-stocks}). \emph{Non établi} veut dire
@@ -12831,6 +12840,9 @@ la couvre. (L1) n'en est pas changé. (L2) et (L3) supposent que le défaut frap
 ensemble toutes les lignes closes de la tête~; sinon, le sens est \emph{non
 établi}~: si un autre contrat conservé porte le décès, l'exclusion ne retire que
 de l'exposition.
+(L4) suppose que le défaut frappe ensemble toutes les lignes de la tête, ou que
+le nombre de ses contrats n'est pas lié à son intensité~; sinon, une tête à
+plusieurs contrats est moins souvent retirée, et le sens est \emph{non établi}.
 
 \emph{Sous \code{stocks\_successifs}}, l'exclusion écarte toute l'unité («~Propagation
 d'une exclusion~»)~: (L1) suppose qu'aucune autre ligne de l'unité ne porte
@@ -12863,7 +12875,7 @@ d'espérances.}
 \code{cause\_manquante} & sortie de cause inconnue, ou ligne encore en cours & \emph{non établi}~: à la hausse si aucune de ces lignes n'est un événement étudié (L1), à la baisse si elles en sont toutes (L2) ou si toutes les sorties sont frappées également, et elles seules (L3) \\
 \code{cause\_hors\_modalites} & idem~; un même libellé non reconnu peut désigner une seule cause & \emph{non établi}~; une fois le sens du libellé connu, (L1) ou (L2) \\
 \code{sortie\_avant\_entree} & lignes à date de sortie, \code{en\_cours} compris & \emph{non établi} dans l'ensemble. Cause juste autre que l'événement étudié~: à la hausse, exact (L1). Événement étudié~: \emph{non établi}, car une même erreur de date n'inverse que les durées courtes, si bien que $\eta$ dépend de la durée (L2) \\
-\code{age\_aberrant} & date de naissance fausse, et ligne encore observée à ses 130~ans enregistrés & à la hausse, exact (F$\uparrow$), si l'erreur est indépendante de l'issue et si ces 130~ans tombent après l'entrée~; atteints dès l'entrée, aucun lien (L4) \\
+\code{age\_aberrant} & date de naissance fausse, et ligne encore observée à ses 130~ans enregistrés & aux âges vrais, aucun biais si l'erreur est indépendante de l'issue (L4)~: relevée, la ligne est écartée~; non relevée, elle reste, mais à un âge faux~; dans les deux cas, elle manque à son âge vrai. Aux âges faux où restent les lignes non relevées, \emph{non établi} \\
 \code{contrat\_duplique} & non lu par la condition & aucun biais si la copie est indépendante de l'issue (L4)~; \emph{non établi} sinon, par exemple si la base ajoute une ligne à chaque changement de situation du contrat \\
 \code{id\_contrat\_manquant}, \code{id\_tete\_manquant}, \code{naissance\_manquante}, \code{entree\_manquante}, \code{sexe\_manquant}, \code{sexe\_hors\_modalites}, \code{segment\_manquant}, \code{naissance\_apres\_entree}, \code{annee\_naissance\_}\allowbreak\code{incoherente} & non lu par la condition & aucun biais si le défaut est indépendant de l'issue (L4)~; \emph{non établi} sinon~: à la hausse si le champ n'est complété qu'au règlement du sinistre (L1), à la baisse s'il n'est effacé qu'à l'événement étudié (L2) \\
 \code{montant\_manquant}, \code{montant\_non\_fini}, \code{montant\_non\_positif} & idem~; un montant peut être remis à zéro à l'événement & idem (section~\ref{sec:ponderation-montants}, «~Montant invalide~») \\
@@ -12880,7 +12892,7 @@ les autres motifs de la recette & non lu par la condition, qui porte sur une cl�
 \code{evenement\_avec\_date\_}\allowbreak\code{inventaire} & sorties de toutes causes & à la baisse, exact (L3), si le défaut frappe également toutes les sorties~; \emph{non établi} sinon \\
 \code{naissance\_apres\_sortie} & sorties~; d'autant plus probable que la sortie est précoce & \emph{non établi}, comme \code{sortie\_avant\_entree}~; pour les seules sorties sans événement étudié, à la hausse, exact (L1) \\
 \multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Recette \code{stocks\_successifs}, autres motifs de ligne}}} \\
-\code{age\_aberrant} & comme sous les lignes, à la date de chaque ligne & à la hausse, exact (F$\uparrow$), mêmes conditions \\
+\code{age\_aberrant} & comme sous les lignes, à la date de chaque ligne & erreur portée par toutes les lignes de l'unité~: comme sous les lignes~; erreur d'une seule ligne, indépendante de l'issue~: comme la ligne suivante \\
 \code{naissance\_manquante}, \code{sexe\_manquant}, \code{sexe\_hors\_modalites}, \code{segment\_manquant}, \code{annee\_naissance\_}\allowbreak\code{incoherente}, \code{inventaire\_sans\_date}, \code{inventaire\_hors\_grille}, \code{inventaire\_duplique}, \code{naissance\_apres\_}\allowbreak\code{inventaire}, et \code{id\_tete\_manquant} sous deux identifiants & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence & erreur par ligne, indépendante de l'issue~: composante de survie à la hausse, exact (F$\uparrow$), composition de sens indéterminé~; défaut porté dès la première ligne de l'unité et indépendant de l'issue~: aucun biais (L4)~; défaut propre à la ligne d'événement~: \emph{non établi} \\
 \code{type\_ligne\_manquant}, \code{type\_ligne\_hors\_}\allowbreak\code{modalites} & idem & idem~; si seules les lignes d'événement sont frappées, également pour toutes les causes, à la baisse, exact (L3) \\
 \code{inventaire\_avec\_sortie} & la date ou la cause de sortie peut avoir été reportée après coup sur les inventaires & \emph{non établi}~; erreur par ligne, indépendante de l'issue~: (F$\uparrow$) \\
@@ -36430,8 +36442,10 @@ ajustements par le khi-deux sans p-valeur, ne prescrit ni regroupement ni attend
 fonction \code{chisq.test()} de R avertit sous un attendu de~5, mais pour la loi du khi-deux, qui
 n'est pas employée ici. Le choix repose sur les simulations du projet
 (\code{docs/recherche/}\allowbreak\code{2027-01-01-tests-attendus-faibles-}\allowbreak\code{specification-actuary.md}, §~2, 3
-et~12)~: les seuils essayés, de~1 à~10, y tiennent tous le niveau, et se distinguent par la
-puissance. \emph{Écartés}~: un test de surdispersion, sans seuil mais moins puissant~; le
+et~12)~: les seuils essayés (1, 2, 5 et~10) y restent tous sous les 6~\% de rejets
+d'une table juste admis d'avance, et se distinguent par la puissance, de peu
+entre 5 et~10. \emph{Écartés}~: un test de surdispersion, sans seuil mais moins
+puissant en moyenne~; le
 regroupement de Wilcoxon, qui lui ferait perdre trop de puissance (décision M1336). Les signes, les
 suites et Wilcoxon restent donc jugés cellule par cellule.\par}
 
@@ -42574,9 +42588,10 @@ ni la notice ne définissent trois termes~:
     l'expliquent.
 \end{itemize}
 Le projet ne choisit pas entre ces lectures~: l'outil ne présente ni son écart comme cet écart total,
-ni ses sous-groupes comme cette ventilation. Quelle que soit la lecture, l'analyse des raisons et les
-recommandations relèvent de la fonction actuarielle, et la prise en compte des données de marché et des
-tendances pertinentes (§~162) relève de l'entreprise.\par}
+ni ses sous-groupes comme cette ventilation. Quelle que soit la lecture, l'écart total, sa
+ventilation, l'analyse des raisons et les recommandations relèvent de la fonction actuarielle, et non de
+l'outil~; la prise en compte des données de marché et des tendances pertinentes (§~162) relève de
+l'entreprise.\par}
 
 \begin{encadre}
 \small
@@ -42750,12 +42765,12 @@ de leur rapport, et le rapport global dépend de la répartition du portefeuille
 {\sloppy \textbf{Table d'un sexe appliquée à tous.} Pour les tarifs établis d'après les tables
 homologuées, quand une table unique est retenue pour tous les assurés, elle est «~la table appropriée
 conduisant au tarif le plus prudent~» (Code des assurances, article A132-18, septième alinéa~; JO
-n\textsuperscript{o}~301 du 29/12/2015, texte~35)~: un
-sexe peut donc relever de la table de l'autre. L'outil refuse pourtant de suivre des hommes sous TGF05
+n\textsuperscript{o}~301 du 29/12/2015, texte~35). Ces tables étant établies par sexe (même article, 2\textsuperscript{o}, a), un sexe peut
+donc relever, pour ces tarifs, de la table de l'autre. L'outil refuse pourtant de suivre des hommes sous TGF05
 embarquée, ou des femmes sous TGH05 (\code{table\_modalite\_absente}~; décision M1347), parce que
 l'appariement se fait sur la clé exacte. La voie restante est de faire entrer ces taux en table
-importée, sous un autre nom et sous la seule modalité \code{ensemble}~; le rapport la dit alors non
-homologuée. Il ne faut pas la déclarer sous \code{H} et \code{F}~: l'outil tiendrait 1 pour la valeur
+importée, sous un autre nom et sous la seule modalité \code{ensemble}~; le rapport ne la
+présente alors pas comme homologuée. Il ne faut pas la déclarer sous \code{H} et \code{F}~: l'outil tiendrait 1 pour la valeur
 attendue du rapport de chaque sexe. Sous \code{ensemble}, le rapport global et les tests dépendent de
 la répartition entre sexes, et peuvent s'écarter de ce qui est attendu sans que la mortalité ait
 changé. Pour comparer la table au sexe qu'elle décrit, faire un second suivi, sur les seules
@@ -43065,7 +43080,8 @@ les cellules restantes. Deux mises en garde~:
     \textbf{abaisse} le rapport. Sous une recette en lignes, l'effet est très faible~: un
     anniversaire ne tombe qu'un jour sur 365, si bien que 0,3~\% des décès environ peuvent être
     touchés au plus, et 0,55~\% avec un découpage par année (\emph{ordre de grandeur}, si les dates
-    ne sont pas conventionnelles). Ces majorants valent aussi sous une table de génération, où le cas est
+    ne sont pas conventionnelles). Ces ordres de grandeur valent aussi sous une table de génération, l'année de
+    naissance n'ajoutant à une tête aucun jour d'ouverture de cellule~; le cas y est
     moins rare~: les cellules, plus fines, réunissent moins de têtes~;
   \item \code{evenement\_sous\_taux\_nul} dit que des décès surviennent à un âge où la
     table n'en annonce aucun. Ce défaut de la table ne se voit pas dans le rapport,
@@ -43579,8 +43595,8 @@ toujours une ou deux têtes.\par}
 
 \medskip
 {\sloppy \textbf{D'où des âges regroupés} (décisions M1331 et M1332~; issue~\#667). Chaque groupe a au
-moins 10~décès attendus, sauf si toute la table en a moins~: le diviseur $A_g$ n'est plus jamais
-voisin de zéro. \emph{Ce que la règle garantit}~: à exposition fixe, le niveau est exact, parce que les
+moins 10~décès attendus~: le diviseur $A_g$ n'est alors plus voisin de zéro. Seule
+exception~: toute la table en a moins de~10, et il n'y a qu'un groupe. \emph{Ce que la règle garantit}~: à exposition fixe, le niveau est exact, parce que les
 groupes ne dépendent que des attendus. Sous le modèle de survie, il n'est qu'approché~: proche de
 5~\% dans les cas simulés (\emph{constat de simulation}), sans être garanti. Le seuil de~10 est une
 convention du projet, sans source (section~\ref{sec:validation-monte-carlo}).\par}
@@ -43978,8 +43994,9 @@ Deux autres mentions citent un texte au sujet de la table. Sous une table embarq
 décalages d'âge (Code des assurances, article A132-18, huitième alinéa) ne sont pas appliqués à la lecture. Sous
 la \textbf{table unique 2024} embarquée, suivie ou avant marge, l'autre rappelle le champ que lui donne l'article A132-18-1 du Code des
 assurances (arrêté du 18~novembre~2024, JO n\textsuperscript{o}~276 du 22/11/2024, texte~17)~: les tarifs
-des contrats conclus dans les conditions prévues à l'article L.\,911-1 du code de la sécurité sociale, auquel
-renvoient les articles A223-8-1 du code de la mutualité et A932-3-12 du code de la sécurité sociale. Elle
+des contrats conclus dans les conditions prévues à l'article L.\,911-1 du code de la sécurité sociale
+peuvent être établis d'après cette table~; les articles A223-8-1 du code de la mutualité et A932-3-12 du code de la
+sécurité sociale y renvoient pour les tarifs des mêmes contrats. Elle
 dit aussi que cet arrêté n'emploie dans aucun article le mot «~homologation~» et ne traite pas du suivi
 d'expérience, et que \textbf{l'outil ne vérifie pas que le portefeuille relève de ces contrats}. Aucun texte
 n'exige ce rappel~: c'est un choix du mainteneur (décision M1348). Il évite qu'un lecteur croie cette
