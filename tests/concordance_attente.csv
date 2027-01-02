@@ -1,7 +1,4 @@
 type,nom,issue,motif
-entree,fonctions-validation:regrouper_cellules,#667,"groupes de cellules sur lesquels X2 et G2 de Monte-Carlo sont formés ; documentée par docwriter à l'étape (4) de B79"
-entree,fonctions-validation:TOLERANCE_SEUIL_REGROUPEMENT,#667,"tolérance relative de la comparaison à ce seuil (1e-10) ; documentée par docwriter à l'étape (4) de B79"
-entree,fonctions-validation:SEUIL_ATTENDUS_REGROUPEMENT,#667,"attendus au moins réunis par groupe (10) ; documentée par docwriter à l'étape (4) de B79"
 entree,fonctions-validation:cotes_signes,#650,"log-cotes du signe de chaque cellule, calculées sur son attendu ; documentée par docwriter à l'étape (4) de B79"
 entree,fonctions-validation:loi_runs_sequence,#650,"loi du nombre de suites d'une séquence, sachant le nombre de signes positifs, après ajustement ; documentée par docwriter à l'étape (4) de B79"
 entree,fonctions-validation:lois_runs_attendus,#650,"lois des suites de chaque séquence, calculées sur les attendus, après ajustement ; documentée par docwriter à l'étape (4) de B79"
