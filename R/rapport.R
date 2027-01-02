@@ -2947,8 +2947,10 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle de",
     "survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
     "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
-    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
-    "distincte de l'erreur d'estimation."),
+    "faibles. Erreur de Monte-Carlo, due au nombre fini de réplications, distincte de l'erreur d'estimation :",
+    "e = sqrt(B p_MC (1 - p_MC)) / (B + 1) pour X², G² et les suites ; e = sqrt(B p_MC (2 - p_MC)) / (B + 1) pour",
+    "les signes et Wilcoxon, dont la p est le double d'une proportion ; cette seconde erreur est surestimée quand",
+    "p_MC est voisine de 1."),
   # Déclinaison de validation_monte_carlo sous la relation positionnee
   # (#167, spécification, § 8 ; F9).
   validation_monte_carlo_positionnee = paste(
@@ -2967,8 +2969,10 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Wilcoxon restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle",
     "de survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
     "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
-    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
-    "distincte de l'erreur d'estimation."),
+    "faibles. Erreur de Monte-Carlo, due au nombre fini de réplications, distincte de l'erreur d'estimation :",
+    "e = sqrt(B p_MC (1 - p_MC)) / (B + 1) pour X², G² et les suites ; e = sqrt(B p_MC (2 - p_MC)) / (B + 1) pour",
+    "les signes et Wilcoxon, dont la p est le double d'une proportion ; cette seconde erreur est surestimée quand",
+    "p_MC est voisine de 1."),
   # Monte-Carlo sous la relation lissee (#224, spécification de forme, § 4).
   validation_monte_carlo_lissee = paste(
     "Aucune p-valeur de Monte-Carlo : sous la relation « lissee », une réplication devrait réajuster la table",
@@ -3049,14 +3053,14 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # Section donnees_recues (#163, option (a), M279 ; texte d'actuary du
   # 12/11/2026) : écrite une seule fois, après le tableau de la section, si au
   # moins une table de fiche/tables_reference est de statut synthetique.
-  # texte révisé par actuary le 30/11/2026 après #397
+  # texte révisé par actuary le 30/11/2026 après #397 ; génération ajoutée (#674)
   tables_reference_parametres = paste(
     "Tables de référence de statut synthetique : leurs paramètres (champ parametres des éléments de",
     "fiche/tables_reference) sont déclarés par l'appelant. Le moteur n'en contrôle que la forme : une liste",
     "dont chaque élément porte un nom non vide et unique et est un vecteur logical, integer, double ou",
     "character sans autre attribut que ses noms. Ni leurs valeurs ni leur cohérence avec les q_x de la table",
     "ne sont contrôlées. Une table de référence entre en valeurs : son empreinte (champ empreinte) porte sur",
-    "son contenu (âge, sexe, année si présente, q_x), non sur ses métadonnées, et aucune étape de la",
+    "son contenu (âge, sexe, année ou génération si présente, q_x), non sur ses métadonnées, et aucune étape de la",
     "construction ne se sert de ces paramètres dans un calcul."),
   # Section table_finale (#430 ; ADR 0020, points 11.2, 11.3, 16.10, 16.12 et
   # 16.13 ; spécification d'actuary-approfondi, § 1.8 et § 1.9) : textes
@@ -5308,18 +5312,18 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
     "ou vers le bas. Les décès déclarés après l'extraction manquent aussi, si le délai de déclaration du plan est trop court :",
     "cela abaisse le rapport, surtout pour la dernière année. L'outil ne corrige rien."),
   tests_produite = paste(
-    "État produite. Les tests des signes, des suites et du X² portent sur la table que nomme",
-    "suivi/parametres/table_testee, toutes années réunies ; leurs p viennent d'une simulation de Monte-Carlo sous",
-    "l'hypothèse testée, qui tient l'exposition pour fixe. Le X² porte sur des âges regroupés, et au besoin sur",
-    "des modalités entières réunies, pour que chaque groupe ait au moins le nombre de décès attendus que donne",
-    "suivi/parametres/seuil_attendus_regroupement ; si le total ne l'atteint pas, il n'y a qu'un groupe, et le X²",
-    "ne dit rien de plus que le rapport global. Sans ce regroupement, aux âges où il ne reste que quelques têtes,",
-    "un décès interrompt l'exposition et réduit le nombre attendu auquel il est comparé, ce qui rendrait la p trop",
-    "souvent petite. Même ainsi, la p du X² n'est qu'approchée, un décès interrompant toujours l'exposition",
-    "(colonne statut). Une grande valeur de p n'établit pas l'hypothèse testée. Les trois tests portent sur les",
-    "mêmes décès et ne sont pas indépendants. Si chacun est lu au seuil α, la probabilité qu'un au moins donne une",
-    "p inférieure ou égale à α peut dépasser α, sans dépasser 3 α, sous cette hypothèse. Les trois tests réagissent",
-    "aussi au niveau général : si le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de",
+    "\u00c9tat produite. Les tests des signes, des suites et du X\u00b2 portent sur la table que nomme",
+    "suivi/parametres/table_testee, toutes ann\u00e9es r\u00e9unies ; leurs p viennent d'une simulation de Monte-Carlo sous",
+    "l'hypoth\u00e8se test\u00e9e, qui tient l'exposition pour fixe. Le X\u00b2 porte sur des \u00e2ges regroup\u00e9s, et au besoin sur",
+    "des modalit\u00e9s enti\u00e8res r\u00e9unies, pour que chaque groupe ait au moins le nombre de d\u00e9c\u00e8s attendus que donne",
+    "suivi/parametres/seuil_attendus_regroupement ; si le total ne l'atteint pas, il n'y a qu'un groupe, et le X\u00b2",
+    "ne dit rien de plus que le rapport global. Sans ce regroupement, aux \u00e2ges o\u00f9 il ne reste que quelques t\u00eates,",
+    "un d\u00e9c\u00e8s interrompt l'exposition et r\u00e9duit le nombre attendu auquel il est compar\u00e9, ce qui rendrait la p trop",
+    "souvent petite. M\u00eame ainsi, la p du X\u00b2 n'est qu'approch\u00e9e, un d\u00e9c\u00e8s interrompant toujours l'exposition",
+    "(colonne statut). Une grande valeur de p n'\u00e9tablit pas l'hypoth\u00e8se test\u00e9e. Les trois tests portent sur les",
+    "m\u00eames d\u00e9c\u00e8s et ne sont pas ind\u00e9pendants. Si chacun est lu au seuil \u03b1, la probabilit\u00e9 qu'un au moins donne une",
+    "p inf\u00e9rieure ou \u00e9gale \u00e0 \u03b1 peut d\u00e9passer \u03b1, sans d\u00e9passer 3 \u03b1, sous cette hypoth\u00e8se. Les trois tests r\u00e9agissent",
+    "aussi au niveau g\u00e9n\u00e9ral : si le rapport global s'\u00e9loigne nettement de 1, une petite valeur de p ne dit rien de",
     "plus que lui. L'outil ne propose aucun seuil."),
   tests_aucun_residu_non_nul = paste(
     "État aucun_residu_non_nul : dans chaque cellule testée, les décès observés égalent les décès attendus ;",

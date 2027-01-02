@@ -112,9 +112,15 @@ empreinte <- function(x) {
 # HYPOTHESE_VALIDATION_LISSEE remesurées après #650 (signes, suites et Wilcoxon
 # après ajustement), mêmes quatre combinaisons, valeurs égales ; la même mesure sur
 # 6743b24 redonne 8b9c893a5ff83eaf6d875d6b45a084c6 et
-# ef0af61a6e281b7b4d7ed9a66b2becf0.
+# ef0af61a6e281b7b4d7ed9a66b2becf0. STATUTS_VALIDATION_POSITIONNEE remesurée après
+# #666 (erreur de Monte-Carlo des signes et de Wilcoxon), élément tete et contrat
+# d'avant, mêmes quatre combinaisons, valeurs égales ; la même mesure sur 407e9ab1
+# redonne 44c37ec99c395bca85bb975d3facec6d et bea228715cf6aab78b016a3740eb7a94. De
+# même après #673 (23 statuts qui nomment l'état contraint_par_positionnement) ; la
+# mesure avant #673 redonne 8417a7bc1c36fa2d8a004003a10c0c03 et
+# f5c836d4db2704406cbdf0f7f0d70cd3.
 EMPREINTES_TETE <- c(STATUTS_HOMOGENEITE = "be64e0e502d5a4a9b5192628e6f82166",
-                     STATUTS_VALIDATION_POSITIONNEE = "44c37ec99c395bca85bb975d3facec6d",
+                     STATUTS_VALIDATION_POSITIONNEE = "e54e30b6e8d5db04b8c9fa7596b05ade",
                      STATUTS_VALIDATION_LISSEE = "da2aad3ebb75417952c7fd1e1671bc51",
                      HYPOTHESE_VALIDATION_LISSEE = "430df6161e05c54eefa7d9dc2a20bc38",
                      STATUTS_LISSAGE = "1987e0768a4acdd19764864a027ac35b",
@@ -122,7 +128,7 @@ EMPREINTES_TETE <- c(STATUTS_HOMOGENEITE = "be64e0e502d5a4a9b5192628e6f82166",
 EMPREINTES_CONTRAT_AVANT <- c(EMPREINTES_TETE[c("STATUTS_VALIDATION_LISSEE", "HYPOTHESE_VALIDATION_LISSEE", "STATUTS_LISSAGE",
                                                 "HYPOTHESE_LISSAGE_POISSON")],
                               STATUTS_HOMOGENEITE = "aacea32f60f77af12cf2df254ed79089",
-                              STATUTS_VALIDATION_POSITIONNEE = "bea228715cf6aab78b016a3740eb7a94")
+                              STATUTS_VALIDATION_POSITIONNEE = "d9620c72d9e97ce6fd947c30ea2889b2")
 # Substitutions par table (littéral de la spécification) : fragment avant
 # (texte sous tete), fragment après (texte sous contrat), lignes portant le
 # fragment (clé des deux premières colonnes ; "" pour une hypothèse).

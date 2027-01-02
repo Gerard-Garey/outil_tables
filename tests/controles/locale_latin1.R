@@ -38,7 +38,24 @@
 #       segment de chaque ligne ; enfin decalages_embarques() (#273) : noms
 #       marqués UTF-8 et égaux à leurs octets attendus, bandes et empreintes
 #       écrites ; et la propriété « admis implique écrit et relu » des chaînes
-#       de table_reference() (propriete_chaines_table(), #417) ;
+#       de table_reference() (propriete_chaines_table(), #417) ; et les textes
+#       du suivi d'expérience (textes_suivi(), #668) : pour tous les plans de
+#       plans_suivi_reference(), fiche, plan, rapport figé, aller-retour
+#       identical(), bilan du rejeu et avertissements ; messages de refus.
+#       Deux écarts à la comparaison brute, pour les textes du suivi (#668 ;
+#       mesurés à la livraison, R 4.3.3) : installé sous latin-1, le moteur rend
+#       les messages en natif, non marqué UTF-8 (ADR 0007 : la marque n'est
+#       pas garantie dans cette session) ; bilan, avertissements et refus sont
+#       donc convertis par enc2utf8() avant écriture (sans quoi les bilans de
+#       R37 à R39 et les refus diffèrent de ceux de la session UTF-8) ; et le
+#       refus objet_modifie « empreinte du résultat non recalculable », qui
+#       relaie le message d'une erreur R, y cite des octets <xx> pour les
+#       caractères non ASCII de ce message (construction comme suivi) : il est
+#       écarté ici (relais = FALSE) et reste comparé par locale_c.R ; limite :
+#       aucun refus de construction n'est éprouvé ici, et le contrôle reste vert
+#       alors que TYPES_ADMIS, LIBELLES_MOTIFS et RAISONS_REFUS_PONDERATION
+#       (Encoding<- sur des octets latin-1) sont altérées sous une installation
+#       latin-1 (mesuré) ;
 #    4. les textes écrits sous latin-1 et sous UTF-8 sont comparés octet à
 #       octet. Aucune différence n'est admise : l'empreinte des données, dans
 #       la fiche, et l'ordre des segments ne dépendent pas de la locale. Les
@@ -59,6 +76,7 @@ LOCALES_UTF8 <- c("C.UTF-8", "C.utf8", "en_US.UTF-8")  # comme tests/harnais.R
 LOCALE_INVENTEE <- "xx_XX.UTF-8"  # comme tests/harnais.R (critère de #109)
 LOCALE_LATIN1 <- "fr_FR.ISO-8859-1"
 IDENTIFIANTS <- paste0("R", 1:36)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée) ; R25 à R27 : #530, #529, #485, marge de prudence (sur q_x, sur l'intensité avec une structure déclarée, neutre avec la fermeture des tables de comparaison) ; R28 et R29 : #588, #589, positionnement par les méthodes brass et glm_reference sur TD 88-90 embarquée ; R30 et R31 : #190, plusieurs contrats par tête, en stocks successifs et en lignes ; R32 : #627, taux bruts pondérés par les montants ; R33 : #632, #633, table finale pondérée par les montants ; R34 et R35 : #644, étape incertitude ; R36 : #531, marge par quantile du bootstrap
+IDENTIFIANTS_SUIVI <- c("R37", "R38", "R39")  # #668 : plans de suivi (plans_suivi_reference()), textes de textes_suivi()
 JEUX_NON_ASCII <- c("natif", "latin1", "utf8", "mixte")
 
 # Orchestration commune (installer, executer, avec_environnement, duree,
@@ -201,6 +219,9 @@ travailleur <- function(args) {
   # Une entrée par plan (`entree`, ADR 0009, point 4.1 amendé), chaque entrée
   # distincte tirée une seule fois.
   entrees <- entrees_des_plans(plans_reference())
+  # Constructions suivies par un plan de suivi (#668), gardées pour textes_suivi().
+  suivies <- unlist(lapply(plans_suivi_reference(), `[[`, "construction_suivie"))
+  constructions <- list()
   # IDENTIFIANTS (comparaison octet à octet du processus principal) couvre
   # tous les plans de plans_reference() : un plan ajouté sans mise à jour de
   # IDENTIFIANTS serait construit ici et jamais comparé.
@@ -208,18 +229,28 @@ travailleur <- function(args) {
   if (!identical(unname(ids_plans), IDENTIFIANTS))
     defauts <- c(defauts, sprintf("plans_reference() (%s) different de IDENTIFIANTS (%s)",
                                   paste(ids_plans, collapse = ", "), paste(IDENTIFIANTS, collapse = ", ")))
+  # De même pour les plans de suivi (#668).
+  ids_suivi <- vapply(plans_suivi_reference(), function(p) p$identifiant, "")
+  if (!identical(unname(ids_suivi), IDENTIFIANTS_SUIVI))
+    defauts <- c(defauts, sprintf("plans_suivi_reference() (%s) different de IDENTIFIANTS_SUIVI (%s)",
+                                  paste(ids_suivi, collapse = ", "), paste(IDENTIFIANTS_SUIVI, collapse = ", ")))
   for (p in plans_reference()) {
     id <- p$identifiant
     jeu <- entrees[[p$entree]]
     d <- function(m) defauts <<- c(defauts, sprintf("%s : %s", id, ascii(m)))
     r <- tryCatch({
-      t <- ecrire_textes(id, construire_table(jeu$donnees, jeu$roles, p$plan, tables_reference = tables_du_plan(p)))
+      x <- construire_table(jeu$donnees, jeu$roles, p$plan, tables_reference = tables_du_plan(p))
+      if (id %in% suivies) constructions[[id]] <- x
+      t <- ecrire_textes(id, x)
       aller_retour(d, t)
       NULL
     }, error = function(e) e)
     if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
     cat(sprintf("  %s : %s\n", id, if (any(startsWith(defauts, paste0(id, " :")))) "ECHEC" else "ok"))
   }
+  # Plans de suivi (#668) : fiche, plan, rapport figé, bilan du rejeu et refus.
+  # relais = FALSE : sans le refus qui relaie une erreur R (voir textes_suivi()).
+  defauts <- c(defauts, textes_suivi(sortie, constructions, ascii, relais = FALSE))
   for (j in JEUX_NON_ASCII) {
     id <- paste0("seg_", j)
     d <- function(m) defauts <<- c(defauts, sprintf("%s : %s", id, ascii(m)))
@@ -326,7 +357,7 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   if (length(defauts)) echec()
   for (c_ in cas) {
-    cat(sprintf("  %s, jeux de segments non ASCII (%s) et décalages d'âge embarqués, sous LC_ALL=%s :\n", paste(IDENTIFIANTS, collapse = ", "), paste(JEUX_NON_ASCII, collapse = ", "), c_$nom))
+    cat(sprintf("  %s, jeux de segments non ASCII (%s) et décalages d'âge embarqués, sous LC_ALL=%s :\n", paste(c(IDENTIFIANTS, IDENTIFIANTS_SUIVI), collapse = ", "), paste(JEUX_NON_ASCII, collapse = ", "), c_$nom))
     e <- executer(script, racine, c_$lib, c_$env, c_$attendu, c_$sortie)
     cat(paste0("  ", e$sortie), sep = "\n")
     cat(sprintf("  durée : %s\n", e$duree))
@@ -336,7 +367,9 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
   # Comparaison octet à octet : textes écrits sous latin-1 contre sous UTF-8.
   noms <- c(sprintf("%s.%s.txt", rep(IDENTIFIANTS, each = 3L), c("fiche", "plan", "rapport")),
             sprintf("seg_%s.%s.txt", rep(JEUX_NON_ASCII, each = 4L), c("fiche", "plan", "rapport", "segments")),
-            "decalages.txt")
+            "decalages.txt",
+            sprintf("%s.%s.txt", rep(IDENTIFIANTS_SUIVI, each = 4L), c("fiche", "plan", "rapport", "bilan")),
+            "suivi.refus.txt")
   n_comparees <- 0L
   for (nom in noms) {
     f <- file.path(vapply(cas, `[[`, "", "sortie"), nom)
@@ -348,8 +381,9 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   if (n_comparees != length(noms) && !length(defauts)) defauts <- "nombre de textes comparés inattendu"
   if (length(defauts)) echec()
-  cat(sprintf("  OK : %d textes (fiche, plan et rapport figé de %s et de %d jeux de segments non ASCII, ordre des segments, décalages d'âge embarqués) identiques octet à octet sous %s et sous %s ; aller-retour identical() ; durée totale %s.\n",
-              n_comparees, paste(IDENTIFIANTS, collapse = ", "), length(JEUX_NON_ASCII), LOCALE_LATIN1, utf8, duree(t_debut)))
+  cat(sprintf("  OK : %d textes (fiche, plan et rapport figé de %s et de %d jeux de segments non ASCII, ordre des segments, décalages d'âge embarqués ; suivi : fiche, plan, rapport figé et bilan du rejeu de %s, messages de refus) identiques octet à octet sous %s et sous %s ; aller-retour identical() ; durée totale %s.\n",
+              n_comparees, paste(IDENTIFIANTS, collapse = ", "), length(JEUX_NON_ASCII), paste(IDENTIFIANTS_SUIVI, collapse = ", "),
+              LOCALE_LATIN1, utf8, duree(t_debut)))
   invisible(TRUE)
 }
 

@@ -243,16 +243,26 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
 #    #650 : ef0af61a6e281b7b4d7ed9a66b2becf0 et f1e2c1976a2b36fa3e28df1175baf566 ;
 #    MD5 des 89 autres entrées (90 avant, 33a99cb1795be59bf8dabd1fc853acdc, avec
 #    l'ancienne validation_hypotheses_tests_lissee) :
-#    4dcea1c8bbb569420146c487396d069c, mesuré identique avant et après #650.
+#    4dcea1c8bbb569420146c487396d069c, mesuré identique avant et après #650 ;
+#  - validation_monte_carlo et validation_monte_carlo_positionnee (déjà à part),
+#    remesurées après #666 (erreur de Monte-Carlo des signes et de Wilcoxon) ; MD5
+#    avant #666 : b0ebbc1c0fca62ca4a053190b92e5f60 et
+#    e244864c1fd27784d89340aff3746901 ;
+#  - tables_reference_parametres (#674 : génération citée dans ce que couvre
+#    l'empreinte) ; MD5 avant #674 : 08e235b9954f2c11cc0f2819f209bf5d ; MD5 des 88
+#    autres entrées (89 avant, 4dcea1c8bbb569420146c487396d069c, avec l'ancienne
+#    tables_reference_parametres) : b3cf98dfdf0f40144fde53538ea1fdc9, mesuré
+#    identique avant et après #674.
 MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note", "largeur", "validation_lissee", "validation_h0_lissee",
                          "validation_hypotheses_tests", "validation_monte_carlo", "validation_monte_carlo_positionnee",
-                         "validation_hypotheses_tests_lissee")
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (89 ; lecture_5, positionnement_ecart_note, largeur, validation_lissee, validation_h0_lissee, trois mentions de #667 et validation_hypotheses_tests_lissee de #650, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+                         "validation_hypotheses_tests_lissee", "tables_reference_parametres")
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (88 ; lecture_5, positionnement_ecart_note, largeur, validation_lissee, validation_h0_lissee, trois mentions de #667, validation_hypotheses_tests_lissee de #650 et tables_reference_parametres de #674, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k2])), "4dcea1c8bbb569420146c487396d069c") &&
+    entrees = identical(empreinte(unname(MT[k2])), "b3cf98dfdf0f40144fde53538ea1fdc9") &&
+      identical(empreinte(unname(MT[["tables_reference_parametres"]])), "f3b8ee3cb8775f41650a0abbdc3c1691") &&
       identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4") &&
       identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51") &&
       identical(empreinte(unname(MT[["largeur"]])), "d95013d2fa12425c33306cb384a633b4") &&
@@ -260,8 +270,8 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
       identical(empreinte(unname(MT[["validation_h0_lissee"]])), "430df6161e05c54eefa7d9dc2a20bc38") &&
       identical(empreinte(unname(MT[["validation_hypotheses_tests_lissee"]])), "2f82633852b96af1a6f71e61a7efe826") &&
       identical(empreinte(unname(MT[["validation_hypotheses_tests"]])), "58cb8d85655ade6ed5572431273a9eb2") &&
-      identical(empreinte(unname(MT[["validation_monte_carlo"]])), "b0ebbc1c0fca62ca4a053190b92e5f60") &&
-      identical(empreinte(unname(MT[["validation_monte_carlo_positionnee"]])), "e244864c1fd27784d89340aff3746901"),
+      identical(empreinte(unname(MT[["validation_monte_carlo"]])), "bdc41f759edc119ec6780a54eb1c0f0b") &&
+      identical(empreinte(unname(MT[["validation_monte_carlo_positionnee"]])), "9d15cd22de5a4dfcde536057c1a49561"),
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),

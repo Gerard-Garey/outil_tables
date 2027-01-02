@@ -6,7 +6,8 @@
 #  messages de refus, comparaisons de messages non ASCII, appels à git dans
 #  tests/mesures/ (#486), décodage de ~+~ dans les chemins de script (#515), axe
 #  temporel hors de donnees.R (#282), codes d'usage hors de donnees.R (#554),
-#  littéraux non ASCII écrits et échappés mêlés (#572). Première part de
+#  littéraux non ASCII écrits et échappés mêlés (#572), littéraux à caractère
+#  hors latin-1 (#594). Première part de
 #  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
 #  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
@@ -2314,3 +2315,72 @@ verifier("littéraux mêlés : dossier sans fichier R : contrôle vide, échec",
          echoue(controle("litteraux_mixtes.R", shQuote(d_)), "contrôle vide"))
 unlink(d_, recursive = TRUE)
 rm(lm_temoins_, lm_ecarts_, lm_lignes_, r_)
+
+# --- littéraux à caractère hors latin-1 écrit (#594) ---------------------------
+# Témoins écrits en ASCII : « @ » devient « … » (U+2026) écrit, en octets UTF-8, à
+# l'écriture du fichier ; « % » devient le point de code nommé par le cas.
+verifier("littéraux hors latin-1 : passe sur R/ du dépôt",
+         passe(controle("litteraux_hors_latin1.R")))
+r_ <- controle("litteraux_hors_latin1.R", env = c(ENV_CONTROLES, "LC_ALL=C"))
+verifier("littéraux hors latin-1 : passe sur R/ du dépôt sous LC_ALL=C, sans avertissement, mêmes décomptes qu'en UTF-8",
+         if (r_$statut == 0L && !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE)) &&
+             identical(r_$sortie[2L], controle("litteraux_hors_latin1.R")$sortie[2L])) TRUE
+         else paste(r_$sortie, collapse = " | "))
+lh_temoins_ <- function(fichiers) modules_temoins(lapply(fichiers, function(l) gsub("@", "\u2026", l, fixed = TRUE)))
+lh_ecarts_ <- list(
+  simple = c("x <- 1", "m <- \"@\""),
+  suite = c("m <- \"une", "deux @", "trois\""),
+  apostrophes = "m <- 'a @ b'",
+  brute = "m <- r\"(@)\"",
+  nom = "m <- c(\"a@\" = 1)",
+  seuil = "m <- \"\u0100\"",
+  hors_plan = "m <- \"\U0001d6fc\"",
+  deux_caracteres = "m <- paste(\"\u221a @ @\", \"b\")",
+  deux_litteraux = "m <- paste(\"@\", \"@\")",
+  melange = "m <- \"\u00e9 @\"",
+  melange_suite = c("m <- \"\u00e9", "@\""))
+lh_ligne_ <- function(fichier, ligne, ...) {
+  cp <- c(...)
+  paste0(fichier, ".R:", ligne, " : litt\u00e9ral \u00e0 caract\u00e8re hors latin-1 \u00e9crit, ",
+         paste(vapply(cp, function(k) sprintf("U+%04X \u00ab %s \u00bb", k, intToUtf8(k)), ""), collapse = ", "))
+}
+lh_attendus_ <- c(lh_ligne_("simple", 2L, 0x2026L), lh_ligne_("suite", 2L, 0x2026L), lh_ligne_("apostrophes", 1L, 0x2026L),
+                  lh_ligne_("brute", 1L, 0x2026L), lh_ligne_("nom", 1L, 0x2026L), lh_ligne_("seuil", 1L, 0x100L),
+                  lh_ligne_("hors_plan", 1L, 0x1d6fcL), lh_ligne_("deux_caracteres", 1L, 0x221aL, 0x2026L),
+                  lh_ligne_("deux_litteraux", 1L, 0x2026L), lh_ligne_("melange", 1L, 0x2026L),
+                  lh_ligne_("melange_suite", 2L, 0x2026L))
+d_ <- lh_temoins_(lh_ecarts_)
+# Lignes « ECHEC : » comparées en entier et en octets (toute session) ; le témoin
+# à deux littéraux sur une ligne en donne deux identiques.
+lh_octets_ <- function(x) sort(vapply(x, function(s) paste(charToRaw(s), collapse = ""), "", USE.NAMES = FALSE),
+                               method = "radix")
+lh_lignes_ <- lh_octets_(enc2utf8(paste0("  ECHEC : ", c(lh_attendus_, lh_ligne_("deux_litteraux", 1L, 0x2026L)))))
+for (env_ in list(ENV_CONTROLES, c(ENV_CONTROLES, "LC_ALL=C")))
+  verifier(sprintf("littéraux hors latin-1 : chaque témoin relevé à sa ligne avec ses caractères, une ligne par littéral (chaîne sur plusieurs lignes, apostrophes, chaîne brute, nom d'argument, U+0100, plan supplémentaire, latin-1 et hors latin-1 mêlés)%s",
+                   if (length(env_) > length(ENV_CONTROLES)) ", sous LC_ALL=C" else ""),
+           { r_ <- controle("litteraux_hors_latin1.R", shQuote(d_), env = env_)
+             if (r_$statut != 0L && identical(lh_octets_(r_$sortie[startsWith(r_$sortie, "  ECHEC : ")]), lh_lignes_)) TRUE
+             else paste("code", r_$statut, "|", paste(r_$sortie, collapse = " | ")) })
+verifier("littéraux hors latin-1 : témoin sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("litteraux_hors_latin1.R", shQuote(d_)))
+unlink(d_, recursive = TRUE)
+d_ <- lh_temoins_(list(
+  echappes = "m <- paste(\"\\u2026\", \"\\u{2212}\", \"\\U0001d6fc\")",
+  latin1 = "m <- c(\"\u00e9\", \"\u00ab \u00b2 \u00bb\", \"\u00ff\")",
+  commentaire = c("# \"@\"", "m <- \"a\" # @")))
+verifier("littéraux hors latin-1 : passe sur les cas admis (échappements \\u et \\U, caractères de latin-1 jusqu'à U+00FF, commentaire)",
+         passe(controle("litteraux_hors_latin1.R", shQuote(d_))))
+unlink(d_, recursive = TRUE)
+# Fichiers illisibles : octet latin-1 (non UTF-8), marqueur interne du script, syntaxe.
+d_ <- modules_temoins(list(syntaxe = "x <- (1", marqueur = paste0("m <- \"", "QNONASCII", "Q_8230_\"")))
+writeBin(c(charToRaw("m <- \""), as.raw(0xe9), charToRaw("\"\n")), file.path(d_, "octets.R"))
+verifier("littéraux hors latin-1 : fichier non UTF-8, marqueur interne ou syntaxe : échec nommé (illisible)",
+         echoue_tous(controle("litteraux_hors_latin1.R", shQuote(d_)),
+                     enc2utf8(c("octets.R : illisible (octets non UTF-8)", "marqueur.R : illisible (le texte contient le marqueur",
+                                "syntaxe.R : illisible"))))
+unlink(d_, recursive = TRUE)
+d_ <- tempfile("R_vide_"); dir.create(d_)
+verifier("littéraux hors latin-1 : dossier sans fichier R : contrôle vide, échec",
+         echoue(controle("litteraux_hors_latin1.R", shQuote(d_)), "contrôle vide"))
+unlink(d_, recursive = TRUE)
+rm(lh_temoins_, lh_ecarts_, lh_ligne_, lh_attendus_, lh_octets_, lh_lignes_, r_)

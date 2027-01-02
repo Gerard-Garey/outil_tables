@@ -376,7 +376,7 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 
 **(d) Décès exclu sans date utilisable** (M1217) : ni motif ni refus, un avertissement `deces_sans_date_utilisable` de l'étape `donnees`, compté en têtes, sous les deux recettes. Aucun relevé, aucune colonne.
 
-**(e) Garde de réintégration d'`importance_exclusions`** (recette des lignes seule, l'étape restant refusée sous les stocks). Une tête touchée est aussi indéterminée si l'une de ses lignes est exclue par `tete_observee_apres_deces`. Sans cela, la ligne masquée, mesurable, serait réintégrée seule et exposerait une personne après son décès (*rapporté* : 456 jours retirés au lieu de 181 sur le jeu T5). La ligne de statut `retraits/tetes_indeterminees`, écrite dans R8, R9, R10, R28 et R29 (*vérifié*, `grep`), n'est complétée que si cette règle est déclarée et écarte une ligne.
+**(e) Garde de réintégration d'`importance_exclusions`** (recette des lignes seule, l'étape restant refusée sous les stocks). *[02/01/2027 : règle, texte de statut et unité contrat remplacés, M1357 ; voir l'annotation du 02/01/2027]* Une tête touchée est aussi indéterminée si l'une de ses lignes est exclue par `tete_observee_apres_deces`. Sans cela, la ligne masquée, mesurable, serait réintégrée seule et exposerait une personne après son décès (*rapporté* : 456 jours retirés au lieu de 181 sur le jeu T5). La ligne de statut `retraits/tetes_indeterminees`, écrite dans R8, R9, R10, R28 et R29 (*vérifié*, `grep`), n'est complétée que si cette règle est déclarée et écarte une ligne.
 **Précisé le 25/12/2026** (avis d'`actuary`, spécification B74, § 9 ; M1227) : la garde et l'ajout au texte de statut ne valent que si l'unité d'observation est la **tête**. En unité contrat (rachat), les décomptes de têtes valent `NA`, le texte de statut est inchangé et il n'y a **aucune garde**, comme avant #630 : l'exposition retirée peut comprendre du temps postérieur au décès déclaré. Limite à documenter à l'étape (6) de B74, suite dans **#640**.
 **Constat du 26/12/2026** (revue finale de B74, C1 ; avis d'`actuary-approfondi`, *rapportés*) : en unité tête, la garde ne lit pas les lignes exclues hors de l'ensemble de motifs réintégré, sauf celles qu'écarte `tete_observee_apres_deces`. Quand le décès et l'observation qui le suit sont sur deux lignes exclues sous des motifs différents, ce motif n'est pas levé ((b) 4, M1222), et la seconde ligne, si elle est mesurable, est réintégrée sans le décès (914 jours retirés, dont 671 à partir du décès, dans le cas construit). Limite documentée (`82ab553`), règle inchangée ; l'extension de #640 à ce cas est **proposée** au mainteneur, non décidée. ***Mention du 26/12/2026, point d'étape après B74*** : extension **décidée** (M1231 ; commentaire 8092225697 de #640) ; spécification et code avec `claude/suivi-experience` (M1233) ; règle inchangée d'ici là.
 
@@ -425,3 +425,57 @@ Ce sont des défauts de la **base**, non d'une ligne : aucune règle d'exclusion
 **Effet sur les résultats** : aucun par la présente annotation. #642 : R1 à R33 identiques attendues, tous leurs identifiants étant des entiers (*rapporté*, spécification #642, § 8) ; des bases admises aujourd'hui seront refusées. Contrats partagés : ni rôle, ni recette, ni fiche ; `VERSION_FICHE` 8.
 
 Issues : #642, #643 ; #569, #576, #630. Décisions M1223, M1234, M1235, M1238. ADR 0028. Branche `claude/bootstrap` (B75), PR #645.
+
+## Annotation du 2 janvier 2027 — annotation du 25/12/2026, (e) : dans `importance_exclusions`, une tête dont les lignes se contredisent sur le décès est indéterminée, dans les deux unités (#640 ; M1357)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 02/01/2027, sur `407e9ab1`, branche `claude/magical-ritchie-98ujfe` (B80, PR brouillon #675), **avant tout code**. **Statut : règle décidée par le mainteneur le même jour (M1357, *rapporté*)** ; le présent texte la consigne et n'y ajoute aucun choix. Rien de ce qui précède n'est réécrit ; un repère daté est ajouté à (e). Fond, textes de statut et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2027-01-02-importance-exclusions-deces-specification-actuary.md` (« la spécification #640 »), qui fait foi. Le nom de la fonction nouvelle est indicatif.*
+
+**Constat** (*vérifié*, scripts et prototype de la spécification relancés sur le code de `f2f8619b`, identique à celui de `407e9ab1`). Jours retirés par l'ensemble `segment_manquant`, dont 671 à partir du décès dans les trois premiers cas :
+
+| Cas | Aujourd'hui | Avec la règle |
+|---|---|---|
+| T1 (#640), rachat, `id_tete` déclaré | 1 096 | tête indéterminée |
+| C1 (constat du 26/12/2026), unité tête | 914 | tête indéterminée |
+| C1, rachat, `id_tete` déclaré | 1 096 | tête indéterminée |
+| T1, unité tête | tête indéterminée (#630) | inchangé |
+
+**(a) Règle, la même dans les deux unités.** Une tête est **contradictoire** si, sur **toutes** ses lignes reçues, conservées ou exclues :
+1. la plus petite date de décès lisible, s_d, précède `borne` ; il n'y a pas de borne inférieure, comme pour le motif `tete_observee_apres_deces` ;
+2. et une ligne montre la tête observée **après** s_d, strictement : une sortie le jour du décès ne le contredit pas.
+
+Ces faits se lisent sur les valeurs, par `faits_lignes_tete()`, comme en (b) 1 de l'annotation du 25/12/2026. Toutes les lignes exclues d'une tête contradictoire sortent du retrait, **dans tout ensemble** et pour les deux comparateurs. L'outil ne dit pas lequel des deux faits est faux.
+
+**(b) Unité tête.** La règle **remplace** celle de #630 (tête dont une ligne est exclue par `tete_observee_apres_deces`) et la contient : ce motif n'est levé que si les deux faits de (a) existent. Les motifs de tête restent évalués par `evaluer_motifs()` sur les lignes conservées et réintégrées, et aucune ligne non mesurable n'entre dans `lignes_tete`.
+
+**(c) Unité contrat.**
+- **`id_tete` déclaré** (rachat) : la garde s'applique. Les trois décomptes `tetes_touchees`, `tetes_indeterminees` et `lignes_indeterminees` sont renseignés ; ils valent 0 pour un ensemble vide, et `NA` pour un ensemble non mesurable. Une ligne sans identifiant de tête n'est ni comptée, ni contrôlée, ni ôtée.
+- **`id_tete` non déclaré** : rien ne change, trois `NA` et aucune garde. Aucun lien entre contrats n'est connu.
+- Seule la contradiction sur le décès est commune aux deux unités. Une naissance, un sexe ou un segment discordant ne rend une tête indéterminée qu'en unité tête, comme avant.
+
+**(d) État réutilisé.** `tete_indeterminee_apres_reintegration`, si l'ensemble a des lignes mesurables et qu'elles sont toutes indéterminées. En unité tête, c'est la condition actuelle. Un ensemble qui garde une ligne reste `produite`. Ni colonne, ni état nouveau ; `ETATS_IMPORTANCE` et `VERSION_FICHE` (8) inchangés.
+
+**(e) Textes de statut.** Le jeu `tete` garde son texte fixe, écrit dans R8, R9, R10, R28 et R29 ; son complément de #630 est remplacé, et ne s'ajoute que si l'unité est la tête et qu'une tête contradictoire existe. Le jeu `contrat`, qu'aucune référence ne porte, reçoit un texte propre. Textes : spécification #640, § 3.5.
+
+**Passages de l'annotation du 25/12/2026 remplacés**
+
+| Passage de (e) | Ce qu'il en reste |
+|---|---|
+| « Une tête touchée est aussi indéterminée si l'une de ses lignes est exclue par `tete_observee_apres_deces` » | remplacé par (a), plus large |
+| le texte de statut « n'est complétée que si cette règle est déclarée et écarte une ligne » | remplacé par (e) ci-dessus |
+| « Précisé le 25/12/2026 » : en unité contrat, décomptes `NA`, statut inchangé, aucune garde | ne vaut plus que **sans `id_tete`** ; remplacé par (c) sinon |
+| « Constat du 26/12/2026 » : limite de l'unité tête, « règle inchangée d'ici là » | limite levée par (a) ; extension de M1231 faite |
+
+**Ce qui ne change pas.** Le motif `tete_observee_apres_deces`, ses refus et la portée d'une exclusion : (a) à (d) de cette annotation, M1159, **M1222**. Deux faits tous deux exclus ne font toujours pas refuser la base ; seule la mesure du poids des exclusions met la personne à part. Ni les taux, ni la table finale, ni la validation ne lisent cette règle.
+
+**Rapport avec le « contrat muet »** ((b) 2, M1226). Dans `donnees`, un contrat qui déclare le décès cesse de témoigner après lui. **Cette règle n'est pas reprise ici.** Là, il s'agit de savoir si un contrat exclu met en cause des lignes **conservées** ; ici, de mesurer ce que les lignes **exclues** apporteraient, et la ligne qui suit le décès serait elle-même comptée. Avec le contrat muet, un contrat dupliqué dont la ligne de décès n'est pas mesurable donnerait encore 914 jours en unité tête (*rapporté*). Conséquence assumée : une base admise sans signal peut avoir une tête indéterminée dans cette étape. La garde actuelle n'applique déjà pas le contrat muet : `evaluer_motifs()` ne relit aucune ligne quand `lignes_tete` est donné (*vérifié*).
+
+**Limites restantes**, à écrire dans la documentation : décès sans date, ou daté avant l'entrée de sa propre ligne, donc non lu ; ligne sans identifiant de tête, donc non liée ; `id_tete` non déclaré. Une tête ôtée peut porter un événement : D_e et A baissent ensemble, de façon non neutre, et `tetes_indeterminees` se lit avec le SMR.
+
+**Options écartées**
+- ***Troncature au décès.*** Elle suppose que la date de décès est juste et l'observation postérieure fausse, ce que rien n'établit, et modifie les lignes que l'étape lit telles quelles. Elle demanderait une colonne ou un état de plus.
+- ***N'ôter que la ligne qui dépasse le décès.*** Le résultat dépendrait de l'ensemble d'exclusions, et l'unité contrat suivrait une autre règle que l'unité tête.
+- ***Garder la limite écrite seulement.*** Le SMR des lignes exclues reste faussé : 0,856 au lieu de 2 sur le jeu J de la spécification (*vérifié*).
+
+**Effet sur les résultats.** Aucune référence régénérée : les étapes de R8, R9, R10, R28 et R29, seules à porter `importance_exclusions` (*vérifié*, `grep`), sont `identical()` sous le prototype (*rapporté*, hors plateforme de référence). Hors références, l'étape change quand une tête se contredit, et les trois décomptes passent de `NA` à un entier sous le rachat avec `id_tete`. Tableau avant / après au commit (T1, C1, J), visa d'`actuary`.
+
+Issues : #640 ; #630, #69, #380. Décisions M1357 ; M1159, M1222, M1226, M1227, M1231. Branche `claude/magical-ritchie-98ujfe` (B80), PR #675.

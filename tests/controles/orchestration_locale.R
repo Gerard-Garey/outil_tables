@@ -42,7 +42,12 @@
 #                                   table_reference() (#417), commune aux deux
 #                                   contrôles de locale ; appelée dans le
 #                                   sous-processus, tablexp attaché ;
-#                                   list(defauts, admises, refusees).
+#                                   list(defauts, admises, refusees) ;
+#    textes_suivi(sortie, constructions, rendre, relais = TRUE)
+#                                   textes du suivi d'expérience (#668) écrits
+#                                   dans `sortie`, communs aux deux contrôles
+#                                   de locale ; appelée dans le sous-processus,
+#                                   tablexp attaché ; rend les défauts.
 #
 #  Chargement par le contrôle : parse(encoding = "UTF-8") puis eval() dans son
 #  environnement (le fichier est lu sous la locale du sous-processus, latin-1
@@ -221,4 +226,136 @@ propriete_chaines_table <- function() {
     }
   }
   list(defauts = defauts, admises = admises, refusees = refusees)
+}
+
+# Textes du suivi d'expérience (#668), à comparer entre les deux installations.
+# `constructions` : objets des constructions suivies, par identifiant de plan ;
+# `rendre` : mise en forme d'un message pour le diagnostic du contrôle. Appelée
+# après l'évaluation de tests/reference/outils_reference.R. Pour chaque plan de
+# plans_suivi_reference() : suivre_experience(), <id>.fiche.txt, <id>.plan.txt,
+# <id>.rapport.txt (rapport figé), aller-retour identical(), et <id>.bilan.txt
+# (bilan du rejeu, puis messages des avertissements). Puis suivi.refus.txt :
+# refus de suivre_experience(), du rejeu et d'ecrire_rapport() sur un suivi,
+# chacun sous son motif, marqué UTF-8 s'il n'est pas ASCII, sur une ligne, sans
+# octet « <xx> ».
+# Les citations non ASCII sont marquées (UTF-8, latin-1) : une chaîne non
+# marquée se lit selon la session.
+# Session latin-1 : la garantie de marque UTF-8 des messages ne la couvre pas
+# (ADR 0007 ; installé sous latin-1, le moteur rend ses littéraux en natif non
+# marqué). Bilans, avertissements et refus y sont convertis par enc2utf8()
+# avant écriture (le texte est comparé, non la marque), et le refus qui relaie
+# le texte d'une erreur R (objet_modifie, « empreinte non recalculable ») y cite
+# ce texte natif octet par octet (« <c9> » au lieu de « É »), pour une
+# construction comme pour un suivi : le contrôle latin-1 passe `relais = FALSE`
+# (les deux sessions écrivent alors les mêmes cas, sans ce refus). Rend les
+# défauts (« <id> : … »).
+textes_suivi <- function(sortie, constructions, rendre, relais = TRUE) {
+  t0 <- Sys.time()
+  defauts <- character(0)
+  latin1 <- isTRUE(l10n_info()[["Latin-1"]]) && !isTRUE(l10n_info()[["UTF-8"]])
+  # Octets écrits pour la comparaison, un message par ligne.
+  lignes <- function(v) unlist(lapply(if (latin1) enc2utf8(v) else v, function(s) c(charToRaw(s), as.raw(10L))))
+  non_marquees <- function(v) !latin1 & grepl("[^\001-\177]", v, useBytes = TRUE) & Encoding(v) != "UTF-8"
+  plans <- plans_suivi_reference()
+  entrees <- entrees_des_plans(plans)
+  objets <- list()
+  for (p in plans) {
+    id <- p$identifiant
+    d <- function(m) defauts <<- c(defauts, sprintf("%s : %s", id, rendre(m)))
+    r <- tryCatch({
+      jeu <- entrees[[p$entree]]
+      suivie <- if (!is.null(p$construction_suivie)) constructions[[p$construction_suivie]]
+      x <- suivre_experience(jeu$donnees, jeu$roles, p$plan, tables_reference = tables_du_plan(p), construction = suivie)
+      objets[[id]] <- x
+      f <- x$fiche
+      tf <- ecrire_fiche(f); tp <- ecrire_plan(f$plan); tr <- ecrire_rapport(x)
+      if (!is.raw(tf) || !is.raw(tp) || !is.raw(tr)) stop("texte non ecrit en octets (raw)")
+      writeBin(tf, file.path(sortie, paste0(id, ".fiche.txt")))
+      writeBin(tp, file.path(sortie, paste0(id, ".plan.txt")))
+      writeBin(tr, file.path(sortie, paste0(id, ".rapport.txt")))
+      if (!identical(lire_fiche(tf), f)) d("fiche : lire_fiche(ecrire_fiche(f)) n'est pas identical() a f")
+      if (!identical(lire_plan(tp), f$plan)) d("plan : lire_plan(ecrire_plan(p)) n'est pas identical() au plan")
+      if (!identical(ecrire_fiche(lire_fiche(tf)), tf)) d("fiche : reecriture de la fiche relue differente du texte ecrit")
+      if (!identical(ecrire_plan(lire_plan(tp)), tp)) d("plan : reecriture du plan relu differente du texte ecrit")
+      bilan <- rejouer_fiche(jeu$donnees, lire_fiche(tf), tables_reference = tables_du_rejeu(p), construction = suivie)$bilan
+      v <- c(unlist(bilan, use.names = FALSE), x$avertissements$message)
+      if (any(non_marquees(v))) d("bilan du rejeu ou avertissement : chaine non ASCII non marquee UTF-8")
+      writeBin(lignes(v), file.path(sortie, paste0(id, ".bilan.txt")))
+      NULL
+    }, error = function(e) e)
+    if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
+    cat(sprintf("  %s : %s\n", id, if (any(startsWith(defauts, paste0(id, " :")))) "ECHEC" else "ok"))
+  }
+  d <- function(m) defauts <<- c(defauts, sprintf("refus du suivi : %s", rendre(m)))
+  r <- tryCatch({
+    octets <- function(b, e) { x <- rawToChar(as.raw(b)); Encoding(x) <- e; x }
+    e_acute <- octets(c(0xc3, 0xa9), "UTF-8")
+    age <- list(utf8 = octets(c(0xc3, 0xa2, 0x67, 0x65), "UTF-8"), latin1 = octets(c(0xe2, 0x67, 0x65), "latin1"))
+    p37 <- plans$R37; p38 <- plans$R38; p39 <- plans$R39
+    j <- entrees[[p37$entree]]
+    x37 <- objets$R37; x38 <- objets$R38
+    x25 <- constructions[[p38$construction_suivie]]
+    changer <- function(x, f) f(x)
+    suivre_ <- function(plan = p37$plan, donnees = j$donnees, roles = j$roles, tables = tables_du_plan(p37), construction = NULL)
+      suivre_experience(donnees, roles, plan, tables_reference = tables, construction = construction)
+    agregats <- data.frame(sexe = "H", age = 60, evenements = 1, exposition_centrale = 10)
+    roles_a <- c(sexe = "sexe", age = "age", evenements = "evenements", exposition_centrale = "exposition_centrale")
+    rejouer_ <- function(fiche, construction = x25)
+      rejouer_fiche(j$donnees, fiche, construction = construction)
+    # Chaque refus : motif attendu et appel, évalué au refus (promesse).
+    refus <- list()
+    ajouter <- function(motif, expr) {
+      cond <- tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
+      nom <- sprintf("%s (cas %d)", motif, length(refus) + 1L)
+      if (is.null(cond)) { d(sprintf("%s : refus attendu non leve", nom)); return(invisible(NULL)) }
+      if (!identical(cond$motif, motif)) d(sprintf("%s : refus de motif « %s »", nom, cond$motif))
+      refus[[nom]] <<- conditionMessage(cond)
+    }
+    ajouter("montant_non_suivi", suivre_(roles = c(j$roles, montant = "montant")))
+    ajouter("table_suivie_absente", suivre_(tables = NULL))
+    ajouter("table_suivie_inattendue", suivre_(construction = x25))
+    ajouter("par_annee_sans_annee", suivre_(donnees = agregats, roles = roles_a))
+    ajouter("generation_sans_date_naissance",
+            suivre_(changer(p39$plan, function(q) {
+                              q$etapes$donnees$exclusions <- character(0); q$etapes$exposition$par_annee <- FALSE; q }),
+                    agregats, roles_a, tables_du_plan(p39)))
+    ajouter("table_cle_non_segmentee",
+            suivre_(changer(p37$plan, function(q) { q$segmentation <- character(0); q })))
+    ajouter("graine_manquante", suivre_(changer(p37$plan, function(q) { q$graine <- NULL; q })))
+    ajouter("recouvrement_contredit",
+            suivre_experience(jeu_reference()$donnees, j$roles,
+                              changer(p38$plan, function(q) { q$periode <- x25$fiche$plan$periode; q }), construction = x25))
+    for (en in names(age)) {
+      avant <- length(refus)
+      ajouter("parametre_inconnu", suivre_(changer(p37$plan, function(q) { q$suivi[[age[[en]]]] <- 1; q })))
+      if (length(refus) > avant && !grepl(rawToChar(as.raw(c(0xc3, 0xa2, 0x67, 0x65))),
+                                          local({ m <- refus[[length(refus)]]; Encoding(m) <- "unknown"; m }),
+                                          fixed = TRUE, useBytes = TRUE))
+        d(sprintf("parametre_inconnu (%s) : citation absente ou alteree", en))
+    }
+    ajouter("construction_suivie_discordante",
+            rejouer_(x38$fiche, construction = changer(x25, function(y) { y$fiche$empreintes$resultat <- e_acute; y })))
+    ajouter("construction_suivie_absente", rejouer_(x38$fiche, construction = NULL))
+    ajouter("fiche_non_conforme", rejouer_(x38))
+    ajouter("fiche_non_conforme", rejouer_(changer(x38$fiche, function(f) { f$version_fiche <- 8L; f })))
+    ajouter("version_fiche_non_admise",
+            rejouer_(changer(x38$fiche, function(f) { f$version_fiche_suivi <- 99L; f })))
+    ajouter("objet_modifie", ecrire_rapport(changer(x37, function(y) { y$fiche$empreintes$resultat <- e_acute; y })))
+    if (relais) ajouter("objet_modifie", ecrire_rapport(changer(x37, function(y) { attr(y$etapes, "truc") <- 1; y })))
+    ajouter("version_fiche_non_admise",
+            ecrire_rapport(changer(x37, function(y) { y$fiche$version_fiche_suivi <- 99L; y })))
+    for (nom in names(refus)) {
+      m <- refus[[nom]]
+      if (non_marquees(m)) d(sprintf("%s : message non ASCII non marque UTF-8", nom))
+      if (grepl("<[0-9a-f]{2}>", m, useBytes = TRUE)) d(sprintf("%s : octets ecrits <xx>", nom))
+      if (grepl("[\n\v\f]", m, useBytes = TRUE)) d(sprintf("%s : message sur plusieurs lignes", nom))
+    }
+    writeBin(lignes(unlist(refus, use.names = FALSE)), file.path(sortie, "suivi.refus.txt"))
+    cat(sprintf("  refus du suivi (#668) : %d messages, %s\n", length(refus),
+                if (any(startsWith(defauts, "refus du suivi"))) "ECHEC" else "ok"))
+    NULL
+  }, error = function(e) e)
+  if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
+  cat(sprintf("  textes du suivi (#668) : %s\n", duree(t0)))
+  defauts
 }

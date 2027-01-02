@@ -337,6 +337,15 @@ jobs:
       - name: Littéraux non ASCII écrits et échappés mêlés
         if: ${{ !cancelled() }}
         run: Rscript tests/controles/litteraux_mixtes.R
+      # Issue #594 : installé sous une locale latin-1, un littéral de R/ dont
+      # un caractère écrit n'a pas d'équivalent en latin-1 (« … », « − »,
+      # « α ») devient « <e2><80><a6> » ; le contrôle latin-1 ci-dessous ne
+      # le voit que si un plan de référence produit le texte. Contrôle
+      # statique de R/, témoins dans la batterie unitaire. Hors liste des
+      # batteries de CLAUDE.md.
+      - name: Littéraux à caractère hors latin-1 écrit
+        if: ${{ !cancelled() }}
+        run: Rscript tests/controles/litteraux_hors_latin1.R
       # Issue #115 : la branche latin-1 d'octets_chaines() et de l'ordre des
       # segments (segments_observations()) ne s'exécute dans aucune batterie.
       # Ce contrôle génère la locale fr_FR.ISO-8859-1 par localedef (sans

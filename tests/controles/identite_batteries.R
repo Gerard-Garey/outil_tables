@@ -113,6 +113,7 @@ ETAPES_ATTENDUES <- list(
     "Plateforme (mode strict)",
     "Locale C (installation et ex\u00e9cution)",
     "Litt\u00e9raux non ASCII \u00e9crits et \u00e9chapp\u00e9s m\u00eal\u00e9s",
+    "Litt\u00e9raux \u00e0 caract\u00e8re hors latin-1 \u00e9crit",
     "Locale latin-1 (installation et ex\u00e9cution)",
     "\u00c9criture %.17g des doubles (juges glibc et Python)",
     "Tables embarqu\u00e9es (ADR 0018)",

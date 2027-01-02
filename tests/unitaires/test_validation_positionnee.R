@@ -115,7 +115,9 @@ verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) 
   # intervalle qualifiées, 13 lignes ; avant #359 :
   # 8b23686a0db0aed8993e24c8fdbc62b4) puis par #667 (quatre lignes de plus,
   # X2 et G2 de Monte-Carlo sur des cellules regroupées, limites des p des
-  # signes et de Wilcoxon ; avant #667 : 571dbf165e06f7d2a95ed371558940ec),
+  # signes et de Wilcoxon ; avant #667 : 571dbf165e06f7d2a95ed371558940ec) puis
+  # par #666 (erreur de Monte-Carlo des signes et de Wilcoxon, deux lignes ;
+  # avant #666 : e3acb6250f31ec9d32f32a3ec78fcfc4),
   # valeur écrite en dur (identité exacte) : octets bruts des
   # chaînes (charToRaw, sans conversion), champs séparés par une tabulation,
   # lignes par un saut de ligne ; indépendante de la locale d'installation
@@ -143,7 +145,7 @@ verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) 
                         grepl("pbinom ; table positionnée sur ces données", k("signes", "p_exacte"), fixed = TRUE,
                               useBytes = TRUE))
                       TRUE else paste(grep("[^ ];", b$statut, useBytes = TRUE, value = TRUE), collapse = " | "),
-    independante = if (identical(unname(tools::md5sum(f)), "e3acb6250f31ec9d32f32a3ec78fcfc4")) TRUE
+    independante = if (identical(unname(tools::md5sum(f)), "7170cc2cc7a945b62fd2bce3b0c84d89")) TRUE
                    else "STATUTS_VALIDATION modifié")
 })
 verifier("A statuts_validation() : switch à trois valeurs, erreur de programmation par défaut", tous(
@@ -152,6 +154,30 @@ verifier("A statuts_validation() : switch à trois valeurs, erreur de programmat
   p = if (identical(tablexp:::statuts_validation("positionnee", etat_de = "tete", "smr"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"))) TRUE
       else "positionnee",
   d = programmation(erreur_de(tablexp:::statuts_validation("autre", etat_de = "tete", NULL)))))
+
+# #673 : sous smr, une ligne qui porte l'état contraint_par_positionnement le nomme
+# dans son statut ; toutes les lignes de statistiques sont parcourues. Deux jeux :
+# n = S (une cellule par segment) ; n > S, chaque segment dans un seul groupe.
+for (porteur in c("tete", "contrat")) local({
+  e <- porteur; E <- "contraint_par_positionnement"
+  lignes <- function(D, A, segment) {
+    n <- length(D)
+    s <- tablexp:::statistiques_validation(D, rep(100, n), -expm1(-A / 100), A / 100, A, rep("retenue", n), segment, seq_len(n),
+                                           0.95, "positionnee", 19, 1L, segment = segment, etat_de = e,
+                                           methode_positionnement = "smr", parametres_estimes = 1L)$statistiques
+    list(cle = paste(s$statistique, s$grandeur, sep = "/"), porte = s$etat == E, nomme = grepl(E, s$statut, fixed = TRUE, useBytes = TRUE))
+  }
+  muettes <- function(l) if (!any(l$porte & !l$nomme)) TRUE else paste(l$cle[l$porte & !l$nomme], collapse = ", ")
+  verifier(sprintf("#673 toute ligne à l'état contraint_par_positionnement le nomme dans son statut, sous smr (valeur calculée à la main) : n = S, 33 lignes ; n > S et un seul groupe par segment, lignes incluses dans les 33 ; sans porter l'état quand n = S, seules khi2_pearson/ddl et deviance/ddl le nomment ; etat_de = \"%s\"", e), {
+    a <- lignes(c(11, 12), c(11, 12), 1:2)
+    b <- lignes(c(8, 6, 4, 8), c(6, 8, 5, 7), c(1L, 1L, 2L, 2L))
+    tous(nombre = if (sum(a$porte) == 33L) TRUE else sum(a$porte), n_egal_S = muettes(a), un_groupe = muettes(b),
+         incluses = any(b$porte) && all(b$cle[b$porte] %in% a$cle[a$porte]),
+         # Erreurs de X2 et de G2 : aussi sous n > S, d'où leur texte propre.
+         erreurs = all(c("khi2_pearson/erreur_monte_carlo", "deviance/erreur_monte_carlo") %in% b$cle[b$porte]),
+         reciproque = setequal(a$cle[a$nomme & !a$porte], c("khi2_pearson/ddl", "deviance/ddl")))
+  })
+})
 
 # --- B. J1 positionné (valeur calculée à la main) ------------------------------------
 # J1 (test_validation.R) : E^c = (128, 256, 512, 64), mu~ = (1/256, 1/128,
