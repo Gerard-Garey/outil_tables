@@ -5,6 +5,13 @@
 #  E2.18, E2.19 ; ADR 0029 ; spécification d'actuary-approfondi du 30/12/2026,
 #  docs/recherche/2026-12-30-suivi-experience-specification-actuary.md, § 4 et 11)
 #
+#  Deuxième passage (étape (S) de B79, #667 ; M1318, M1338), mêmes graines et mêmes
+#  portefeuilles que celui du 31/12/2026 : le X2 est désormais formé sur des âges
+#  regroupés. Règle de lecture : § 8 de docs/recherche/
+#  2027-01-01-tests-attendus-faibles-specification-actuary.md, reprise ci-dessous ;
+#  premier passage : script au commit a431a9d, relevé docs/recherche/
+#  2026-12-31-suivi-experience-constat-portefeuilles-releve.md.
+#
 #  Objet. constat_niveau_tests_suivi.R (#660) tire des décès de Poisson à
 #  exposition fixée. Ici les têtes sont simulées une à une (entrée, décès, rachat),
 #  l'exposition est aléatoire et dépend des décès : la propriété dite « asymptotique
@@ -35,6 +42,10 @@
 #  comparés et égalité avec construire_table() : tests/unitaires/test_suivi.R.
 #
 #  RÈGLE DE LECTURE (FIXÉE AVANT TOUT PASSAGE)
+#  0. Seul le X2 peut changer depuis le 31/12/2026. Les 21 lignes sans X2 doivent
+#     ressortir identiques, chiffre pour chiffre, à celles du relevé (constante
+#     RELEVE_2026_12_31, mesure, valeur attendue, EMC, erreur, bande et lecture) ;
+#     sinon arrêt.
 #  1. R = 20 000 jeux par cas, B = 499 réplications par jeu, niveau 95 %, seuil 5 %
 #     (atteignable : 25/500). R est fixé d'avance, sans arrêt anticipé.
 #  2. Valeur attendue de chaque grandeur : constante ATTENDUS, écrite avant le
@@ -47,26 +58,27 @@
 #     Moyenne de O - A sous une table vraie : 0, exact en temps continu
 #     (spécification, § 4.1) ; l'arrondi des dates au jour y ajoute un biais
 #     positif, calculé à 0,02 décès environ par jeu (audit du 31/12/2026).
-#     Sous une table vraie, chaque valeur attendue, sauf celle de X2 (2 bis),
-#     respecte le nominal (couverture au moins 95 %, rejets au plus 5 %,
-#     intervalles qui excluent 1 au plus le plafond restitué), à l'erreur de la
-#     référence près.
-#  2 bis. Exception, X2 : l'audit du 31/12/2026 a mesuré, AVANT le passage et sous
-#     d'autres graines, 6,60 % de rejets d'une table vraie (cas vraie) et 7,02 %
-#     (cas sexe) pour un seuil de 5 %. Un décès interrompt l'exposition ; dans une
-#     cellule de très faible attendu, il réduit l'attendu auquel il est comparé, ce
-#     que des réplications à exposition fixée ne voient pas (avis d'actuary du
-#     31/12/2026). La valeur attendue des rejets des trois tests vient donc, pour les
-#     cinq cas, d'une référence sous le modèle de survie : portefeuilles du même simulateur,
-#     expositions et tests calculés sans le point d'entrée, 20 000 jeux, autres
-#     graines. Pour X2, elle n'a pas de nominal : « conforme » y dit que l'outil rend
-#     ce que rend un calcul indépendant, non que le seuil de 5 % est respecté. Pour
-#     les signes et les suites, le nominal de 5 % sous une table vraie reste jugé.
-#     Vu AVANT le passage : cette référence et celle à exposition fixée diffèrent pour
-#     les signes du cas facteur (11,08 % contre 10,43 %, erreur 0,22 point) ; elles
-#     concordent, à moins d'une erreur type, pour les neuf autres taux des signes et des
-#     suites. Vu aussi : O - A de +0,30 +/- 0,09 décès par jeu sur les portefeuilles
-#     de l'audit ; un « ECART ADMIS » y est possible.
+#     Sous une table vraie, chaque valeur attendue respecte le nominal (couverture
+#     au moins 95 %, rejets au plus 5 %, intervalles qui excluent 1 au plus le
+#     plafond restitué), à l'erreur de la référence près ; celle de X2, à la
+#     tolérance de 6 % de l'issue #667.
+#  2 bis. Trois tests : un décès interrompt l'exposition, ce que des réplications à
+#     exposition fixée ne voient pas. La valeur attendue de leurs rejets vient donc,
+#     pour les cinq cas, d'une référence sous le modèle de survie (mode
+#     `reference_survie`) : portefeuilles du même simulateur, expositions et tests
+#     calculés sans le point d'entrée, 20 000 jeux, autres graines.
+#     X2 : la statistique est celle de la spécification du 01/01/2027, § 4.2 et 4.3,
+#     âges regroupés jusqu'à 10 attendus au moins, regroupement écrit ici (grouper())
+#     et non lu dans le moteur. Valeurs refaites le 01/01/2027, AVANT le passage ;
+#     mêmes graines que la référence du 31/12/2026 : les signes et les suites en
+#     ressortent identiques, ce que le mode contrôle.
+#     Nominal de 5 % rétabli pour X2 sous une table vraie (cas vraie et sexe), avec
+#     la tolérance de 6 % de l'issue #667 ; le 31/12/2026, X2 porté par les cellules
+#     n'en avait pas (6,36 % et 7,22 % de rejets mesurés).
+#     Vu AVANT le premier passage : cette référence et celle à exposition fixée
+#     diffèrent pour les signes du cas facteur (11,08 % contre 10,43 %, erreur 0,22
+#     point) ; elles concordent, à moins d'une erreur type, pour les neuf autres taux
+#     des signes et des suites.
 #  3. Bande : |mesure - attendue| <= 3 x racine(EMC^2 + erreur^2). EMC =
 #     racine(p (1 - p) / R) pour une proportion, p étant la valeur attendue ; écart
 #     type des jeux / racine(R) pour une moyenne. Dans la bande : « conforme ». Hors
@@ -77,25 +89,33 @@
 #           défavorable, de plus de 3 EMC : couverture au-dessous de 95 %, rejets
 #           des signes et des suites d'une table vraie au-dessus de 5 %, nombre moyen d'intervalles qui
 #           excluent 1 au-dessus du plafond.
-#     « ECART » sinon.
+#     « ECART » sinon. X2 sous une table vraie : la condition (b) devient « la mesure
+#     ne dépasse pas 6 % », et une mesure au-dessus de 6 % est un « ECART », même dans
+#     la bande.
 #     Marges, choix du projet fixé avant le passage, non un résultat : 1 point pour
 #     une proportion ; 0,3 et 0,5 point pour les deux proportions attendues
 #     au-dessous de 2 % (chevauchement) ; 0,05 intervalle ; 0,5 décès pour O - A, dont
 #     la moyenne n'est nulle qu'à l'arrondi des dates près. Motif : la référence des
 #     intervalles tient l'exposition pour fixe, le portefeuille non ; une différence réelle mais petite entre ces deux
 #     modèles n'est pas un défaut du code.
-#  4. 26 comparaisons : 6 vraie, 6 facteur, 4 disjointe, 4 chevauchement, 6 sexe.
-#     Probabilité d'au moins un dépassement fortuit, si toutes les valeurs attendues
-#     sont justes : au plus 26 x 0,27 % = 7,0 % (borne de la somme ; approximation
-#     normale ; les comparaisons d'un même cas ne sont pas indépendantes).
+#  4. 26 comparaisons : 6 vraie, 6 facteur, 4 disjointe, 4 chevauchement, 6 sexe. Cinq
+#     sont nouvelles, celles du X2 ; les 21 autres rejouent les tirages du 31/12/2026 et
+#     ne peuvent différer que par le code ou la plateforme. Probabilité qu'au moins une
+#     des cinq sorte fortuitement de la bande, si leurs valeurs attendues sont justes :
+#     au plus 5 x 0,27 % = 1,4 % (borne de la somme ; approximation normale) ; un ECART
+#     demande en outre de dépasser la marge, ou 6 % sous une table vraie.
 #  5. ECART ADMIS : le passage est valable et l'étape continue ; la différence et son
 #     EMC sont consignées avec le constat, comme distance entre la loi de Poisson à
-#     exposition fixée et le modèle de survie. ECART : arrêt, le tableau revient à
-#     actuary, tel quel. Dans les deux cas, le script ne se
-#     relance pas sous une autre graine ni avec un autre R ; ATTENDUS, la
-#     bande, les marges et les nominaux ne se retouchent pas.
+#     exposition fixée et le modèle de survie. ECART, ou ligne sans X2 différente
+#     du relevé (règle, 0) : arrêt, le tableau revient à actuary, tel quel. Dans les deux
+#     cas, le script ne se relance pas sous une autre graine ni avec un autre R ;
+#     ATTENDUS, la bande, les marges et les nominaux ne se retouchent pas. Les autres
+#     scripts de l'étape (S), indépendants, peuvent aller à leur terme ; aucun chiffre de
+#     l'étape n'entre dans la documentation avant l'avis d'actuary.
 #  6. Le plafond restitué par l'outil est imprimé à côté du nombre moyen
 #     d'intervalles qui excluent 1. Les lignes « descriptif » ne se lisent pas.
+#  Ne vaut comme passage qu'une exécution dont le journal imprime « fichiers modifiés ou
+#  non suivis : 0 ».
 #  Ce que la règle ne dit pas : sous une table estimée, l'attendu dépasse 5 %. Ce
 #  n'est pas un défaut du code, mais l'effet de l'incertitude de la table, que
 #  l'intervalle et les tests ne comprennent pas (spécification, § 4.3).
@@ -114,6 +134,8 @@
 #    base + 23000 + l    portefeuilles du lot l de la référence de survie, l = 1 à 200 ;
 #    base + 23500 + l    seconde partie du lot l (segment B du cas facteur) ;
 #    base + 24000 + l    réplications des 100 jeux du lot l de cette référence.
+#  Ce sont celles du 31/12/2026, réemployées à dessein (spécification du 01/01/2027,
+#  § 8) : ce passage n'est donc pas indépendant du premier.
 #  Ni un essai, ni une référence ne consomment donc de jeu du passage.
 #
 #  Usage (depuis la racine du dépôt, locale UTF-8 requise) :
@@ -131,7 +153,7 @@
 #      git clone <dépôt> <clone> && git -C <clone> checkout <commit> && cd <clone>
 #      for cas in vraie facteur disjointe chevauchement sexe; do
 #        LC_ALL=C.UTF-8 Rscript tests/mesures/constat_suivi_portefeuilles.R \
-#          passage $cas <dossier extérieur> > <dossier extérieur>/$cas.log 2>&1
+#          passage $cas <dossier extérieur> > <dossier extérieur>/$cas.log 2>&1 || break
 #      done
 # -----------------------------------------------------------------------------
 
@@ -181,31 +203,57 @@ TETES <- 6000L
 ATTENDUS <- utils::read.csv(text = "cas,grandeur,nature,attendue,erreur,marge,nominal
 vraie,couverture_globale,proportion,0.95456,0.00013,0.01,0.95
 vraie,intervalles_excluant_1,moyenne,0.79546,0.00114,0.05,1.05
-vraie,rejets_khi2,proportion,0.05975,0.00168,0.01,NA
+vraie,rejets_khi2,proportion,0.04660,0.00149,0.01,0.05
 vraie,rejets_signes,proportion,0.03375,0.00128,0.01,0.05
 vraie,rejets_suites,proportion,0.03510,0.00130,0.01,0.05
 vraie,moyenne_O_moins_A,moyenne,0,0,0.5,NA
 facteur,couverture_1_segment_A,proportion,0.95620,0.00018,0.01,0.95
 facteur,couverture_1.2_segment_B,proportion,0.95562,0.00016,0.01,0.95
 facteur,exclusion_globale_de_1,proportion,0.21128,0.00066,0.01,NA
-facteur,rejets_khi2,proportion,0.11700,0.00227,0.01,NA
+facteur,rejets_khi2,proportion,0.14605,0.00250,0.01,NA
 facteur,rejets_signes,proportion,0.11075,0.00222,0.01,NA
 facteur,rejets_suites,proportion,0.03250,0.00125,0.01,NA
 disjointe,exclusion_globale_de_1,proportion,0.14029,0.00008,0.01,NA
-disjointe,rejets_khi2,proportion,0.07645,0.00188,0.01,NA
+disjointe,rejets_khi2,proportion,0.07900,0.00191,0.01,NA
 disjointe,rejets_signes,proportion,0.07830,0.00190,0.01,NA
 disjointe,rejets_suites,proportion,0.04205,0.00142,0.01,NA
 chevauchement,exclusion_globale_de_1,proportion,0.00673,0.00001,0.003,NA
-chevauchement,rejets_khi2,proportion,0.05490,0.00161,0.01,NA
+chevauchement,rejets_khi2,proportion,0.03960,0.00138,0.01,NA
 chevauchement,rejets_signes,proportion,0.01525,0.00087,0.005,NA
 chevauchement,rejets_suites,proportion,0.02920,0.00119,0.01,NA
 sexe,couverture_globale,proportion,0.95504,0.00013,0.01,0.95
 sexe,intervalles_excluant_1,moyenne,0.76094,0.00107,0.05,1.05
-sexe,rejets_khi2,proportion,0.06755,0.00177,0.01,NA
+sexe,rejets_khi2,proportion,0.05115,0.00156,0.01,0.05
 sexe,rejets_signes,proportion,0.03705,0.00134,0.01,0.05
 sexe,rejets_suites,proportion,0.03620,0.00132,0.01,0.05
 sexe,moyenne_O_moins_A,moyenne,0,0,0.5,NA
 ", stringsAsFactors = FALSE)
+TOLERANCE_KHI2 <- 0.06
+
+# Lignes sans X2 du relevé du 31/12/2026 (règle, 0), blancs réduits : cas, grandeur,
+# mesure, valeur attendue, EMC, erreur de la référence, bande, lecture.
+RELEVE_2026_12_31 <- c(
+  "vraie couverture_globale 0.9563 0.9546 0.0015 0.0001 0.0044 conforme",
+  "vraie intervalles_excluant_1 0.7985 0.7955 0.0093 0.0011 0.0280 conforme",
+  "vraie rejets_signes 0.0348 0.0338 0.0013 0.0013 0.0054 conforme",
+  "vraie rejets_suites 0.0340 0.0351 0.0013 0.0013 0.0055 conforme",
+  "vraie moyenne_O_moins_A 0.1169 0.0000 0.0871 0.0000 0.2612 conforme",
+  "facteur couverture_1_segment_A 0.9567 0.9562 0.0014 0.0002 0.0044 conforme",
+  "facteur couverture_1.2_segment_B 0.9536 0.9556 0.0015 0.0002 0.0044 conforme",
+  "facteur exclusion_globale_de_1 0.2142 0.2113 0.0029 0.0007 0.0089 conforme",
+  "facteur rejets_signes 0.1157 0.1108 0.0022 0.0022 0.0094 conforme",
+  "facteur rejets_suites 0.0340 0.0325 0.0013 0.0013 0.0053 conforme",
+  "disjointe exclusion_globale_de_1 0.1415 0.1403 0.0025 0.0001 0.0074 conforme",
+  "disjointe rejets_signes 0.0755 0.0783 0.0019 0.0019 0.0081 conforme",
+  "disjointe rejets_suites 0.0432 0.0420 0.0014 0.0014 0.0060 conforme",
+  "chevauchement exclusion_globale_de_1 0.0052 0.0067 0.0006 0.0000 0.0017 conforme",
+  "chevauchement rejets_signes 0.0158 0.0152 0.0009 0.0009 0.0037 conforme",
+  "chevauchement rejets_suites 0.0303 0.0292 0.0012 0.0012 0.0050 conforme",
+  "sexe couverture_globale 0.9564 0.9550 0.0015 0.0001 0.0044 conforme",
+  "sexe intervalles_excluant_1 0.7535 0.7609 0.0091 0.0011 0.0275 conforme",
+  "sexe rejets_signes 0.0362 0.0370 0.0013 0.0013 0.0057 conforme",
+  "sexe rejets_suites 0.0364 0.0362 0.0013 0.0013 0.0056 conforme",
+  "sexe moyenne_O_moins_A -0.0188 0.0000 0.0790 0.0000 0.2370 conforme")
 
 etat <- etat_arbre(RACINE)
 cat(if (etat$consigne) sprintf("Arbre : %s ; fichiers modifiés ou non suivis : %d\n", etat$tete, length(etat$modifies))
@@ -339,11 +387,58 @@ p_exclut_estimee <- function(A0, A1, inclus) {
   a <- if (inclus) A1 * outer(o1, o0, `+`) / (A0 + A1) else matrix(A1 * o0 / A0, length(o1), length(o0), byrow = TRUE)
   sum(outer(stats::dpois(o1, A1), stats::dpois(o0, A0))[exclut(matrix(o1, length(o1), length(o0)), a)])
 }
-# p de Monte-Carlo de X2, des signes et des suites pour des décès D d'attendus a,
-# cellules rangées par séquence ; ouvre : première cellule d'une séquence.
+# Groupes d'âges du X2 (règle, 2 bis), sans fonction du moteur. couper() : rang du
+# groupe de chaque élément de v, dans l'ordre de lecture ; un groupe se ferme dès que
+# son total atteint SEUIL_GROUPE ; NA pour le reste incomplet.
+SEUIL_GROUPE <- 10 * (1 - 1e-10)
+couper <- function(v) {
+  g <- rep(NA_integer_, length(v))
+  debut <- 1L
+  k <- 0L
+  while (debut <= length(v)) {
+    fin <- debut - 1L + match(TRUE, cumsum(v[debut:length(v)]) >= SEUIL_GROUPE)
+    if (is.na(fin)) break
+    k <- k + 1L
+    g[debut:fin] <- k
+    debut <- fin + 1L
+  }
+  g
+}
+# a : attendus, rangés par séquence puis âge croissant. Chaque séquence est lue de l'âge
+# le plus élevé au plus bas, son reste joint à son dernier groupe ; les séquences sous
+# le seuil sont réunies entières, par la même règle ; leur reste rejoint le dernier
+# groupe formé, ou forme le seul groupe.
+grouper <- function(a, ouvre) {
+  suite <- cumsum(ouvre)
+  g <- integer(length(a))
+  dernier <- 0L
+  totaux <- numeric(0)
+  for (s in unique(suite)) {
+    i <- rev(which(suite == s))
+    k <- couper(a[i])
+    if (all(is.na(k))) totaux[as.character(s)] <- sum(a[i])
+    else {
+      k[is.na(k)] <- max(k, na.rm = TRUE)
+      g[i] <- dernier + k
+      dernier <- dernier + max(k)
+    }
+  }
+  if (length(totaux)) {
+    k <- couper(totaux) + dernier
+    k[is.na(k)] <- if (all(is.na(k))) max(dernier, 1L) else max(k, na.rm = TRUE)
+    p <- suite %in% as.integer(names(totaux))
+    g[p] <- k[match(suite[p], as.integer(names(totaux)))]
+  }
+  g
+}
+# p de Monte-Carlo de X2 (âges regroupés), des signes et des suites (par âge) pour des
+# décès D d'attendus a, cellules rangées par séquence ; ouvre : première cellule d'une
+# séquence.
 p_tests <- function(D, a, ouvre) {
   m <- cbind(D, matrix(stats::rpois(length(a) * B, a), ncol = B))
-  x2 <- colSums((m - a)^2 / a)
+  g <- grouper(a, ouvre)
+  ag <- as.vector(rowsum(a, g))
+  x2 <- colSums((rowsum(m, g) - ag)^2 / ag)
   s <- m > a
   plus <- colSums(s)
   n <- length(a)
@@ -472,6 +567,10 @@ referencer_survie <- function() {
   emc <- sqrt(p * (1 - p) / R)
   cat("cas,grandeur,nature,attendue,erreur\n")
   cat(sprintf("%s,%s,proportion,%.5f,%.5f\n", NOM, names(TESTS), p, emc), sep = "")
+  # Mêmes graines que le 31/12/2026 : seul X2 peut différer (règle, 2 bis).
+  a <- ATTENDUS[ATTENDUS$cas == NOM & ATTENDUS$grandeur %in% c("rejets_signes", "rejets_suites"), ]
+  verifier("signes et suites de la référence de survie : identiques à ATTENDUS",
+           identical(sprintf("%.5f", p[-1L]), sprintf("%.5f", a$attendue)))
 }
 
 # Grandeurs lues, par cas : nom -> nature (règle, 3 et 4).
@@ -506,6 +605,10 @@ lots <- lapply(seq_len(LOTS), function(l) {
   if (file.exists(fichier)) {
     if (!identical(readLines(fichier, n = 1L, encoding = "UTF-8"), identite_lot(l)))
       stop("lot d'une autre origine (script, code, mode, cas ou rang) : ", fichier)
+    # Lot entier : saut de ligne final, puis une ligne par jeu après l'identité et l'en-tête.
+    if (!identical(utils::tail(readBin(fichier, "raw", file.size(fichier)), 1L), as.raw(10L)) ||
+        length(readLines(fichier, encoding = "UTF-8")) != TAILLE_LOT + 2L)
+      stop("lot incomplet (", TAILLE_LOT, " jeux attendus, saut de ligne final compris) : ", fichier)
     return(utils::read.csv(fichier, comment.char = "#"))
   }
   jeux <- if (MODE == "passage") tirer_lot(l, TAILLE_LOT, 20000L, 20500L) else tirer_lot(l, TAILLE_LOT, DECALAGE + 500L, DECALAGE + 600L)
@@ -542,12 +645,15 @@ valeurs <- list(couverture_globale = !exclusion, intervalles_excluant_1 = d$excl
                 couverture_1_segment_A = couvre(1L, 1), couverture_1.2_segment_B = couvre(2L, 1.2))
 # Lecture d'une grandeur (règle, 3) ; a : sa ligne d'ATTENDUS.
 lire <- function(mesure, a, emc) {
+  khi2_vraie <- a$grandeur == "rejets_khi2" && !is.na(a$nominal)
+  if (khi2_vraie && mesure > TOLERANCE_KHI2) return("ECART")
   distance <- abs(mesure - a$attendue)
   if (distance <= 3 * sqrt(emc^2 + a$erreur^2)) return("conforme")
   exces <- if (startsWith(a$grandeur, "couverture")) a$nominal - mesure else mesure - a$nominal
-  if (distance <= a$marge && !isTRUE(exces > 3 * emc)) "ECART ADMIS" else "ECART"
+  if (distance <= a$marge && (khi2_vraie || !isTRUE(exces > 3 * emc))) "ECART ADMIS" else "ECART"
 }
 conforme <- TRUE
+lignes <- character(0)
 cat(sprintf("\n%-26s %10s %10s %10s %10s %10s  %s\n", "grandeur", "mesure", "attendue", "EMC", "erreur réf", "bande (3)", "lecture"))
 for (g in names(GRANDEURS[[NOM]])) {
   x <- as.numeric(valeurs[[g]])
@@ -556,14 +662,23 @@ for (g in names(GRANDEURS[[NOM]])) {
   bande <- 3 * sqrt(emc^2 + a$erreur^2)
   lecture <- lire(mean(x), a, emc)
   conforme <- conforme && lecture != "ECART"
-  cat(sprintf("%-26s %10.4f %10.4f %10.4f %10.4f %10.4f  %s\n", g, mean(x), a$attendue, emc, a$erreur, bande,
-              if (MODE == "essai") "-" else lecture))
+  ligne <- sprintf("%-26s %10.4f %10.4f %10.4f %10.4f %10.4f  %s", g, mean(x), a$attendue, emc, a$erreur, bande,
+                   if (MODE == "essai") "-" else lecture)
+  cat(ligne, "\n", sep = "")
+  if (g != "rejets_khi2") lignes <- c(lignes, paste(NOM, gsub(" +", " ", ligne)))
 }
 cat(sprintf(paste0("\ndescriptif : décès observés %.1f et attendus %.1f en moyenne ; intervalles rendus %.0f à %.0f ; excluent 1 : %.4f en",
                    " moyenne, plafond restitué %.4f ; intervalle global excluant 1 : %.4f\n"),
             mean(d$observes), mean(d$attendus), min(d$intervalles), max(d$intervalles), mean(d$excluent_un), mean(d$plafond), mean(exclusion)))
 if (faits) cat(sprintf("Durée : %.0f s pour %d jeux calculés, %.3f s par jeu ; extrapolée à 20 000 jeux : %.0f min\n", duree, faits * TAILLE_LOT,
                        duree / (faits * TAILLE_LOT), duree / (faits * TAILLE_LOT) * 20000 / 60))
-if (MODE == "passage") verifier(sprintf("cas %s : aucune grandeur en ECART (règle, 3)", NOM), conforme) else
+if (MODE == "passage") {
+  releve <- RELEVE_2026_12_31[startsWith(RELEVE_2026_12_31, paste0(NOM, " "))]
+  differe <- setdiff(releve, lignes)
+  if (length(differe)) cat("Lignes du relevé du 31/12/2026 non retrouvées :\n", paste0("  ", differe, "\n"), sep = "")
+  verifier(sprintf("cas %s : %d lignes sans X2 identiques au relevé du 31/12/2026 (règle, 0)", NOM, length(releve)),
+           identical(lignes, releve))
+  verifier(sprintf("cas %s : aucune grandeur en ECART (règle, 3)", NOM), conforme)
+} else
   verifier("essai : tous les jeux mesurés, aucune lecture", nrow(d) == R)
 bilan()
