@@ -12283,7 +12283,7 @@ contrats.\par}
     \code{evenement\_avec\_date\_inventaire},
     \code{naissance\_apres\_sortie}) n'écartent que des unités sorties, d'où
     une baisse possible des taux si ces sorties sont des événements de la
-    transition~; c'est la même propriété que sous la recette des lignes,
+    transition (sens par motif~: tableau~\ref{tab:selection-lignes})~; c'est la même propriété que sous la recette des lignes,
     mais elle n'est pas mesurée sous les stocks, l'étape
     \code{importance\_exclusions} y étant refusée (issue~\#192). Un motif de
     ligne général a le même effet quand il frappe la ligne d'événement. Si
@@ -12775,12 +12775,121 @@ Pour un contrat dont la tête change réellement, le sens est \emph{non
 établi}. Sous deux identifiants, l'exclusion d'un motif de tête écarte tous
 les contrats retenus de la tête~; si l'erreur frappe chaque ligne
 indépendamment, la probabilité du motif dépend de la sortie du contrat,
-rachat compris (précision~(a) ci-dessus), et le sens est \emph{non établi}.
-Les motifs de ligne dont l'exclusion dépend de l'issue (dont ceux des
-lignes d'événement sous \code{stocks\_successifs}, ci-dessus,
-«~Limites, non corrigées~») ne sont pas classés ici (issue~\#459).
+rachat compris (précision~(a) ci-dessus), et le sens est \emph{non établi}.\par}
 
 \medskip
+{\sloppy\hbadness=10000\noindent
+\textbf{Exclusion d'un motif de ligne~: sens du biais sur les taux}
+(issue~\#459~; dérivation propre). L'événement étudié est le décès ou le
+rachat, selon la transition. On compare la base conservée à la base qu'on
+aurait sans le défaut, toutes les lignes étant alors justes et gardées. Soit, à
+l'instant $t$, $\eta_0(t)$ la probabilité que l'exclusion retire de l'exposition
+une unité d'observation exposée en $t$, et $\eta_1(t)$ la probabilité qu'elle
+retire un événement étudié survenu en $t$. Si $\eta_0(t) < 1$, l'intensité de la
+base conservée vaut
+\[
+  h(t)\,\frac{1 - \eta_1(t)}{1 - \eta_0(t)}~:
+\]
+le taux est biaisé \textbf{à la hausse} si $\eta_1(t) < \eta_0(t)$, \textbf{à la
+baisse} si $\eta_1(t) > \eta_0(t)$, et sans biais en cas d'égalité
+(\emph{résultat exact}, rapport d'espérances, hétérogénéité entre têtes
+comprise~; l'estimateur occurrences sur exposition converge vers ce rapport
+quand l'exposition croît, \emph{résultat asymptotique}). Cinq cas s'en
+déduisent~:\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{(L1) les lignes écartées ne portent aucun événement étudié}~:
+    $\eta_1 = 0$. Le taux monte partout où de l'exposition est retirée, sans
+    autre hypothèse~: les événements restent, l'exposition baisse~;
+  \item \textbf{(L2) elles portent toutes un événement étudié}~: c'est
+    (F$\downarrow$). Si le défaut frappe ces événements avec une probabilité
+    constante $\eta$, $\eta_1 = \eta$ et $\eta_0(t) = \eta\,F(t) < \eta$, où
+    $F(t) < 1$ est la probabilité, en $t$, d'un événement étudié enregistré plus
+    tard dans la base~: le taux baisse à tout âge. Si $\eta$ varie avec l'âge, la
+    date ou la durée, le sens à chaque âge est \emph{non établi}~: à un âge où
+    aucun événement n'est perdu, le taux monte, puisque l'exposition des unités
+    qui subissent l'événement plus tard est retirée~;
+  \item \textbf{(L3) le défaut frappe toutes les sorties}, quelle qu'en soit la
+    cause, avec la même probabilité constante $\eta$~: $\eta_1 = \eta$ et
+    $\eta_0(t) = \eta\,G(t) < \eta$, où $G(t) < 1$ est la probabilité d'une sortie
+    enregistrée plus tard, toutes causes réunies. Le taux baisse à tout âge~;
+  \item \textbf{(L4) le défaut est indépendant de toute l'histoire de l'unité et
+    de son intensité}~: $\eta_0 = \eta_1$, aucun biais~;
+  \item \textbf{(F$\uparrow$) le motif exige que l'unité soit encore observée à
+    une date postérieure à l'entrée}~: à la hausse avant cette date, comme
+    ci-dessus.
+\end{itemize}
+{\sloppy\hbadness=10000
+Le tableau~\ref{tab:selection-lignes} applique ces cas à chaque motif de ligne,
+d'après la condition que le moteur évalue (tableaux~\ref{tab:motifs},
+\ref{tab:motifs-agregats} et~\ref{tab:motifs-stocks}). \emph{Non établi} veut dire
+que le sens dépend d'un fait que la ligne fautive ne livre pas~: l'outil ne peut
+pas le lire, seul l'examen de la source le donne.
+
+\emph{Têtes à plusieurs contrats.} En unité tête, l'événement n'est perdu que si
+aucune ligne conservée de la tête ne le porte, et l'exposition que si aucune ne
+la couvre. (L1) n'en est pas changé. (L2) et (L3) supposent que le défaut frappe
+ensemble toutes les lignes closes de la tête~; sinon, le sens est \emph{non
+établi}~: si un autre contrat conservé porte le décès, l'exclusion ne retire que
+de l'exposition.
+
+\emph{Sous \code{stocks\_successifs}}, l'exclusion écarte toute l'unité («~Propagation
+d'une exclusion~»)~: (L1) suppose qu'aucune autre ligne de l'unité ne porte
+l'événement étudié. Une unité a d'autant plus de lignes qu'elle est présente plus
+longtemps~: une erreur qui frappe chaque ligne indépendamment relève donc de
+(F$\uparrow$), comme pour les motifs d'unité (précision~(c) ci-dessus).\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.6cm}p{4.5cm}p{5.5cm}@{}}
+\caption{Exclusion d'un motif de ligne~: lien avec l'issue, sens du biais sur le
+taux et argument (issue~\#459~; cas (L1) à (L4) et (F$\uparrow$) ci-dessus, avec
+leurs hypothèses). «~Exact~»~: \emph{résultat exact} sur le rapport
+d'espérances.}
+\label{tab:selection-lignes}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Lien avec l'issue}} &
+\textcolor{financeblue}{\textbf{Sens et argument}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Lien avec l'issue}} &
+\textcolor{financeblue}{\textbf{Sens et argument}} \\
+\endhead
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Recette \code{lignes\_dates\_completes}}}} \\
+\code{en\_cours\_avant\_fin} & lignes \code{en\_cours} seulement & à la hausse, exact (L1), si la cause est juste~; si la ligne cache une sortie, \emph{non établi} \\
+\code{sortie\_manquante}, cause autre que l'événement étudié & sorties sans événement étudié & à la hausse, exact (L1)~; une cause hors des modalités relève de \code{cause\_hors\_modalites} \\
+\code{sortie\_manquante}, cause égale à l'événement étudié & événements étudiés seulement & à la baisse, exact (L2), si la date manque avec une probabilité constante~; sinon \emph{non établi}. Un décès peut en outre laisser la tête exposée par un autre contrat (avertissement \code{deces\_sans\_date\_}\allowbreak\code{utilisable}) \\
+\code{cause\_manquante} & sortie de cause inconnue, ou ligne encore en cours & \emph{non établi}~: à la hausse si aucune de ces lignes n'est un événement étudié (L1), à la baisse si elles en sont toutes (L2) ou si toutes les sorties sont frappées également, et elles seules (L3) \\
+\code{cause\_hors\_modalites} & idem~; un même libellé non reconnu peut désigner une seule cause & \emph{non établi}~; une fois le sens du libellé connu, (L1) ou (L2) \\
+\code{sortie\_avant\_entree} & lignes à date de sortie, \code{en\_cours} compris & \emph{non établi} dans l'ensemble. Cause juste autre que l'événement étudié~: à la hausse, exact (L1). Événement étudié~: \emph{non établi}, car une même erreur de date n'inverse que les durées courtes, si bien que $\eta$ dépend de la durée (L2) \\
+\code{age\_aberrant} & date de naissance fausse, et ligne encore observée à ses 130~ans enregistrés & à la hausse, exact (F$\uparrow$), si l'erreur est indépendante de l'issue et si ces 130~ans tombent après l'entrée~; atteints dès l'entrée, aucun lien (L4) \\
+\code{contrat\_duplique} & non lu par la condition & aucun biais si la copie est indépendante de l'issue (L4)~; \emph{non établi} sinon, par exemple si la base ajoute une ligne à chaque changement de situation du contrat \\
+\code{id\_contrat\_manquant}, \code{id\_tete\_manquant}, \code{naissance\_manquante}, \code{entree\_manquante}, \code{sexe\_manquant}, \code{sexe\_hors\_modalites}, \code{segment\_manquant}, \code{naissance\_apres\_entree}, \code{annee\_naissance\_}\allowbreak\code{incoherente} & non lu par la condition & aucun biais si le défaut est indépendant de l'issue (L4)~; \emph{non établi} sinon~: à la hausse si le champ n'est complété qu'au règlement du sinistre (L1), à la baisse s'il n'est effacé qu'à l'événement étudié (L2) \\
+\code{montant\_manquant}, \code{montant\_non\_fini}, \code{montant\_non\_positif} & idem~; un montant peut être remis à zéro à l'événement & idem (section~\ref{sec:ponderation-montants}, «~Montant invalide~») \\
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Recette \code{agregats} (une ligne est une cellule reçue, écartée avec ses événements et son exposition)}}} \\
+\code{evenements\_sans\_}\allowbreak\code{exposition} & au moins un événement, aucune exposition & à la baisse, exact, si l'exposition est vraiment nulle~: des événements partent sans exposition~; si elle a été omise, \emph{non établi} \\
+\code{evenements\_manquants} & nombre d'événements inconnu & \emph{non établi}~; à la hausse, exact (L1), si la valeur manque seulement quand il n'y a aucun événement \\
+\code{evenements\_non\_entiers}, \code{evenements\_negatifs} & nombre d'événements faux & \emph{non établi} \\
+\code{exposition\_manquante}, \code{exposition\_non\_finie}, \code{exposition\_negative} & exposition inconnue, événements retirés avec elle & \emph{non établi}~; aucun biais si le défaut est indépendant de l'issue (L4) \\
+les autres motifs de la recette & non lu par la condition, qui porte sur une clé de la cellule & aucun biais si le défaut est indépendant de l'issue (L4)~; \emph{non établi} sinon \\
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Recette \code{stocks\_successifs}, ligne d'événement (l'unité est sortie, et toutes ses lignes sont écartées)}}} \\
+\code{sortie\_manquante} & selon la cause déclarée & comme sous les lignes~: à la hausse, exact (L1), ou à la baisse, exact (L2), avec les mêmes conditions \\
+\code{cause\_manquante}, \code{cause\_hors\_modalites} & sortie de cause inconnue & \emph{non établi}~; à la baisse, exact (L3), si le défaut frappe également toutes les sorties \\
+\code{cause\_en\_cours} & ligne contradictoire~: événement déclaré, cause qui le nie & \emph{non établi}~; à la hausse (L1) si l'unité n'est pas sortie \\
+\code{evenement\_avec\_date\_}\allowbreak\code{inventaire} & sorties de toutes causes & à la baisse, exact (L3), si le défaut frappe également toutes les sorties~; \emph{non établi} sinon \\
+\code{naissance\_apres\_sortie} & sorties~; d'autant plus probable que la sortie est précoce & \emph{non établi}, comme \code{sortie\_avant\_entree}~; pour les seules sorties sans événement étudié, à la hausse, exact (L1) \\
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Recette \code{stocks\_successifs}, autres motifs de ligne}}} \\
+\code{age\_aberrant} & comme sous les lignes, à la date de chaque ligne & à la hausse, exact (F$\uparrow$), mêmes conditions \\
+\code{naissance\_manquante}, \code{sexe\_manquant}, \code{sexe\_hors\_modalites}, \code{segment\_manquant}, \code{annee\_naissance\_}\allowbreak\code{incoherente}, \code{inventaire\_sans\_date}, \code{inventaire\_hors\_grille}, \code{inventaire\_duplique}, \code{naissance\_apres\_}\allowbreak\code{inventaire}, et \code{id\_tete\_manquant} sous deux identifiants & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence & erreur par ligne, indépendante de l'issue~: composante de survie à la hausse, exact (F$\uparrow$), composition de sens indéterminé~; défaut porté dès la première ligne de l'unité et indépendant de l'issue~: aucun biais (L4)~; défaut propre à la ligne d'événement~: \emph{non établi} \\
+\code{type\_ligne\_manquant}, \code{type\_ligne\_hors\_}\allowbreak\code{modalites} & idem & idem~; si seules les lignes d'événement sont frappées, également pour toutes les causes, à la baisse, exact (L3) \\
+\code{inventaire\_avec\_sortie} & la date ou la cause de sortie peut avoir été reportée après coup sur les inventaires & \emph{non établi}~; erreur par ligne, indépendante de l'issue~: (F$\uparrow$) \\
+\code{id\_contrat\_manquant}, et \code{id\_tete\_manquant} sous ce seul identifiant & la ligne seule est écartée, sans le reste de l'unité & \emph{non établi}~: l'histoire de l'unité est tronquée («~Limites, non corrigées~» ci-dessus) \\
+\end{longtable}
+}
+
+\medskip
+{\sloppy\hbadness=10000\noindent
 Le moteur ne corrige jamais une incohérence (E2.4, E2.7)~: la
 correction des données à la source, hors de l'outil, est la voie sans
 biais, et l'exclusion n'est qu'un moyen de poursuivre la construction,
@@ -40042,7 +40151,8 @@ Les autres motifs de ligne (\code{naissance\_manquante},
 \code{cause\_hors\_modalites}, \code{naissance\_apres\_entree},
 \code{sortie\_avant\_entree}, \code{en\_cours\_avant\_fin}) portent sur une
 date ou une cause manquante ou contradictoire~: les mesurer obligerait à la
-deviner. \code{annee\_naissance\_incoherente} et \code{age\_aberrant} mettent
+deviner. Le sens du biais de leur exclusion, quand il est établi, se lit au
+tableau~\ref{tab:selection-lignes}. \code{annee\_naissance\_incoherente} et \code{age\_aberrant} mettent
 en doute la date de naissance déclarée~; les mesurer sur cette date était
 l'option~(b) de la question Q5, écartée. Pour \code{tete\_segment\_incoherent},
 cette classe laisse sans mesure le biais de sélection de son exclusion sous
@@ -42806,8 +42916,8 @@ sur les lignes conservées, son espérance est donc \emph{l'opposée} de celle d
 lignes exclues (\emph{résultat exact}). Le sens s'en déduit~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \code{en\_cours\_avant\_fin}, et \code{sortie\_manquante} pour une cause
-    autre que le décès~: de l'exposition est retirée, sans aucun décès~; le rapport
-    est biaisé \textbf{à la hausse}~;
+    autre que le décès, si la cause déclarée est juste~: de l'exposition est
+    retirée, sans aucun décès~; le rapport est biaisé \textbf{à la hausse}~;
   \item \code{sortie\_manquante} pour un décès~: des décès de la période sont
     retirés, avec l'exposition de ces seules têtes~; le rapport est biaisé
     \textbf{à la baisse}, si l'absence de la date ne dépend ni de l'âge ni de la date
@@ -42816,6 +42926,10 @@ lignes exclues (\emph{résultat exact}). Le sens s'en déduit~:
   \item \code{cause\_manquante} et \code{cause\_hors\_modalites}~: sens \emph{non
     établi}, il dépend de la part de décès parmi ces lignes.
 \end{itemize}
+Les autres motifs, les têtes à plusieurs contrats et les stocks successifs sont
+traités à la section~\ref{sec:controles-donnees}
+(tableau~\ref{tab:selection-lignes})~: sous une table juste, un biais de même sens
+sur toutes les cellules comparées donne ce sens au rapport.
 L'outil ne corrige rien. Il restitue, à côté du résultat, la table
 \code{lignes\_exclues}~: pour l'ensemble des lignes exclues, puis pour chaque
 règle d'exclusion du plan, le nombre de lignes, les décès qu'elles déclarent dans
@@ -53010,7 +53124,7 @@ E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forç
 E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, dont un décès ou une observation portés par une ligne écartée pour un autre motif (issue~\#630), segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380), que disent le refus, un avertissement, le rapport figé et l'export (issue~\#628) & \ref{sec:unite-observation}, \ref{sec:controles-donnees} \\
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620)~; effet du délai sur un suivi (issue~\#658) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation}, \ref{sec:suivi-observations} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
-E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; base refusée, sans exclusion possible, si une modalité de segment ou un identifiant porte un caractère de commande, ou si deux identifiants ne diffèrent que par des espaces de bord (issues~\#576 et~\#642)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484)~; dans un suivi, décès des lignes exclues restitués à part, jamais ajoutés (issue~\#659) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique}, \ref{sec:suivi-observations} \\
+E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; segment ou identifiant vide lu comme manquant (issue~\#569)~; base refusée, sans exclusion possible, si une modalité de segment ou un identifiant porte un caractère de commande, ou si deux identifiants ne diffèrent que par des espaces de bord (issues~\#576 et~\#642)~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; sens du biais de l'exclusion d'un motif de ligne, ou «~non établi~» (issue~\#459)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484)~; dans un suivi, décès des lignes exclues restitués à part, jamais ajoutés (issue~\#659) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique}, \ref{sec:suivi-observations} \\
 E2.8 & pondération par les montants (cible de la v1 atteinte~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, bootstrap par têtes, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle en v1) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
