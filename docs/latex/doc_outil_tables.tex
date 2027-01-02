@@ -4099,8 +4099,8 @@ et $b$ sont finis et $|a - b| \le \tau \cdot \text{facteur} \cdot S_i$,
 «~sous tolérance~», \textbf{quels que soient les signes et la présence
 d'un zéro}~; sinon, «~écart~». $S_i$ est lue du côté de la référence, qui
 fait foi. La position des valeurs non finies reste un écart structurel.
-Les éléments non couverts du même vecteur (les 61~autres lignes de
-\code{statistiques/valeur}, qui en compte 62 dans R15 à R17) et tous les
+Les éléments non couverts du même vecteur (les 65~autres lignes de
+\code{statistiques/valeur}, qui en compte 66 dans R15 à R17) et tous les
 autres chemins gardent la règle relative sous la classe de leur clé. La
 classe relative d'une clé déclarée reste dans \code{TOLERANCES} pour la
 complétude et pour les éléments non couverts~; elle n'est \textbf{jamais
@@ -5795,7 +5795,15 @@ Monte-Carlo de $X^2$ de 0,854 à~0,497 dans R8, de 0,846 à~0,467 dans R9, de 0,
 de 0,784 à~0,497 dans R8, R9 et R10~; les erreurs de Monte-Carlo suivent. Explication commune~: $X^2$ et
 $G^2$ sont formés sur des cellules regroupées, au nombre de 97~groupes dans R8, R9 et R10, de 76 dans R37
 et de 79 dans R38. \textbf{Issue~\#650}, sur les treize plans dont la table validée est ajustée sur les
-mêmes données, R15 à R21, R25, R26, R28, R29, R35 et R36~: signes, suites et Wilcoxon après ajustement.
+mêmes données, R15 à R21, R25, R26, R28, R29, R35 et R36
+(section~\ref{sec:validation-statistiques}, «~Signes, suites et Wilcoxon après ajustement~»)~: treize
+lignes de statistiques dans chacun, et l'hypothèse nulle. La p exacte des suites passe de 0,224 à~0,261
+dans R15, R18 à R21, R25, R26, R35 et R36, qui valident la même table lissée, de 0,161 à~0,206 dans R16, de
+0,163 à~0,218 dans R17, de 0,072 à~0,075 dans R28 et de 0,505 à~0,557 dans R29~; leur espérance, leur
+variance, leur statistique et leur p asymptotique suivent. Explication commune~: la loi est calculée sur
+l'attendu de chaque cellule, au lieu d'ordres équiprobables. Les p et les statistiques des signes et de
+Wilcoxon deviennent \code{NA}~; l'espérance du nombre de signes positifs, \code{NA} auparavant, est
+restituée.
 Le mainteneur a visé les deux le 01/01/2027 (décisions M1341 et M1344). Aucune table finale, aucun
 verdict, aucune valeur de table homologuée embarquée ne change. Les dix-neuf autres références sont
 identiques aux fichiers versés, hors en-têtes (\emph{rapporté} par le commit), et ne sont pas recopiées~;
@@ -22844,9 +22852,17 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     aucune suite (constat de mesure, R~4.3.3, remesure de
     \code{docwriter} du 01/12/2026~; témoin T10,
     section~\ref{sec:lissage-verifications}). La table y est produite~;
-    dans la construction de bout en bout de l'avis P-1 (§~1, rapporté),
-    seuls les tests des signes et de Wilcoxon de la validation
-    \code{lissee} rejettent, sans désigner la cause. La limite vise des
+    \textbf{aucun test de la validation \code{lissee} ne réagit}~: sur ce cas, les
+    p asymptotiques de $X^2$ et de $G^2$ valent 1,00 et la p exacte des suites
+    0,91 (\emph{constat de mesure}, fonctions de l'étape appelées sur ces
+    cellules, R~4.3.3, hors plateforme de référence, 02/01/2027). Avant
+    l'issue~\#650, les signes et Wilcoxon y rejetaient. Ce n'était pas une
+    détection~: ces rejets venaient des attendus presque nuls, et frappent aussi
+    une table juste (tableau~\ref{tab:signes-suites-ajustement}, pour les
+    signes)~; l'étape ne rend plus ces p. Le rapport figé en avertit
+    sous toute table lissée (mention
+    \code{validation\_hypotheses\_tests\_lissee},
+    section~\ref{sec:rapport-fige}). La limite vise des
     jeux dégénérés~; sur les 3\,000 ajustements simulés cités plus haut,
     aucune cellule à $\hat q < q\text{ vrai}/100$ hors d'une suite de bord
     (constat de mesure sur des jeux simulés, rapporté~; hypothèse au-delà de
@@ -25580,7 +25596,8 @@ méthode BFGS, depuis plusieurs départs (issue~\#597)~;
 (E et~F)~une construction complète sur TD~88-90 embarquée~: validation
 \code{positionnee} à $p = 2$ (ddl, attendus lus tels quels, p
 asymptotiques recalculées par \code{pchisq()}, aucun tirage, états
-\code{non\_etabli\_sous\_positionnement}), segments saturés
+\code{non\_etabli\_sous\_positionnement}, dont ceux des signes et de Wilcoxon, suites et espérance des
+signes positifs produites~; issue~\#650), segments saturés
 (\code{contraint\_par\_positionnement}), rapport figé (titre et mentions
 propres, aucune mention de la méthode~1~; la mention
 \code{positionnement\_brass} contient le fragment qui nomme le second
@@ -26095,7 +26112,12 @@ $X^2$ et dispersion du positionnement finis, $X^2$ et sa p-valeur
 asymptotique de la validation finies, résidu de Pearson nul à cet âge~;
 issue~\#597~; ddl $7 = n - pS$, un résidu nul, et, à $\tilde q = 10^{-60}$,
 attendu infime mais positif, même ddl, aucun résidu nul et un signe négatif
-de plus~; issue~\#605)~;
+de plus~; issue~\#605)~; signes et Wilcoxon \code{NA}, suites et espérance des signes positifs
+produites, et, à ddl nul, l'état \code{contraint\_par\_positionnement} (issue~\#650)~; niveau des suites
+après ajustement (issue~\#650~; \emph{constat de simulation}, version courte à graine fixée)~: table juste,
+30~cellules infimes sur 70, 200~jeux, au plus 23~rejets à 5~\% de la p exacte des suites, soit une fausse alarme
+d'au plus $7{,}3 \cdot 10^{-5}$ si son niveau est d'au plus 5~\% (loi binomiale)~; témoin~: plus de 100~rejets
+sous la loi des ordres équiprobables~;
 (E)~deux constructions complètes, sur TD~88-90 embarquée (sans
 segmentation) et sur TH~00-02 embarquée (segment~H), plage 35 à 85~ans,
 sous la loi vraie $\ln\mu = -1 + 0{,}8 \ln\tilde\mu + 0{,}008\,x$, hors
@@ -26305,7 +26327,10 @@ et~M1258).
     taux au-dessus du nominal quand elles sont classées nulles~; classées
     négatives, les deux tests rejettent à tort, le test des signes dans la
     grande majorité des jeux. Vingt cellules infimes, que le moteur classe
-    négatives, donnent le même défaut (issue~\#650). \emph{Wilcoxon}~: aucun
+    négatives, donnent le même défaut. Ces p sont celles des lois usuelles, que
+    l'étape \code{validation} rendait alors après un ajustement~; elle ne les rend
+    plus depuis l'issue~\#650 (section~\ref{sec:validation-statistiques}, «~Signes, suites et
+    Wilcoxon après ajustement~»). \emph{Wilcoxon}~: aucun
     taux au-dessus du nominal au classement du moteur, avec vingt cellules
     nulles en double~; au classement négatif, le taux dépend du nombre de
     cellules ordinaires.
@@ -34542,8 +34567,9 @@ paramètres estimés sur ces données~:
     n'y est pas répétée, elle relève du seul contrat. La table étant ajustée sur ces
     décès, \textbf{aucune loi exacte} n'est établie sous une hypothèse
     nulle~: seules sont produites les p-valeurs asymptotiques de $X^2$ et
-    $G^2$ à ce ddl, et les p-valeurs des signes, des suites et de Wilcoxon
-    sous leurs hypothèses propres, au statut d'approximation non établie, et
+    $G^2$ à ce ddl, et les p-valeurs des suites, attendus tenus pour connus
+    d'avance, au statut d'approximation non établie, sans aucune p-valeur des
+    signes ni de Wilcoxon (issue~\#650), et
     aucune de ces p-valeurs si le ddl total est inférieur à~1 (issue~\#241)~;
     aucun tirage (section~\ref{sec:validation-statistiques}, «~Sous la
     relation \code{lissee}~»). L'étape \code{lissage} n'est pas un
@@ -35323,7 +35349,7 @@ dans la colonne \code{statut} du résultat.
     $P(R = 2k+1) = [\binom{n_{+}-1}{k-1}\binom{n_{-}-1}{k} +
     \binom{n_{+}-1}{k}\binom{n_{-}-1}{k-1}]/\binom{m}{n_{+}}$, calculées par
     \code{lchoose()}), produite si $\sum m \le$ \code{N\_MAX\_RUNS\_EXACT}
-    ($10\,000$, plafond du calcul exact~; choix technique validé par
+    ($10\,000$, plafond de la convolution~; choix technique validé par
     \code{actuary}, commit \code{e9cbf53})~; p-valeur de Monte-Carlo, queue
     inférieure sur $R$, statistique non conditionnelle à $(n_{+}, n_{-})$,
     donc sensible au déséquilibre des signes comme à leur regroupement. Le
@@ -35408,7 +35434,11 @@ exactement~: dans une cellule où $A_c < \ln 2$, $P(D_c = 0) = e^{-A_c} >
 $1/2$~: les différences ne sont pas symétriques autour de 0, bien que
 $E[d_c] = 0$, et la statistique $z$ n'est pas centrée sous $H_0$~(i) quand
 de telles cellules sont nombreuses (constat de simulation, ci-dessous). Le
-diagnostic $E_{H_0}[n_{+}]$ du test des signes mesure cet écart. Seules les
+diagnostic $E_{H_0}[n_{+}]$ du test des signes mesure cet écart. Ces
+hypothèses sont celles des lois usuelles, rendues sous \code{independante} et
+sous \code{positionnee} après la méthode \code{smr}~; quand la table est ajustée
+sur ces observations, d'autres règles s'appliquent («~Signes, suites et Wilcoxon après
+ajustement~», ci-dessous). Seules les
 \textbf{p-valeurs de Monte-Carlo} ont un niveau garanti sous $H_0$~(i)~;
 le rapport figé le dit (section~\ref{sec:rapport-fige}).
 
@@ -35692,17 +35722,19 @@ aux valeurs publiées, classe ces cellules parmi les résidus nuls ($0 \le
 l'attendu exact, est négatif. Ce classement est gardé (issue~\#605, décision
 M1258)~: une cellule où $P(D_c = 0)$ est voisin de~1 n'apprend rien, et la
 classer négative ajouterait un signe presque certain, donc des faux rejets
-(\emph{constat de simulation}, section~\ref{sec:positionnement-verifications},
-«~cellules retenues d'attendu nul ou infime~»). Ni le ddl
+sous les lois usuelles (\emph{constat de simulation}, section~\ref{sec:positionnement-verifications},
+«~cellules retenues d'attendu nul ou infime~»)~; la loi des suites, calculée
+depuis l'issue~\#650 sur les attendus, n'est d'ailleurs définie que pour $A_c > 0$. Ni le ddl
 ni ce classement ne testent donc «~$A_c$ vaut~0 en double~»~: leurs règles
 s'appliquent aux valeurs calculées, et les statuts le disent (statistique
 de $X^2$, ddl et p asymptotiques de $X^2$ et de $G^2$, nombres de résidus
 nuls des signes et de Wilcoxon~: sept lignes sous chacune des deux méthodes
 ajustées~; le résultat des suites n'a pas de ligne de résidus nuls).
-\emph{Limite}~: une cellule à $D_c = 0$ d'attendu infime mais non nul en
-double est, elle, classée négative~; quand ces cellules sont nombreuses, le
-test des signes rejette à tort une table juste (même constat~;
-issue~\#650). \emph{Portée}~: il faut $\hat\eta_c < \ln
+Une cellule à $D_c = 0$ d'attendu infime mais non nul en
+double est, elle, classée négative. Quand ces cellules sont nombreuses, les lois
+usuelles des signes et des suites rejettent à tort une table juste~; l'étape ne
+les emploie plus après un ajustement (issue~\#650~; «~Signes, suites et Wilcoxon après ajustement~»,
+ci-dessous). \emph{Portée}~: il faut $\hat\eta_c < \ln
 2^{-1075}$, environ $-745{,}13$, pour que la force soit nulle~; à constante
 nulle, cela demande sur TD~88-90, TV~88-90 et TH~00-02 une pente d'environ
 83 à~88 selon la table ($1075 \ln 2$ divisé par le plus grand
@@ -35766,7 +35798,8 @@ de vraisemblance sur ces cellules. Par grandeur~:\par}
   \item \textbf{S1, S6 et S12}~: nombres observés produits~; espérances
     sous $H_0$ et intervalles de fluctuation non produits
     (\code{non\_etabli\_sous\_positionnement}), colonnes de fluctuation
-    des cellules à \code{NA}.
+    des cellules à \code{NA}~; seule l'espérance du nombre de signes positifs est
+    produite, attendus tenus pour connus (issue~\#650).
   \item \textbf{S5, sous-groupes}~: SMR descriptif $O / A$~; bornes et
     p-valeurs (exactes et asymptotiques) non produites~; état
     \code{non\_etabli\_sous\_positionnement} pour tout sous-groupe à
@@ -35785,10 +35818,13 @@ de vraisemblance sur ces cellules. Par grandeur~:\par}
     donnait avant l'issue~\#597, est réservé au sous-groupe sans cellule
     retenue. Cette règle vaut aussi après la méthode \code{glm\_reference}.
   \item \textbf{S6, S7 et S8} (signes, suites, Wilcoxon), exactes et
-    asymptotiques~: produites, avec le statut de la relation
-    \code{independante} complété par «~table positionnée ajustée sur ces
-    données ($p$ paramètres par segment)~: résidus contraints par
-    l'ajustement, niveau non établi~»~; les différences de Wilcoxon, le
+    asymptotiques~: aucune p des signes ni de Wilcoxon
+    (\code{non\_etabli\_sous\_positionnement})~; suites jugées sur les attendus
+    de chaque cellule, niveau non établi («~Signes, suites et Wilcoxon après
+    ajustement~», ci-dessous). Si $n - pS = 0$, aucune des trois
+    (\code{contraint\_par\_positionnement})~: l'espérance du nombre de signes
+    positifs reste alors affichée à côté de zéro positif, tous les résidus étant
+    nuls. Les différences de Wilcoxon, le
     $R^2$ et la distance (S8, S10, S11) portent sur la table positionnée,
     $\mu_{\mathrm{pos}} = \hat\mu$ et $q_{\mathrm{pos}} = 1 - e^{-\hat\mu}$.
   \item \textbf{Monte-Carlo}~: aucune réplication, une réplique devant
@@ -35886,7 +35922,8 @@ Par grandeur~:\par}
   \item \textbf{S1, S6 et S12}~: nombres observés produits~; espérances
     sous $H_0$ et intervalles de fluctuation non produits
     (\code{non\_etabli\_sous\_lissage}), colonnes de fluctuation des
-    cellules à \code{NA}.
+    cellules à \code{NA}~; seule l'espérance du nombre de signes positifs est
+    produite, attendus tenus pour connus (issue~\#650).
   \item \textbf{S5, sous-groupes}~: SMR descriptif $O / A$~; bornes et
     p-valeurs (exactes et asymptotiques) non produites~; état
     \code{contraint\_par\_lissage} pour le regroupement \code{segment} et
@@ -35896,12 +35933,11 @@ Par grandeur~:\par}
     \code{segments\_complets()}, jamais un test flottant),
     \code{non\_etabli\_sous\_lissage} pour les autres.
   \item \textbf{S6, S7 et S8} (signes, suites, Wilcoxon), exactes et
-    asymptotiques~: produites si le ddl total de $X^2$ et de $G^2$ est au moins
-    égal à~1 («~Seuil du ddl total~», ci-dessous), avec le statut de la relation
-    \code{independante} complété par «~table lissée sur ces données~:
-    résidus contraints par le lissage (somme pondérée des résidus voisine
-    de~0, corrélation locale négative), niveau non établi~; si n - somme des
-    leviers retenus < 1~: non produit (état contraint\_par\_lissage)~». Les
+    asymptotiques~: aucune p des signes ni de Wilcoxon
+    (\code{non\_etabli\_sous\_lissage})~; suites jugées sur les attendus de chaque
+    cellule, niveau non établi, produites si le ddl total de $X^2$ et de $G^2$ est
+    au moins égal à~1 («~Seuil du ddl total~» et «~Signes, suites et Wilcoxon après
+    ajustement~», ci-dessous). Les
     différences de Wilcoxon, le $R^2$ et la distance (S8, S10, S11)
     portent sur la table lissée, $\mu_{\mathrm{lis}} = -\ln(1 - g)$ et
     $q_{\mathrm{lis}} = g$, comme sous \code{positionnee} (décision M309).
@@ -35927,8 +35963,11 @@ ADR 0017, annotation du 28/12/2026~; spécification d'\code{actuary-approfondi} 
     \code{variance}~; pour Wilcoxon, les mêmes et \code{variance}. Cet état
     l'emporte sur ceux que ces grandeurs auraient sinon
     (\code{aucun\_residu\_non\_nul}, \code{variance\_nulle}, \code{ex\_aequo},
-    \code{effectif\_au\_dela\_n\_max}). Restent produits~: les statistiques $X^2$
-    et $G^2$, leur ddl, les décomptes des signes, des suites et de Wilcoxon, et
+    \code{effectif\_au\_dela\_n\_max}, \code{non\_etabli\_sous\_lissage}). Pour les sept grandeurs des signes
+    et de Wilcoxon, qui valent \code{NA} à tout ddl depuis l'issue~\#650, la règle ne change
+    plus que l'état. Restent produits~: les statistiques $X^2$
+    et $G^2$, leur ddl, les décomptes des signes, des suites et de Wilcoxon,
+    l'espérance du nombre de signes positifs et
     $w_{+}$. Les p-valeurs de Monte-Carlo gardent l'état
     \code{non\_etabli\_sous\_lissage}.
   \item \textbf{Portée}~: le ddl \emph{total}, celui de la loi de référence. Un
@@ -35964,7 +36003,8 @@ ADR 0017, annotation du 28/12/2026~; spécification d'\code{actuary-approfondi} 
     au-dessous (\code{TOLERANCE\_RESIDU\_NUL}). Sur $n$ cellules comptées négatives, la
     p-valeur exacte des signes vaut alors $2^{1 - n}$, et celle de Wilcoxon est petite aussi. L'interpolation exacte
     en fait partie~: avant l'issue~\#241, seules les p-valeurs de $X^2$ et de $G^2$
-    y étaient écartées.
+    y étaient écartées. Ce motif a fondé la règle~; il n'a plus d'effet sur les p
+    rendues, celles des signes et de Wilcoxon ayant disparu (issue~\#650).
   \item \textbf{Pourquoi~1}~: c'est une \textbf{convention de méthode}, non une
     tolérance numérique. Sous ce seuil, la table laisse aux données moins d'un
     degré de liberté. À partir de~1, le rejet à tort de $X^2$ décrit ci-dessus n'est plus observé (\emph{constat de
@@ -35989,7 +36029,7 @@ ADR 0017, annotation du 28/12/2026~; spécification d'\code{actuary-approfondi} 
     les autres interpolent, $\nu$ tend vers~1 par valeurs inférieures quand $h$
     croît~: à $h$ très grand, l'arrondi peut décider de l'état, sans faux rejet, la loi
     du khi-deux étant alors adéquate (\emph{rapporté} par l'ADR 0017).
-  \item \textbf{Écartés}~: le seuil limité à $X^2$ et $G^2$, qui laisserait les
+  \item \textbf{Écartés}~: le seuil limité à $X^2$ et $G^2$, qui laissait alors les
     faux rejets des signes et de Wilcoxon~; une phrase d'avertissement, qui
     laisserait publier une p-valeur fausse~; un seuil calé à~0,11, plus difficile à
     justifier devant un certificateur.
@@ -36000,6 +36040,137 @@ Au-dessus du seuil, le statut de \code{p\_asymptotique}
 (section~\ref{sec:validation-verifications}) ne vaut que pour les lois, les
 effectifs et les paramètres de lissage essayés. Jusqu'à l'issue~\#241, ce statut
 ajoutait qu'aucun constat n'était versé (issue~\#245).
+
+\medskip
+{\sloppy\noindent
+\textbf{Signes, suites et Wilcoxon après ajustement} (issue~\#650~; décisions M1334 à M1336~; ADR 0015 et
+0017, annotations du 01/01/2027). Cette règle vaut quand la table validée est ajustée sur ces mêmes
+observations~: relation \code{lissee}, et \code{positionnee} après \code{brass} ou
+\code{glm\_reference}. Aucune réplication n'y est faite~: seules des lois écrites d'avance sont
+disponibles.\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Défaut corrigé}. Les lois usuelles supposent un écart positif une fois sur deux, et des
+    ordres équiprobables. Là où l'attendu est infime, on observe presque toujours zéro événement, donc un
+    écart négatif. Quand ces cellules sont nombreuses, souvent aux mêmes âges, les signes négatifs
+    sont trop nombreux et se suivent~: ces lois rejettent une table juste
+    (tableau~\ref{tab:signes-suites-ajustement}).
+  \item \textbf{Signes~: aucune p}. L'ajustement rend nulle, ou presque, la somme des écarts~: le
+    nombre de signes positifs varie alors peu, que la table soit juste ou fausse (argument asymptotique).
+    La loi calculée sur les attendus ne rejette donc presque jamais, et la loi usuelle, sans cellule infime,
+    pas davantage (\emph{constats de simulation})~: aucune p n'informe. L'étape rend le nombre de signes
+    positifs et son espérance, $\sum_{C^{+}} P(X_c > A_c)$, $X_c \sim \mathcal{P}(A_c)$, à la tolérance des
+    résidus nuls, attendus tenus pour connus~: un nombre \emph{descriptif}, à lire l'un à côté de l'autre.
+    Quand beaucoup d'attendus sont faibles, cette espérance est très inférieure à la moitié des cellules.
+  \item \textbf{Wilcoxon~: aucune p}, pour la même raison~: l'hypothèse de différences symétriques rejette
+    une table juste quand des attendus sont infimes, et le test ne rejette presque jamais sinon
+    (\emph{constats de simulation}~;
+    \code{docs/recherche/}\allowbreak\code{2027-01-01-tests-attendus-faibles-}\allowbreak\code{specification-actuary.md}, §~6). Restent
+    rendus les effectifs et $w_{+}$.
+  \item \textbf{Suites~: loi calculée sur l'attendu de chaque cellule}. Les signes sont pris
+    indépendants, et chacun est positif avec la probabilité propre à sa cellule, sachant que son résidu n'est pas
+    nul, soit $w_c / (1 + w_c)$ avec $w_c = P(X_c > A_c) / P(X_c < A_c)$. Cette condition ne joue que
+    pour un attendu entier, seul cas où un résidu peut être nul. Dans chaque séquence, sachant que
+    $n_{+}$ de ses $m$ signes sont positifs, une suite de signes $s \in \{0, 1\}^m$ a la
+    probabilité
+    \[
+      P(s \mid n_{+}) = \frac{\prod_{c\,:\,s_c = 1} w_c}{\sum_{s'\,:\,\sum s'_c = n_{+}} \prod_{c\,:\,s'_c = 1} w_c},
+      \qquad \textstyle\sum_c s_c = n_{+}.
+    \]
+    La loi de $R$ s'en déduit. \emph{Propriété} (\emph{résultat exact})~: multiplier tous les $w_c$ par une
+    même constante multiplie le numérateur et chaque terme du dénominateur par sa puissance $n_{+}$, et ne change donc pas la loi~; si les
+    $w_c$ sont égaux, tous les ordres sont équiprobables et l'on retrouve la loi usuelle. \emph{Exemple}~:
+    six cellules d'attendus $(0{,}01~; 0{,}01~; 25~; 25~; 25~; 25)$, dont deux signes positifs~:
+    $P(R \le 3)$ vaut 0,50, contre 0,40 sous des ordres équiprobables (calcul).
+  \item \textbf{Calcul} (\code{cotes\_signes()}, \code{loi\_runs\_sequence()})~: les $\ln w_c$ viennent de
+    \code{ppois()} en logarithme, finis pour tout attendu strictement positif~; la loi, d'une récurrence sur les
+    cellules, par âge croissant, qui suit le signe de la dernière, le nombre de suites et le nombre de
+    positifs. Les lois des séquences sont ensuite convoluées, et $P(R \le r)$ est lue sur le résultat.
+    L'espérance et la variance sont les moments de ces lois, sommés sur les séquences~; la p asymptotique est
+    $\Phi((R - E)/\sqrt{V})$. Le plafond \code{N\_MAX\_RUNS\_EXACT} ne porte que sur la convolution, donc sur la
+    p exacte~: les lois par séquence sont toujours calculées, sur 130~cellules au plus chacune (âges de
+    0 à 129~ans).
+  \item \textbf{Statut}. La loi est un \emph{résultat exact} pour des attendus connus d'avance, à
+    l'arithmétique flottante près. Ici, elle est une \emph{approximation}, car les attendus dépendent des
+    observations~: sous \code{lissee}, par exemple, la somme pondérée des résidus est voisine de~0 et les résidus
+    proches sont corrélés négativement. Le niveau n'est \textbf{pas établi}~; il est inférieur au seuil
+    dans les \emph{constats de simulation} du projet.
+  \item \textbf{Ce que les suites voient, et ne voient pas}. L'ajustement absorbe un écart de niveau ou de
+    pente (log-linéaire en l'âge) à la référence~: exactement après \code{glm\_reference}, de près après
+    \code{brass}, et un lissage de Poisson d'ordre~2 ou plus ne le pénalise pas. La table ajustée est alors juste, et le taux de rejet est un niveau, non une puissance
+    manquante. Les suites ne jugent que la forme qui reste. Elles la jugent mal~: des écarts de 20~\%, tantôt
+    au-dessus, tantôt au-dessous, ne sont signalés que dans 13,2 à 37,3~\% des cas
+    simulés. Quand l'ajustement est souple, il suit les écarts, et le test ne voit presque plus rien
+    (\emph{constat de simulation}, même spécification, §~6). \textbf{Une p élevée ne valide donc pas la forme de la table.}
+  \item \textbf{Écartés}~: la loi non conditionnelle à $n_{+}$, moins puissante dans l'ensemble~; les lois usuelles
+    sur des cellules regroupées, qui demandent un seuil pour un gain de puissance faible en moyenne~; pour les signes, une p
+    corrigée de l'estimation, dont la puissance dépasse à peine le niveau (même spécification, §~5).
+\end{itemize}
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{3.0cm}p{3.1cm}p{1.5cm}p{1.7cm}p{1.8cm}p{1.7cm}p{1.8cm}@{}}
+\caption{Signes et suites quand la table est ajustée sur les mêmes décès~: rejets au seuil de 5~\%, en~\%
+(constat de simulation~; erreur de Monte-Carlo, due au nombre de jeux~: au plus 0,49~point pour une table juste,
+10\,000~jeux par ligne, et au plus 0,17~point pour la p exacte retenue~; au plus 0,77~point sinon, 4\,000~jeux).
+Lois usuelles~: une chance sur deux (signes) et ordres équiprobables (suites), p exactes que l'étape ne rend plus
+après un ajustement. Loi retenue~: attendus de chaque cellule. Exception à E3.4, décisions M1318 et M1338 du mainteneur,
+reprises comprises. Source~: \code{tests/mesures/constat\_ajustement\_signes\_suites.R}, commit \code{4b635884}, relevé
+\code{docs/recherche/}\allowbreak\code{2027-01-02-tests-attendus-faibles-constat-releve.md}.}
+\label{tab:signes-suites-ajustement}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Mortalité réelle}} &
+\textcolor{financeblue}{\textbf{Ajustement}} &
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Signes, usuelle}} &
+\textcolor{financeblue}{\textbf{Suites, usuelle}} &
+\textcolor{financeblue}{\textbf{Suites, retenue, exacte}} &
+\textcolor{financeblue}{\textbf{Suites, retenue, asympt.}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Mortalité réelle}} &
+\textcolor{financeblue}{\textbf{Ajustement}} &
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Signes, usuelle}} &
+\textcolor{financeblue}{\textbf{Suites, usuelle}} &
+\textcolor{financeblue}{\textbf{Suites, retenue, exacte}} &
+\textcolor{financeblue}{\textbf{Suites, retenue, asympt.}} \\
+\endhead
+table juste & GLM avec référence & sans & 0,06 & 2,41 & 2,40 & 2,50 \\
+table juste & GLM avec référence & avec & 99,97 & 62,38 & 2,03 & 3,30 \\
+table juste & GLM avec référence & rentiers & 0,23 & 2,13 & 2,13 & 2,91 \\
+table juste & Brass & sans & 0,12 & 2,98 & 2,95 & 3,11 \\
+table juste & Brass & avec & 100,00 & 65,33 & 2,19 & 3,89 \\
+table juste & Brass & rentiers & 0,34 & 2,59 & 2,57 & 3,72 \\
+table juste & lissage, $\lambda$ déclaré & sans & 0,11 & 1,99 & 1,99 & 2,12 \\
+table juste & lissage, $\lambda$ déclaré & avec & 99,99 & 60,09 & 1,49 & 2,59 \\
+table juste & lissage, $\lambda$ déclaré & rentiers & 0,17 & 1,78 & 1,82 & 2,69 \\
+table juste & lissage, $\lambda$ choisi (LAML) & avec & 99,97 & 58,60 & 1,14 & 2,22 \\
+écarts alternés & GLM avec référence & sans & 0,03 & 33,15 & 33,10 & 33,92 \\
+écarts alternés & GLM avec référence & avec & 100,00 & 93,53 & 27,77 & 32,48 \\
+écarts alternés & GLM avec référence & rentiers & 0,35 & 13,25 & 13,23 & 16,15 \\
+écarts alternés & Brass & sans & 0,20 & 30,05 & 29,75 & 30,93 \\
+écarts alternés & Brass & avec & 100,00 & 91,88 & 25,97 & 31,10 \\
+écarts alternés & lissage, $\lambda$ déclaré & sans & 0,03 & 37,35 & 37,33 & 37,90 \\
+écarts alternés & lissage, $\lambda$ déclaré & avec & 100,00 & 94,42 & 31,18 & 36,65 \\
+niveau (absorbé) & GLM avec référence & avec & 100,00 & 60,80 & 2,10 & 3,15 \\
+pente (absorbée) & GLM avec référence & avec & 99,95 & 62,58 & 1,82 & 3,67 \\
+$\times$~1,3 de 60 à 69~ans & GLM avec référence & avec & 100,00 & 78,22 & 6,15 & 11,58 \\
+$\times$~1,5 dès 80~ans & GLM avec référence & avec & 99,98 & 83,62 & 13,65 & 15,53 \\
+\end{longtable}
+}
+
+{\sloppy\noindent
+\emph{Lecture du tableau}. Un segment, une cellule par âge. \emph{Sans}~: 40~âges, de 50 à 89~ans, tous au-dessus
+de 0,5~décès attendu. \emph{Avec}~: les mêmes et 30~âges infimes, de 20 à 49~ans, 5~années-têtes chacun~; dans ces
+deux scénarios, l'exposition est fixe. \emph{Rentiers}~: portefeuille simulé tête par tête, 5\,800~têtes, de
+410 à 501~décès en moyenne selon la ligne. Écarts alternés~: force multipliée, puis divisée, par 1,2, tous les cinq ans d'âge~;
+niveau~: multipliée par 1,1~; pente~: 2~\% de plus par an d'âge. Lissage~: Whittaker-Henderson de Poisson,
+$z = 3$, $\lambda = 10^7$ déclaré ou choisi par la LAML. Le lissage quadratique n'est pas dans ce passage~: aucun
+taux n'en est donné. Avec 30~cellules infimes sur 70, les lois usuelles rejettent une table juste dans presque tous les cas
+(signes) et dans 58,6 à 65,3~\% des cas (suites)~; la p exacte retenue, dans 3,0~\% des cas au plus, tous scénarios
+confondus. Sans cellule infime, les deux lois des suites donnent presque les mêmes taux.
+Ces taux valent pour ces lois, ces effectifs et ces ajustements.\par}
 
 \subsubsection*{P-valeurs de Monte-Carlo}
 \label{sec:validation-monte-carlo}
@@ -36230,9 +36401,9 @@ erreurs quand chaque segment tient dans un seul groupe)~; sous \code{lissee},
 global, table ajustée sur ces décès~; p-valeurs des cinq tests et grandeurs
 dont elles dérivent quand le ddl total est inférieur à~1, «~Seuil du ddl
 total~», ci-dessus) et \code{non\_etabli\_sous\_lissage}
-(espérances sous $H_0$, variance exacte de $X^2$, intervalles de
-fluctuation, nombre de groupes, statistiques regroupées, p-valeurs et erreurs de
-Monte-Carlo~: $A_c$ dépend des décès
+(espérances sous $H_0$, hors celle du nombre de signes positifs, variance exacte de $X^2$, intervalles de
+fluctuation, nombre de groupes, statistiques regroupées, p-valeurs des signes et de Wilcoxon et grandeurs dont
+elles dérivent, p-valeurs et erreurs de Monte-Carlo~: $A_c$ dépend des décès
 par le lissage)~; sous \code{positionnee} après la méthode \code{brass},
 \code{non\_etabli\_sous\_positionnement} (mêmes grandeurs que
 \code{non\_etabli\_sous\_lissage}, et grandeurs sous $H_0$ du SMR
@@ -36267,9 +36438,9 @@ S2 \code{khi2\_pearson} & $X^2$, ddl, variance exacte sous $H_0$, p asymptotique
 S3 \code{deviance} & $G^2$, ddl, p asymptotique~; $G^2$ regroupé, p et erreur de Monte-Carlo & supérieure & comme S2, sans variance ni espérance~; aux attendus faibles, erreur de la p asymptotique de sens variable selon les $A_c$ \\
 S4 \code{smr} & $O$, $A$, SMR, $O - A$, bornes exactes, p inférieure, supérieure, centrale, $z$ et p de la racine cubique & centrale (et unilatérales) & SMR~: résultat exact (maximum de vraisemblance)~; bornes exactes sous la loi supposée, couverture $\ge$ niveau, \code{qgamma()} en approximation numérique~; p exactes sous $H_0$~(i)~; racine cubique asymptotique \\
 S5 sous-groupes & $O$, $A$, SMR, bornes exactes, p-valeurs~; p-valeurs asymptotiques (sous \code{positionnee}, au-delà du plafond de convolution seulement) & centrale (et unilatérales) & comme S4, sans correction de multiplicité~; sous \code{ajustee\_hors\_outil}, bornes exactes et p-valeurs non produites (état \code{ddl\_non\_etabli}), statut propre à chaque relation (issue~\#200)~; p-valeurs asymptotiques~: approximation normale, résultat asymptotique (statuts dans les paramètres de l'étape) \\
-S6 \code{signes} & $n_{+}$, $n_{-}$, nuls, $n$, statistique, p asymptotique, p exacte, $E_{H_0}[n_{+}]$, p et erreur de Monte-Carlo & centrale & décomptes descriptifs~; p asymptotique et exacte sous $P(r_c > 0) = 1/2$, \textbf{qui n'est pas} $H_0$~(i)~; $E_{H_0}[n_{+}]$ exact sous $H_0$~(i)~; Monte-Carlo de niveau exact à $E^c$ fixe, un peu dépassé sous le modèle de survie quand presque tous les $A_c$ sont très faibles (section~\ref{sec:validation-monte-carlo}) \\
-S7 \code{runs} & séquences, $R$, espérance, variance, statistique, p asymptotique, p exacte, p et erreur de Monte-Carlo & inférieure & moments, p asymptotique et exacte conditionnelles à $(n_{+}, n_{-})$ sous l'équiprobabilité des ordres, \textbf{qui n'est pas} $H_0$~(i)~; p exacte par \code{lchoose()} en approximation numérique~; Monte-Carlo de niveau exact \\
-S8 \code{wilcoxon} & $n$, nuls, groupes d'ex aequo, $w_{+}$, variance, $z$, p asymptotique, p exacte, p et erreur de Monte-Carlo & centrale & sous la symétrie des différences autour de 0, \textbf{qui n'est pas} $H_0$~(i)~; p exacte par \code{psignrank()} en approximation numérique~; Monte-Carlo de niveau exact à $E^c$ fixe, parfois dépassé sous le modèle de survie (section~\ref{sec:validation-monte-carlo}) \\
+S6 \code{signes} & $n_{+}$, $n_{-}$, nuls, $n$, statistique, p asymptotique, p exacte, $E_{H_0}[n_{+}]$, p et erreur de Monte-Carlo & centrale & décomptes descriptifs~; p asymptotique et exacte sous $P(r_c > 0) = 1/2$, \textbf{qui n'est pas} $H_0$~(i)~; $E_{H_0}[n_{+}]$ exact sous $H_0$~(i)~; Monte-Carlo de niveau exact à $E^c$ fixe, un peu dépassé sous le modèle de survie quand presque tous les $A_c$ sont très faibles (section~\ref{sec:validation-monte-carlo})~; après ajustement, décomptes et espérance seuls \\
+S7 \code{runs} & séquences, $R$, espérance, variance, statistique, p asymptotique, p exacte, p et erreur de Monte-Carlo & inférieure & moments, p asymptotique et exacte conditionnelles à $(n_{+}, n_{-})$ sous l'équiprobabilité des ordres, \textbf{qui n'est pas} $H_0$~(i)~; p exacte par \code{lchoose()} en approximation numérique~; Monte-Carlo de niveau exact~; après ajustement, loi calculée sur l'attendu de chaque cellule, niveau non établi (tableau~\ref{tab:signes-suites-ajustement}) \\
+S8 \code{wilcoxon} & $n$, nuls, groupes d'ex aequo, $w_{+}$, variance, $z$, p asymptotique, p exacte, p et erreur de Monte-Carlo & centrale & sous la symétrie des différences autour de 0, \textbf{qui n'est pas} $H_0$~(i)~; p exacte par \code{psignrank()} en approximation numérique~; Monte-Carlo de niveau exact à $E^c$ fixe, parfois dépassé sous le modèle de survie (section~\ref{sec:validation-monte-carlo})~; après ajustement, effectifs et $w_{+}$ seuls \\
 S9 \code{mape}, S10 \code{r2}, S11 \code{distance\_}\allowbreak\code{probabilites} & une valeur chacune & --- & descriptifs (MAPE et $R^2$ fragiles) \\
 S12 \code{fluctuation} & nombres hors des intervalles exact et asymptotique, et leurs espérances & --- & intervalles et espérances définis par $H_0$~(i)~; espérances exactes sous $H_0$~(i), $E^c$ fixe \\
 \end{longtable}
@@ -41576,7 +41747,11 @@ chaque test nommant la nature de son attendu (ADR 0007, point~11.4)~:
     \code{NA}, aucun tirage)~; J2, un résidu nul (convention de zéro, et non
     un signe positif)~; J3~(d), aucun décès~; les résidus nuls à la
     tolérance~; le plafond de la loi exacte des suites~; J4, loi exacte des
-    suites égale à l'énumération par \code{utils::combn()}~; les états des
+    suites égale à l'énumération par \code{utils::combn()}~; la loi des suites après ajustement
+    (issue~\#650), égale à l'énumération de toutes les suites de signes à $10^{-14}$ près, à la loi
+    usuelle quand les probabilités sont égales, et à la convolution des lois de deux séquences~; son
+    emploi selon la relation et la méthode, et l'espérance des signes positifs, qu'un attendu entier à
+    l'arrondi près ne change pas~; les états des
     cellules et les décomptes en appel direct~; constantes, motifs et ordre
     des refus, dont le refus d'un \code{integer} pour les trois paramètres
     entiers et l'absence d'appel de \code{preparer\_donnees()} sur un refus
@@ -41785,9 +41960,10 @@ verdict~; titre et mentions du rapport figé sous les trois
     aucun segment n'interpole), les quatorze grandeurs \code{NA} à l'état
     \code{contraint\_par\_lissage}, elles seules, et le rejeu de la fiche
     \code{identical()}~; sur 42~cellules, aucune p-valeur à $h = 10^{-8}$ et
-    $10^{-3}$, et, à $h = 10^{-2}$ (ddl supérieur à~1), des p-valeurs
-    \code{identical()} à \code{pchisq()} et à celles des mêmes cellules sous
-    \code{independante}~; à la borne, sur des cellules fabriquées, p-valeurs
+    $10^{-3}$, et, à $h = 10^{-2}$ (ddl supérieur à~1), des p-valeurs de $X^2$
+    et de $G^2$ \code{identical()} à \code{pchisq()}, celles des suites à la loi calculée sur les
+    attendus, signes et Wilcoxon \code{NA}, état \code{non\_etabli\_sous\_lissage}
+    (issue~\#650)~; à la borne, sur des cellules fabriquées, p-valeurs de $X^2$, de $G^2$ et des suites
     produites à un ddl égal à~1, aucune juste au-dessous, à~0 et sous un ddl
     négatif, sans avertissement de~R~; priorité de l'état sur
     \code{aucun\_residu\_non\_nul}, \code{ex\_aequo} et
@@ -41900,7 +42076,9 @@ d'\code{actuary-approfondi} du 28/12/2026~; décision M1259).
     dépassement est faible, et la même explication y est une \emph{hypothèse}.
   \item \emph{Lecture et statut}~: \emph{constats de simulation}, propres à cette loi, à
     ces effectifs et à ces paramètres, sans verdict~; aucune fausse alarme n'est
-    contrôlée sur l'ensemble des taux.
+    contrôlée sur l'ensemble des taux. Les p des signes et des suites y suivent les lois
+    usuelles~; depuis l'issue~\#650, l'étape ne les rend plus sous \code{lissee} (section~\ref{sec:validation-statistiques},
+    «~Signes, suites et Wilcoxon après ajustement~»).
 \end{itemize}
 Les valeurs observées ne sont pas reproduites ici (E3.4)~; elles sont dans le
 fichier cité.
@@ -41950,7 +42128,7 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \endhead
 \catalogue{fonctions-validation}{RELATIONS\_TABLE} & constante & --- & \code{independante} $\to$ \code{0L}, \code{ajustee\_hors\_outil} $\to$ \code{NA}, \code{positionnee} $\to$ \code{NA} («~lu du positionnement~»~: $p$ de \code{parametres\_estimes}, 1 sous \code{smr}, 2 sous \code{brass}, 3 sous \code{glm\_reference}~; issues~\#588 et~\#589), \code{lissee} $\to$ \code{NA} («~non entier, lu par segment~») (nombre de paramètres estimés~; ddl $= n - pS$ sous \code{positionnee}, $n$ moins la somme des leviers retenus sous \code{lissee}) \\
 \catalogue{fonctions-validation}{N\_MAX\_WILCOXON\_EXACT} & constante & --- & 1000~: effectif maximal de la p-valeur exacte de Wilcoxon (décision M256) \\
-\catalogue{fonctions-validation}{N\_MAX\_RUNS\_EXACT} & constante & --- & 10000~: somme maximale des effectifs de la loi exacte des suites \\
+\catalogue{fonctions-validation}{N\_MAX\_RUNS\_EXACT} & constante & --- & 10000~: somme maximale des effectifs pour la convolution de la loi exacte des suites~; les lois par séquence, après ajustement, sont calculées au-delà (issue~\#650) \\
 \catalogue{fonctions-validation}{SEUIL\_ATTENDUS\_REGROUPEMENT} & constante & --- & 10~: attendus au moins réunis dans chaque groupe de cellules sur lequel $X^2$ et $G^2$ de Monte-Carlo sont formés, dans la validation et dans le suivi~; convention de méthode, sans source~; ni paramètre du plan, ni tolérance~; restituée dans les paramètres de l'étape et du suivi (section~\ref{sec:validation-monte-carlo}~; issue~\#667, décision M1332) \\
 \catalogue{fonctions-validation}{TOLERANCE\_SEUIL\_REGROUPEMENT} & constante & --- & $10^{-10}$~: tolérance relative de la comparaison d'un cumul à ce seuil~; tolérance numérique, non restituée (issue~\#667) \\
 \catalogue{fonctions-validation}{DDL\_MIN\_TESTS\_LISSAGE} & constante & --- & 1~: ddl total sous lequel, strictement, aucune p-valeur des cinq tests n'est produite sous \code{lissee}~; convention de méthode, citée par sa valeur dans les statuts, absente de \code{parametres} (section~\ref{sec:validation-statistiques}~; issue~\#241, décision M1259) \\
@@ -41961,16 +42139,17 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{parenthese\_unite\_validation()} & interne & \code{etat\_de} & parenthèse d'unité des deux hypothèses nulles $H_0$~(i) (relations \code{independante}, \code{ajustee\_hors\_outil} et \code{positionnee}), écrite une fois par porteur de l'état de départ, non dérivée de \code{mention\_independance()}~: renvoi au sens de l'erreur propre à chaque grandeur, colonne \code{statut} (section~\ref{sec:validation-statistiques}~; issues~\#361 et~\#403)~; valeur inconnue~: erreur de programmation \\
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, texte de l'hypothèse nulle $H_0$~(i) et de ses conditions, parenthèse d'unité de son \code{etat\_de} comprise \\
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, texte de l'hypothèse nulle sous \code{positionnee}~: $\theta_s$ inconnu par segment, loi multinomiale conditionnelle aux $O_s$ \\
-\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE\_AJUSTEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, texte de l'hypothèse nulle sous \code{positionnee} après une méthode ajustée par maximum de vraisemblance (\code{brass}, et \code{glm\_reference} de l'issue~\#589)~: $p$ paramètres par segment, aucune loi exacte, $X^2$ et $G^2$ asymptotiques à $n - pS$, parenthèse d'unité de son \code{etat\_de} comprise~; sans elle, copie de la mention \code{validation\_h0\_}\allowbreak\code{positionnee\_ajustee} du rapport \\
-\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, texte de l'hypothèse sous \code{lissee}~: aucune loi exacte, attendus de la table lissée, ddl $n$ moins la somme des leviers retenus, approximation non établie, aucune p-valeur sous un ddl inférieur à~1 (issue~\#241)~; les deux éléments ne diffèrent que par le vocabulaire des événements~; copie de l'élément \code{tete} dans les mentions du rapport \\
+\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE\_AJUSTEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, texte de l'hypothèse nulle sous \code{positionnee} après une méthode ajustée par maximum de vraisemblance (\code{brass}, et \code{glm\_reference} de l'issue~\#589)~: $p$ paramètres par segment, aucune loi exacte, $X^2$ et $G^2$ asymptotiques à $n - pS$, suites aux attendus tenus pour connus, aucune p des signes ni de Wilcoxon (issue~\#650), parenthèse d'unité de son \code{etat\_de} comprise~; sans elle, copie de la mention \code{validation\_h0\_}\allowbreak\code{positionnee\_ajustee} du rapport \\
+\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, texte de l'hypothèse sous \code{lissee}~: aucune loi exacte, attendus de la table lissée, ddl $n$ moins la somme des leviers retenus, approximation non établie, aucune p des signes ni de Wilcoxon (issue~\#650), aucune p-valeur sous un ddl inférieur à~1 (issue~\#241)~; les deux éléments ne diffèrent que par le vocabulaire des événements~; copie de l'élément \code{tete} dans les mentions du rapport \\
 \catalogue{fonctions-validation}{ETATS\_CELLULE\_VALIDATION} & constante & --- & les cinq états d'une cellule (section~\ref{sec:validation-etape}) \\
 \catalogue{fonctions-validation}{ETATS\_GRANDEUR\_VALIDATION} & constante & --- & les états d'une grandeur, dont \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} (sections~\ref{sec:validation-statistiques} et~\ref{sec:validation-ponderee}) \\
 \catalogue{fonctions-validation}{ETATS\_SOUS\_GROUPES\_VALIDATION} & constante & --- & les états d'une ligne des sous-groupes~: \code{produite}, \code{ddl\_non\_etabli}, \code{aucune\_cellule\_}\allowbreak\code{retenue}, et, sous \code{positionnee}, \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{bornes\_non\_}\allowbreak\code{definies}, \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}, et, sous \code{lissee}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage}, sous \code{positionnee} après une méthode ajustée, \code{non\_etabli\_}\allowbreak\code{sous\_positionnement}, et, sous une pondération, \code{non\_calcule\_}\allowbreak\code{sous\_ponderation} et \code{tests\_non\_calcules\_}\allowbreak\code{sous\_ponderation} \\
 \catalogue{fonctions-validation}{PHRASES\_ATTENDUS\_FAIBLES} & constante & --- & liste de dix phrases écrites une seule fois et lues par les tables de statuts de la validation~: \code{petits} (approximation non garantie aux attendus $A_c$ petits, statuts de \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique} et de \code{deviance}/\allowbreak\code{p\_asymptotique}), \code{fin\_x2} (niveau réel de la p asymptotique de $X^2$ non établi, au-dessus du niveau nominal dans les constats de simulation) et \code{g2} (espérance de la contribution d'une cellule à $G^2$)~; \code{regroupement} (règle des cellules regroupées), \code{survie} et \code{survie\_esperance} (niveau et espérance approchés sous le modèle de survie)~; \code{limite\_wilcoxon} et \code{limite\_signes} (p de Monte-Carlo restées cellule par cellule)~; \code{ajustee\_x2} et \code{ajustee\_g2} (p asymptotiques aux attendus très faibles, sous \code{lissee} et sous \code{positionnee} après \code{brass} ou \code{glm\_reference})~; sections~\ref{sec:validation-statistiques} et~\ref{sec:validation-monte-carlo}, issues~\#179, \#200 et~\#667 \\
+\catalogue{fonctions-validation}{STATUTS\_TESTS\_AJUSTES} & constante & --- & liste de six textes, statuts des signes, des suites et de Wilcoxon quand la table est ajustée sur les mêmes observations, écrits une fois pour \code{lissee} et pour \code{positionnee} après \code{brass} ou \code{glm\_reference}~: espérance des signes positifs, p des signes non produite, moments, p asymptotique et p exacte des suites, p de Wilcoxon non produite~; l'état de la relation y est ajouté (section~\ref{sec:validation-statistiques}~; issue~\#650) \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{statistique}, \code{grandeur}, \code{sous\_h0}, \code{statut})~: une ligne par grandeur, dans l'ordre du résultat~; \code{sous\_h0} désigne les grandeurs non produites sous \code{ajustee\_hors\_outil} (tableau~\ref{tab:statistiques-validation}) \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, statuts remplacés sous \code{positionnee} (lois conditionnelles, ddl $n - S$, table positionnée~; décision M309)~; événements nommés par \code{vocabulaire\_transition()} (issue~\#460) \\
 \catalogue{fonctions-validation}{statuts\_validation\_lissee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de} (vocabulaire des événements~; exigé, sans défaut) & la même table, statuts remplacés sous \code{lissee} sur une copie (le jeu reste inchangé), événements nommés par \code{vocabulaire\_transition()} sous \code{etat\_de}, marquée UTF-8~; un test vérifie que, à \code{etat\_de} donné, la dérivation depuis l'élément \code{contrat} donne la même table que depuis l'élément \code{tete} (issues~\#403 et~\#460) \\
-\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, dont il est dérivé par la fonction de la ligne précédente sous cet \code{etat\_de}, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, seuil du ddl total, table lissée)~; aucune ligne ne porte la mention d'indépendance~; les deux éléments ne diffèrent que par le vocabulaire des événements (20 lignes) \\
+\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, dont il est dérivé par la fonction de la ligne précédente sous cet \code{etat\_de}, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, signes et Wilcoxon sans p, seuil du ddl total, table lissée)~; aucune ligne ne porte la mention d'indépendance~; les deux éléments ne diffèrent que par le vocabulaire des événements (19 lignes) \\
 \catalogue{fonctions-validation}{statuts\_validation\_positionnee\_ajustee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de}, méthode (\code{brass} ou \code{glm\_reference}~; autre valeur~: erreur de programmation) & la même table, statuts remplacés sur une copie sous \code{positionnee} après une méthode ajustée (grandeurs sous $H_0$ non établies, ddl $n - pS$, p asymptotiques de $X^2$ et $G^2$, cellules retenues d'attendu nul en double (issue~\#605), SMR descriptif et son identité, segments saturés, table positionnée), marquée UTF-8 \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la fonction de la ligne précédente sous la méthode \code{brass} \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#589)~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la même fonction sous la méthode \code{glm\_reference}~: $p = 3$, SMR global contraint, sous-groupes formés de segments entiers ou saturés contraints \\
@@ -41990,7 +42169,12 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{controler\_relation\_table()} & interne & relation & \code{TRUE} invisible, ou refus \code{relation\_table\_}\allowbreak\code{invalide}~; contrôle du gouvernant, appelé par \code{valider\_plan()} avant la présence de \code{table\_reference}, et par la fonction de la ligne précédente \\
 \catalogue{fonctions-validation}{probabilite\_hors()} & interne & $A$, bornes & $P(X < l) + P(X > u)$, $X \sim \mathcal{P}(A)$, par cellule \\
 \catalogue{fonctions-validation}{probabilite\_hors\_binomiale()} & interne & $n$, $p$, bornes & $P(X < l) + P(X > u)$, $X \sim \mathcal{B}(n, p)$, par cellule (loi conditionnelle sous \code{positionnee}) \\
-\catalogue{fonctions-validation}{loi\_runs()} & interne & $n_{+}$, $n_{-}$ par séquence & loi exacte du nombre total de suites, par convolution \\
+\catalogue{fonctions-validation}{loi\_runs()} & interne & $n_{+}$, $n_{-}$ par séquence & loi exacte du nombre total de suites, ordres équiprobables, par convolution \\
+\catalogue{fonctions-validation}{convoluer\_lois\_runs()} & interne & lois du nombre de suites de chaque séquence (probabilités de 0, 1, \ldots) & loi de leur somme, séquences indépendantes~; commune à la loi usuelle et à la loi calculée sur les attendus (issue~\#650) \\
+\catalogue{fonctions-validation}{cotes\_signes()} & interne & attendus strictement positifs & $\ln P(X_c > A_c) - \ln P(X_c < A_c)$, $X_c \sim \mathcal{P}(A_c)$, à la tolérance des résidus nuls~; attendu nul~: erreur de programmation (section~\ref{sec:validation-statistiques}~; issue~\#650) \\
+\catalogue{fonctions-validation}{loi\_runs\_sequence()} & interne & log-cotes des cellules d'une séquence, par âge croissant, et $n_{+}$ & loi du nombre de suites sachant $n_{+}$, par récurrence~; certaine si tous les signes sont égaux ou si la séquence est vide (issue~\#650) \\
+\catalogue{fonctions-validation}{lois\_runs\_attendus()} & interne & signes, attendus et séquence de chaque cellule & loi du nombre de suites de chaque séquence, résidus nuls retirés (issue~\#650) \\
+\catalogue{fonctions-validation}{moments\_lois\_runs()} & interne & lois des séquences, $R$ observé & espérance et variance de $R$, et écart de $R$ à cette espérance~; moments pris autour de la valeur la plus probable de chaque séquence, pour ne pas perdre la variance dans l'arrondi quand $R$ est presque certain (issue~\#650) \\
 \catalogue{fonctions-validation}{wilcoxon\_rangs()} & interne & différences & effectif, nuls, groupes d'ex aequo, $w_{+}$, variance corrigée, $z$ \\
 \catalogue{fonctions-validation}{signe\_residu()} & interne & résidus, attendus & signe à la tolérance~; seul ensemble de zéros \\
 \catalogue{fonctions-validation}{regrouper\_cellules()} & interne & attendus des cellules retenues, rangées par séquence puis par âge, séquence de chaque cellule, seuil & numéro de groupe de chaque cellule (\code{integer}, de 1 à $G$)~; ne dépend que des attendus (section~\ref{sec:validation-monte-carlo}~; issue~\#667) \\
@@ -42003,7 +42187,7 @@ du rapport figé. La couverture des intervalles est mesurée hors CI
 \catalogue{fonctions-validation}{loi\_somme\_binomiales()} & interne & effectifs, probabilités & loi d'une somme de binomiales indépendantes, par convolution directe, rendue sur son support (zéros exacts hors de lui)~; attributs \code{debut} et \code{produits}, l'appelant indexant par $k = \code{debut} + i - 1$ (issue~\#350)~; brique partagée avec l'étape \code{homogeneite} \\
 \catalogue{fonctions-validation}{p\_somme\_binomiales\_normale()} & interne & effectifs, probabilités, valeur observée $o$ & p-valeurs inférieure, supérieure et centrale de l'approximation normale d'une somme de binomiales indépendantes, avec correction de continuité (\code{pnorm()})~; erreur de programmation si la variance est nulle (issue~\#178) \\
 \catalogue{fonctions-validation}{pvaleur\_monte\_carlo()} & interne & observé, répliques, sens & $p_{MC}$ et erreur de Monte-Carlo \\
-\catalogue{fonctions-validation}{statistiques\_validation()} & interne & cellules ($D$, $E^c$, $\tilde q$, $\tilde\mu$, $A$, état, séquence, âge), niveau, relation, $B$, graine, segment (sous \code{positionnee} seulement), somme des leviers retenus (sous \code{lissee} seulement), \code{etat\_de} et méthode du positionnement (transmis à la fonction des statuts de la relation, qui les contrôle), $p$ (\code{integer} unique au moins égal à~1 sous \code{positionnee} seulement, erreur de programmation sinon) & S1 à S4 et S6 à S12 au format long, colonnes par cellule, suites par séquence, nombre de tirages~; forme les groupes de cellules de $X^2$ et de $G^2$ (issue~\#667)~; cœur partagé (ADR 0015, point~7.5), appelé aussi par \code{tests\_suivi()} (issue~\#660) \\
+\catalogue{fonctions-validation}{statistiques\_validation()} & interne & cellules ($D$, $E^c$, $\tilde q$, $\tilde\mu$, $A$, état, séquence, âge), niveau, relation, $B$, graine, segment (sous \code{positionnee} seulement), somme des leviers retenus (sous \code{lissee} seulement), \code{etat\_de} et méthode du positionnement (transmis à la fonction des statuts de la relation, qui les contrôle), $p$ (\code{integer} unique au moins égal à~1 sous \code{positionnee} seulement, erreur de programmation sinon) & S1 à S4 et S6 à S12 au format long, colonnes par cellule, suites par séquence, nombre de tirages~; forme les groupes de cellules de $X^2$ et de $G^2$ (issue~\#667)~; choisit la loi des suites selon la relation et la méthode, et ne rend aucune p des signes ni de Wilcoxon après ajustement (issue~\#650)~; cœur partagé (ADR 0015, point~7.5), appelé aussi par \code{tests\_suivi()} (issue~\#660) \\
 \catalogue{fonctions-validation}{annees\_groupe()} & interne & années, nombre de groupes $n_g$ & colonne \code{annee} d'un regroupement de S5~: \code{integer(0)} si $n_g = 0$, les années en \code{integer} si leur longueur vaut $n_g$, erreur de programmation sinon, sans recyclage (issue~\#217) \\
 \catalogue{fonctions-validation}{sous\_groupes\_validation()} & interne & cellules, regroupements, niveau, relation, méthode du positionnement (requise sous la seule relation \code{positionnee}), $p$ (sous une méthode ajustée) & S5~: table des sous-groupes~; sous \code{positionnee} et \code{smr}, par la fonction de la ligne suivante~; sous \code{positionnee} et \code{brass}, SMR descriptif, bornes et p-valeurs \code{NA}, état \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} ou, segments saturés, \code{contraint\_par\_}\allowbreak\code{positionnement}~; sous \code{positionnee} et \code{glm\_reference}, de même, \code{contraint\_par\_}\allowbreak\code{positionnement} aussi quand chaque segment touché est entier dans le sous-groupe (décompte des cellules retenues)~; sous ces deux méthodes, sous-groupe à cellule retenue reconnu au décompte de ses cellules retenues, jamais à $A > 0$ (SMR \code{NA} si toutes ont $A = 0$ en double~; issue~\#597)~; sous \code{lissee}, SMR descriptif et états \\
 \catalogue{fonctions-validation}{regroupements\_validation()} & interne & cellules, segment, clés, tranche, nombre de tranches, \code{par\_annee} & regroupements dans l'ordre des lignes restituées~: segment $\times$ tranche, tranche, segment, année~; communs aux sous-groupes en décomptes et en montants (section~\ref{sec:validation-ponderee}~; issue~\#633) \\
@@ -43040,8 +43224,9 @@ faux aux âges où très peu de décès sont attendus~: avec 0,1~décès attendu
 zéro neuf fois sur dix, et l'écart est alors négatif. Le
 tableau~\ref{tab:lois-usuelles-suivi} compare, pour les signes et les suites, les lois usuelles aux
 p de Monte-Carlo sous une table juste. Le suivi ne rend que les secondes~; l'étape \code{validation} rend les
-deux, sauf sous les relations sans réplication, où seules les premières existent
-(issue~\#650).\par}
+deux sous les relations à réplications. Quand la table est ajustée sur les mêmes observations, elle ne tire aucune
+réplication~: elle ne rend alors aucune p des signes, et juge les suites sur les attendus de chaque cellule
+(section~\ref{sec:validation-statistiques}, «~Signes, suites et Wilcoxon après ajustement~»~; issue~\#650).\par}
 
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
@@ -47408,9 +47593,11 @@ méthodes~2 et~3 (la méthode~3 y ajoute une mention propre, issue~\#589)~:
 la table validée est la table positionnée, ajustée sur ces mêmes cellules
 par maximum de vraisemblance ($p$ paramètres par segment, ddl $= n - pS$)~;
 aucune loi exacte sous hypothèse nulle n'est établie~: le SMR et les
-sous-groupes sont descriptifs, aucune espérance ni variance sous $H_0$,
-aucun intervalle de fluctuation n'est produit, et, si le ddl vaut~0,
-aucune p-valeur~; après la méthode \code{glm\_reference}, elle est
+sous-groupes sont descriptifs, et ni la variance de $X^2$ sous $H_0$ ni aucun
+intervalle de fluctuation n'est produit~; les seuls moments produits, l'espérance du nombre de
+signes positifs et l'espérance et la variance du nombre de suites, sont calculés comme si les attendus
+étaient connus d'avance (issue~\#650)~; si le ddl vaut~0,
+aucune p-valeur n'est produite~; après la méthode \code{glm\_reference}, elle est
 suivie de la mention \code{validation\_positionnee\_glm\_reference}
 (avis d'\code{actuary-approfondi}, C6),
 % citation : MENTIONS_RAPPORT["validation_positionnee_glm_reference"]
@@ -47456,18 +47643,25 @@ l'élément \code{tete} sous une transition du contrat)~; sous
 des signes, des suites et de Wilcoxon reposent sur une hypothèse qui n'est
 pas H0 (i) (colonne statut)~; seules les p-valeurs de Monte-Carlo ont un
 niveau garanti sous H0 (i), exposition tenue pour fixe.~», et, sous \code{lissee}, à sa place
-(mention \code{validation\_hypotheses\_tests\_lissee}, issue~\#245)~:
+(mention \code{validation\_hypotheses\_tests\_lissee}, issues~\#245 et~\#650~; la dernière phrase répond
+à la limite de l'issue~\#408, section~\ref{sec:lissage-poisson})~:
+% citation : MENTIONS_RAPPORT["validation_hypotheses_tests_lissee"]
 «~Sous la relation «~lissee~», aucune p-valeur n'a de niveau établi, la
 table étant ajustée sur ces mêmes décès~: ni les p-valeurs asymptotiques
-de X² et G², ni les p-valeurs asymptotiques et exactes des signes, des
-suites et de Wilcoxon, calculées sous leurs hypothèses propres (colonne
-statut)~; aucune p-valeur de Monte-Carlo n'est produite.~», et, après
+de X² et G², ni celles des suites, calculées comme si les attendus étaient
+connus d'avance (colonne statut). Aucune p-valeur n'est produite pour les
+signes ni pour Wilcoxon~; le nombre de signes positifs se lit à côté de son
+espérance. Aucune p-valeur de Monte-Carlo n'est produite. Ces tests peuvent
+ne rien signaler quand le lissage donne des taux presque nuls entre deux
+âges à décès~: lire aussi la colonne qx de la table lissée et, sous la
+méthode wh\_poisson, sa colonne borne\_sup\_credibilite.~», et, après
 les méthodes \code{brass} et \code{glm\_reference}, à sa place (mention
 \code{validation\_hypotheses\_tests\_}\allowbreak\code{positionnee\_ajustee}), que les
 p-valeurs de $X^2$ et $G^2$ sont asymptotiques, à $n - pS$ degrés de
 liberté, de niveau réel non établi à exposition finie, que celles des
-signes, des suites et de Wilcoxon n'ont pas de niveau établi, la table
-étant ajustée sur ces mêmes cellules, et qu'aucune p-valeur de
+suites, calculées comme si les attendus étaient connus d'avance, n'ont pas de niveau établi, la table
+étant ajustée sur ces mêmes cellules, qu'aucune n'est produite pour les signes ni pour Wilcoxon, le
+nombre de signes positifs se lisant à côté de son espérance (issue~\#650), et qu'aucune p-valeur de
 Monte-Carlo n'est produite~; si \code{fiche/avertissement\_unite} est
 présent, la mention d'unité (\code{mention\_unite()})~: sous l'unité
 contrat sans identifiant de tête, la sur-dispersion d'un facteur
