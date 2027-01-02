@@ -83,6 +83,20 @@ CAS$marge_inconnu <- suivre_c(X_MAR, plan_suivi("construction", "inconnu"))
 CAS$marge_chevauchement <- suivre_c(X_MAR, plan_suivi("construction", "chevauchement"))
 CAS$deux_statuts <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), HOMMES,
                            tables = list(tv = une("importee"), av = une("synthetique", parametres = list(a = 1))))
+# Table de génération (#663) : par sexe, sous une marge, sans test, « ensemble » ; table
+# du moment par sexe.
+CAS$generation <- suivre(plan_suivi(par_annee = TRUE, "suivi/table/cle" = c(H = "h", F = "f")), JEU_L, ROLES_L, TG_S)
+CAS$generation_marge <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), JEU_L, ROLES_L,
+                               local({ r <- do.call(rbind, lapply(TG_S, as.data.frame)); m <- r; m$qx <- 0.9 * m$qx
+                                       list(tv = table_reference(m, "m", "importee", "jeu"), av = table_reference(r, "r", "importee", "jeu")) }))
+CAS$generation_inconnu <- suivre(plan_suivi(recouvrement = "inconnu", "suivi/table/cle" = c(H = "h", F = "f")), JEU_L, ROLES_L, TG_S)
+CAS$generation_ensemble <- suivre(donnees = JEU_L, roles = ROLES_L, tables = list(tv = table_embarquee("Table unique 2024")))
+CAS$par_sexe <- suivre(plan_suivi("suivi/table/cle" = c(H = "h", F = "f")), JEU_A, ROLES_A,
+                       local({ d <- as.data.frame(T_HF); list(h = table_reference(d[d$sexe == "H", ], "a", "importee", "jeu"),
+                                                              f = table_reference(d[d$sexe == "F", ], "b", "importee", "jeu")) }))
+# Une table par sexe, marge sur H seul.
+CAS$par_sexe_marge <- suivre(plan_suivi(marge = "avec_marge", avant_marge = c(H = "h", F = "f"), "suivi/table/cle" = c(H = "m", F = "f")), JEU_L, ROLES_L,
+                             c(TG_S, list(m = local({ d <- as.data.frame(TG_S$h); d$qx <- 0.9 * d$qx; table_reference(d, "m", "importee", "jeu") }))))
 O_ <- lapply(CAS, ecrire_rapport)
 lignes_html <- function(o) { l <- strsplit(rawToChar(o), "\n", fixed = TRUE)[[1L]]; Encoding(l) <- "UTF-8"; l }
 L_ <- lapply(O_, lignes_html)
@@ -176,10 +190,14 @@ verifier("ecrire_fiche() d'un objet au lieu de sa fiche : serialisation_impossib
 
 # --- C. document : octets, sections, tableaux ((ab)) ------------------------------------
 
-IDS <- c("portee", "lecture", "table_suivie", "declarations", "donnees_recues", "plan", "fiche_hypotheses", "etape_donnees",
-         "etape_exposition", "avertissements", "parametres_suivi", "comparaison", "non_compares", "tests", "structure", "cellules",
-         "limites", "identification", "rejeu")
-verifier("sections (valeur calculée à la main) : dix-neuf, dans l'ordre, au sommaire et au corps, titres de la constante ; titre du document", {
+# Résultats en 5e, 6e et 7e sections (M1327) ; ordre relatif des autres : celui de B78.
+AUTRES_ <- c("portee", "lecture", "table_suivie", "declarations", "donnees_recues", "plan", "fiche_hypotheses", "etape_donnees",
+             "etape_exposition", "avertissements", "parametres_suivi", "structure", "cellules", "limites", "identification", "rejeu")
+IDS <- append(AUTRES_, c("comparaison", "non_compares", "tests"), after = 4L)
+TITRES_ <- c(comparaison = "Décès observés et décès attendus : total", non_compares = "Cellules non comparées", tests = "Tests sur le cumul",
+             donnees_recues = "Rôles, provenance", parametres_suivi = "Paramètres du suivi", structure = "Structure du portefeuille")
+verifier("sections (valeur calculée à la main) : dix-neuf, dans l'ordre (comparaison, non_compares et tests en 5e, 6e et 7e), au sommaire et au corps, titres de la constante, chacun sous son identifiant ; titre du document", {
+  if (!all(startsWith(SECTIONS$titre[match(names(TITRES_), SECTIONS$section)], TITRES_))) return("titre sous un autre identifiant")
   e <- vapply(L_, function(l) {
     ids <- sub("^<section id=\"(.*)\">$", "\\1", grep("^<section id=", l, value = TRUE))
     nav <- grep("^<li><a href=", l, value = TRUE)
@@ -284,6 +302,18 @@ verifier("mentions affichées (valeur calculée à la main), section par section
   sections("marge_chevauchement", "tests", c("tests_recouvrement_declare", "ages_table_non_testee"))
   sections("contrat", "donnees_recues", "unite_contrat")
   sections("lignes", "donnees_recues", character(0))
+  # Table de génération, une section par mention ; rien sous une autre table (VUES, plus bas).
+  sections("generation", "table_suivie", c("table_reference", "table_embarquee", "table_generation", "table_par_sexe", "marge_sans_marge"))
+  sections("generation", "etape_exposition", "exposition_generation")
+  sections("generation", "non_compares", c("non_compares_lecture", "non_compares_generation", "lignes_exclues"))
+  sections("generation", "tests", c(NA, "tests_produite", "tests_generation", "ages_produite", "ages_generation"))
+  sections("generation_marge", "tests", c(NA, "tests_produite", "tests_table_avant_marge", "tests_generation", "ages_produite", "ages_table_non_testee",
+                                          "ages_generation"))
+  sections("generation_marge", "non_compares", c("non_compares_lecture", "non_compares_generation", "non_compares_deux_tables", "lignes_exclues"))
+  sections("generation_inconnu", "tests", c("tests_recouvrement_inconnu", "ages_table_non_testee", "ages_generation"))
+  sections("generation_ensemble", "table_suivie", c("table_reference", "table_embarquee", "table_generation", "marge_sans_marge", "table_sans_sexe"))
+  sections("par_sexe_marge", "table_suivie", c("table_reference", "table_importee", "table_embarquee", "table_generation", "table_par_sexe", "marge_avec_marge"))
+  sections("par_sexe", "table_suivie", c("table_reference", "table_importee", "table_par_sexe", "marge_sans_marge"))
   sections("neutre", "table_suivie", c("table_construction", "marge_sans_marge", "marge_neutre"))
   sections("avec_marge", "table_suivie", c("table_reference", "table_importee", "marge_avec_marge", "marge_avant_inconnue"))
   if (length(e)) e else TRUE
@@ -305,7 +335,25 @@ verifier("chaque mention paraît dans un cas au moins, et une fois au plus par d
   vues <- unique(unlist(VUES))
   # Hors des paragraphes du corps : titre, et fins des deux mentions en deux morceaux.
   jamais <- setdiff(names(M_), c(vues, "titre_document", "selection_fin", "lecture_7_fin"))
-  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 70L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
+  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 76L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
+})
+verifier("mentions d'une table de génération : toutes, et elles seules, sous axe_table = generation (tests_generation si des tests sont produits) ; table_par_sexe si deux clés ; aucune ailleurs", {
+  g <- c("table_generation", "exposition_generation", "non_compares_generation", "tests_generation", "ages_generation")
+  e <- vapply(names(CAS), function(n) {
+    p <- CAS[[n]]$suivi$parametres
+    attendues <- c(if (p$axe_table == "generation") setdiff(g, if (is.na(p$hypothese_nulle)) "tests_generation"), if (length(p$cle) == 2L) "table_par_sexe")
+    setequal(intersect(VUES[[n]], c(g, "table_par_sexe")), attendues)
+  }, NA)
+  tous(accord = if (all(e)) TRUE else names(CAS)[!e], generation = sum(vapply(VUES, function(v) "table_generation" %in% v, NA)) == 5L,
+       autres = !any(vapply(L_[setdiff(names(CAS), c("generation", "generation_marge", "generation_inconnu", "generation_ensemble", "par_sexe_marge"))],
+                            function(l) any(grepl("Table de génération", l, fixed = TRUE)), NA)))
+})
+verifier("table_par_sexe, marge sur un seul sexe : la mention renvoie à suivi_table_avec_marge, qui cite dans le rapport la seule table modifiée, et son sexe", {
+  a <- section(L_$par_sexe_marge, "avertissements")
+  m <- texte_code(CAS$par_sexe_marge, "suivi_table_avec_marge")
+  tous(renvoi = endsWith(M_[["table_par_sexe"]], "sauf pour la marge quand la table avant marge est donnée (avertissement suivi_table_avec_marge)."),
+       citee = grepl("(table de clé « m », sexe = « H »)", m, fixed = TRUE) && !grepl("« f »", m, fixed = TRUE),
+       rapport = any(grepl(echapper(m), a, fixed = TRUE)))
 })
 ETATS_FERMES <- list(lignes = c("etat", "lignes_", "ETATS_LIGNES_SUIVI"), intervalles = c("etat_plafond", "plafond_", "ETATS_PLAFOND_SUIVI"),
                      tests = c("etat", "tests_", "ETATS_TESTS_SUIVI"), ages = c("etat_fluctuation", "ages_", "ETATS_FLUCTUATION_SUIVI"),

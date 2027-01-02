@@ -147,6 +147,8 @@ jeu_lignes <- function(forme = NULL) {
   j
 }
 JEU_L <- jeu_lignes()
+# Tables de génération embarquées, une par sexe (#663).
+TG_S <- list(h = table_embarquee("TGH05"), f = table_embarquee("TGF05"))
 ROLES_L <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", date_naissance = "date_naissance",
              date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
 
@@ -889,7 +891,7 @@ verifier("forme du plan (module suivi) : plan_mal_forme, parametre_inconnu, para
        inattendu = controle(refus_de(suivre_c(X_POS, poser(plan_suivi("construction"), "suivi/table/marge", "sans_marge"))),
                             "parametre_inattendu", fragment = "marge"))
 })
-verifier("valeurs du bloc suivi : origine, marge, recouvrement hors liste ; clés de table ; table par sexe ; marge incohérente ; niveau ; tranches ; réplications", {
+verifier("valeurs du bloc suivi : origine, marge, recouvrement hors liste ; clés de table, une ou une par sexe, deux formes égales ; marge incohérente ; niveau ; tranches ; réplications", {
   tous(origine = controle(rp("suivi/table/origine" = "fichier"), "origine_invalide"),
        marge = controle(rp("suivi/table/marge" = NA_character_), "marge_invalide"),
        recouvrement = controle(rp("suivi/recouvrement" = "partiel"), "recouvrement_invalide"),
@@ -897,9 +899,20 @@ verifier("valeurs du bloc suivi : origine, marge, recouvrement hors liste ; clé
        meme_cle_encodages = controle(rp(marge = "avec_marge", "suivi/table/cle" = "\u00e9", avant_marge = iconv("\u00e9", "UTF-8", "latin1")),
                                      "marge_incoherente", fragment = "à la fois comme table suivie"),
        avant = controle(rp("suivi/table/avant_marge" = NA_character_), "cle_table_invalide", fragment = "avant_marge"),
-       par_sexe = controle(rp("suivi/table/cle" = c(H = "a", F = "b")), "table_par_sexe_non_produite"),
-       avant_par_sexe = controle(rp(marge = "avec_marge", avant_marge = c(H = "a", F = "b")), "table_par_sexe_non_produite"),
-       autres_noms = controle(rp("suivi/table/cle" = c(a = "tv")), "cle_table_invalide"),
+       un_sexe = controle(rp("suivi/table/cle" = c(H = "tv")), "cle_table_invalide", fragment = "une table pour chaque sexe (H et F)"),
+       sexe_double = controle(rp("suivi/table/cle" = c(H = "a", H = "b")), "cle_table_invalide", fragment = "une table pour chaque sexe (H et F)"),
+       cle_vide = controle(rp("suivi/table/cle" = c(H = "a", F = "")), "cle_table_invalide"),
+       cle_na = controle(rp("suivi/table/cle" = c(H = "a", F = NA)), "cle_table_invalide"),
+       nombres = controle(rp("suivi/table/cle" = c(H = 1, F = 2)), "cle_table_invalide"),
+       trois = controle(rp("suivi/table/cle" = c(H = "a", F = "b", F = "c")), "cle_table_invalide"),
+       autres_noms = controle(rp("suivi/table/cle" = c(a = "tv")), "cle_table_invalide", fragment = "ou une clé par sexe, nommée H et F"),
+       ensemble = controle(rp("suivi/table/cle" = c(H = "a", ensemble = "b")), "cle_table_invalide", fragment = "ou une clé par sexe, nommée H et F"),
+       sans_noms = controle(rp("suivi/table/cle" = c("a", "b")), "cle_table_invalide", fragment = "ou une clé par sexe, nommée H et F"),
+       avant_par_sexe = controle(rp(marge = "avec_marge", avant_marge = c(H = "a", F = "b")), "cle_table_invalide", fragment = "la même forme que « suivi/table/cle »"),
+       avant_unique = controle(rp(marge = "avec_marge", avant_marge = "a", "suivi/table/cle" = c(H = "a", F = "b")), "cle_table_invalide",
+                               fragment = "la même forme que « suivi/table/cle »"),
+       meme_cle_par_sexe = controle(rp(marge = "avec_marge", avant_marge = c(F = "b", H = "a"), "suivi/table/cle" = c(H = "a", F = "b")),
+                                    "marge_incoherente", fragment = "« a », « b » sont données à la fois"),
        sans_marge = controle(rp("suivi/table/avant_marge" = "av"), "marge_incoherente"),
        non_declare = controle(rp(marge = "non_declare", avant_marge = "av"), "marge_incoherente"),
        meme_cle = controle(rp(marge = "avec_marge", avant_marge = "tv"), "marge_incoherente", fragment = "à la fois comme table suivie"),
@@ -986,15 +999,15 @@ verifier("arguments : table_suivie_absente et table_suivie_inattendue sous les d
        avant = controle(rp(marge = "avec_marge", avant_marge = "av"), "table_reference_absente", "construire_table", "suivi/table/avant_marge"),
        surplus = controle(refus_de(suivre(tables = list(tv = T_M, z = T_AV))), "table_reference_inattendue", "construire_table"))
 })
-verifier("table de référence : axe d'année, table de génération sexes réunis, recette agregats sans date de naissance (#663), sexes ambigus, table avant marge discordante (axe, sexe, âges)", {
-  axe <- function(nom, sexe = "H") table_reference(stats::setNames(data.frame(60:61, sexe, 0.1, 1950L), c("age", "sexe", "qx", nom)),
+verifier("table de référence : axe d'année, recette agregats sans date de naissance (#663), sexes ambigus, table avant marge discordante (axe, sexe, âges)", {
+  axe <- function(nom) table_reference(stats::setNames(data.frame(60:61, "H", 0.1, 1950L), c("age", "sexe", "qx", nom)),
                                                    "t", "importee", "jeu")
   avant <- function(t) rp(marge = "avec_marge", avant_marge = "av", tables = list(tv = T_M, av = t))
   tous(annee = controle(refus_de(suivre(tables = list(tv = axe("annee")))), "table_annee_non_admise"),
-       ensemble = controle(refus_de(suivre(plan_suivi(segmentation = character(0)), tables = list(tv = axe("generation", "ensemble")))),
-                           "table_generation_non_admise", fragment = c("« tv »", "« ensemble »", "#663")),
        agregats = controle(refus_de(suivre(tables = list(tv = axe("generation")))), "generation_sans_date_naissance",
                            fragment = c("« tv »", "« agregats »", "date_naissance")),
+       agregats_par_sexe = controle(refus_de(suivre(plan_suivi("suivi/table/cle" = c(H = "h", F = "f")), tables = TG_S)), "generation_sans_date_naissance",
+                                    fragment = "les tables de clés « h », « f » sont des tables de génération"),
        # table_reference() refuse déjà ce mélange : garde exercée sur un objet formé à la main.
        ambigus = controle(refus_de(tablexp:::table_suivie_reference(
          structure(data.frame(age = 60L, sexe = c("H", "ensemble"), qx = 0.1), class = c("table_reference", "data.frame")),
@@ -1007,7 +1020,12 @@ verifier("table de référence : axe d'année, table de génération sexes réun
 })
 verifier("comparaison : clé non segmentée, modalité absente de la table, tranches incomplètes, attendus hors plage", {
   tous(cle = controle(rp(segmentation = character(0)), "table_cle_non_segmentee", fragment = "sexe"),
-       modalite = controle(refus_de(suivre(donnees = JEU_A)), "table_modalite_absente", fragment = "F"),
+       modalite = controle(refus_de(suivre(donnees = JEU_A)), "table_modalite_absente",
+                           fragment = c("F", "portefeuille. Pour appliquer une table d'un seul sexe à tous les assurés", "sous la seule modalité « ensemble ».")),
+       modalite_construction = {
+         r <- refus_de(suivre_c(construire(donnees = JEU_A[JEU_A$sexe == "H", ])))
+         fin <- endsWith(conditionMessage(r), "le suivi ne porte alors plus sur tout le portefeuille.")
+         if (fin) controle(r, "table_modalite_absente", fragment = "F") else conditionMessage(r) },
        tranches = controle(rp("suivi/tranches_age" = c(60, 65)), "tranches_age_incompletes", fragment = "59"),
        tranches_admises = is.null(rp("suivi/tranches_age" = c(59, 65))),
        plage = controle(refus_de(suivre(donnees = transform(JEU_M, exposition_centrale = replace(exposition_centrale, 2L, 1e160)))),
@@ -1563,4 +1581,129 @@ verifier("table de génération avec marge : table avant marge de mêmes génér
        ages = controle(refus_de(suivre_g(list(tv = table_gen(70:73, c(1950, 1950, 1951, 1951), 0.1), av = table_gen(70:73, c(1950, 1950, 1950, 1951), 0.1)),
                                          p, JEU_2)), "avant_marge_discordante", fragment = "mêmes âges"),
        axe = controle(refus_de(suivre_g(list(tv = TG, av = T_HF), p)), "avant_marge_discordante", fragment = "une seule des deux"))
+})
+
+# --- J. une table par sexe, table de génération « ensemble » (#663 ; points 2.1 et 3) ----------
+
+# Plan sous une table par sexe, clés h et f ; `avant` : clés des tables avant marge.
+plan_s <- function(cle = c(H = "h", F = "f"), avant = NULL, ...)
+  plan_suivi("suivi/table/cle" = cle, marge = if (is.null(avant)) "sans_marge" else "avec_marge",
+             avant_marge = if (is.null(avant)) character(0) else avant, ...)
+S_S <- suivre_g(TG_S, plan_s(par_annee = TRUE), JEU_G)
+un_sexe <- function(t, s) { d <- as.data.frame(t); d <- d[d$sexe == s, ]; table_reference(d, paste("table", s), "importee", "jeu") }
+verifier("une table par sexe (identité exacte avec les deux tables réunies) : suivi/resultat, diagnostics et étapes sous TGH05 et TGF05, et sous deux tables du moment d'âges différents ; ordre des clés sans effet ; plan canonique H puis F ; fiche relue et rejouée", {
+  inverse <- suivre_g(TG_S, plan_s(c(F = "f", H = "h"), par_annee = TRUE), JEU_G)
+  d <- as.data.frame(T_HF); d <- d[d$sexe == "H" & d$age <= 90 | d$sexe == "F" & d$age >= 45, ]
+  moment <- list(h = un_sexe(d, "H"), f = un_sexe(d, "F"))
+  a <- suivre_g(moment, plan_s(par_annee = TRUE)); b <- suivre_g(list(tv = table_reference(d, "t", "importee", "jeu")))
+  rj <- rejouer_fiche(JEU_G, lire_fiche(ecrire_fiche(S_S$fiche)))
+  tous(resultat = identical(S_S$suivi$resultat, S_G$suivi$resultat), diagnostics = identical(S_S$suivi$diagnostics, S_G$suivi$diagnostics),
+       etapes = identical(S_S$etapes, S_G$etapes), avertissements = identical(S_S$avertissements, S_G$avertissements),
+       parametres = identical(S_S$suivi$parametres[names(S_S$suivi$parametres) != "cle"], S_G$suivi$parametres[names(S_G$suivi$parametres) != "cle"]),
+       cle = identical(S_S$suivi$parametres$cle, c(H = "h", F = "f")), plan = identical(S_S$fiche$plan$suivi$table$cle, c(H = "h", F = "f")),
+       ordre = identical(sans_execution(inverse), sans_execution(S_S)), tables = setequal(names(S_S$fiche$tables_reference), c("h", "f")),
+       moment = identical(a$suivi$resultat, b$suivi$resultat) && any(a$suivi$resultat$cellules$etat == "age_hors_table") &&
+         identical(a$suivi$parametres$axe_table, "aucun"),
+       rejeu = identical(sans_execution(rj$suivi), sans_execution(S_S)))
+})
+verifier("une table par sexe, refus : modalité absente (table de l'autre sexe, clés inversées, table ensemble), table à deux sexes, axes différents, année calendaire, clé absente ; segmentation sans sexe", {
+  r <- function(tables, cle = c(H = "h", F = "f"), ...) refus_de(suivre_g(tables, plan_s(cle, ...)))
+  deux <- table_(rep(60:70, 2L), 0.1, rep(c("H", "F"), each = 11L))
+  annee <- table_reference(data.frame(age = 70:72, sexe = "F", annee = 2021L, qx = 0.1), "a", "importee", "jeu")
+  absente <- r(TG_S["f"], c(H = "f", F = "f"))
+  mixte <- r(list(h = TG_S$h, f = un_sexe(T_HF, "F")))
+  tous(autre = controle(absente, "table_modalite_absente",
+                        fragment = c("« f », donnée pour le sexe « H »", "(modalités lues : « F »)", "une limite de l'outil, et non une règle de droit",
+                                     "sous la seule modalité « ensemble », et donner sa clé sans nom de sexe")),
+       details = identical(absente$details, list(cle = "f", sexe = "H", sexes = "F")),
+       inversees = controle(r(TG_S, c(H = "f", F = "h")), "table_modalite_absente", fragment = "ne sont pas inversées"),
+       ensemble = controle(r(list(h = TG_S$h, f = table_(60:70, 0.1, "ensemble"))), "table_modalite_absente", fragment = c("« F »", "(modalités lues : « ensemble »)")),
+       deux_sexes = controle(r(list(h = deux, f = TG_S$f)), "table_sexes_ambigus", fragment = c("« h », donnée pour le sexe « H », porte aussi « F »", "sans nom")),
+       axes = controle(mixte, "table_generation_non_admise", fragment = "de clé « h » est une table de génération et celle de clé « f » ne l'est pas"),
+       axes_inverses = controle(r(list(h = un_sexe(T_HF, "H"), f = TG_S$f)), "table_generation_non_admise", fragment = "de clé « f » est une table de génération et celle de clé « h »"),
+       annee = controle(r(list(h = TG_S$h, f = annee)), "table_annee_non_admise", fragment = "« f »"),
+       absente = controle(r(TG_S["h"]), "table_reference_absente", "construire_table", "« f »"),
+       segmentation = controle(r(TG_S, segmentation = character(0)), "table_cle_non_segmentee", fragment = "sexe"))
+})
+verifier("rejeu d'un suivi sous une table de génération dont un taux a changé : empreinte_table_discordante, la génération citée parmi ce que l'empreinte couvre", {
+  f <- suivre_g(list(h = TG_S$h, f = un_sexe(TG_S$f, "F")), plan_s())$fiche
+  d <- as.data.frame(TG_S$f); d$qx[1L] <- d$qx[1L] * (1 + 2^-50)
+  controle(refus_de(rejouer_fiche(JEU_L, f, tables_reference = list(f = table_reference(d, "table F", "importee", "jeu")))), "empreinte_table_discordante",
+           "construire_table", "(âge, sexe, année ou génération si présente, q_x ; lignes dans l'ordre canonique)")
+})
+verifier("une table par sexe, attendus hors plage : la clé citée et le décompte sont ceux du sexe concerné", {
+  r <- function(s, n) refus_de(suivre(plan_s(), transform(JEU_A, exposition_centrale = replace(exposition_centrale, which(sexe == s)[seq_len(n)], 1e160)),
+                                      tables = list(h = un_sexe(T_HF, "H"), f = un_sexe(T_HF, "F"))))
+  tous(femmes = controle(r("F", 2L), "attendus_hors_plage", fragment = c("2 cellule(s)", "table de clé « f »")),
+       hommes = controle(r("H", 3L), "attendus_hors_plage", fragment = c("3 cellule(s)", "table de clé « h »")))
+})
+verifier("une table par sexe avec marge : chaque table avant marge comparée à celle du même sexe ; marge sur un seul sexe, même clé de l'autre côté, seule la table modifiée citée ; résultat identique aux tables réunies ; taux égaux ; table avant marge inconnue ; discordances", {
+  hm <- TG_S$h; d <- as.data.frame(hm); d$qx <- 0.9 * d$qx; hm <- table_reference(d, "TGH05 abattue", "importee", "jeu")
+  av <- c(H = "h", F = "f")
+  s <- suivre_g(c(TG_S, list(hm = hm)), plan_s(c(H = "hm", F = "f"), av, par_annee = TRUE), JEU_G)
+  reunie <- TG; reunie$qx <- ifelse(TG$sexe == "H", 0.9 * TG$qx, TG$qx)
+  g <- suivre_g(list(tv = reunie, av = TG), plan_suivi(par_annee = TRUE, marge = "avec_marge", avant_marge = "av"), JEU_G)
+  a <- function(x) texte_code(x, "suivi_table_avec_marge")
+  cite <- function(x, oui, non = NULL) length(a(x)) == 1L && all(vapply(oui, grepl, NA, a(x), fixed = TRUE)) && !any(vapply(non, grepl, NA, a(x), fixed = TRUE))
+  copies <- list(h2 = table_reference(as.data.frame(TG_S$h), "copie H", "importee", "jeu"), f2 = table_reference(as.data.frame(TG_S$f), "copie F", "importee", "jeu"))
+  memes <- suivre_g(c(TG_S, copies), plan_s(avant = c(H = "h2", F = "f2")))
+  inconnue <- suivre_g(TG_S, plan_s(avant = character(0)))
+  r <- function(tables, avant) refus_de(suivre_g(c(TG_S, tables), plan_s(avant = avant)))
+  court <- as.data.frame(TG_S$f); court <- court[court$generation < 2000, ]
+  tous(resultat = identical(s$suivi$resultat, g$suivi$resultat), testee = identical(s$suivi$parametres$table_testee, "avant_marge"),
+       avant = identical(s$suivi$parametres$avant_marge, av),
+       un_sexe = cite(s, "(table de clé « hm », sexe = « H »)", "« f »") && identical(nombre(s, "suivi_table_avec_marge"), 1L),
+       memes = cite(memes, c("(table de clé « h », « f »)", "(clé « h2 », « f2 »)", "exactement les mêmes taux")),
+       inconnue = cite(inconnue, "(table de clé « h », sexe = « H » ; table de clé « f », sexe = « F »)") && identical(nombre(inconnue, "suivi_table_avec_marge"), 2L),
+       croisees = controle(r(list(), c(H = "f", F = "h")), "avant_marge_discordante", fragment = c("avant marge de clé « f »", "suivie de clé « h »")),
+       generations = controle(r(list(c = table_reference(court, "c", "importee", "jeu")), c(H = "h", F = "c")), "avant_marge_discordante",
+                              fragment = c("« c »", "« f »", "générations")),
+       axe = controle(r(list(m = un_sexe(T_HF, "F")), c(H = "h", F = "m")), "avant_marge_discordante", fragment = "une seule des deux"))
+})
+
+# Table unique 2024, « ensemble » ; contre-calcul individuel, sexe non lu.
+TU <- table_embarquee("Table unique 2024")
+verifier("table unique 2024 (contre-calcul individuel en jours, sans code du package, écart relatif < 1e-12), avec et sans sexe dans la segmentation : attendus du total, et par sexe ; clés d'appariement vides, axe de génération ; tests par âge, sexes réunis, les mêmes ; lignes par sexe non comptées au plafond ; avertissement", {
+  a <- suivre_g(list(tv = TU), donnees = JEU_G)
+  b <- suivre_g(list(tv = TU), plan_suivi(par_annee = TRUE, segmentation = character(0)), JEU_G)
+  i <- morceaux_individuels(transform(JEU_G, sexe = "ensemble"), TU, "2020-01-01", "2023-10-02")
+  h <- morceaux_individuels(transform(JEU_G[JEU_G$sexe == "H", ], sexe = "ensemble"), TU, "2020-01-01", "2023-10-02")
+  la <- a$suivi$resultat; lb <- b$suivi$resultat
+  ecart <- function(x, y) max(abs(x / y - 1))
+  averti <- function(x) "suivi_table_unique_par_sexe" %in% codes(x)
+  tous(lues = !anyNA(i$A), total = ecart(c(la$lignes$attendus[1L], lb$lignes$attendus[1L]), sum(i$A)) < 1e-12,
+       hommes = ecart(lignes_de(a, "sexe")$attendus[2L], sum(h$A)) < 1e-12, ordre = identical(la$lignes$regroupement[1L], "global"),
+       parametres = identical(a$suivi$parametres[c("cles_appariement", "axe_table")], list(cles_appariement = character(0), axe_table = "generation")),
+       ages = !("sexe" %in% names(la$ages)) && identical(la$ages$age, lb$ages$age) && identical(la$ages$observes, lb$ages$observes) &&
+         ecart(la$ages$attendus, lb$ages$attendus) < 1e-12,
+       tests = isTRUE(all.equal(la$tests, lb$tests, tolerance = 1e-12)),
+       plafond = la$intervalles$intervalles_non_comptes > 0L && lb$intervalles$intervalles_non_comptes == 0L,
+       averti = averti(a) && !averti(b) && grepl("par sexe, 1 n'est en général pas la valeur attendue du rapport", texte_code(a, "suivi_table_unique_par_sexe"), fixed = TRUE))
+})
+verifier("table ensemble de génération : table importée admise, marge et table avant marge de même forme ; années de naissance différentes -> avant_marge_discordante", {
+  e <- function(f = 1, g = 0L, nom = "e") { d <- as.data.frame(TU); d <- d[d$generation > 1905 & d$generation < 2000, ]; d$qx <- pmin(1, f * d$qx); d$generation <- d$generation + g
+                                           table_reference(d, nom, "importee", "jeu") }
+  p <- plan_suivi(marge = "avec_marge", avant_marge = "av")
+  s <- suivre_g(list(tv = e(0.9), av = e(1, nom = "av")), p)
+  seul <- suivre_g(list(tv = e(1)), plan_suivi())
+  tous(tests = identical(s$suivi$resultat$tests, seul$suivi$resultat$tests), marge = grepl("(table de clé « tv »)", texte_code(s, "suivi_table_avec_marge"), fixed = TRUE),
+       decalee = controle(refus_de(suivre_g(list(tv = e(), av = e(1, 1L)), p)), "avant_marge_discordante", fragment = "générations"))
+})
+verifier("textes de l'axe de génération (#663) : hypothèse, complément sous une table sans clé sexe, statuts ages et tests, définition des attendus ; textes des autres tables inchangés", {
+  p <- function(x) x$suivi$parametres
+  statut <- function(x, g) p(x)$statuts$statut[p(x)$statuts$grandeur == g]
+  m <- suivre_g(list(tv = T_HF), donnees = JEU_G)
+  unique_ <- suivre_g(list(tv = TU), donnees = JEU_G)
+  sans <- suivre_g(plan = plan_suivi(recouvrement = "inconnu"))
+  i <- function(n) get(n, envir = asNamespace("tablexp"))
+  autres <- !(p(m)$statuts$grandeur %in% c("ages", "tests"))
+  tous(hypothese = identical(p(S_G)$hypothese_nulle, i("HYPOTHESE_TESTS_GENERATION_SUIVI")) && grepl("toutes années et toutes années de naissance réunies", p(S_G)$hypothese_nulle, fixed = TRUE),
+       unique = identical(p(unique_)$hypothese_nulle, paste(i("HYPOTHESE_TESTS_GENERATION_SUIVI"), i("HYPOTHESE_SEXES_REUNIS_SUIVI"))),
+       sans_test = is.na(p(sans)$hypothese_nulle) && !("ages/fluctuation" %in% p(sans)$statuts$grandeur) && identical(statut(sans, "ages"), statut(S_G, "ages")),
+       ages = endsWith(statut(S_G, "ages"), "toutes années et toutes années de naissance réunies"),
+       tests = startsWith(statut(S_G, "tests"), "tests sur le cumul des années et des années de naissance,"),
+       definition = identical(p(S_G)$definition_attendus, paste(i("DEFINITION_ATTENDUS_SUIVI"), i("COMPLEMENT_ATTENDUS_GENERATION"))),
+       moment = identical(p(m)$hypothese_nulle, i("HYPOTHESE_TESTS_SUIVI")) && identical(p(m)$definition_attendus, i("DEFINITION_ATTENDUS_SUIVI")) &&
+         identical(statut(m, "ages"), i("STATUTS_SUIVI")$statut[i("STATUTS_SUIVI")$grandeur == "ages"]) && !any(grepl("naissance", p(m)$statuts$statut)),
+       autres = identical(p(m)$statuts[autres, ], p(S_G)$statuts[autres, ]))
 })

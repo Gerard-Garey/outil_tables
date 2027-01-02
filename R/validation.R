@@ -7245,6 +7245,11 @@ DEFINITION_ATTENDUS_SUIVI <- texte_moteur(paste(
   "Décès attendus : dans chaque cellule comparée, exposition observée pendant la période de suivi, multipliée par la",
   "force de mortalité de la table, −ln(1 − q) ; puis somme. Ce nombre n'est pas une prévision faite avant la période.",
   "Les décès sont comptés selon l'unité d'observation déclarée. Les cellules non comparées sont décomptées à part."))
+# Phrase ajoutée à cette définition sous une table de génération (#663 ; textes de
+# cet axe : actuary, visés par regulatory, 02/01/2027).
+COMPLEMENT_ATTENDUS_GENERATION <- texte_moteur(paste(
+  "Sous cette table de génération, le taux q est lu à l'âge et à l'année de naissance de la cellule, sans déduction ;",
+  "l'année de naissance est l'année civile de la date de naissance."))
 
 # Statuts des grandeurs produites (spécification, § 4.1 : descriptives, sans loi ;
 # textes d'actuary) ; la ligne de la table avant marge n'est restituée que si
@@ -7288,6 +7293,13 @@ STATUTS_SUIVI <- texte_moteur(data.frame(
                    "plage des entiers : la ligne est alors d'issue inconnue. Un décès porté par plusieurs lignes compte",
                    "plusieurs fois ; une ligne à deux motifs compte sous chacun, une fois au total")),
   stringsAsFactors = FALSE))
+# Statuts qui remplacent ceux de même nom sous une table de génération.
+STATUTS_GENERATION_SUIVI <- texte_moteur(c(
+  ages = paste("descriptif : exposition, décès observés, décès attendus, écart et rapport, par âge, et par sexe si la table les",
+               "distingue, sur les cellules comparées, toutes années et toutes années de naissance réunies"),
+  tests = paste("tests sur le cumul des années et des années de naissance, cellules comparées de la table testée ; statut de",
+                "chaque grandeur dans la colonne statut. L'erreur de Monte-Carlo ne mesure que l'effet du nombre fini de",
+                "réplications, non l'aléa des décès")))
 
 # États des âges de la table qui ont leur ligne, si elle porte une zone fermée
 # (spécification, § 5) ; fin_de_table (q = 1) n'est jamais comparé.
@@ -7308,11 +7320,18 @@ ETATS_STRUCTURE_SUIVI <- c("produite", "construction_inconnue", "exposition_cent
 ETATS_TESTS_SUIVI <- c("produite", "aucun_residu_non_nul", "recouvrement_declare", "recouvrement_inconnu", "table_avec_marge",
                        "aucune_cellule_comparee")
 
-# Hypothèse des tests (textes d'actuary), et complément sous une table sans clé sexe.
+# Hypothèse des tests (textes d'actuary), celle qui la remplace sous une table de
+# génération, et complément sous une table sans clé sexe.
 HYPOTHESE_TESTS_SUIVI <- texte_moteur(paste(
   "Hypothèse testée : pour chaque âge et chaque modalité que la table distingue, toutes années réunies, le nombre de décès",
   "observés suit une loi de Poisson dont la moyenne est le nombre de décès attendus sous la table testée ; les nombres des",
   "différentes cellules sont indépendants, l'exposition et la table sont tenues pour fixes."))
+HYPOTHESE_TESTS_GENERATION_SUIVI <- texte_moteur(paste(
+  "Hypothèse testée : pour chaque âge, et pour chaque sexe si la table les distingue, toutes années et toutes années de",
+  "naissance réunies, le nombre de décès observés suit une loi de Poisson dont la moyenne est le nombre de décès attendus",
+  "sous la table testée, somme des décès attendus de chaque année de naissance ; les nombres des différentes cellules",
+  "testées sont indépendants, l'exposition et la table sont tenues pour fixes. Dans les statuts des tests, « modalité que",
+  "la table distingue » désigne un sexe, non une année de naissance."))
 HYPOTHESE_SEXES_REUNIS_SUIVI <- texte_moteur(paste(
   "La table ne distingue pas les sexes : les tests portent sur l'âge, sexes réunis, et supposent aussi que la répartition de",
   "l'exposition entre sexes, à chaque âge, est celle que la table représente."))
@@ -7388,46 +7407,62 @@ controler_choix_suivi <- function(valeur, parametre, valeurs, motif) {
   invisible(TRUE)
 }
 
+# Forme d'un paramètre de clé du bloc `suivi/table` (ADR 0029, point 3.1) : « unique »,
+# une clé ; « par_sexe », une clé pour chaque modalité de MODALITES_SEXE, qui la nomme,
+# dans un ordre quelconque ; NA sinon.
+forme_cle_suivi <- function(v) {
+  if (chaine_unique(v)) "unique"
+  else if (forme_exacte(v, "character", "names") && !anyNA(v) && all(nzchar(v)) && length(v) == length(MODALITES_SEXE) &&
+           setequal(names(v), MODALITES_SEXE)) "par_sexe"
+  else NA_character_
+}
+# Clés par sexe dans l'ordre de MODALITES_SEXE ; toute autre valeur, telle quelle.
+ranger_cles_suivi <- function(v) if (identical(forme_cle_suivi(v), "par_sexe")) v[MODALITES_SEXE] else v
+
 # Contrôle des valeurs du bloc `suivi` (ADR 0029, points 3 et 9), dont la forme,
 # les noms et les gouvernants sont contrôlés (valider_plan_suivi(), module
-# construire_table). Ordre : clés de table, marge face à la table avant marge,
-# clé de la table avant marge autre que celle de la table suivie, niveau,
-# tranches d'âges, réplications ; niveau et réplications, conditionnels, s'ils
-# sont présents. La couverture des âges observés par les
+# construire_table). Ordre : clés de table (une, ou une par sexe ; avant_marge de même
+# forme que cle), marge face à la table avant marge, clé de la table avant marge autre
+# que celle de la table suivie, niveau, tranches d'âges, réplications ; niveau et
+# réplications, conditionnels, s'ils sont présents. La couverture des âges observés par les
 # tranches ne se juge que sur les observations (calculer_suivi()).
 controler_parametres_suivi <- function(suivi) {
   t <- suivi[["table"]]
   if (identical(t[["origine"]], "reference")) {
-    par_sexe <- function(v) forme_exacte(v, "character", "names") && !is.null(names(v)) && length(v) > 0L &&
-      !anyNA(v) && all(nzchar(v)) && noms_complets(names(v)) && !anyDuplicated(names(v)) && all(names(v) %in% MODALITES_SEXE)
-    for (champ in c("cle", "avant_marge")) {
-      v <- t[[champ]]
-      if (par_sexe(v))
-        refuser("suivi", "table_par_sexe_non_produite",
-                formuler(paste("Plan de suivi : « %s » désigne une table par sexe ; cette forme n'est pas produite par cette",
-                               "version (#663). Réunir les deux tables en un seul objet table_reference(), avec la",
-                               "colonne sexe."), citer(champ)),
-                list(parametre = champ, valeur = v))
-      if (!chaine_unique(v) && !(identical(champ, "avant_marge") && identical(v, character(0))))
-        refuser("suivi", "cle_table_invalide",
-                formuler(paste("Plan de suivi : « %s » doit être le nom, chaîne unique non vide sans attribut, d'une table",
-                               "de l'argument « tables_reference »%s."), citer(champ),
-                         if (identical(champ, "avant_marge")) formuler(", ou character(0) si la table avant marge n'est pas connue")
-                         else ""),
-                list(parametre = champ, valeur = v))
-    }
-    if (length(t[["avant_marge"]]) && !identical(t[["marge"]], "avec_marge"))
+    cle <- t[["cle"]]
+    avant <- t[["avant_marge"]]
+    forme <- forme_cle_suivi(cle)
+    if (is.na(forme) && is.character(cle) && length(cle) && !is.null(names(cle)) && all(names(cle) %in% MODALITES_SEXE))
+      refuser("suivi", "cle_table_invalide",
+              formuler(paste("Plan de suivi : « %s » doit donner une table pour chaque sexe (H et F). Si une seule table est",
+                             "suivie, donner sa clé, chaîne unique sans nom."), citer("suivi/table/cle")),
+              list(parametre = "cle", valeur = cle))
+    if (is.na(forme))
+      refuser("suivi", "cle_table_invalide",
+              formuler(paste("Plan de suivi : « %s » doit être le nom, chaîne unique non vide sans attribut, d'une table",
+                             "de l'argument « tables_reference », ou une clé par sexe, nommée H et F."), citer("suivi/table/cle")),
+              list(parametre = "cle", valeur = cle))
+    if (!identical(avant, character(0)) && !identical(forme_cle_suivi(avant), forme))
+      refuser("suivi", "cle_table_invalide",
+              formuler(paste("Plan de suivi : « %s » doit avoir la même forme que « %s » : une clé, ou une clé par sexe ;",
+                             "character(0) si une table avant marge n'est pas connue."),
+                       citer("suivi/table/avant_marge"), citer("suivi/table/cle")),
+              list(parametre = "avant_marge", valeur = avant))
+    if (length(avant) && !identical(t[["marge"]], "avec_marge"))
       refuser("suivi", "marge_incoherente",
-              formuler(paste("Plan de suivi : une table avant marge est donnée (« %s ») alors que la marge de la table suivie",
+              formuler(paste("Plan de suivi : une table avant marge est donnée (%s) alors que la marge de la table suivie",
                              "est déclarée « %s » ; elle n'est admise que sous « avec_marge »."),
-                       citer(t[["avant_marge"]]), citer(t[["marge"]])),
-              list(avant_marge = t[["avant_marge"]], marge = t[["marge"]]))
-    if (length(t[["avant_marge"]]) && identical(enc2utf8(t[["avant_marge"]]), enc2utf8(t[["cle"]])))
+                       liste_guillemets(avant), citer(t[["marge"]])),
+              list(avant_marge = avant, marge = t[["marge"]]))
+    # Une clé par sexe : la même des deux côtés pour un sexe est admise (marge sur
+    # l'autre seul), non pour les deux.
+    if (length(avant) && identical(enc2utf8(ranger_cles_suivi(avant)), enc2utf8(ranger_cles_suivi(cle))))
       refuser("suivi", "marge_incoherente",
-              formuler(paste("Plan de suivi : « %s » est donnée à la fois comme table suivie, déclarée avec marge, et comme table avant",
+              formuler(paste("Plan de suivi : %s %s à la fois comme table suivie, déclarée avec marge, et comme table avant",
                              "marge. Donner la clé de la table avant marge, ou character(0) si elle n'est pas connue ; si la table",
-                             "suivie ne porte pas de marge, déclarer « sans_marge »."), citer(t[["cle"]])),
-              list(avant_marge = t[["avant_marge"]], cle = t[["cle"]]))
+                             "suivie ne porte pas de marge, déclarer « sans_marge »."), liste_guillemets(cle),
+                       if (length(cle) > 1L) formuler("sont données") else formuler("est donnée")),
+              list(avant_marge = avant, cle = cle))
   }
   if ("niveau" %in% names(suivi) && !niveau_admis(suivi[["niveau"]]))
     refuser("suivi", "niveau_invalide",
@@ -7454,71 +7489,115 @@ controler_parametres_suivi <- function(suivi) {
 #     valeur de MARGES_TABLE_SUIVIE ; avant_marge_connue.
 # Chaque adapter rend list(forme, cle, cle_avant, tables_marge (libellés cités des
 # tables sous marge), marge_sans_effet, deces_construction, unite (NULL si
-# inconnue), structure) ; `cle` et `cle_avant` : clés de tables_reference, NULL sous
-# l'origine « construction » ; `structure` : list(etat, exposition), exposition
-# centrale et événements reçus par la construction (clés de sa segmentation, age,
+# inconnue), structure) ; `cle` et `cle_avant` : clés de tables_reference (une, ou une
+# par sexe, nommées H et F), NULL sous l'origine « construction » ; `structure` :
+# list(etat, exposition), exposition centrale et événements reçus par la construction (clés de sa segmentation, age,
 # evenements, exposition_centrale), NULL si l'état n'est pas « produite ».
+
+# Table `t` de clé `k`, suivie ou avant marge (ADR 0029, points 3 et 4.3). `sexe` : NULL,
+# ou modalité pour laquelle une table suivie par sexe est donnée, qu'elle doit porter
+# seule. Refus : table_annee_non_admise, table_sexes_ambigus, table_modalite_absente
+# (message : regulatory et actuary, 02/01/2027). Rend l'axe, « aucun » ou « generation ».
+controler_table_suivie <- function(t, k, sexe = NULL) {
+  sexes <- unique(t$sexe)
+  axe <- axe_temporel_table(t)
+  if (!is.na(axe) && axe != "generation")
+    refuser("suivi", "table_annee_non_admise",
+            formuler(paste("Suivi d'expérience : la table de clé « %s » porte une colonne annee ; le suivi d'une table par",
+                           "année calendaire n'est pas produit par cette version."), citer(k)),
+            list(cle = k))
+  if ("ensemble" %in% sexes && length(sexes) > 1L)
+    refuser("suivi", "table_sexes_ambigus",
+            formuler(paste("Suivi d'expérience : la table de clé « %s » mêle la modalité « ensemble » et %s : l'appariement",
+                           "par sexe serait ambigu."), citer(k), liste_guillemets(setdiff(sexes, "ensemble"))),
+            list(cle = k, sexes = sexes))
+  if (!is.null(sexe) && !(sexe %in% sexes))
+    refuser("suivi", "table_modalite_absente",
+            formuler(paste("Suivi d'expérience : la table de clé « %s », donnée pour le sexe « %s », ne porte pas cette modalité",
+                           "(modalités lues : %s). L'appariement se fait sur la clé exacte, sans déduction : vérifier que les",
+                           "clés de H et de F ne sont pas inversées. Cette version de l'outil ne suit pas un sexe sous une table",
+                           "embarquée établie pour l'autre ; c'est une limite de l'outil, et non une règle de droit. Pour",
+                           "appliquer cette table à tous les assurés, la faire entrer par table_reference(), de statut",
+                           "« importee », sous un autre nom et sous la seule modalité « ensemble », et donner sa clé sans nom de",
+                           "sexe. Une table qui ne distingue déjà pas les sexes se donne de même par sa seule clé, sans nom."),
+                     citer(k), citer(sexe), liste_guillemets(sexes)),
+            list(cle = k, sexe = sexe, sexes = sexes))
+  if (!is.null(sexe) && length(sexes) > 1L)
+    refuser("suivi", "table_sexes_ambigus",
+            formuler(paste("Suivi d'expérience : la table de clé « %s », donnée pour le sexe « %s », porte aussi %s : ces valeurs",
+                           "ne seraient pas lues. Donner une table d'un seul sexe, ou la clé de la table à deux sexes, sans nom."),
+                     citer(k), citer(sexe), liste_guillemets(setdiff(sexes, sexe))),
+            list(cle = k, sexe = sexe, sexes = sexes))
+  if (is.na(axe)) "aucun" else axe
+}
+
+# Table avant marge `avant`, de clé `cle_avant`, face à la table suivie `table`, de clé
+# `cle` (celles d'un même sexe sous une table par sexe) : mêmes modalités de sexe,
+# mêmes générations, mêmes âges, sinon avant_marge_discordante.
+controler_avant_marge_suivi <- function(avant, cle_avant, table, cle) {
+  controler_table_suivie(avant, cle_avant)
+  # Sans axe de génération, `generation` vaut NULL.
+  if (!identical(unique(avant$generation), unique(table$generation)))
+    refuser("suivi", "avant_marge_discordante",
+            formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes générations (années de",
+                           "naissance) que la table suivie de clé « %s », ou une seule des deux est une table de génération ;",
+                           "les deux rapports ne porteraient pas sur les mêmes décès."), citer(cle_avant), citer(cle)),
+            list(cle = cle, avant_marge = cle_avant))
+  if (!identical(avant$sexe, table$sexe) || !identical(avant$age, table$age) || !identical(avant$generation, table$generation))
+    refuser("suivi", "avant_marge_discordante",
+            formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes modalités de sexe et",
+                           "les mêmes âges que la table suivie de clé « %s » ; les deux rapports ne porteraient pas sur les",
+                           "mêmes décès."), citer(cle_avant), citer(cle)),
+            list(cle = cle, avant_marge = cle_avant))
+  invisible(NULL)
+}
 
 # Adapter « référence » (point 2.2) : `table` et `avant` (NULL si inconnue) :
 # objets table_reference contrôlés (contrôle 1.3) ; `cle`, `cle_avant` : leurs
-# clés ; `marge` : déclarée au plan. Refus : table par année calendaire, modalités de
-# sexe ambiguës, table de génération qui ne distingue pas les sexes (modalité
-# « ensemble » : son suivi est l'étape suivante de #663), table avant marge d'axe, de
-# modalités, de générations ou d'âges différents.
+# clés ; `marge` : déclarée au plan. Une table par sexe (point 3.2) : `cle` et
+# `cle_avant` nommées H et F, `table` et `avant` listes parallèles ; les deux tables
+# sont réunies en la forme d'une table à deux sexes ; leurs âges et leurs générations
+# peuvent différer, non leur axe (table_generation_non_admise). Autres refus : controler_table_suivie(),
+# controler_avant_marge_suivi().
 # `tables_marge` : la table, ou la seule modalité de sexe dont un taux diffère
-# (identical(), sans tolérance) de la table avant marge ; `marge_sans_effet` :
-# TRUE si aucun taux ne diffère.
+# (identical(), sans tolérance) de la table avant marge ; par sexe, chaque table sous
+# marge, et son sexe ; `marge_sans_effet` : TRUE si aucun taux ne diffère.
 table_suivie_reference <- function(table, cle, avant, cle_avant, marge) {
-  controler <- function(t, k) {
-    sexes <- unique(t$sexe)
-    generation <- identical(axe_temporel_table(t), "generation")
-    if (!generation || "ensemble" %in% sexes)
-      refuser_table_avec_axe(t, "suivi",
-        c(annee = formuler(paste("Suivi d'expérience : la table de clé « %s » porte une colonne annee ; le suivi d'une table par",
-                                 "année calendaire n'est pas produit par cette version."), citer(k)),
-          generation = formuler(paste("Suivi d'expérience : la table de clé « %s » est une table de génération (colonne",
-                                      "generation) qui ne distingue pas les sexes (modalité « ensemble ») ; son suivi n'est pas",
-                                      "produit par cette version (#663). Une table de génération qui distingue les sexes est admise."), citer(k))),
-        list(cle = k))
-    if ("ensemble" %in% sexes && length(sexes) > 1L)
-      refuser("suivi", "table_sexes_ambigus",
-              formuler(paste("Suivi d'expérience : la table de clé « %s » mêle la modalité « ensemble » et %s : l'appariement",
-                             "par sexe serait ambigu."), citer(k), liste_guillemets(setdiff(sexes, "ensemble"))),
-              list(cle = k, sexes = sexes))
+  sexes_cles <- names(cle)
+  par_sexe <- !is.null(sexes_cles)
+  tables <- if (par_sexe) table else list(table)
+  avants <- if (par_sexe || is.null(avant)) avant else list(avant)
+  axes <- vapply(seq_along(cle), function(i) controler_table_suivie(tables[[i]], cle[[i]], sexes_cles[i]), "")
+  if (length(unique(axes)) > 1L) {
+    g <- cle[[which(axes == "generation")]]
+    m <- cle[[which(axes != "generation")]]
+    refuser("suivi", "table_generation_non_admise",
+            formuler(paste("Suivi d'expérience : la table de clé « %s » est une table de génération et celle de clé « %s » ne",
+                           "l'est pas ; les deux tables d'un suivi par sexe doivent avoir le même axe."), citer(g), citer(m)),
+            list(cle = cle, axes = axes))
   }
-  controler(table, cle)
-  generation <- identical(axe_temporel_table(table), "generation")
-  if (!is.null(avant)) {
-    controler(avant, cle_avant)
-    # Sans axe de génération, `generation` vaut NULL.
-    if (!identical(unique(avant$generation), unique(table$generation)))
-      refuser("suivi", "avant_marge_discordante",
-              formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes générations (années de",
-                             "naissance) que la table suivie de clé « %s », ou une seule des deux est une table de génération ;",
-                             "les deux rapports ne porteraient pas sur les mêmes décès."), citer(cle_avant), citer(cle)),
-              list(cle = cle, avant_marge = cle_avant))
-    if (!identical(avant$sexe, table$sexe) || !identical(avant$age, table$age) || !identical(avant$generation, table$generation))
-      refuser("suivi", "avant_marge_discordante",
-              formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes modalités de sexe et",
-                             "les mêmes âges que la table suivie de clé « %s » ; les deux rapports ne porteraient pas sur les",
-                             "mêmes décès."), citer(cle_avant), citer(cle)),
-              list(cle = cle, avant_marge = cle_avant))
-  }
-  cles <- if (identical(unique(table$sexe), "ensemble")) character(0) else "sexe"
-  n <- nrow(table)
-  valeurs <- data.frame(age = table$age, qx = table$qx,
-                        qx_avant_marge = if (is.null(avant)) rep(NA_real_, n) else avant$qx,
+  generation <- axes[1L] == "generation"
+  for (i in seq_along(avants)) controler_avant_marge_suivi(avants[[i]], cle_avant[[i]], tables[[i]], cle[[i]])
+  lire <- function(l, colonne) unlist(lapply(l, `[[`, colonne), use.names = FALSE)
+  sexe <- lire(tables, "sexe")
+  cles <- if (identical(unique(sexe), "ensemble")) character(0) else "sexe"
+  n <- length(sexe)
+  valeurs <- data.frame(age = lire(tables, "age"), qx = lire(tables, "qx"),
+                        qx_avant_marge = if (is.null(avant)) rep(NA_real_, n) else lire(avants, "qx"),
                         etat_age = rep(NA_character_, n), stringsAsFactors = FALSE)
-  if (generation) valeurs <- data.frame(generation = table$generation, valeurs, stringsAsFactors = FALSE)
-  if (length(cles)) valeurs <- data.frame(sexe = table$sexe, valeurs, stringsAsFactors = FALSE)
-  tables_marge <- if (identical(marge, "avec_marge")) formuler("table de clé « %s »", citer(cle)) else character(0)
+  if (generation) valeurs <- data.frame(generation = lire(tables, "generation"), valeurs, stringsAsFactors = FALSE)
+  if (length(cles)) valeurs <- data.frame(sexe = sexe, valeurs, stringsAsFactors = FALSE)
   # Modalités dont un taux au moins porte la marge, table avant marge connue.
-  sexes <- unique(table$sexe)
+  sexes <- unique(sexe)
   modifiees <- if (!is.null(avant))
-    sexes[!vapply(sexes, function(s) identical(table$qx[table$sexe == s], avant$qx[table$sexe == s]), NA)]
-  if (length(modifiees) == 1L && length(sexes) > 1L)
-    tables_marge <- formuler("%s, %s", citer(tables_marge), libelle_segment_fermeture(c(sexe = modifiees)))
-  list(forme = list(valeurs = valeurs, cles = cles, axe = if (generation) "generation" else "aucun", marge = marge,
+    sexes[!vapply(sexes, function(s) identical(valeurs$qx[sexe == s], valeurs$qx_avant_marge[sexe == s]), NA)]
+  citees <- if (par_sexe) sexes_cles[is.null(avant) | sexes_cles %in% modifiees]
+            else if (length(modifiees) == 1L && length(sexes) > 1L) modifiees
+  tables_marge <- if (!identical(marge, "avec_marge")) character(0)
+                  else if (is.null(citees)) formuler("table de clé « %s »", citer(cle))
+                  else vapply(citees, function(s) formuler("table de clé « %s », %s", citer(if (par_sexe) cle[[s]] else cle),
+                                                           libelle_segment_fermeture(c(sexe = s))), "", USE.NAMES = FALSE)
+  list(forme = list(valeurs = valeurs, cles = cles, axe = axes[1L], marge = marge,
                     avant_marge_connue = !is.null(avant)),
        cle = cle, cle_avant = if (!is.null(avant)) cle_avant,
        tables_marge = tables_marge, marge_sans_effet = !is.null(avant) && !length(modifiees),
@@ -7604,7 +7683,8 @@ cellules_generation_suivi <- function(exposition, segmentation, par_annee) {
 # Attendus et état de chaque cellule sous une table (ADR 0029, points 7.1 à 7.3) :
 # les cellules sans valeur de table, ou exposées sous q = 1, sont mises à part
 # avant attendus_cellules(), qui juge les autres. qx : NA sans valeur de table ;
-# cle : clé citée par attendus_hors_plage, NULL pour une construction ;
+# cle : clé citée par attendus_hors_plage, ou clé de chaque cellule sous une table par
+# sexe, NULL pour une construction ;
 # sans_valeur : motif de chaque cellule si elle n'a pas de valeur de table
 # (MOTIFS_SANS_VALEUR_SUIVI). Rend list(attendus (NA pour les cellules mises à
 # part), etat).
@@ -7612,11 +7692,14 @@ etats_cellules_suivi <- function(Ec, D, qx, cle, sans_valeur) {
   hors <- is.na(qx)
   un <- !hors & qx == 1 & Ec > 0
   jugees <- !hors & !un
-  at <- attendus_cellules(Ec[jugees], D[jugees], qx[jugees], cle, "suivi")
   attendus <- rep(NA_real_, length(qx))
-  attendus[jugees] <- at$attendus
   etat <- character(length(qx))
-  etat[jugees] <- at$etat
+  # Un appel par table : attendus_hors_plage cite celle de ses cellules.
+  for (i in if (length(cle) > 1L) split(which(jugees), factor(cle[jugees], unique(cle))) else list(which(jugees))) {
+    at <- attendus_cellules(Ec[i], D[i], qx[i], if (length(cle) > 1L) cle[i[1L]] else cle, "suivi")
+    attendus[i] <- at$attendus
+    etat[i] <- at$etat
+  }
   etat[un] <- "taux_table_egal_un"
   etat[hors] <- sans_valeur[hors]
   etat[Ec == 0 & D == 0] <- "sans_exposition"
@@ -7980,10 +8063,11 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
   }
   if (suivie$marge_sans_effet)
     ajouter("suivi_table_avec_marge",
-            formuler(paste("Table suivie déclarée avec marge (table de clé « %s »), mais la table avant marge (clé « %s ») a",
+            formuler(paste("Table suivie déclarée avec marge (table de clé %s), mais la table avant marge (clé %s) a",
                            "exactement les mêmes taux : soit la marge est neutre, soit la même table a été donnée deux fois. Dans",
                            "ce second cas, la table avant marge n'est pas connue, et les rapports et les tests présentés sous ce",
-                           "nom portent sur une table avec marge."), citer(suivie$cle), citer(suivie$cle_avant)), 1)
+                           "nom portent sur une table avec marge."), liste_guillemets(suivie$cle),
+                     liste_guillemets(suivie$cle_avant)), 1)
   else if (length(suivie$tables_marge))
     ajouter("suivi_table_avec_marge",
             formuler(paste("Table suivie avec marge (%s) : pour les tables citées et pour le global, 1 n'est pas la valeur attendue",
@@ -7994,7 +8078,7 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
   if ("sexe" %in% segmentation && !("sexe" %in% forme$cles))
     ajouter("suivi_table_unique_par_sexe",
             formuler(paste("La table suivie ne distingue pas les sexes, alors que les observations les distinguent : par sexe, 1",
-                           "n'est pas la valeur attendue du rapport ; le rapport global dépend aussi de la répartition du",
+                           "n'est en général pas la valeur attendue du rapport ; le rapport global dépend aussi de la répartition du",
                            "portefeuille entre sexes.")), 1)
   sans_observation <- setdiff(modalites_table, modalites_observees)
   if (length(sans_observation))
@@ -8088,8 +8172,13 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
     refuser("suivi", "table_modalite_absente",
             formuler(paste("Suivi d'expérience : la table suivie n'a aucune valeur pour %s, que portent les observations ;",
                            "l'appariement se fait sur la clé exacte, sans déduction. Suivre une table qui les couvre, ou",
-                           "retirer ces observations avant l'appel ; le suivi ne porte alors plus sur tout le portefeuille."),
-                     modalites_citees_suivi(forme$cles, absentes)),
+                           "retirer ces observations avant l'appel ; le suivi ne porte alors plus sur tout le portefeuille.%s"),
+                     modalites_citees_suivi(forme$cles, absentes),
+                     # Table reçue en objet table_reference : le sexe est sa seule clé.
+                     if (is.null(suivie$cle)) ""
+                     else formuler(paste(" Pour appliquer une table d'un seul sexe à tous les assurés, la faire entrer par",
+                                         "table_reference(), de statut « importee », sous un autre nom et sous la seule modalité",
+                                         "« ensemble »."))),
             list(cles = forme$cles, modalites = absentes))
   # L'étape exposition a refusé une période sans exposition : table non vide.
   generation <- identical(forme$axe, "generation")
@@ -8109,7 +8198,9 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
   motifs <- motifs_suivi(forme$axe)
   qx <- list(suivie = v$qx[k], avant_marge = if (forme$avant_marge_connue) v$qx_avant_marge[k])
   tables <- c("suivie", if (forme$avant_marge_connue) "avant_marge")
-  cle <- list(suivie = suivie$cle, avant_marge = suivie$cle_avant)
+  # Clé citée par un refus : celle de la table, ou, par sexe, celle du sexe de la cellule.
+  cle <- lapply(list(suivie = suivie$cle, avant_marge = suivie$cle_avant), function(k)
+    if (length(k) > 1L) unname(k[as.character(cel$sexe)]) else k)
   par_table <- lapply(stats::setNames(tables, tables), function(t)
     etats_cellules_suivi(cel$exposition_centrale, cel$evenements, qx[[t]], cle[[t]], sans_valeur))
   comparee <- lapply(par_table, function(e) e$etat == "retenue")
@@ -8192,12 +8283,18 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
   if (!all(ages$etat_fluctuation %in% ETATS_FLUCTUATION_SUIVI))
     stop("calculer_suivi() : état des bornes de fluctuation hors de la liste fermée (erreur de programmation).", call. = FALSE)
   hypothese <- if (!is.null(sans_test)) NA_character_
-               else paste(c(HYPOTHESE_TESTS_SUIVI, if (!("sexe" %in% forme$cles)) HYPOTHESE_SEXES_REUNIS_SUIVI), collapse = " ")
+               else paste(c(if (generation) HYPOTHESE_TESTS_GENERATION_SUIVI else HYPOTHESE_TESTS_SUIVI,
+                            if (!("sexe" %in% forme$cles)) HYPOTHESE_SEXES_REUNIS_SUIVI), collapse = " ")
 
   absents <- c(if (!forme$avant_marge_connue) "cellules/attendus_avant_marge",
                if (!identical(suivi$recouvrement, "aucun")) "lignes/bornes", if (!is.null(sans_test)) "ages/fluctuation")
   statuts <- STATUTS_SUIVI[!(STATUTS_SUIVI$grandeur %in% absents), ]
   rownames(statuts) <- NULL
+  definition <- DEFINITION_ATTENDUS_SUIVI
+  if (generation) {
+    statuts$statut[match(names(STATUTS_GENERATION_SUIVI), statuts$grandeur)] <- unname(STATUTS_GENERATION_SUIVI)
+    definition <- texte_moteur(paste(definition, COMPLEMENT_ATTENDUS_GENERATION))
+  }
   list(parametres = list(origine = suivi$table$origine, cle = if (is.null(suivie$cle)) character(0) else suivie$cle,
                          avant_marge = if (is.null(suivie$cle_avant)) character(0) else suivie$cle_avant,
                          marge = forme$marge, avant_marge_connue = forme$avant_marge_connue, table_testee = testee,
@@ -8207,7 +8304,7 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
                          seuil_attendus_regroupement = SEUIL_ATTENDUS_REGROUPEMENT,
                          deces_construction = suivie$deces_construction, convention = convention,
                          cles_appariement = forme$cles, axe_table = forme$axe,
-                         hypothese_nulle = texte_moteur(hypothese), definition_attendus = DEFINITION_ATTENDUS_SUIVI, statuts = statuts),
+                         hypothese_nulle = texte_moteur(hypothese), definition_attendus = definition, statuts = statuts),
        resultat = list(cellules = cel, non_compares = non_compares, lignes = lignes, ages = ages, intervalles = intervalles,
                        tests = tests$tests, structure = structure_, lignes_exclues = exclues),
        diagnostics = list(identite = identite, tirages = tests$tirages),

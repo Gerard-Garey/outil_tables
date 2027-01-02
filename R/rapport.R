@@ -4973,17 +4973,21 @@ ecrire_rapport <- function(x) {
 # encadrent une déclaration (selection_*) ou l'empreinte du code (lecture_7_*).
 
 # Sections du document, dans l'ordre : identifiant (ancre), titre, racines (chemins
-# dans l'objet). Chaque élément de l'objet hors execution est couvert par une racine
-# (controler_rapport(), contrôle 4).
+# dans l'objet). Les résultats (comparaison, non_compares, tests) suivent les
+# déclarations, nécessaires à leur lecture (M1327). Chaque élément de l'objet hors
+# execution est couvert par une racine (controler_rapport(), contrôle 4).
 SECTIONS_RAPPORT_SUIVI <- data.frame(
-  section = c("portee", "lecture", "table_suivie", "declarations", "donnees_recues", "plan", "fiche_hypotheses",
-              "etape_donnees", "etape_exposition", "avertissements", "parametres_suivi", "comparaison", "non_compares",
-              "tests", "structure", "cellules", "limites", "identification", "rejeu"),
+  section = c("portee", "lecture", "table_suivie", "declarations", "comparaison", "non_compares", "tests",
+              "donnees_recues", "plan", "fiche_hypotheses", "etape_donnees", "etape_exposition", "avertissements",
+              "parametres_suivi", "structure", "cellules", "limites", "identification", "rejeu"),
   titre = texte_moteur(c(
     "Portée du document",
     "Lecture du document",
     "Table suivie",
     "Déclarations et recouvrement",
+    "Décès observés et décès attendus : total, années, sous-groupes et intervalles",
+    "Cellules non comparées et lignes exclues",
+    "Tests sur le cumul des années et table par âge",
     "Rôles, provenance, recette et unité d'observation",
     "Plan de suivi (plan canonique), transition, fin effective de la période et graine",
     "Paramètres retenus et hypothèses consignés dans la fiche",
@@ -4991,9 +4995,6 @@ SECTIONS_RAPPORT_SUIVI <- data.frame(
     "Étape exposition : convention d'âge, exposition et événements par cellule",
     "Avertissements",
     "Paramètres du suivi et statuts des grandeurs",
-    "Décès observés et décès attendus : total, années, sous-groupes et intervalles",
-    "Cellules non comparées et lignes exclues",
-    "Tests sur le cumul des années et table par âge",
     "Structure du portefeuille suivi",
     "Cellules : exposition, décès, taux de la table et décès attendus",
     "Limites : ce que ce document ne dit pas",
@@ -5004,6 +5005,9 @@ SECTIONS_RAPPORT_SUIVI <- data.frame(
     character(0),
     c("fiche/tables_reference", "fiche/construction_suivie"),
     "fiche/declarations",
+    c("suivi/resultat/lignes", "suivi/resultat/intervalles"),
+    c("suivi/resultat/non_compares", "suivi/resultat/lignes_exclues", "suivi/diagnostics/identite"),
+    c("suivi/resultat/tests", "suivi/resultat/ages", "suivi/diagnostics/tirages"),
     c("fiche/roles", "fiche/provenance", "fiche/provenance_mention", "fiche/recette", "fiche/unite_observation",
       "fiche/avertissement_unite"),
     c("fiche/plan", "fiche/transition_code", "fiche/fin_effective", "fiche/graine", "fiche/graine_mention",
@@ -5014,9 +5018,6 @@ SECTIONS_RAPPORT_SUIVI <- data.frame(
     "etapes/exposition",
     "avertissements",
     "suivi/parametres",
-    c("suivi/resultat/lignes", "suivi/resultat/intervalles"),
-    c("suivi/resultat/non_compares", "suivi/resultat/lignes_exclues", "suivi/diagnostics/identite"),
-    c("suivi/resultat/tests", "suivi/resultat/ages", "suivi/diagnostics/tirages"),
     "suivi/resultat/structure",
     "suivi/resultat/cellules",
     character(0),
@@ -5135,8 +5136,42 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
     "avant_marge."),
   table_sans_sexe = paste(
     "La table suivie ne distingue pas les sexes. Son rapport global dépend aussi de la répartition du portefeuille",
-    "entre sexes, si leur mortalité diffère. Il se lit avant les lignes par sexe, s'il y en a : 1 n'est pas la",
-    "valeur attendue de leur rapport, et leurs intervalles sont décomptés à part (intervalles_non_comptes)."),
+    "entre sexes, si leur mortalité diffère. Il se lit avant les lignes par sexe, s'il y en a : 1 n'est en général",
+    "pas la valeur attendue de leur rapport, et leurs intervalles sont décomptés à part (intervalles_non_comptes)."),
+  # Table de génération (suivi/parametres/axe_table), une mention par section où elle
+  # change la lecture, et table par sexe (#663 ; textes d'actuary et de regulatory,
+  # 02/01/2027).
+  table_generation = paste(
+    "Table de génération : ses taux dépendent de l'âge et de l'année de naissance. Ils sont lus à l'âge atteint au",
+    "dernier anniversaire et à l'année civile de la date de naissance. Si la table n'a pas de valeur pour ce couple,",
+    "la cellule n'est pas comparée : aucun taux n'est repris d'un autre âge ou d'une autre année de naissance. Si ces",
+    "taux viennent d'une projection, ni les intervalles ni les tests ne mesurent l'incertitude de cette projection."),
+  table_par_sexe = paste(
+    "Deux tables suivies, une par sexe (suivi/parametres/cle) : chaque sexe est comparé à la table donnée pour lui.",
+    "Les lignes qui réunissent les sexes, dont le total, additionnent les décès attendus des deux tables. La marge, le",
+    "recouvrement, la période de construction et les dates de certification et d'échéance ne se déclarent qu'une fois,",
+    "pour les deux tables ; si elles diffèrent sur l'un de ces points, ce document ne le montre pas, sauf pour la marge",
+    "quand la table avant marge est donnée (avertissement suivi_table_avec_marge)."),
+  exposition_generation = paste(
+    "Table de génération : le suivi ajoute l'année de naissance (generation) aux clés de segmentation de cette étape.",
+    "Elle ne figure donc pas dans la segmentation du plan."),
+  non_compares_generation = paste(
+    "Table de génération : une cellule réunit un âge, une année de naissance et, si l'exposition est découpée par",
+    "année, une année civile. generation_hors_table : la table n'a de valeur à aucun âge pour cette année de naissance",
+    "(et pour ce sexe, si elle les distingue). age_hors_table : elle en a pour cette année de naissance, mais pas à cet",
+    "âge. Les cellules sont plus fines que sous une table du moment ; le motif evenement_sans_exposition peut donc y",
+    "compter plus de décès. Il naît quand un décès survient le jour même où la personne entre dans une cellule",
+    "(anniversaire, premier jour d'observation, 1er janvier si l'exposition est découpée par année) et que la cellule",
+    "n'a aucune autre exposition."),
+  tests_generation = paste(
+    "Table de génération : les tests réunissent, à chaque âge, toutes les années de naissance. Des écarts de sens",
+    "opposés entre années de naissance, au même âge, peuvent s'y compenser : ces tests ne les montrent pas. Ni test,",
+    "ni intervalle, ni ligne de résultat n'est produit par année de naissance ; les décès observés et attendus de",
+    "chaque cellule comparée sont dans suivi/resultat/cellules."),
+  ages_generation = paste(
+    "Table par âge, sous une table de génération : une ligne réunit toutes les années de naissance observées à cet âge.",
+    "Ses décès attendus divisés par son exposition donnent une moyenne, pondérée par l'exposition, des forces de",
+    "mortalité de ces années de naissance, et non le taux de l'une d'elles."),
   declarations_reportees = paste(
     "Les déclarations de fiche/declarations sont reportées telles quelles et ne changent aucun calcul ; le",
     "recouvrement et la marge, déclarés dans le bloc suivi du plan, changent ce qui est produit. « non déclaré",
@@ -5360,6 +5395,7 @@ cles_mentions_suivi <- function(x) {
   aucun <- identical(p("recouvrement"), "aucun")
   avec_marge <- identical(p("marge"), "avec_marge")
   avant <- drapeau("suivi", "parametres", "avant_marge_connue")
+  generation <- identical(p("axe_table"), "generation")
   code <- lire("fiche", "construction_suivie", "empreintes", "code")
   statuts <- vapply(lire("fiche", "tables_reference"), function(t) lire_champ(t, "statut"), "")
   unite <- lire("fiche", "unite_observation")
@@ -5373,7 +5409,8 @@ cles_mentions_suivi <- function(x) {
       cles_etats_suivi("table_", p("origine"), ORIGINES_TABLE_SUIVIE),
       # Statuts des tables de l'origine « reference » ; aucun sous « construction ».
       if (length(statuts)) cles_etats_suivi("table_", unname(statuts), rev(STATUTS_TABLE)),
-      si(table_code_manquant = construction && is.na(code)),
+      si(table_generation = generation, table_par_sexe = length(p("cle")) == 2L,
+         table_code_manquant = construction && is.na(code)),
       cles_etats_suivi("marge_", p("marge"), MARGES_TABLE_SUIVIE),
       si(marge_avant_inconnue = avec_marge && !avant, marge_neutre = identical(p("marge"), "sans_marge") && avant,
          table_sans_sexe = !("sexe" %in% p("cles_appariement")))),
@@ -5388,15 +5425,19 @@ cles_mentions_suivi <- function(x) {
          recouvrement_agregats_sans_annee = declare("mention_agregats_sans_annee"))),
     donnees_recues = si(unite_contrat = avertie && identical(unite, "contrat"),
                         unite_non_determinee = avertie && identical(unite, "non_determinee")),
+    etape_exposition = si(exposition_generation = generation),
     comparaison = c(
       "lignes_sens", etats("lignes", "etat", "lignes_", ETATS_LIGNES_SUIVI),
       si(lignes_zone_fermee = "etat_age" %in% lire("suivi", "resultat", "lignes", "regroupement"), intervalle_table_exacte = aucun),
       etats("intervalles", "etat_plafond", "plafond_", ETATS_PLAFOND_SUIVI), si(suivis_repetes = aucun)),
-    non_compares = si(non_compares_lecture = TRUE, non_compares_deux_tables = avant, lignes_exclues = TRUE),
+    non_compares = si(non_compares_lecture = TRUE, non_compares_generation = generation, non_compares_deux_tables = avant,
+                      lignes_exclues = TRUE),
     tests = c(
       etats("tests", "etat", "tests_", ETATS_TESTS_SUIVI),
-      si(tests_table_avant_marge = identical(p("table_testee"), "avant_marge")),
-      etats("ages", "etat_fluctuation", "ages_", ETATS_FLUCTUATION_SUIVI)),
+      # Hypothèse absente (NA) : aucun test n'est produit.
+      si(tests_table_avant_marge = identical(p("table_testee"), "avant_marge"),
+         tests_generation = generation && !is.na(p("hypothese_nulle"))),
+      etats("ages", "etat_fluctuation", "ages_", ETATS_FLUCTUATION_SUIVI), si(ages_generation = generation)),
     structure = etats("structure", "etat_construction", "structure_", ETATS_STRUCTURE_SUIVI),
     limites = c("jugement", "non_produit"))
 }
