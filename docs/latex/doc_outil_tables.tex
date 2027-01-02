@@ -3851,14 +3851,16 @@ suivie et ce qui en dérive (attendus, rapports, bornes, statistiques des tests)
 grandeurs homologues de l'étape \code{validation}. Quatre de ces dix-sept clés, les écarts
 $O - A$ et leurs bornes, sont jugées par la règle absolue
 (tableau~\ref{tab:echelles-absolues}, quatre dernières lignes).
+Une quarantième clé, exacte, s'y ajoute depuis l'issue~\#667~:
+\code{suivi/parametres/seuil\_attendus\_regroupement}, constante du package.
 \emph{Mesure}, mode \code{b78} du script hors CI
-\code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: sur vingt-trois
-permutations des lignes du suivi et, pour R38, de l'entrée de R25, dont la construction est
-alors refaite, chaque clé garde une marge d'au moins~10 à sa classe et aucune clé exacte ne
-change (\emph{constat de mesure}, non une borne, hors plateforme de référence~; mode rejoué
-par \code{docwriter} le 31/12/2026, R~4.3.3, LAPACK 3.12.0)~; il ne porte pas sur R39. Une quarantième clé, exacte, s'y ajoute
-depuis l'issue~\#667~: \code{suivi/parametres/seuil\_attendus\_regroupement}, constante du
-package.\par}
+\code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}, sur les quarante clés et sur
+R37 à R39~: sur vingt-trois permutations des lignes du suivi et, pour R38, de l'entrée de R25, dont
+la construction est alors refaite, chaque clé garde une marge d'au moins~10 à sa classe et aucune clé
+exacte ne change~; la plus petite marge est de~264
+(\code{suivi/resultat/cellules/exposition\_centrale}, R37) (\emph{constat de mesure}, non une borne,
+hors plateforme de référence~; 02/01/2027, R~4.3.3, LAPACK 3.12.0~; ADR 0009, seconde annotation du
+02/01/2027).\par}
 
 \textbf{Décompte des clés avant l'étape \code{table\_unique}} (le
 décompte courant, 640 clés, est donné plus haut, ainsi que ceux de 638
