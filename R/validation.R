@@ -7222,11 +7222,22 @@ RECOUVREMENTS_SUIVI <- c("aucun", "chevauchement", "inconnu")
 
 # États d'une cellule sous une table (ADR 0029, point 7.3), lus dans cet ordre :
 # sans_exposition est hors de l'identité, retenue est la seule comparée, les
-# autres sont les motifs de non-comparaison. generation_hors_table viendra avec
-# l'axe de génération (#663).
-MOTIFS_NON_COMPARES_SUIVI <- c("age_hors_table", "evenement_sans_exposition", "taux_table_egal_un",
+# autres sont les motifs de non-comparaison. MOTIFS_SANS_VALEUR_SUIVI, même rang :
+# sous une table de génération, l'année de naissance est jugée d'abord, l'âge
+# ensuite, à l'intérieur de cette année. generation_hors_table : pour cette modalité
+# des clés, la table n'a aucune valeur pour l'année de naissance, quel que soit l'âge ;
+# age_hors_table : elle en a pour cette année de naissance, mais pas à cet âge. Sous une
+# table du moment, seul age_hors_table existe (motifs_suivi()).
+CLE_GENERATION_SUIVI <- "generation"
+MOTIFS_SANS_VALEUR_SUIVI <- c("age_hors_table", "generation_hors_table")
+MOTIFS_NON_COMPARES_SUIVI <- c(MOTIFS_SANS_VALEUR_SUIVI, "evenement_sans_exposition", "taux_table_egal_un",
                                "evenement_sous_taux_nul", "taux_table_nul")
 ETATS_CELLULE_SUIVI <- c("sans_exposition", MOTIFS_NON_COMPARES_SUIVI, "retenue")
+
+# Motifs de non-comparaison possibles sous une table d'axe `axe` (« aucun » ou
+# « generation »), dans l'ordre de la liste fermée.
+motifs_suivi <- function(axe)
+  if (identical(axe, "generation")) MOTIFS_NON_COMPARES_SUIVI else setdiff(MOTIFS_NON_COMPARES_SUIVI, "generation_hors_table")
 
 # Définition des attendus (mention D de l'avis d'actuary-approfondi du
 # 30/12/2026, § 3), restituée dans suivi/parametres/definition_attendus.
@@ -7436,10 +7447,11 @@ controler_parametres_suivi <- function(suivi) {
 }
 
 # Table suivie, forme interne commune (ADR 0029, point 2.1), liste nue :
-#   valeurs : une ligne par (clés, âge) : clés, age, qx, qx_avant_marge (NA si
-#     inconnue), etat_age (NA si inconnu) ; cles : clés d'appariement que porte la
-#     table ; axe : « aucun » (« generation » avec #663) ; marge : valeur de
-#     MARGES_TABLE_SUIVIE ; avant_marge_connue.
+#   valeurs : une ligne par (clés, [génération,] âge) : clés, [generation,] age, qx,
+#     qx_avant_marge (NA si inconnue), etat_age (NA si inconnu) ; cles : clés
+#     d'appariement que porte la table, hors génération ; axe : « aucun », ou
+#     « generation » (année de naissance ; origine « reference » seule) ; marge :
+#     valeur de MARGES_TABLE_SUIVIE ; avant_marge_connue.
 # Chaque adapter rend list(forme, cle, cle_avant, tables_marge (libellés cités des
 # tables sous marge), marge_sans_effet, deces_construction, unite (NULL si
 # inconnue), structure) ; `cle` et `cle_avant` : clés de tables_reference, NULL sous
@@ -7449,20 +7461,25 @@ controler_parametres_suivi <- function(suivi) {
 
 # Adapter « référence » (point 2.2) : `table` et `avant` (NULL si inconnue) :
 # objets table_reference contrôlés (contrôle 1.3) ; `cle`, `cle_avant` : leurs
-# clés ; `marge` : déclarée au plan. Refus : table à axe temporel, modalités de
-# sexe ambiguës, table avant marge de clés, modalités ou âges différents.
+# clés ; `marge` : déclarée au plan. Refus : table par année calendaire, modalités de
+# sexe ambiguës, table de génération qui ne distingue pas les sexes (modalité
+# « ensemble » : son suivi est l'étape suivante de #663), table avant marge d'axe, de
+# modalités, de générations ou d'âges différents.
 # `tables_marge` : la table, ou la seule modalité de sexe dont un taux diffère
 # (identical(), sans tolérance) de la table avant marge ; `marge_sans_effet` :
 # TRUE si aucun taux ne diffère.
 table_suivie_reference <- function(table, cle, avant, cle_avant, marge) {
   controler <- function(t, k) {
-    refuser_table_avec_axe(t, "suivi",
-      c(annee = formuler(paste("Suivi d'expérience : la table de clé « %s » porte une colonne annee ; le suivi d'une table par",
-                               "année calendaire n'est pas produit par cette version."), citer(k)),
-        generation = formuler(paste("Suivi d'expérience : la table de clé « %s » est une table de génération (colonne",
-                                    "generation) ; son suivi n'est pas produit par cette version (#663)."), citer(k))),
-      list(cle = k))
     sexes <- unique(t$sexe)
+    generation <- identical(axe_temporel_table(t), "generation")
+    if (!generation || "ensemble" %in% sexes)
+      refuser_table_avec_axe(t, "suivi",
+        c(annee = formuler(paste("Suivi d'expérience : la table de clé « %s » porte une colonne annee ; le suivi d'une table par",
+                                 "année calendaire n'est pas produit par cette version."), citer(k)),
+          generation = formuler(paste("Suivi d'expérience : la table de clé « %s » est une table de génération (colonne",
+                                      "generation) qui ne distingue pas les sexes (modalité « ensemble ») ; son suivi n'est pas",
+                                      "produit par cette version (#663). Une table de génération qui distingue les sexes est admise."), citer(k))),
+        list(cle = k))
     if ("ensemble" %in% sexes && length(sexes) > 1L)
       refuser("suivi", "table_sexes_ambigus",
               formuler(paste("Suivi d'expérience : la table de clé « %s » mêle la modalité « ensemble » et %s : l'appariement",
@@ -7470,9 +7487,17 @@ table_suivie_reference <- function(table, cle, avant, cle_avant, marge) {
               list(cle = k, sexes = sexes))
   }
   controler(table, cle)
+  generation <- identical(axe_temporel_table(table), "generation")
   if (!is.null(avant)) {
     controler(avant, cle_avant)
-    if (!identical(avant$sexe, table$sexe) || !identical(avant$age, table$age))
+    # Sans axe de génération, `generation` vaut NULL.
+    if (!identical(unique(avant$generation), unique(table$generation)))
+      refuser("suivi", "avant_marge_discordante",
+              formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes générations (années de",
+                             "naissance) que la table suivie de clé « %s », ou une seule des deux est une table de génération ;",
+                             "les deux rapports ne porteraient pas sur les mêmes décès."), citer(cle_avant), citer(cle)),
+              list(cle = cle, avant_marge = cle_avant))
+    if (!identical(avant$sexe, table$sexe) || !identical(avant$age, table$age) || !identical(avant$generation, table$generation))
       refuser("suivi", "avant_marge_discordante",
               formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes modalités de sexe et",
                              "les mêmes âges que la table suivie de clé « %s » ; les deux rapports ne porteraient pas sur les",
@@ -7484,6 +7509,7 @@ table_suivie_reference <- function(table, cle, avant, cle_avant, marge) {
   valeurs <- data.frame(age = table$age, qx = table$qx,
                         qx_avant_marge = if (is.null(avant)) rep(NA_real_, n) else avant$qx,
                         etat_age = rep(NA_character_, n), stringsAsFactors = FALSE)
+  if (generation) valeurs <- data.frame(generation = table$generation, valeurs, stringsAsFactors = FALSE)
   if (length(cles)) valeurs <- data.frame(sexe = table$sexe, valeurs, stringsAsFactors = FALSE)
   tables_marge <- if (identical(marge, "avec_marge")) formuler("table de clé « %s »", citer(cle)) else character(0)
   # Modalités dont un taux au moins porte la marge, table avant marge connue.
@@ -7492,7 +7518,8 @@ table_suivie_reference <- function(table, cle, avant, cle_avant, marge) {
     sexes[!vapply(sexes, function(s) identical(table$qx[table$sexe == s], avant$qx[table$sexe == s]), NA)]
   if (length(modifiees) == 1L && length(sexes) > 1L)
     tables_marge <- formuler("%s, %s", citer(tables_marge), libelle_segment_fermeture(c(sexe = modifiees)))
-  list(forme = list(valeurs = valeurs, cles = cles, axe = "aucun", marge = marge, avant_marge_connue = !is.null(avant)),
+  list(forme = list(valeurs = valeurs, cles = cles, axe = if (generation) "generation" else "aucun", marge = marge,
+                    avant_marge_connue = !is.null(avant)),
        cle = cle, cle_avant = if (!is.null(avant)) cle_avant,
        tables_marge = tables_marge, marge_sans_effet = !is.null(avant) && !length(modifiees),
        deces_construction = NA_integer_, unite = NULL, structure = list(etat = "construction_inconnue", exposition = NULL))
@@ -7545,12 +7572,43 @@ controler_cles_suivies <- function(forme, segmentation) {
   invisible(TRUE)
 }
 
+# Observations de l'étape `donnees`, avec la clé interne de l'axe de génération
+# (ADR 0029, point 4.1) : colonne `generation`, integer, année civile de la date de
+# naissance. Passées à la seule étape `exposition` du suivi, jamais restituées.
+observations_generation <- function(observations) {
+  observations[[CLE_GENERATION_SUIVI]] <- as.integer(annee_du_jour(as.numeric(observations$date_naissance)))
+  observations
+}
+
+# Cellules du suivi sous une table de génération (ADR 0029, points 4.4 et 7.2) : les
+# lignes de la table d'exposition (clés, generation, age [, annee]), et non la grille
+# dense de grille_plage(), qui croiserait chaque génération avec tous les âges du
+# portefeuille, et non avec ses seuls âges observés. Ces lignes restent en majorité
+# sans exposition sur une longue période découpée par année : la table d'exposition
+# croise les âges de chaque génération avec toutes les années, alors qu'une génération
+# n'a que deux âges par année civile. Elles sont gardées, à l'état sans_exposition.
+# Ordre : segment (clés de segmentation, dans l'ordre de la table d'exposition), âge,
+# année, génération. Rend les éléments `cellules` et `segment` de grille_plage(), plus
+# la colonne `generation`.
+cellules_generation_suivi <- function(exposition, segmentation, par_annee) {
+  cle <- if (length(segmentation))
+    do.call(paste, c(unname(as.list(exposition[segmentation])), list(sep = "\r"))) else rep("", nrow(exposition))
+  segment <- match(cle, unique(cle))
+  axes <- c("age", if (isTRUE(par_annee)) "annee", CLE_GENERATION_SUIVI)
+  o <- do.call(order, c(list(segment), unname(as.list(exposition[axes])), list(method = "radix")))
+  cellules <- exposition[o, c(segmentation, axes, "exposition_centrale", "evenements")]
+  rownames(cellules) <- NULL
+  list(cellules = cellules, segment = segment[o])
+}
+
 # Attendus et état de chaque cellule sous une table (ADR 0029, points 7.1 à 7.3) :
 # les cellules sans valeur de table, ou exposées sous q = 1, sont mises à part
 # avant attendus_cellules(), qui juge les autres. qx : NA sans valeur de table ;
-# cle : clé citée par attendus_hors_plage, NULL pour une construction. Rend
-# list(attendus (NA pour les cellules mises à part), etat).
-etats_cellules_suivi <- function(Ec, D, qx, cle) {
+# cle : clé citée par attendus_hors_plage, NULL pour une construction ;
+# sans_valeur : motif de chaque cellule si elle n'a pas de valeur de table
+# (MOTIFS_SANS_VALEUR_SUIVI). Rend list(attendus (NA pour les cellules mises à
+# part), etat).
+etats_cellules_suivi <- function(Ec, D, qx, cle, sans_valeur) {
   hors <- is.na(qx)
   un <- !hors & qx == 1 & Ec > 0
   jugees <- !hors & !un
@@ -7560,7 +7618,7 @@ etats_cellules_suivi <- function(Ec, D, qx, cle) {
   etat <- character(length(qx))
   etat[jugees] <- at$etat
   etat[un] <- "taux_table_egal_un"
-  etat[hors] <- "age_hors_table"
+  etat[hors] <- sans_valeur[hors]
   etat[Ec == 0 & D == 0] <- "sans_exposition"
   if (!all(etat %in% ETATS_CELLULE_SUIVI))
     stop("etats_cellules_suivi() : état hors de la liste fermée (erreur de programmation).", call. = FALSE)
@@ -7992,7 +8050,7 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
 }
 
 # Calcul du suivi (ADR 0029, points 5 à 7).
-#   exposition : table de l'étape `exposition` du suivi ; segmentation,
+#   exposition : table de l'étape `exposition` du suivi ; segmentation (du plan),
 #   par_annee, convention : ses paramètres ; unite : unité d'observation du suivi ;
 #   p : valeurs validées de la période (debut, borne, delai_declaration) ;
 #   suivie : table suivie (table_suivie_reference() ou
@@ -8001,8 +8059,11 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
 #   controler_recouvrement_suivi() (module construire_table) ; exclues : table
 #   lignes_exclues_suivi() ; graine : graine du plan, NULL si absente, employée par la
 #   seule statistiques_validation() (tests_suivi()).
-# Grille : grille_plage() sur l'étendue des âges de la table d'exposition ;
-# appariement sur la clé exacte (clés de la table, âge), sans déduction.
+# Cellules : grille_plage() sur l'étendue des âges de la table d'exposition, ou, sous
+# une table de génération, cellules_generation_suivi() (la table d'exposition porte
+# alors la clé `generation`, qui n'est pas dans `segmentation`) ; appariement sur la
+# clé exacte (clés de la table, [génération,] âge), sans déduction. Lignes, table par
+# âge et tests réunissent les générations.
 # Refus : recouvrement_contredit (contenu des agrégats, avant tout autre calcul),
 # tranches_age_incompletes, table_modalite_absente, attendus_hors_plage,
 # aucune_cellule_comparable. Rend le triplet et les avertissements.
@@ -8031,22 +8092,33 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
                      modalites_citees_suivi(forme$cles, absentes)),
             list(cles = forme$cles, modalites = absentes))
   # L'étape exposition a refusé une période sans exposition : table non vide.
-  cel <- grille_plage(exposition, segmentation, par_annee, range(exposition$age))
+  generation <- identical(forme$axe, "generation")
+  cel <- if (generation) cellules_generation_suivi(exposition, segmentation, par_annee)
+         else grille_plage(exposition, segmentation, par_annee, range(exposition$age))
   segment <- cel$segment
   cel <- cel$cellules
-  k <- match(paste(joindre(cel, forme$cles), cel$age, sep = "\r"), paste(joindre(v, forme$cles), v$age, sep = "\r"))
+  cles_valeur <- c(forme$cles, if (generation) CLE_GENERATION_SUIVI)
+  groupe <- joindre(cel, cles_valeur)
+  groupe_table <- joindre(v, cles_valeur)
+  k <- match(paste(groupe, cel$age, sep = "\r"), paste(groupe_table, v$age, sep = "\r"))
+  # Motif d'une cellule sans valeur de table : l'année de naissance est cherchée dans la
+  # modalité de la cellule (`groupe`), non dans toute la table ; une modalité observée
+  # est toujours dans la table (refus ci-dessus).
+  sans_valeur <- if (generation) ifelse(groupe %in% groupe_table, "age_hors_table", "generation_hors_table")
+                 else rep("age_hors_table", nrow(cel))
+  motifs <- motifs_suivi(forme$axe)
   qx <- list(suivie = v$qx[k], avant_marge = if (forme$avant_marge_connue) v$qx_avant_marge[k])
   tables <- c("suivie", if (forme$avant_marge_connue) "avant_marge")
   cle <- list(suivie = suivie$cle, avant_marge = suivie$cle_avant)
   par_table <- lapply(stats::setNames(tables, tables), function(t)
-    etats_cellules_suivi(cel$exposition_centrale, cel$evenements, qx[[t]], cle[[t]]))
+    etats_cellules_suivi(cel$exposition_centrale, cel$evenements, qx[[t]], cle[[t]], sans_valeur))
   comparee <- lapply(par_table, function(e) e$etat == "retenue")
   if (!any(comparee$suivie))
     refuser("suivi", "aucune_cellule_comparable",
             formuler(paste("Suivi d'expérience : aucune cellule n'est comparable sous la table suivie (%d cellule(s) à exposition",
                            "ou à événement, dont %d sans valeur dans la table)."),
-                     sum(par_table$suivie$etat != "sans_exposition"), sum(par_table$suivie$etat == "age_hors_table")),
-            list(etats = table(factor(par_table$suivie$etat, ETATS_CELLULE_SUIVI))))
+                     sum(par_table$suivie$etat != "sans_exposition"), sum(par_table$suivie$etat %in% MOTIFS_SANS_VALEUR_SUIVI)),
+            list(etats = table(factor(par_table$suivie$etat, c("sans_exposition", motifs, "retenue")))))
   cel$qx_table <- qx$suivie
   cel$attendus <- par_table$suivie$attendus
   cel$etat <- par_table$suivie$etat
@@ -8063,12 +8135,12 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
   Ec <- cel$exposition_centrale
   entiers <- function(x, grandeur) denombrement_entier(x, "suivi", grandeur)
   non_compares <- do.call(rbind, lapply(tables, function(t) {
-    dans <- lapply(MOTIFS_NON_COMPARES_SUIVI, function(m) par_table[[t]]$etat == m)
+    dans <- lapply(motifs, function(m) par_table[[t]]$etat == m)
     autre <- comparee[[setdiff(c("suivie", "avant_marge"), t)]]
     somme <- function(x, avec) vapply(dans, function(d) if (avec && is.null(autre)) NA_real_ else
       sum(x[if (avec) d & autre else d]), 0)
     un <- rep(1, length(D))
-    data.frame(table = t, motif = MOTIFS_NON_COMPARES_SUIVI, cellules = entiers(somme(un, FALSE), "cellules"),
+    data.frame(table = t, motif = motifs, cellules = entiers(somme(un, FALSE), "cellules"),
                evenements = entiers(somme(D, FALSE), "evenements"), exposition_centrale = somme(Ec, FALSE),
                cellules_autre_table = entiers(somme(un, TRUE), "cellules"),
                evenements_autre_table = entiers(somme(D, TRUE), "evenements"),
