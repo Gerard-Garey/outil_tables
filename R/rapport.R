@@ -5117,6 +5117,16 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
     "Table de statut embarquee (fiche/tables_reference) : transcription du package, lue sans décalage d'âge. Si",
     "des décalages d'âge sont appliqués à l'emploi (Code des assurances, A132-18, huitième alinéa), les taux",
     "lus ici ne sont pas ceux qui sont employés."),
+  # Table embarquée de règle propre table_unique seulement (#663 ; texte de regulatory,
+  # 02/01/2027 ; aucun texte réglementaire n'exige ce rappel).
+  table_unique_2024 = paste(
+    "Table embarquée « Table unique 2024 » (fiche/tables_reference) : table unique pour tous les assurés, annexée à",
+    "l'article A132-18-1 du Code des assurances (arrêté du 18 novembre 2024, JO n° 276 du 22 novembre 2024, texte 17).",
+    "Selon cet article, les tarifs des contrats conclus dans les",
+    "conditions prévues à l'article L. 911-1 du code de la sécurité sociale peuvent être établis d'après cette table ;",
+    "les articles A223-8-1 du code de la mutualité et A932-3-12 du code de la sécurité sociale y renvoient pour les",
+    "tarifs des mêmes contrats. Aucun article de cet arrêté n'emploie le mot « homologation » ni ne traite du suivi",
+    "d'expérience. L'outil ne vérifie pas que le portefeuille suivi relève de ces contrats."),
   table_synthetique = paste(
     "Table de statut synthetique (fiche/tables_reference) : table simulée, non homologuée, restituée comme telle."),
   table_code_manquant = paste(
@@ -5415,6 +5425,9 @@ cles_mentions_suivi <- function(x) {
   generation <- identical(p("axe_table"), "generation")
   code <- lire("fiche", "construction_suivie", "empreintes", "code")
   statuts <- vapply(lire("fiche", "tables_reference"), function(t) lire_champ(t, "statut"), "")
+  # Règle propre lue sur le nom et le statut de chaque élément de fiche/tables_reference.
+  regles <- vapply(lire("fiche", "tables_reference"), function(t)
+    regle_comparaison_table(structure(list(), nom = lire_champ(t, "nom"), statut = lire_champ(t, "statut"))), "")
   unite <- lire("fiche", "unite_observation")
   avertie <- !is.na(lire("fiche", "avertissement_unite"))
   best_estimate <- declare("mention_best_estimate")
@@ -5426,7 +5439,7 @@ cles_mentions_suivi <- function(x) {
       cles_etats_suivi("table_", p("origine"), ORIGINES_TABLE_SUIVIE),
       # Statuts des tables de l'origine « reference » ; aucun sous « construction ».
       if (length(statuts)) cles_etats_suivi("table_", unname(statuts), rev(STATUTS_TABLE)),
-      si(table_generation = generation, table_par_sexe = length(p("cle")) == 2L,
+      si(table_unique_2024 = any(regles %in% "table_unique"), table_generation = generation, table_par_sexe = length(p("cle")) == 2L,
          table_code_manquant = construction && is.na(code)),
       cles_etats_suivi("marge_", p("marge"), MARGES_TABLE_SUIVIE),
       si(marge_avant_inconnue = avec_marge && !avant, marge_neutre = identical(p("marge"), "sans_marge") && avant,

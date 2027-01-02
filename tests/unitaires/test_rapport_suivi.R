@@ -312,7 +312,7 @@ verifier("mentions affichées (valeur calculée à la main), section par section
                                           "ages_generation"))
   sections("generation_marge", "non_compares", c("non_compares_lecture", "non_compares_generation", "non_compares_deux_tables", "lignes_exclues"))
   sections("generation_inconnu", "tests", c("tests_recouvrement_inconnu", "ages_table_non_testee", "ages_generation"))
-  sections("generation_ensemble", "table_suivie", c("table_reference", "table_embarquee", "table_generation", "marge_sans_marge", "table_sans_sexe"))
+  sections("generation_ensemble", "table_suivie", c("table_reference", "table_embarquee", "table_unique_2024", "table_generation", "marge_sans_marge", "table_sans_sexe"))
   sections("par_sexe_marge", "table_suivie", c("table_reference", "table_importee", "table_embarquee", "table_generation", "table_par_sexe", "marge_avec_marge"))
   sections("par_sexe", "table_suivie", c("table_reference", "table_importee", "table_par_sexe", "marge_sans_marge"))
   sections("neutre", "table_suivie", c("table_construction", "marge_sans_marge", "marge_neutre"))
@@ -336,7 +336,7 @@ verifier("chaque mention paraît dans un cas au moins, et une fois au plus par d
   vues <- unique(unlist(VUES))
   # Hors des paragraphes du corps : titre, et fins des deux mentions en deux morceaux ; cellule d'un tableau.
   jamais <- setdiff(names(M_), c(vues, "structure_seule_generation", "titre_document", "selection_fin", "lecture_7_fin"))
-  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 79L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
+  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 80L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
 })
 verifier("mentions d'une table de génération : toutes, et elles seules, sous axe_table = generation (tests_generation si des tests sont produits) ; table_par_sexe si deux clés ; aucune ailleurs", {
   g <- c("table_generation", "exposition_generation", "non_compares_generation", "tests_generation", "ages_generation",
@@ -363,6 +363,16 @@ verifier("table d'exposition : structure seule sous une table de génération, c
       sum(startsWith(section(L_[[n]], "cellules"), c_)) == 1L
   }, NA)
   if (all(e)) TRUE else names(CAS)[!e]
+})
+verifier("table_unique_2024 : sous la table embarquée de ce nom seulement ; ni sous une autre table embarquée, ni sous ses valeurs en table importée", {
+  importee <- suivre(donnees = JEU_L, roles = ROLES_L, tables = list(tv = table_reference(as.data.frame(table_embarquee("Table unique 2024")), "u", "importee", "jeu")))
+  oui <- vapply(VUES, function(v) "table_unique_2024" %in% v, NA)
+  tu <- table_embarquee("Table unique 2024"); d <- as.data.frame(tu); d$qx <- 0.9 * d$qx
+  avant <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), JEU_L, ROLES_L, list(tv = table_reference(d, "m", "importee", "jeu"), av = tu))
+  tous(une = identical(names(CAS)[oui], "generation_ensemble"), autres = all(c("embarquee", "generation") %in% names(CAS)),
+       avant_seule = sum(startsWith(section(lignes_html(ecrire_rapport(avant)), "table_suivie"), "<p>Table embarquée « Table unique 2024 » (fiche/tables_reference) :")) == 1L,
+       importee = !any(grepl("A132-18-1", lignes_html(ecrire_rapport(importee)), fixed = TRUE)),
+       citee = sum(grepl("A132-18-1", L_$generation_ensemble, fixed = TRUE)) == 1L)
 })
 verifier("table_par_sexe, marge sur un seul sexe : la mention renvoie à suivi_table_avec_marge, qui cite dans le rapport la seule table modifiée, et son sexe", {
   a <- section(L_$par_sexe_marge, "avertissements")
