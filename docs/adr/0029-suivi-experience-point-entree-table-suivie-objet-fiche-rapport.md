@@ -539,7 +539,7 @@ Le rapport (#661) choisit ses mentions sur ces valeurs : en ajouter une est une 
 
 **(w) Points (t) et 6.2, précisions de l'étape (3)** (31/12/2026, `architect-approfondi`, Opus, sur `371e587` et l'arbre de (3)). Les bornes `observes_fluctuation_inf` et `observes_fluctuation_sup` sont en `double`, comme dans la validation : ce sont des quantiles, à valeurs entières, manquants hors de la table testée ; `observes`, décompte, reste en `integer`. `suivi/parametres/statuts` décrit les tables que l'objet porte : ses lignes `ages` et `tests` y sont toujours, comme ces tables ; seule `ages/fluctuation` disparaît sans bornes, comme `lignes/bornes`. Que les tests soient produits ou non se lit dans `tests/etat`.
 
-**(x) Point (u) : erreur de Monte-Carlo de la p des signes** (constat de l'audit de l'étape (3), confirmé par `actuary`, 31/12/2026). Dans `tests`, elle vaut √(B p (2 − p)) / (B + 1), et `tests_suivi()` la calcule.
+**(x) Point (u) : erreur de Monte-Carlo de la p des signes** (constat de l'audit de l'étape (3), confirmé par `actuary`, 31/12/2026). *[02/01/2027 : lieu du calcul changé par #666 ; voir (av)]* Dans `tests`, elle vaut √(B p (2 − p)) / (B + 1), et `tests_suivi()` la calcule.
 - **Raison** : cette p est centrale, le double de la plus petite de deux proportions ; son erreur est le double de celle de cette proportion, p/2. La formule de la brique, √(B p (1 − p)) / (B + 1), est celle d'une proportion simple : elle reste juste pour X² et les suites. Pour les signes, elle est trop petite d'un facteur √((2 − p)/(1 − p)), au moins √2 (*vérifié* par simulation : 200 000 tirages, B = 499, p de 0,02 à 0,6). Près de p = 1, la formule corrigée surestime l'erreur, car p est plafonnée à 1.
 - **`statistiques_validation()` n'est pas modifiée** et reste la seule source des statistiques, des p et du tirage. La corriger change des valeurs de R8, R9 et R10 : issue #666. Le calcul de `tests_suivi()` disparaîtra avec elle.
 - R37 et R38, créées ensuite, porteront la bonne valeur.
@@ -777,7 +777,7 @@ Les autres formes de (y) à (ah) relues dans ce diff sont celles de l'ADR. *Ajou
 **(am) Points 5.4 et 6.2, (u) et (ah) : X² du suivi sur des âges regroupés (#667).**
 - **Cause et règle** : ADR 0015, annotation du même jour, (a) et (b). Le suivi n'a pas de règle propre. `tests_suivi()` garde son appel unique ; « sans modification » (point 5.4) et « inchangée » (u) cessent de valoir pour `statistiques_validation()`.
 - **Table `tests`, 13 lignes → 14**, liste fermée. Pour `khi2_pearson`, dans cet ordre : `cellules`, `groupes`, `statistique_regroupee`, `esperance_regroupee_h0`, `p_monte_carlo`. Les lignes `statistique` et `esperance_h0` **disparaissent** ; signes et suites ne changent pas. C'est un retrait dans le contrat partagé « objet résultat », décidé (M1333) : la p renvoie à la statistique qui la donne. L'application n'existe pas, et le rapport rend la table entière : aucun lecteur à reprendre.
-- **`esperance_regroupee_h0`** vient de la brique, comme les autres ; `cellules` reste la seule grandeur propre au suivi. Le calcul de (x), erreur de la p des signes, reste jusqu'à #666.
+- **`esperance_regroupee_h0`** vient de la brique, comme les autres ; `cellules` reste la seule grandeur propre au suivi. Le calcul de (x), erreur de la p des signes, reste jusqu'à #666. *[02/01/2027 : voir (av)]*
 - **`suivi/parametres/seuil_attendus_regroupement`** (10), juste après `replications`, présent que les tests soient produits ou non. Point 6.2 complété ; `VERSION_FICHE_SUIVI` reste 1.
 - **(ah), limite** : le statut de la p et la mention `tests_produite` ne disent plus que la p du X² est trop souvent petite, mais que le regroupement la ramène près du seuil, d'après des simulations. Clé et condition de la mention inchangées.
 - **Précisé par `actuary-approfondi` avant le code** (01/01/2027, spécification, § 16.1) : le statut de `groupes` et la mention `tests_produite` disent aussi que des modalités sous le seuil sont réunies entières, et qu'il n'y a qu'un groupe si le total n'atteint pas 10. Ces textes remplacent ceux des § 9.5 et 9.6.
@@ -879,3 +879,15 @@ Issues : #663, #664. Décisions M1346 à M1349. Branche `claude/suivi-experience
 **Effet sur les résultats** : aucun sur R1 à R38.
 
 Issues : #663, #672. Décisions M1348, M1350, M1351. Branche `claude/suivi-experience-suites` (B79), PR #669.
+
+**Suite, branche B80, 02/01/2027 : (av).** *Rédigée par `architect-approfondi` (Opus, sans Fable), sur `407e9ab1`, avant le code de #666 : elle prend effet avec son commit `moteur:`. **Statut : constat**, suite annoncée en (x) ; aucune décision nouvelle. (a) à (au) ne sont pas réécrits ; deux repères datés sont ajoutés, à (x) et à (am). Source : `docs/recherche/2027-01-02-erreur-monte-carlo-statuts-smr-specification-actuary.md`, § 1 et § 3, valeurs *rapportées*.*
+
+**(av) Points (x) et (am) : l'erreur des p centrales est calculée par `pvaleur_monte_carlo()` (#666).**
+- **Lieu.** La brique commune rend √(B p (2 − p)) / (B + 1) quand le sens est `centrale`, et garde √(B p (1 − p)) / (B + 1) pour une p unilatérale. `tests_suivi()` ne calcule plus rien : il lit la valeur de `statistiques_validation()`, comme pour X² et les suites.
+- **Ce qui cesse de valoir** : en (x), « et `tests_suivi()` la calcule », et « `statistiques_validation()` n'est pas modifiée » pour cette erreur ; en (am), la dernière phrase sur ce calcul. La **formule** de (x) et sa raison restent justes.
+- **Précision sur la surestimation.** Sans ex aequo, la formule surestime l'erreur à partir de p = 0,95 environ, au plus d'un facteur 1,66 ; quand p vaut 1 à chaque tirage à cause des ex aequo, l'erreur réelle tend vers 0 et l'erreur affichée reste √B / (B + 1). Elle la surestime aussi près de la plus petite valeur possible, 2 / (B + 1).
+- **Effet** : R37, R38 et R39 inchangées, la valeur étant redonnée au bit près. Dans la validation, l'erreur des signes et de Wilcoxon change dans R8, R9 et R10 : tableau au commit de #666, visa d'`actuary`. Aucune p, aucun verdict, aucune table finale.
+
+Aucun autre ADR ne cite l'ancienne formule (*vérifié*, `grep` sur `docs/adr/`) ; l'ADR 0015 nomme `pvaleur_monte_carlo()` sans la formule.
+
+Issue : #666. Décision M1326. Branche `claude/magical-ritchie-98ujfe` (B80), PR #675.
