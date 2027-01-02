@@ -5118,9 +5118,11 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
     "des décalages d'âge sont appliqués à l'emploi (Code des assurances, A132-18, huitième alinéa), les taux",
     "lus ici ne sont pas ceux qui sont employés."),
   # Table embarquée de règle propre table_unique seulement (#663 ; texte de regulatory,
-  # 02/01/2027 ; aucun texte réglementaire n'exige ce rappel).
-  table_unique_2024 = paste(
-    "Table embarquée « Table unique 2024 » (fiche/tables_reference) : table unique pour tous les assurés, annexée à",
+  # 02/01/2027 ; aucun texte réglementaire n'exige ce rappel). En deux morceaux, de part et
+  # d'autre du nom de la table, lu dans la fiche et jamais écrit ici (ADR 0023, point 12).
+  table_unique_debut = "Table embarquée « ",
+  table_unique_fin = paste(
+    " » (fiche/tables_reference) : table unique pour tous les assurés, annexée à",
     "l'article A132-18-1 du Code des assurances (arrêté du 18 novembre 2024, JO n° 276 du 22 novembre 2024, texte 17).",
     "Selon cet article, les tarifs des contrats conclus dans les",
     "conditions prévues à l'article L. 911-1 du code de la sécurité sociale peuvent être établis d'après cette table ;",
@@ -5394,6 +5396,17 @@ cles_etats_suivi <- function(prefixe, valeurs, etats) {
   cles
 }
 
+# Nom, lu dans fiche/tables_reference de l'objet `suivi` x, de la table embarquée de règle
+# propre table_unique, suivie ou avant marge ; character(0) s'il n'y en a pas.
+nom_table_unique_suivi <- function(x) {
+  noms <- vapply(lire_chemin(x, c("fiche", "tables_reference"))$valeur, function(t) {
+    nom <- lire_champ(t, "nom")
+    regle <- regle_comparaison_table(structure(list(), nom = nom, statut = lire_champ(t, "statut")))
+    if (identical(regle, "table_unique")) nom else NA_character_
+  }, "")
+  unique(unname(noms[!is.na(noms)]))
+}
+
 # Clés des mentions du document de l'objet `suivi` x (contrôlé), par section, dans
 # l'ordre d'affichage : choix par lecture des paramètres, des drapeaux de
 # fiche/declarations et des états, sans rien évaluer d'autre. Un drapeau qui n'est pas
@@ -5425,9 +5438,6 @@ cles_mentions_suivi <- function(x) {
   generation <- identical(p("axe_table"), "generation")
   code <- lire("fiche", "construction_suivie", "empreintes", "code")
   statuts <- vapply(lire("fiche", "tables_reference"), function(t) lire_champ(t, "statut"), "")
-  # Règle propre lue sur le nom et le statut de chaque élément de fiche/tables_reference.
-  regles <- vapply(lire("fiche", "tables_reference"), function(t)
-    regle_comparaison_table(structure(list(), nom = lire_champ(t, "nom"), statut = lire_champ(t, "statut"))), "")
   unite <- lire("fiche", "unite_observation")
   avertie <- !is.na(lire("fiche", "avertissement_unite"))
   best_estimate <- declare("mention_best_estimate")
@@ -5439,7 +5449,7 @@ cles_mentions_suivi <- function(x) {
       cles_etats_suivi("table_", p("origine"), ORIGINES_TABLE_SUIVIE),
       # Statuts des tables de l'origine « reference » ; aucun sous « construction ».
       if (length(statuts)) cles_etats_suivi("table_", unname(statuts), rev(STATUTS_TABLE)),
-      si(table_unique_2024 = any(regles %in% "table_unique"), table_generation = generation, table_par_sexe = length(p("cle")) == 2L,
+      si(table_unique_debut = length(nom_table_unique_suivi(x)) > 0L, table_generation = generation, table_par_sexe = length(p("cle")) == 2L,
          table_code_manquant = construction && is.na(code)),
       cles_etats_suivi("marge_", p("marge"), MARGES_TABLE_SUIVIE),
       si(marge_avant_inconnue = avec_marge && !avant, marge_neutre = identical(p("marge"), "sans_marge") && avant,
@@ -5475,7 +5485,8 @@ cles_mentions_suivi <- function(x) {
 
 # Corps HTML de la section k de SECTIONS_RAPPORT_SUIVI : mentions, puis tableaux des
 # racines. `m` : textes ; `cles` : cles_mentions_suivi(x). Deux textes sont lus dans
-# l'objet, non dans `m` : suivi/parametres/definition_attendus et hypothese_nulle.
+# l'objet, non dans `m` : suivi/parametres/definition_attendus et hypothese_nulle ; deux
+# mentions en deux morceaux (<clé>_debut, <clé>_fin) entourent une valeur de la fiche.
 corps_section_suivi <- function(x, k, m, cles) {
   id <- .subset2(SECTIONS_RAPPORT_SUIVI, "section")[k]
   racines <- .subset2(.subset2(SECTIONS_RAPPORT_SUIVI, "racines"), k)
@@ -5489,6 +5500,8 @@ corps_section_suivi <- function(x, k, m, cles) {
       chemin <- "fiche/declarations/changement_selection"
       paragraphe(m[[cle]], texte_valeurs(lire_chemin(x, strsplit(chemin, "/", fixed = TRUE)[[1L]])$valeur, chemin)$texte,
                  m[["selection_fin"]])
+    } else if (identical(cle, "table_unique_debut")) {
+      paragraphe(m[[cle]], nom_table_unique_suivi(x), m[["table_unique_fin"]])
     } else paragraphe(m[[cle]])
   hypothese <- if (identical(id, "tests")) lu("hypothese_nulle")
   c(if (identical(id, "portee")) c(paragraphe(m[["portee"]]), paragraphe(lu("definition_attendus"))),
