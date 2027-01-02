@@ -294,9 +294,13 @@
 #  non bornes démontrées.
 #
 #  Extension B78 (préparation de l'étape (R) ; #661 ; ADR 0029, seconde
-#  annotation, (ae) et (ai)) : mode `b78`, règle des dix fois sur les 39 clés du
+#  annotation, (ae) et (ai)) : mode `b78`, règle des dix fois sur les 40 clés du
 #  suivi d'expérience (clés de TOLERANCES sous `suivi/` et `fiche/plan/suivi/`),
-#  avant la création de R37 et R38. Plans de plans_suivi_reference() ; objets
+#  plans R37 à R39. La mesure de B78, faite avant la création de R37 et R38,
+#  portait sur 39 clés et sur ces deux plans ; s'y ajoutent depuis la clé
+#  suivi/parametres/seuil_attendus_regroupement (#667) et le plan R39 (#663 ;
+#  TGH05 et TGF05 embarquées, une table par sexe, entrée
+#  suivi_generation_reference). Plans de plans_suivi_reference() ; objets
 #  nominaux recalculés (aucun fichier), contrôlés reproductibles ; vingt-trois
 #  permutations (GRAINES_497, même permuter()) des lignes de l'entrée du suivi et,
 #  pour R38, sous la même graine, de l'entrée de R25, dont la construction suivie est
@@ -442,7 +446,7 @@ cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)"
     else if (MODE_B59) "b59 (classes de tolérance des doubles nouveaux de R25 à R27 et des six clés provisoires de R21 ; étape P4 de B59)"
     else if (MODE_B65) "b65 (règle des dix fois sur les 23 clés nouvelles de brass et glm_reference et les deux bornes asymptotiques élargies, plans R28 et R29 ; étape (R) de B65)"
     else if (MODE_B76) "b76 (clés marge/ sur le plan de R36, expositions perturbées à tirages inchangés ; étape (4d) de B76)"
-    else if (MODE_B78) "b78 (règle des dix fois sur les 39 clés du suivi d'expérience, plans R37 et R38 ; préparation de l'étape (R) de B78)"
+    else if (MODE_B78) "b78 (règle des dix fois sur les 40 clés du suivi d'expérience, plans R37 à R39 ; extension B78, clé de #667 et plan R39 de #663)"
     else "(g) 4 de l'annotation du 26/11/2026", "\n")
 if (MODE_B76) {
   cat(sprintf("Graines du bruit des expositions : %s ; amplitude relative : %g ; générateur : sous_graine(), runif()\n",
@@ -940,7 +944,7 @@ if (MODE_B78) {
   ENTREES <- entrees_des_plans(tous_plans_reference()[c(unlist(lapply(PLANS_B78, function(p) p$construction_suivie)), names(PLANS_B78))])
   CLES_MESUREES <- grep("^(suivi|fiche/plan/suivi)/", names(TOLERANCES), value = TRUE)
   CLES_B78_ECARTS <- c(paste0("suivi/resultat/lignes/", c("ecart", "ecart_borne_inf", "ecart_borne_sup")), "suivi/resultat/ages/ecart")
-  stopifnot(length(CLES_MESUREES) == 39L, all(CLES_B78_ECARTS %in% CLES_MESUREES))
+  stopifnot(length(CLES_MESUREES) == 40L, all(CLES_B78_ECARTS %in% CLES_MESUREES))
   cat(sprintf("Plans : %s ; clés mesurées : %d\n", paste(names(PLANS_B78), collapse = ", "), length(CLES_MESUREES)))
 
   # Objets aplatis de tous les plans, entrées permutées sous `graine` (NULL : ordre reçu).
@@ -960,7 +964,7 @@ if (MODE_B78) {
   NOM <- aplatir_b78()
   verifier("b78 : objets nominaux reproductibles (seconde exécution identique, chemins, types et valeurs)", identical(NOM, aplatir_b78()))
   sans <- lapply(NOM, doubles_sans_tolerance)
-  verifier("b78 : aucun double sans classe de tolérance dans R37 et R38 (TOLERANCES de l'arbre)", !length(unlist(sans)))
+  verifier("b78 : aucun double sans classe de tolérance dans R37 à R39 (TOLERANCES de l'arbre)", !length(unlist(sans)))
 
   rangs <- list(); normes <- list(); n_structure <- 0L
   for (graine in graines) {
@@ -985,7 +989,7 @@ if (MODE_B78) {
   tab <- do.call(rbind, rangs); rownames(tab) <- NULL
   normes <- do.call(rbind, normes)
 
-  cat("\nRègle des dix fois (écart relatif max |a - b| / max(|a|, |b|) sur les permutations et les deux plans ; marge = classe / écart) :\n")
+  cat("\nRègle des dix fois (écart relatif max |a - b| / max(|a|, |b|) sur les permutations et les trois plans ; marge = classe / écart) :\n")
   cat(sprintf("%-3s %-55s %-8s %-10s %-22s %s\n", "n", "clé", "classe", "écart", "marge", "maximum"))
   res <- do.call(rbind, lapply(seq_along(CLES_MESUREES), function(i) {
     cle <- CLES_MESUREES[i]
@@ -1008,7 +1012,7 @@ if (MODE_B78) {
   relatives <- res[!(res$cle %in% CLES_B78_ECARTS), , drop = FALSE]
   insuffisantes <- c(relatives$cle[is.na(relatives$hors) | relatives$hors | (relatives$tol > 0 & !is.na(relatives$marge) & relatives$marge < 10)],
                      CLES_B78_ECARTS[1e-10 / maxima < 10])
-  verifier("b78 : chaque clé mesurée portée par un chemin au moins de R37 ou R38", all(res$chemins > 0L))
+  verifier("b78 : chaque clé mesurée portée par un chemin au moins de R37, R38 ou R39", all(res$chemins > 0L))
   verifier("b78 : différences de structure sous permutation = 0", n_structure == 0L)
   verifier("b78 : chaque clé dans sa classe à marge >= 10, les quatre écarts O - A à l'échelle des attendus (clé exacte : aucun écart)",
            if (!length(insuffisantes)) TRUE else paste(insuffisantes, collapse = ", "))
