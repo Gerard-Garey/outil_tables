@@ -273,9 +273,19 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    zone_fermee_best_estimate_quantile, table_apres_marge_quantile et
 #    table_du_moment_quantile ajoutées, soit 213 entrées ; les 207 autres
 #    inchangées, MD5 sans les six ajouts
-#    d4872390234e0fc4df1537631e28d006) : ec2ca962d42be8fce3353e6b3530451e.
+#    d4872390234e0fc4df1537631e28d006) : ec2ca962d42be8fce3353e6b3530451e ;
+#  - reporté à #667 (validation_hypotheses_tests, validation_monte_carlo et
+#    validation_monte_carlo_positionnee : X2 et G2 de Monte-Carlo sur des cellules
+#    regroupées ; les 210 autres entrées inchangées) :
+#    2b4361aeee68bba97a5e197d3d484b4c ;
+#  - reporté à #650 (validation_h0_lissee, validation_hypotheses_tests_lissee,
+#    validation_positionnee_ajustee, validation_h0_positionnee_ajustee et
+#    validation_hypotheses_tests_positionnee_ajustee : signes, suites et Wilcoxon après
+#    ajustement ; les 208 autres entrées inchangées, même MD5 sans les cinq
+#    avant et après, ffd86e592c3061a381668207b3bcd445) :
+#    826556a316e740695d7c810a28378376.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "ec2ca962d42be8fce3353e6b3530451e"
+MD5_MENTIONS_RAPPORT <- "826556a316e740695d7c810a28378376"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

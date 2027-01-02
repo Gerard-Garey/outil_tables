@@ -68,7 +68,8 @@
 #    points 2.1 et 3 ; #643) ;
 #  - suivre_experience() : point d'entrée du suivi d'expérience (E2.18 ; ADR
 #    0029 ; #658) : valider_plan_suivi() et controler_entrees_suivi(), étapes
-#    donnees et exposition par executer_etape(), calculer_suivi() (module
+#    donnees et exposition par executer_etape() (sous une table de génération,
+#    exposition_generation_suivi(), #663), calculer_suivi() (module
 #    validation), objet `suivi` et sa fiche (module rapport) ; exporté ;
 #  - rejouer_fiche() : rejeu outillé d'une fiche (E3.7 ; ADR 0012, point 3 ;
 #    #86), de construction ou de suivi (ADR 0029, point 10.4 ; #661) :
@@ -1712,8 +1713,8 @@ controler_tables_rejeu <- function(fiche_tables, tables_reference, code_fiche, e
       refuser("construire_table", "empreinte_table_discordante",
               formuler(paste("Empreinte de la table de clé « %s » discordante : %s lue dans fiche/tables_reference",
                              "(nom « %s », statut « %s »), %s recalculée sur la table %s. L'empreinte porte sur la",
-                             "représentation « %s » du contenu de la table (âge, sexe, année si présente, q_x ; lignes",
-                             "dans l'ordre canonique) : une seule valeur de q_x différente au dernier bit suffit à la",
+                             "représentation « %s » du contenu de la table (âge, sexe, année ou génération si présente, q_x ;",
+                             "lignes dans l'ordre canonique) : une seule valeur de q_x différente au dernier bit suffit à la",
                              "changer. La table est une entrée %s : l'effet d'une autre table se mesure",
                              "par %s, non par le rejeu.%s"),
                        citer(k), citer(e$empreinte), citer(e$nom), citer(e$statut), citer(calculee), origine,
@@ -2944,12 +2945,14 @@ valider_plan_suivi <- function(plan) {
 
 # Plan de suivi canonique : `observation`, plan canonique de la partie
 # « observation » (canoniser_plan()), puis les champs propres au suivi, éléments
-# dans l'ordre des constantes ; graine integer. Idempotent.
+# dans l'ordre des constantes, clés d'une table par sexe dans celui de MODALITES_SEXE ;
+# graine integer. Idempotent.
 canoniser_plan_suivi <- function(plan, observation) {
   p <- observation[intersect(CHAMPS_OBSERVATION_SUIVI, names(observation))]
   if ("graine" %in% names(plan)) p[["graine"]] <- as.integer(plan[["graine"]])
   s <- plan[["suivi"]]
   s[["table"]] <- s[["table"]][intersect(PARAMETRES_TABLE_SUIVIE, names(s[["table"]]))]
+  for (k in intersect(c("cle", "avant_marge"), names(s[["table"]]))) s[["table"]][[k]] <- ranger_cles_suivi(s[["table"]][[k]])
   p[["suivi"]] <- s[intersect(PARAMETRES_SUIVI, names(s))]
   p[["declarations"]] <- canoniser_declarations_suivi(plan[["declarations"]])
   p[intersect(CHAMPS_PLAN_SUIVI, names(p))]
@@ -3073,7 +3076,8 @@ controler_plan_roles_suivi <- function(donnees, roles, plan, provenance) {
 
 # Contrôle des entrées du suivi, une fois, avant toute étape. Ordre : première
 # couche, controler_plan_roles_suivi() ; origine de la table et arguments ; tables de
-# référence (contrôle 1.3) ou construction ; clés de la table. Rend les valeurs de
+# référence (contrôle 1.3) ou construction ; clés de la table ; date de naissance sous
+# une table de génération. Rend les valeurs de
 # controler_plan_roles_suivi(), plus suivie (table suivie), lus (valeurs lues dans la
 # construction, ou NULL) et tables_fiche.
 controler_entrees_suivi <- function(donnees, roles, plan, provenance, tables_reference, construction) {
@@ -3096,16 +3100,46 @@ controler_entrees_suivi <- function(donnees, roles, plan, provenance, tables_ref
             list(origine = origine, argument = argument[[autre]]))
   tables_fiche <- lus <- NULL
   if (identical(origine, "reference")) {
-    tables_fiche <- controler_tables_reference(tables_reference, ps, PARAMETRES_CLE_TABLE_SUIVI)
+    # cles_citees() lit des clés sans noms : ceux des sexes sont ôtés pour ce contrôle.
+    cites <- ps
+    cites[["suivi"]][["table"]] <- lapply(t, unname)
+    tables_fiche <- controler_tables_reference(tables_reference, cites, PARAMETRES_CLE_TABLE_SUIVI)
+    # Une table, ou une liste nommée par sexe.
+    lues <- function(k) if (length(k) > 1L) lapply(k, function(n) table_citee(tables_reference, n))
+                        else if (length(k)) table_citee(tables_reference, k)
     avant <- t[["avant_marge"]]
-    suivie <- table_suivie_reference(table_citee(tables_reference, t[["cle"]]), t[["cle"]],
-                                     if (length(avant)) table_citee(tables_reference, avant), avant, t[["marge"]])
+    suivie <- table_suivie_reference(lues(t[["cle"]]), t[["cle"]], lues(avant), avant, t[["marge"]])
   } else {
     lus <- controler_construction_suivie(construction, e$p$transition$code, e$conv$retenue)
     suivie <- table_suivie_construction(lus)
   }
   controler_cles_suivies(suivie$forme, ps[["segmentation"]])
+  if (identical(suivie$forme$axe, "generation") && !("date_naissance" %in% names(roles)))
+    refuser("suivi", "generation_sans_date_naissance",
+            formuler(paste("Suivi d'expérience : %s de génération, et les observations, de",
+                           "recette « %s », ne portent pas la date de naissance : l'année de naissance n'est pas connue, et elle",
+                           "n'est jamais déduite de l'âge. Passer des observations en lignes, avec le rôle date_naissance, ou",
+                           "suivre une table du moment."),
+                     if (length(suivie$cle) > 1L) formuler("les tables de clés %s sont des tables", liste_guillemets(suivie$cle))
+                     else formuler("la table de clé « %s » est une table", citer(suivie$cle)), citer(e$recette$recette)),
+            list(cle = suivie$cle, recette = e$recette$recette))
   c(e, list(suivie = suivie, lus = lus, tables_fiche = tables_fiche))
+}
+
+# Étape `exposition` d'un suivi sous une table de génération (ADR 0029, point 4.1) :
+# l'année de naissance y est une clé interne de segmentation. Colonne et clé ne sont
+# posées que pour cette étape : l'étape `donnees` et le plan de l'état rendu sont ceux
+# reçus. executer_etape() et le module exposition ne sont pas modifiés ;
+# construire_table() ne passe jamais cette clé.
+exposition_generation_suivi <- function(etat) {
+  e <- etat
+  e[["etapes"]][["donnees"]][["resultat"]][["observations"]] <-
+    observations_generation(etat[["etapes"]][["donnees"]][["resultat"]][["observations"]])
+  e[["plan"]][["segmentation"]] <- c(etat[["plan"]][["segmentation"]], CLE_GENERATION_SUIVI)
+  e <- executer_etape("exposition", e)
+  e[["etapes"]][["donnees"]] <- etat[["etapes"]][["donnees"]]
+  e[["plan"]] <- etat[["plan"]]
+  e
 }
 
 # Un refus d'une fonction partagée avec construire_table(), levé pendant un suivi
@@ -3135,7 +3169,9 @@ suivre_experience <- function(donnees, roles, plan, provenance = NULL, tables_re
 
   # Étapes d'observation : celles de la construction, par executer_etape().
   etat <- c(list(donnees = donnees, roles = roles, plan = entrees$plan, entrees = entrees, ponderation_x = NULL), etat_vide())
-  for (nom in ETAPES_SUIVI) etat <- executer_etape(nom, etat)
+  generation <- identical(entrees$suivie$forme$axe, "generation")
+  for (nom in ETAPES_SUIVI)
+    etat <- if (generation && nom == "exposition") exposition_generation_suivi(etat) else executer_etape(nom, etat)
   etapes <- etat[["etapes"]]
   pe <- etapes[["exposition"]][["parametres"]]
   s <- calculer_suivi(etapes[["exposition"]][["resultat"]][["exposition"]], segmentation = plan[["segmentation"]],

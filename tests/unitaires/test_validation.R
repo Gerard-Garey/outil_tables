@@ -48,11 +48,13 @@ tous <- function(...) {
 
 # --- A. Constantes et catalogue (valeur calculée à la main) -----------------------
 
-verifier("A constantes : RELATIONS_TABLE (positionnee = NA_integer_, lu du positionnement, #588, P2 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167, puis comparaison, #524)",
+verifier("A constantes : RELATIONS_TABLE (positionnee = NA_integer_, lu du positionnement, #588, P2 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, SEUIL_ATTENDUS_REGROUPEMENT = 10 et TOLERANCE_SEUIL_REGROUPEMENT = 1e-10 (#667), TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167, puis comparaison, #524)",
          identical(tablexp:::RELATIONS_TABLE, c(independante = 0L, ajustee_hors_outil = NA_integer_,
                                                   positionnee = NA_integer_, lissee = NA_integer_)) &&
            identical(tablexp:::CONVENTIONS_VALIDATION, "dernier_anniversaire") &&
            identical(tablexp:::N_MAX_WILCOXON_EXACT, 1000) && identical(tablexp:::N_MAX_RUNS_EXACT, 10000) &&
+           identical(tablexp:::SEUIL_ATTENDUS_REGROUPEMENT, 10) &&
+           identical(tablexp:::TOLERANCE_SEUIL_REGROUPEMENT, 1e-10) &&
            identical(tablexp:::TOLERANCE_RESIDU_NUL, 1e-10) &&
            identical(tablexp:::PARAMETRES_CLE_TABLE,
                      c("etapes/positionnement/table_reference", "etapes/coherence_regularite/tables_reference",
@@ -224,11 +226,13 @@ verifier("aucun résidu non nul (E = 2, mu~ = 0,5, D = A = 1 partout) : p de Mon
 })
 # Plafond de la loi exacte des suites (M2 de l'audit de #4 ; valeur calculée à
 # la main) : somme des n = 10 000 produite, 10 001 -> NA, effectif_au_dela_n_max,
-# asymptotique et Monte-Carlo produites.
+# asymptotique et Monte-Carlo produites ; séquences de 100 cellules au plus (une
+# loi par séquence sur un tel effectif, en cas de régression, bloquerait le test).
 for (nr in c(10000, 10001))
   verifier(sprintf("suites : %d résidus non nuls -> p exacte %s ; asymptotique et Monte-Carlo produites", nr,
                    if (nr > 10000) "NA (effectif_au_dela_n_max)" else "produite"), {
-    s <- stat_j(rep(1, nr), rep(0.5, nr), rep(c(0L, 1L), length.out = nr), B = 1)$statistiques
+    s <- sv(rep(c(0L, 1L), length.out = nr), rep(1, nr), rep(-expm1(-0.5), nr), rep(0.5, nr), rep(0.5, nr), rep("retenue", nr),
+            rep(1:101, each = 100L, length.out = nr), seq_len(nr), 0.95, "independante", 1, 1L)$statistiques
     e <- etat_de(s, c("runs/p_exacte", "runs/p_asymptotique", "runs/p_monte_carlo"))
     if (nr > 10000) identical(e, c("effectif_au_dela_n_max", "produite", "produite")) && is.na(valeur(s, "runs/p_exacte"))
     else all(e == "produite") && !is.na(valeur(s, "runs/p_exacte"))
@@ -252,6 +256,118 @@ verifier("J4 : séquences (1, 1) et (3, 1) -> P(R = 4) = P(R = 5) = 0,5", {
 for (nn in list(c(5, 4), c(7, 2), c(1, 6), c(6, 6)))
   verifier(sprintf("J4 : loi des suites (%d, %d) égale à l'énumération (combn)", nn[1L], nn[2L]),
            proche(tablexp:::loi_runs(nn[1L], nn[2L])[-1L], runs_enum(nn[1L], nn[2L]), 1e-12, 0))
+
+# --- C bis. Loi des suites après ajustement (#650 ; M1335 ; spécification du
+#     01/01/2027, § 5.2 et 10) : signes indépendants de probabilité P(X_c > A_c),
+#     sachant n+. Référence : énumération de toutes les suites de signes.
+
+runs_enum_attendus <- function(A, n1) {
+  n <- length(A)
+  p <- stats::ppois(floor(A * (1 + 1e-10)), A, lower.tail = FALSE)
+  q <- stats::ppois(ceiling(A * (1 - 1e-10)) - 1, A)
+  g <- as.matrix(expand.grid(rep(list(c(FALSE, TRUE)), n)))
+  w <- apply(g, 1L, function(s) prod(ifelse(s, p, q))) * (rowSums(g) == n1)
+  r <- apply(g, 1L, function(s) 1 + sum(s[-1L] != s[-n]))
+  vapply(seq_len(n), function(k) sum(w[r == k]), 0) / sum(w)
+}
+# Loi P(R = 1), P(R = 2)..., complétée à la longueur n.
+loi_attendus <- function(A, n1) {
+  l <- tablexp:::loi_runs_sequence(tablexp:::cotes_signes(A), n1)[-1L]
+  c(l, numeric(length(A) - length(l)))
+}
+A_650 <- c(0.01, 0.01, 25, 25, 25, 25)
+verifier("#650 loi des suites sur les attendus : A = (0,01 ; 0,01 ; 25 x 4), n+ = 2 -> P(R <= 3) = 0,496511722487881 (valeur de la spécification), 0,4 sous les ordres équiprobables ; égale à l'énumération des 64 suites de signes", {
+  l <- loi_attendus(A_650, 2)
+  tous(spec = proche(sum(l[1:3]), 0.496511722487881, 1e-14, 0), actuelle = proche(sum(tablexp:::loi_runs(2, 4)[1:4]), 0.4, 1e-14, 0),
+       enum = proche(l, runs_enum_attendus(A_650, 2), 0, 1e-14))
+})
+verifier("#650 loi des suites sur les attendus, attendus de 0,003 à 60, dont des entiers, tous les n+ de 1 à n - 1 : égale à l'énumération à 1e-14 près", {
+  e <- vapply(list(c(0.3, 7, 1, 60, 0.003), c(2, 0.5, 3.7, 12, 0.08, 1, 5, 30.2)), function(A)
+    max(vapply(seq_len(length(A) - 1L), function(k) max(abs(loi_attendus(A, k) - runs_enum_attendus(A, k))), 0)), 0)
+  if (all(e < 1e-14)) TRUE else paste("écarts :", paste(signif(e, 3), collapse = " "))
+})
+verifier("#650 probabilités égales : loi égale à loi_runs() à 1e-14 près, n = 2, 9, 40 et 110, cotes de -300 à 3 (résultat exact : une constante ajoutée aux cotes ne change rien)", {
+  e <- unlist(lapply(c(2, 9, 40, 110), function(n) lapply(unique(c(1, n %/% 2, n - 1)), function(k) vapply(c(-300, -2, 0, 3), function(u) {
+    l <- tablexp:::loi_runs_sequence(rep(u, n), k); r <- tablexp:::loi_runs(k, n - k)
+    max(abs(c(l, numeric(length(r) - length(l))) - r))
+  }, 0))))
+  if (length(e) == 40L && all(e < 1e-14)) TRUE else paste("écart maximal :", signif(max(e), 3))
+})
+verifier("#650 séquence vide, n+ = 0 et n+ = n : loi certaine (R = 0, R = 1), moments exacts, variance identical() à 0 ; (1, 1) : R = 2, variance identical() à 0", {
+  s <- tablexp:::loi_runs_sequence
+  m <- function(l, R) tablexp:::moments_lois_runs(list(l), R)
+  identical(s(numeric(0), 0), 1) && identical(s(c(-1, 2, 0), 0), c(0, 1)) && identical(s(c(-1, 2, 0), 3), c(0, 1)) &&
+    identical(s(c(-3, 2), 1), c(0, 0, 1)) && identical(m(c(0, 1), 1), list(esperance = 1, variance = 0, ecart = 0)) &&
+    identical(m(c(0, 0, 1), 2), list(esperance = 2, variance = 0, ecart = 0))
+})
+verifier("#650 cotes des signes : un attendu entier à l'arrondi près (A = 1, 3, 25, 1000, plus ou moins un et mille ulp) ne change pas de côté (écart au plus 1e-10) ; finies pour A = 1e-100 et 4,9e-324 ; attendu nul -> erreur de programmation", {
+  f <- tablexp:::cotes_signes
+  d <- vapply(c(1, 3, 25, 1000), function(a) max(abs(f(a * (1 + c(-1000, -1, 1, 1000) * .Machine$double.eps)) - f(a))), 0)
+  e <- tryCatch({ f(c(1, 0)); "" }, error = conditionMessage)
+  tous(entiers = if (all(d < 1e-10)) TRUE else paste(signif(d, 3), collapse = " "),
+       infimes = proche(f(c(1e-100, 4.9406564584124654e-324)), log(c(1e-100, 4.9406564584124654e-324)), 1e-14, 0),
+       nul = if (grepl("erreur de programmation", e, fixed = TRUE)) TRUE else paste("message :", e))
+})
+verifier("#650 R presque certain (A = 1e-100 ; 25 ; 25, signes - + +) : espérance 2, variance et écart voisins de 1e-100, statistique -1,03e-50 et non un quotient d'arrondis ; attendus infimes nombreux : loi finie, de somme 1", {
+  l <- tablexp:::lois_runs_attendus(c(-1, 1, 1), c(1e-100, 25, 25), rep(1L, 3))
+  m <- tablexp:::moments_lois_runs(l, 2)
+  # P(R = 3 | n+ = 2) = cote de 1e-100 / cote de 25, au premier ordre ; suite + - +
+  # comprise dans R = 3, + + - dans R = 2.
+  p3 <- 1e-100 * stats::ppois(24, 25) / stats::ppois(25, 25, lower.tail = FALSE)
+  g <- tablexp:::loi_runs_sequence(tablexp:::cotes_signes(c(rep(1e-100, 30), rep(25, 10))), 15)
+  tous(esperance = if (identical(m$esperance, 2)) TRUE else "espérance", variance = proche(m$variance, p3, 1e-12, 0),
+       statistique = proche(m$ecart / sqrt(m$variance), -sqrt(p3), 1e-12, 0),
+       infimes = if (all(is.finite(g)) && abs(sum(g) - 1) < 1e-14) TRUE else "loi non finie ou de somme différente de 1")
+})
+verifier("#650 deux séquences et résidus nuls retirés : loi de R égale à la convolution des lois de chaque séquence, espérance et variance sommées (énumération)", {
+  A <- c(A_650, 3, 0.2, 8, 1.5); sg <- c(-1, -1, 1, -1, 1, -1, 1, -1, 0, 1); sq <- rep(c(7L, 2L), c(6L, 4L))
+  l <- tablexp:::lois_runs_attendus(sg, A, sq)
+  a <- runs_enum_attendus(A_650, 2); b <- runs_enum_attendus(c(3, 0.2, 1.5), 2)
+  s <- outer(1:6, 1:3, "+"); loi <- vapply(1:9, function(k) sum(outer(a, b)[s == k]), 0)
+  m <- tablexp:::moments_lois_runs(l, 8); e <- sum(1:9 * loi)
+  co <- tablexp:::convoluer_lois_runs(l)[-1L]
+  tous(loi = proche(c(co, numeric(9L - length(co))), loi, 0, 1e-14),
+       moments = proche(unlist(m), c(e, sum((1:9 - e)^2 * loi), 8 - e), 1e-13, 0))
+})
+
+# Aiguillage par relation et méthode, et attendus entiers à l'arrondi près (audit de
+# #650, C1 et C2) : un segment, six cellules, signes - - - + + -, somme D = somme A.
+cellules_650 <- function(A, D, relation, methode = NULL, p = NULL)
+  tablexp:::statistiques_validation(D, rep(1000, length(A)), -expm1(-A / 1000), A / 1000, A, rep("retenue", length(A)),
+                                    rep(1L, length(A)), seq_along(A), 0.95, relation, 9, 1L,
+                                    segment = if (relation == "positionnee") rep(1L, length(A)),
+                                    somme_ddl = if (relation == "lissee") 0, etat_de = "tete",
+                                    methode_positionnement = methode, parametres_estimes = p)$statistiques
+A_AIGUILLAGE <- c(0.2, 0.3, 12, 10, 15, 9.5)
+D_AIGUILLAGE <- c(0, 0, 10, 14, 16, 7)
+verifier("#650 aiguillage de la loi des suites : sous smr, comme sous independante, loi des ordres équiprobables (n+ = 2, n- = 4, R = 3 : espérance 11/3, variance 8/9, p exacte 0,4 ; valeur calculée à la main) ; après brass, glm_reference et sous lissee, loi sur les attendus (énumération), p exacte différente", {
+  v <- function(s) valeur(s, paste0("runs/", c("runs", "esperance", "variance", "p_exacte")))
+  l <- runs_enum_attendus(A_AIGUILLAGE, 2); e <- sum(1:6 * l)
+  attendus <- c(3, e, sum((1:6 - e)^2 * l), sum(l[1:3]))
+  u <- function(...) v(cellules_650(A_AIGUILLAGE, D_AIGUILLAGE, ...))
+  tous(smr = proche(u("positionnee", "smr", 1L), c(3, 11 / 3, 8 / 9, 0.4), 1e-13, 0),
+       independante = proche(u("independante"), c(3, 11 / 3, 8 / 9, 0.4), 1e-13, 0),
+       brass = proche(u("positionnee", "brass", 2L), attendus, 1e-13, 0),
+       glm_reference = proche(u("positionnee", "glm_reference", 3L), attendus, 1e-13, 0),
+       lissee = proche(u("lissee"), attendus, 1e-13, 0),
+       distinctes = if (abs(attendus[4L] - 0.4) > 0.01) TRUE else "les deux lois ne se distinguent pas sur ce cas")
+})
+verifier("#650 signes/esperance_positifs_h0 : somme des P(X_c > A_c), X_c de Poisson(A_c), après brass, glm_reference, sous lissee et independante ; X_c de Bin(O_s, A_c / A_s) sous smr ; un attendu entier à deux ulp près, par défaut ou par excès, garde la valeur de l'entier (A = 12 et 10)", {
+  # Référence : sommes des probabilités de x > A, les entiers comptés comme tels.
+  poisson <- sum(vapply(A_AIGUILLAGE, function(a) 1 - sum(stats::dpois(0:floor(a), a)), 0))
+  binomiale <- sum(vapply(A_AIGUILLAGE, function(a) 1 - sum(stats::dbinom(0:floor(a), 47, a / 47)), 0))
+  u <- function(A, ...) valeur(cellules_650(A, D_AIGUILLAGE, ...), "signes/esperance_positifs_h0")
+  ecarts <- c(exact = 0, defaut = -2, exces = 2) * .Machine$double.eps
+  r <- vapply(ecarts, function(d) {
+    A <- A_AIGUILLAGE; A[3:4] <- A[3:4] * (1 + d)
+    c(u(A, "positionnee", "brass", 2L), u(A, "positionnee", "glm_reference", 3L), u(A, "lissee"), u(A, "independante"),
+      u(A, "positionnee", "smr", 1L))
+  }, numeric(5L))
+  tous(construit = if (floor(12 * (1 + ecarts[["defaut"]])) == 11 && floor(10 * (1 + ecarts[["defaut"]])) == 9) TRUE
+                   else "attendus entiers par défaut non construits",
+       valeurs = proche(as.vector(r), rep(c(rep(poisson, 4L), binomiale), 3L), 1e-12, 0),
+       distinctes = if (abs(poisson - binomiale) > 0.001) TRUE else "les deux lois ne se distinguent pas sur ce cas")
+})
 
 # --- D. J5 : Monte-Carlo (identité exacte ; constat de simulation) -----------------
 
@@ -890,4 +1006,100 @@ verifier("#217, mutation : annees_groupe() remplacée dans l'espace de noms par 
       grepl("aucune erreur pour 3 années et n_g = 2", r_mutee, fixed = TRUE) &&
       identical(get("annees_groupe", envir = ns), ancienne) && bindingIsLocked("annees_groupe", ns)) TRUE else
     paste("mutée :", paste(r_mutee, collapse = ""), "| vraie :", paste(r_vraie, collapse = ""))
+})
+
+# --- X2 et G2 de Monte-Carlo sur des cellules regroupées (#667) ----------------------
+# Spécification du 01/01/2027 (docs/recherche/), § 4 et 10. Natures : valeur calculée à
+# la main (groupes, statistiques) ; propriétés sur des tirages ; recalcul indépendant sur
+# le même flux de réplications ; valeurs relevées sur la version d'avant #667 (dcc366d)
+# pour les lignes inchangées. Relation positionnee : test_validation_positionnee.R.
+
+regr <- function(A, sequence = rep(1L, length(A)), seuil = 10) tablexp:::regrouper_cellules(A, sequence, seuil)
+verifier("regrouper_cellules() (valeurs calculées à la main) : âge le plus élevé d'abord, reste joint au dernier groupe fermé ; égalité au seuil ; total égal au seuil ; séquence sous le seuil jointe au dernier groupe formé ; séquences sous le seuil réunies entières ; tout sous le seuil -> un groupe ; une cellule ; aucune ; reste gardé dans sa séquence ; seuil atteint à 1e-10 près", {
+  cas <- list(
+    reste = list(c(6, 4, 8, 9, 3, 5, 7), rep(1L, 7L), c(3L, 3L, 3L, 2L, 2L, 1L, 1L)),
+    egalite = list(c(10, 4, 6), rep(1L, 3L), c(2L, 1L, 1L)),
+    j1 = list(c(0.5, 2, 4, 3.5), rep(1L, 4L), rep(1L, 4L)),
+    seconde_sous = list(c(6, 6, 12, 2, 3), c(1L, 1L, 1L, 2L, 2L), c(2L, 2L, 1L, 2L, 2L)),
+    trois_sous = list(c(3, 4, 2, 3, 1, 1, 15), c(1L, 1L, 2L, 2L, 3L, 3L, 4L), c(rep(2L, 6L), 1L)),
+    # Séquences 1 et 2 réunies (12), puis 3 et 4 (11) : deux groupes après celui de 5.
+    deux_reunions = list(c(3, 4, 5, 6, 5, 20), c(1L, 1L, 2L, 3L, 4L, 5L), c(2L, 2L, 2L, 3L, 3L, 1L)),
+    # Séquences sous le seuil après une séquence déjà groupée : réunies entre elles.
+    apres_un_groupe = list(c(20, 3, 4, 5), c(1L, 2L, 2L, 3L), c(1L, 2L, 2L, 2L)),
+    # Égalité au seuil sur des séquences réunies : 4 + 6 = 10 ferme, puis 3 + 8.
+    egalite_reunion = list(c(4, 6, 3, 8, 20), 1:5, c(2L, 2L, 3L, 3L, 1L)),
+    # Le reste d'une séquence reste dans sa séquence.
+    reste_propre = list(c(4, 12, 15, 11), c(1L, 1L, 2L, 2L), c(1L, 1L, 3L, 2L)),
+    # Seuil atteint à l'arrondi près, tolérance relative de 1e-10 : dans une séquence
+    # (le cumul de cent fois 0,1 est inférieur à 10 en double) et sur des séquences réunies.
+    arrondi_sequence = list(c(rep(0.1, 100L), 12), rep(1:2, c(100L, 1L)), rep(1:2, c(100L, 1L))),
+    arrondi_reunion = list(c(8.2, 0.1, 1.7, 12), 1:4, c(2L, 2L, 2L, 1L)),
+    dans_tolerance = list(c(10 * (1 - 1e-12), 12), 1:2, 1:2),
+    hors_tolerance = list(c(10 * (1 - 1e-8), 12), 1:2, c(1L, 1L)),
+    tout_sous = list(c(1, 1, 2, 2), c(1L, 1L, 2L, 2L), rep(1L, 4L)),
+    une = list(0.3, 1L, 1L), aucune = list(numeric(0), integer(0), integer(0)))
+  ko <- names(cas)[!vapply(cas, function(k) identical(regr(k[[1L]], k[[2L]]), k[[3L]]), NA)]
+  if (length(ko)) paste("écart :", paste(ko, collapse = ", ")) else TRUE
+})
+verifier("regrouper_cellules() (propriétés, 300 tirages, attendus multiples de 1/64 : sommes exactes) : numéros 1 à G tous employés ; tout groupe au seuil au moins, sauf un groupe unique ; dans une séquence au seuil ou plus, groupes d'âges voisins numérotés du plus élevé au plus bas ; séquence sous le seuil jamais coupée ; aucun groupe ne mêle deux séquences au seuil ; ni l'étiquette des séquences ni l'échelle commune de A et du seuil ne changent rien", {
+  ok <- tablexp:::sous_graine(22895001L, vapply(seq_len(300L), function(i) {
+    sq <- sort(sample.int(5L, sample.int(30L, 1L), replace = TRUE))
+    A <- ceiling(64 * stats::rexp(length(sq), sample(c(0.05, 0.3, 1, 5), 1L))) / 64
+    g <- regr(A, sq); G <- max(g)
+    total <- tapply(A, sq, sum)
+    somme <- tapply(A, g, sum)
+    par_sequence <- split(g, sq)
+    au_seuil <- g[total[as.character(sq)] >= 10]
+    sequences_du_groupe <- tapply(sq[total[as.character(sq)] >= 10], au_seuil, function(x) length(unique(x)))
+    all(sequences_du_groupe == 1L) &&
+      identical(sort(unique(g)), seq_len(G)) && is.integer(g) && (G == 1L || all(somme >= 10)) &&
+      (sum(A) >= 10 || G == 1L) &&
+      all(vapply(names(par_sequence), function(n) {
+        k <- par_sequence[[n]]
+        if (total[[n]] >= 10) all(diff(k) %in% c(0L, -1L)) else length(unique(k)) == 1L
+      }, NA)) &&
+      identical(regr(A, letters[sq]), g) && identical(regr(4 * A, sq, 40), g)
+  }, NA))
+  if (all(ok)) TRUE else paste("tirages en écart :", paste(which(!ok), collapse = ", "))
+})
+verifier("statistiques_test() : A = (6 ; 4 ; 8 ; 9 ; 3 ; 5 ; 7), D = (8 ; 3 ; 9 ; 5 ; 4 ; 6 ; 8) : X2 regroupé 4/18 + 9/12 + 4/12 = 1,30555555555556, G2 regroupé 1,35236235734423 ; D = 0 dans un groupe ; cinq statistiques inchangées avec ou sans groupes ; J1 : X2 = 0,4, G2 = 0,37571736305491, un groupe", {
+  A <- c(6, 4, 8, 9, 3, 5, 7); Dm <- cbind(c(8, 3, 9, 5, 4, 6, 8), c(8, 3, 9, 0, 0, 6, 8))
+  f <- function(...) tablexp:::statistiques_test(Dm, A, rep(100, 7L), A / 100, rep(1L, 7L), ...)
+  t <- f(regr(A)); sans <- f()
+  tous(x2 = proche(t$khi2_regroupe, c(4 / 18 + 9 / 12 + 4 / 12, 4 / 18 + 12 + 4 / 12), 1e-14, 0),
+       g2 = proche(t$deviance_regroupee, c(1.35236235734423, 1.35236235734423 - 2 * (9 * log(9 / 12) + 3) + 24), 1e-13, 0),
+       autres = if (identical(t[names(sans)], sans) && identical(names(sans), c("khi2", "deviance", "signes", "runs", "wilcoxon"))) TRUE
+                else "statistiques par cellule",
+       j1 = proche(valeur(s1, paste0(c("khi2_pearson/", "khi2_pearson/", "deviance/", "khi2_pearson/"),
+                                     c("groupes", "statistique_regroupee", "statistique_regroupee", "esperance_regroupee_h0"))),
+                   c(1, 0.4, 0.37571736305491, 1), 1e-13, 0))
+})
+verifier("independante : p et erreurs de X2 et de G2 refaites sur le même flux de Poisson, statistique regroupée pour l'observé et pour les réplications ; espérance G ; toutes les autres lignes égales à celles d'avant #667 (valeurs relevées à dcc366d)", {
+  A <- c(6, 4, 8, 9, 3, 5, 7); d <- c(8L, 3L, 9L, 5L, 4L, 6L, 8L); B <- 199
+  s <- sv(d, rep(100, 7L), -expm1(-A / 100), A / 100, A, rep("retenue", 7L), rep(1L, 7L), seq_along(d), 0.95, "independante", B,
+          7L)$statistiques
+  m <- tablexp:::sous_graine(7L, matrix(stats::rpois(7L * B, A), nrow = 7L))
+  reunir <- function(x) c(x[6L] + x[7L], x[4L] + x[5L], x[1L] + x[2L] + x[3L])
+  a <- c(12, 12, 18)
+  x2 <- function(x) sum((reunir(x) - a)^2 / a)
+  g2 <- function(x) { y <- reunir(x); 2 * sum(ifelse(y > 0, y * log(y / a), 0) - (y - a)) }
+  p <- c((1 + sum(apply(m, 2L, x2) >= x2(d) - 1e-12)) / (B + 1), (1 + sum(apply(m, 2L, g2) >= g2(d) - 1e-12)) / (B + 1))
+  tous(p = proche(valeur(s, c("khi2_pearson/p_monte_carlo", "deviance/p_monte_carlo")), p, 1e-15, 0),
+       relevees = proche(p, c(0.73, 0.715), 1e-15, 0),
+       erreurs = proche(valeur(s, c("khi2_pearson/erreur_monte_carlo", "deviance/erreur_monte_carlo")), sqrt(B * p * (1 - p)) / (B + 1),
+                        1e-14, 0),
+       esperance = proche(valeur(s, c("khi2_pearson/groupes", "khi2_pearson/esperance_regroupee_h0")), c(3, 3), 0, 0),
+       avant = proche(valeur(s, c("khi2_pearson/statistique", "khi2_pearson/variance_h0", "khi2_pearson/p_asymptotique",
+                                  "deviance/statistique", "deviance/p_asymptotique", "signes/p_monte_carlo", "runs/p_monte_carlo",
+                                  "wilcoxon/p_monte_carlo")),
+                      c(3.4956349206349207, 15.328968253968254, 0.83568761067006669, 3.7448662604455834, 0.80865007890935525, 0.24,
+                        0.94, 0.64), 1e-13, 0))
+})
+verifier("regroupement : ajouter des cellules non retenues (sans exposition, taux de table nul), entre les autres et en tête, ne change aucune statistique", {
+  A <- c(6, 4, 8, 9, 3, 5, 7); d <- c(8L, 3L, 9L, 5L, 4L, 6L, 8L)
+  f <- function(k, A, d, E, etat) sv(d, E, -expm1(-A / 100), A / 100, A, etat, rep(1L, length(k)), k, 0.95, "independante", 99, 7L)$statistiques
+  a <- f(1:7, A, d, rep(100, 7L), rep("retenue", 7L))
+  b <- f(0:9, c(0, A[1:3], 0, A[4:7], 0), c(0L, d[1:3], 0L, d[4:7], 0L), c(0, rep(100, 3L), 50, rep(100, 4L), 0),
+         c("sans_exposition", rep("retenue", 3L), "taux_table_nul", rep("retenue", 4L), "sans_exposition"))
+  identical(a, b)
 })

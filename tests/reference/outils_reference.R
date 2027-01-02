@@ -51,7 +51,8 @@
 #    bootstrap, sous un usage déclaré ; plans de méthode,
 #    point 5.2) ;
 #  - plans_suivi_reference(), jeu_suivi_reference() : plans de suivi
-#    d'expérience R37 et R38 et leur entrée commune (ADR 0029, seconde
+#    d'expérience R37 et R38 (R39 : son entrée est jeu_suivi_generation_reference(),
+#    #663) et leur entrée commune (ADR 0029, seconde
 #    annotation, (ae) ; #661), hors de plans_reference(), dont les lecteurs
 #    appellent construire_table() ; tous_plans_reference() réunit les deux ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
@@ -340,6 +341,7 @@ TOLERANCES <- c(
   "validation/parametres/plage_ages" = 0, "validation/parametres/tranches_age" = 0,
   "validation/parametres/niveau" = 0, "validation/parametres/replications" = 0,
   "validation/parametres/n_max_wilcoxon_exact" = 0, "validation/parametres/n_max_runs_exact" = 0,
+  "validation/parametres/seuil_attendus_regroupement" = 0,
   "validation/resultat/cellules/qx_table" = 0,
   "validation/resultat/monte_carlo/replications" = 0,
   "importance_exclusions/parametres/niveau" = 0,
@@ -1157,6 +1159,7 @@ TOLERANCES <- c(
   # de R25, hors plateforme de référence (tests/mesures/regle_absolue_permutation.R b78).
   # exacte : échos du plan ; quantiles de Poisson, à valeurs entières
   "suivi/parametres/niveau" = 0, "suivi/parametres/tranches_age" = 0, "suivi/parametres/replications" = 0,
+  "suivi/parametres/seuil_attendus_regroupement" = 0,
   "fiche/plan/suivi/niveau" = 0, "fiche/plan/suivi/tranches_age" = 0, "fiche/plan/suivi/replications" = 0,
   "suivi/resultat/ages/observes_fluctuation_inf" = 0, "suivi/resultat/ages/observes_fluctuation_sup" = 0,
   # 1e-14 : une ou deux opérations sur des décomptes (écart nul mesuré)
@@ -1394,13 +1397,15 @@ CONSTATS_HORS_PLATEFORME <- data.frame(
              CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q,
              CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
-# Invariant de complétude de (f) 2 : les onze doubles finis de
+# Invariant de complétude de (f) 2 : les douze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
-# (six échos du plan, exposition hors plage, trois colonnes des cellules
-# tirées des seules observations, nombre de réplications).
+# (quatre échos du plan, trois constantes du module, dont le seuil de regroupement de
+# #667, exposition hors plage, trois colonnes des cellules tirées des seules
+# observations, nombre de réplications).
 VALIDATION_HORS_TABLE_LISSEE <- paste0("etapes/validation/", c(
   "parametres/plage_ages", "parametres/tranches_age", "parametres/niveau", "parametres/replications",
-  "parametres/n_max_wilcoxon_exact", "parametres/n_max_runs_exact", "diagnostics/exposition_hors_plage",
+  "parametres/n_max_wilcoxon_exact", "parametres/n_max_runs_exact", "parametres/seuil_attendus_regroupement",
+  "diagnostics/exposition_hors_plage",
   "resultat/cellules/exposition_centrale", "resultat/cellules/taux_brut", "resultat/cellules/probabilite_brute",
   "resultat/monte_carlo/replications"))
 # Préfixe des doubles dont la différence établit la condition de cause ((f) 4).
@@ -1556,12 +1561,13 @@ NOMBRE_PAR_MOTIF_R9 <- 500L
 # même période, mêmes bornes d'âge et même origine, mode uniforme_multi,
 # 50 000 têtes, 1, 2 ou 3 contrats de probabilités 0,6, 0,3 et 0,1, sous
 # GRAINE_REFERENCE_MULTI. `periode`, `graine` : ceux du jeu, autres pour les
-# observations d'un suivi (jeu_suivi_reference() ; #661).
+# observations d'un suivi (jeu_suivi_reference() ; #661). `deces` : loi vraie des
+# décès, NULL pour celle qui précède (autre : jeu_suivi_generation_reference(), #663).
 simuler_reference <- function(defauts = NULL, forme = NULL, multi = FALSE, periode = PERIODE_REFERENCE,
-                              graine = if (multi) GRAINE_REFERENCE_MULTI else GRAINE_REFERENCE) {
+                              graine = if (multi) GRAINE_REFERENCE_MULTI else GRAINE_REFERENCE, deces = NULL) {
   gm <- tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120)
   ra <- tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %")
-  loi <- list(deces = list(table = gm, facteurs = c(H = 1, F = 0.6)),
+  loi <- list(deces = if (is.null(deces)) list(table = gm, facteurs = c(H = 1, F = 0.6)) else deces,
               rachat = list(table = ra, facteurs = c(H = 1, F = 1)))
   pf <- list(mode = "uniforme", n = 1e5, proportion_hommes = 0.5, age_min = 20, age_max = 75,
              origine = as.Date("2005-01-01"))
@@ -1586,6 +1592,33 @@ GRAINE_TESTS_R37 <- 22710801L
 GRAINE_TESTS_R38 <- 22710802L
 jeu_suivi_reference <- function()
   list(donnees = simuler_reference(periode = PERIODE_SUIVI_REFERENCE, graine = GRAINE_SUIVI_REFERENCE), roles = ROLES_REFERENCE)
+
+# Observations de R39 (#663 ; spécification d'actuary-approfondi du 02/01/2027, § 5) :
+# portefeuille, rachat, rôles et période de jeu_suivi_reference(), sous une graine propre.
+# Loi vraie des décès : coupe de l'année 2026 de TGH05 et de TGF05, lue dans les tables
+# embarquées (q à l'âge x pris à la génération min(2026 - x, 2005)) ; la dernière valeur
+# est répétée jusqu'à 120 ans, et les facteurs valent 1. Le simulateur n'admet pas de
+# table de génération. Seconde graine : tests de R39.
+GRAINE_SUIVI_GENERATION_REFERENCE <- 22960000L
+GRAINE_TESTS_R39 <- 22960001L
+ANNEE_COUPE_R39 <- 2026L
+tables_reference_r39 <- function()
+  list(tgh = tablexp::table_embarquee("TGH05"), tgf = tablexp::table_embarquee("TGF05"))
+loi_deces_r39 <- function() {
+  coupe <- function(t) {
+    k <- which(t$generation == pmin(ANNEE_COUPE_R39 - t$age, 2005L))
+    k <- k[order(t$age[k])]
+    if (!identical(t$age[k], seq_along(k) - 1L)) stop("coupe de R39 : âges non consécutifs depuis 0", call. = FALSE)
+    data.frame(age = 0:120, sexe = t$sexe[1L], qx = t$qx[k][pmin(0:120 + 1L, length(k))], stringsAsFactors = FALSE)
+  }
+  t <- tables_reference_r39()
+  list(table = tablexp::table_reference(rbind(coupe(t$tgh), coupe(t$tgf)), nom = "coupe 2026 de TGH05 et de TGF05",
+                                        statut = "importee", source = "calculée par loi_deces_r39(), tests/reference/outils_reference.R"),
+       facteurs = c(H = 1, F = 1))
+}
+jeu_suivi_generation_reference <- function()
+  list(donnees = simuler_reference(periode = PERIODE_SUIVI_REFERENCE, graine = GRAINE_SUIVI_GENERATION_REFERENCE,
+                                   deces = loi_deces_r39()), roles = ROLES_REFERENCE)
 
 jeu_reference_defauts <- function() {
   declarations <- lapply(MOTIFS_DEFAUTS_R9, function(m)
@@ -1661,13 +1694,15 @@ GRAINE_INCERTITUDE_R34 <- 22540015L
 # R14), `stocks_multi_reference` (stocks_multi_reference(), R30, R34),
 # `multi_reference` (multi_reference(), R31) ou `montants_reference`
 # (montants_reference(), R32, R33) ; `suivi_reference` (jeu_suivi_reference()) pour
-# les plans de suivi R37 et R38. Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
+# les plans de suivi R37 et R38, `suivi_generation_reference`
+# (jeu_suivi_generation_reference()) pour R39. Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
 # (entrees_des_plans()).
 tirer_entree <- function(nom)
   switch(nom, reference = jeu_reference(), reference_defauts = jeu_reference_defauts(),
          agregats_reference = agregats_reference(), stocks_reference = stocks_reference(),
          stocks_multi_reference = stocks_multi_reference(), multi_reference = multi_reference(),
          montants_reference = montants_reference(), suivi_reference = jeu_suivi_reference(),
+         suivi_generation_reference = jeu_suivi_generation_reference(),
          stop("entrée de référence inconnue : ", nom, call. = FALSE))
 
 # Entrées des plans `plans` : liste nommée (nom de l'entrée -> list(donnees,
@@ -2300,9 +2335,13 @@ plans_reference <- function() {
 # plan, aux déclarations, à la table et à la graine près. R37 : table de R8, reçue
 # en objet table_reference, sans marge, déclarations vides ; âges hors table, tests
 # sur la table suivie. R38 : construction de R25 (marge, zone fermée), deux usages
-# déclarés ; tests sur la table avant marge, structure comparée.
+# déclarés ; tests sur la table avant marge, structure comparée. R39 (#663) : TGH05 et
+# TGF05 embarquées, une table par sexe, axe de génération ; déclarations vides.
 plans_suivi_reference <- function() {
   vide <- as.Date(character(0))
+  sans_declaration <- list(usage_suivi = character(0), date_extraction = vide, date_certification = vide, echeance_validite = vide,
+                           periode_construction = list(debut = vide, fin = vide), statistiques_demandees = character(0),
+                           changement_selection = character(0))
   plan <- function(table, graine, declarations)
     list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE_SUIVI_REFERENCE, delai_declaration = 0,
          segmentation = "sexe",
@@ -2314,16 +2353,18 @@ plans_suivi_reference <- function() {
   list(
     R37 = list(identifiant = "R37", description = "suivi d'expérience de la table importée de R8 (table du moment reçue en table_reference, sans marge, clé tv), observations de 2025 à 2027 sous la loi de l'entrée de référence, sans recouvrement déclaré, déclarations vides",
                plan = plan(list(origine = "reference", cle = "tv", avant_marge = character(0), marge = "sans_marge"), GRAINE_TESTS_R37,
-                           list(usage_suivi = character(0), date_extraction = vide, date_certification = vide, echeance_validite = vide,
-                                periode_construction = list(debut = vide, fin = vide), statistiques_demandees = character(0),
-                                changement_selection = character(0))),
+                           sans_declaration),
                tables_reference = tables_reference_r8, entree = "suivi_reference", nature = "suivi", construction_suivie = NULL),
     R38 = list(identifiant = "R38", description = "suivi d'expérience de la table finale de R25 (objet construction, marge et zone fermée), mêmes observations que R37, deux usages, dates et une statistique demandée déclarés",
                plan = plan(list(origine = "construction"), GRAINE_TESTS_R38,
                            list(usage_suivi = c("suivi_certification", "best_estimate"), date_extraction = as.Date("2028-01-31"),
                                 date_certification = as.Date("2025-03-31"), echeance_validite = as.Date("2030-03-31"),
                                 statistiques_demandees = "rapport par sexe et par tranche", changement_selection = character(0))),
-               tables_reference = NULL, entree = "suivi_reference", nature = "suivi", construction_suivie = "R25"))
+               tables_reference = NULL, entree = "suivi_reference", nature = "suivi", construction_suivie = "R25"),
+    R39 = list(identifiant = "R39", description = "suivi d'expérience sous TGH05 et TGF05 embarquées, une table par sexe (axe de génération, sans marge), observations de 2025 à 2027 sous la coupe 2026 de ces tables, sans recouvrement déclaré, déclarations vides",
+               plan = plan(list(origine = "reference", cle = c(H = "tgh", F = "tgf"), avant_marge = character(0), marge = "sans_marge"),
+                           GRAINE_TESTS_R39, sans_declaration),
+               tables_reference = tables_reference_r39, entree = "suivi_generation_reference", nature = "suivi", construction_suivie = NULL))
 }
 # Tous les plans de référence, constructions puis suivis : lus par la production et
 # par le contrôle des références orphelines.

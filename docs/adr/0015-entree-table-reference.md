@@ -582,3 +582,49 @@ Issues : #632, #633. Décision M1205. ADR 0027.
 **Effet sur les résultats** : aucun.
 
 Issues : #658 à #661. ADR 0029. Branche `claude/suivi-experience` (B78), PR #665.
+
+## Annotation du 1er janvier 2027 — point 7.5 et annotation du 18/12/2026, (c) : X² et G² de Monte-Carlo jugés sur des âges regroupés, par une règle commune à la validation et au suivi ; signes, suites et Wilcoxon après ajustement (#667, #650 ; M1331 à M1336)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 01/01/2027, étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : les décisions M1331 à M1338 sont prises** (étape P de B79, *rapportées*) **; rédaction acceptée le 01/01/2027 (M1342)**. Fond, formules et textes : `docs/recherche/2027-01-01-tests-attendus-faibles-specification-actuary.md` (« la spécification »), qui fait foi, son § 16 l'emportant sur les textes du § 9 qu'il remplace. Rien de ce qui précède n'est réécrit. Noms de fonctions indicatifs ; lignes lues à `11c2e58`.*
+
+**(a) Ce que le point 7.5 impose.** Les statistiques restent implémentées une seule fois, dans `statistiques_validation()` (`R/validation.R:1617`), que le suivi appelle sans copie (`tests_suivi()`, `R/validation.R:7539`). Le regroupement y vit donc aussi : la validation et le suivi appliquent la même règle sans le savoir, et un test l'établit (`identical()` sur les mêmes agrégats). L'annotation du 30/12/2026, (a), écrivait que `statistiques_validation()` n'est pas modifiée : c'était vrai de B78, ce ne l'est plus.
+
+**(b) Regroupement (#667 ; M1331, M1332).**
+- **`regrouper_cellules(A, sequence, seuil)`**, fonction pure du module `validation`. Elle reçoit les attendus et les séquences des cellules retenues, et rend un numéro de groupe par cellule ; règle à la spécification, § 4.2. Elle ne lit ni les décès, ni la relation, ni le seuil : il lui est passé.
+- **Appelée une fois**, avant le tirage. Les groupes passent à la fonction qui réduit l'observé et les réplications (`statistiques_test()`, `R/validation.R:1324`) : une seule fonction pour les deux, comme le veut la spécification de #4. Le flux de tirages ne change pas ; les p de Monte-Carlo des signes, des suites et de Wilcoxon restent `identical()`.
+- **`SEUIL_ATTENDUS_REGROUPEMENT` (10)**, constante du module `validation`, à côté de `N_MAX_RUNS_EXACT`, donc avant les tables de statuts qui la citent par sa valeur. C'est une convention de méthode, fondée sur les simulations du projet, **sans source** : les textes le disent. Ce n'est pas un paramètre du plan.
+- **Comparaison au seuil** *(ajout du 01/01/2027, après l'audit de #667)* : elle porte une tolérance relative de 1e-10, propre à cette règle (`TOLERANCE_SEUIL_REGROUPEMENT`), parce qu'un total d'attendus peut valoir exactement 10 sous `smr`. C'est une tolérance numérique, non restituée dans `parametres` ; elle ne change les groupes d'aucune référence.
+- **Restituée** dans `parametres`, sous le nom `seuil_attendus_regroupement`, juste après `n_max_runs_exact`, quelle que soit la relation, comme les deux plafonds qui la précèdent.
+
+**(c) Objet résultat : `statistiques` passe de 62 à 66 lignes**, sous toutes les relations, pondération comprise. Ordre : `khi2_pearson/groupes`, `/statistique_regroupee`, `/esperance_regroupee_h0`, puis `deviance/statistique_regroupee`, chacune avant `p_monte_carlo` de sa statistique. Ajout compatible (ADR 0007, point 6.3). X² et G² par cellule, ddl, variance et p asymptotiques gardent leurs valeurs.
+- `sous_h0` vaut `TRUE` pour les quatre, bien que trois soient descriptives. La colonne se lit désormais : « grandeur définie par H0, **ou qui ne sert qu'à une p de Monte-Carlo** ». Sans cela, ces trois lignes paraîtraient sous `ajustee_hors_outil`, à côté d'aucune p. Le commentaire de `R/validation.R:368-372` se corrige au même commit.
+- **États.** Là où aucune réplication n'existe, les quatre lignes prennent l'état de `p_monte_carlo` : `ddl_non_etabli`, `non_etabli_sous_lissage`, `non_etabli_sous_positionnement`, `non_calcule_sous_ponderation`, `aucune_cellule_retenue`. Quand ddl = 0 sous un positionnement ajusté, `contraint_par_positionnement` l'emporte, comme aujourd'hui.
+- **Sous `smr`**, quand chaque segment tient dans un seul groupe (le cas n = S compris), D_g = A_g toujours : p et erreurs à `NA`, `contraint_par_positionnement`. `groupes` et les deux statistiques sont produits, `esperance_regroupee_h0` vaut `NA` sous le même état, comme `variance_h0` aujourd'hui. Le regroupement se calcule donc même sans tirage. *Visé par `actuary-approfondi` le 01/01/2027* (spécification, § 16.2), qui ajoute : la condition se juge segment par segment, et reste vraie quand un groupe réunit plusieurs segments entiers.
+
+**(d) Après ajustement (#650 ; M1334 à M1336)** : relations `lissee`, et `positionnee` après `brass` ou `glm_reference`. L'annotation du 18/12/2026, (c), est complétée ainsi :
+
+| Grandeurs | Avant | Après |
+|---|---|---|
+| `signes/statistique`, `p_asymptotique`, `p_exacte` | produites | `NA`, état de la relation |
+| `signes/esperance_positifs_h0` | `NA` | produite, à lire à côté de `positifs` |
+| `wilcoxon/variance`, `statistique`, `p_asymptotique`, `p_exacte` | produites | `NA`, état de la relation |
+| `runs/esperance`, `variance`, `statistique`, `p_asymptotique`, `p_exacte` | loi des ordres équiprobables | loi conditionnelle sur les attendus (spécification, § 5.2) |
+
+Décomptes et w⁺ restent produits. Les états `contraint_par_positionnement` (ddl = 0) et `contraint_par_lissage` (ddl total inférieur à 1) l'emportent sur ces états, comme aujourd'hui ; `esperance_positifs_h0` n'est visée par aucun des deux. Sous `independante` et `smr`, les lois usuelles des trois tests ne changent pas. Aucun état nouveau, aucun tirage.
+
+**(e) Modules.** Aucun module, aucun export, aucune signature exportée ne change ; `regrouper_cellules()` et la loi des suites n'appellent que `stats` et des fonctions de `validation` : `graphe_modules.R` reste vert sans modification.
+
+**(f) Versions : `VERSION_FICHE` reste 8, `VERSION_FICHE_SUIVI` reste 1.** Le paramètre nouveau vit sous `etapes/…/parametres` et `suivi/parametres`, non dans la fiche, que `assembler_fiche()` (`R/rapport.R:1418`) forme sans lire l'étape `validation`. *Mesuré* avec le prototype d'`actuary` (R8, R25, R38 ; R 4.3.3, hors plateforme de référence) :
+- fiches `identical()` avant et après, hors empreintes du résultat et du code ;
+- une fiche antérieure se rejoue sans refus (R8, R38) ; sur R8, seuls les témoins du code et du résultat disent « différente », ce qui est leur rôle ;
+- une construction antérieure reste suivie : aucun chemin de `CHEMINS_CONSTRUCTION_SUIVIE` n'est sous `etapes/validation`.
+
+L'empreinte du résultat change pour toute construction qui valide et pour tout suivi.
+
+**(g) Limite connue.** `ecrire_rapport()` rend encore un objet produit par le code antérieur (*mesuré*) : la mention dirait alors que X² est jugé sur des groupes, alors que ses p ne le sont pas. Toute modification d'une mention a cet effet. Le lecteur le voit : lignes `statistique_regroupee` absentes, deux empreintes du code affichées. Aucune table n'est livrée à ce jour ; incrémenter la version n'est pas proposé.
+
+**(h) Options écartées**, outre celles du mainteneur (M1331 à M1336) : regrouper dans `tests_suivi()` et dans `calculer_validation()`, deux implémentations ; poser le seuil dans le plan, que l'utilisateur pourrait choisir après avoir vu la p ; une table à part pour les statistiques regroupées, alors que la p se lit dans `statistiques`.
+
+**Effet sur les résultats** : aucune table finale. Dix-neuf références : ADR 0009, annotation du même jour.
+
+Issues : #667, #650 ; #671 (p asymptotique de X² après ajustement ; limite écrite dès #667, pour le X² et, par un texte distinct, pour le G² : spécification, § 16.4) ; #670 (homogénéité, hors de la branche). Décisions M1331 à M1338 ; M360 rouverte. ADR 0009, 0017 et 0029, annotations du même jour. Branche `claude/suivi-experience-suites` (B79), PR #669.

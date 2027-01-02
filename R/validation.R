@@ -22,11 +22,17 @@
 #    controler_relation_table() : forme et domaine du gouvernant
 #    relation_table (#224), appelée par valider_plan() avant la présence des
 #    paramètres conditionnels et par controler_parametres_validation() ;
+#  - regrouper_cellules() : groupes de cellules sur lesquels X2 et G2 de
+#    Monte-Carlo sont formés (#667 ; ADR 0015, annotation du 01/01/2027, (b)) ;
 #  - statistiques_test() : statistiques des tests de Monte-Carlo (X2, G2,
-#    signes, runs, Wilcoxon) sur une matrice de décès (une colonne par jeu) :
-#    observé et répliques passent par la même fonction ;
+#    leurs formes regroupées, signes, runs, Wilcoxon) sur une matrice de décès
+#    (une colonne par jeu) : observé et répliques passent par la même fonction ;
 #  - loi_runs(), wilcoxon_rangs(), probabilite_hors(),
 #    probabilite_hors_binomiale() : briques exactes et asymptotiques ;
+#  - cotes_signes(), loi_runs_sequence(), lois_runs_attendus(),
+#    moments_lois_runs() : loi des suites calculée sur les attendus de chaque
+#    cellule, après ajustement (#650) ; convoluer_lois_runs(), convolution
+#    commune à cette loi et à loi_runs() ;
 #  - statuts_validation() : statuts des grandeurs selon la relation
 #    (STATUTS_VALIDATION_PAR_ETAT_DE, STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE,
 #    STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE), puis selon etat_de (#403) ;
@@ -116,14 +122,14 @@
 #  les méthodes brass (#588) et glm_reference (#589), A_c = E^c mu^_c lu
 #  dans la colonne attendus_positionnes du positionnement, p = 2 ou 3 par
 #  segment (lu du positionnement), ddl = n - p S, aucune loi exacte : p asymptotiques de
-#  X2 et G2 (khi-deux à n - p S), p des signes, des suites et de Wilcoxon
-#  sous leurs hypothèses propres, aucun tirage ; `lissee` (#224 ; ADR 0017,
+#  X2 et G2 (khi-deux à n - p S), p des suites, attendus tenus pour connus,
+#  aucune p des signes ni de Wilcoxon (#650), aucun tirage ; `lissee` (#224 ; ADR 0017,
 #  points 1.5, 5 et 10.2) : table lissée de l'étape `lissage` de la même
 #  construction, reçue en valeur (table construite), A_c = E^c mu_c, mu_c =
 #  -ln(1 - g_c), ddl = n - somme des leviers des cellules retenues (= n -
 #  somme des nu_s, degrés de liberté effectifs du lissage, quand toute
 #  cellule pondérée est retenue ; non entier), aucune loi exacte : p asymptotiques de X2 et G2 et
-#  p des signes, des suites et de Wilcoxon seules produites, au statut
+#  p des suites (attendus tenus pour connus) seules produites, au statut
 #  d'approximation non établie, et aucune si ce ddl est inférieur à
 #  DDL_MIN_TESTS_LISSAGE (#241) ; aucun tirage. Aucun verdict, aucun seuil (M217,
 #  Q4). Formules sans attribution d'auteur (M200).
@@ -169,10 +175,23 @@ RELATIONS_TABLE <- c(independante = 0L, ajustee_hors_outil = NA_integer_, positi
 # finie jusqu'à n = 1038 sur l'hôte de mesure, hypothèse non mesurée ailleurs.
 N_MAX_WILCOXON_EXACT <- 1000
 # Nombre maximal de résidus non nuls (somme sur les séquences) pour la loi
-# exacte des suites par loi_runs() (M2 de l'audit de #4) : au-delà, p exacte
+# exacte des suites par convolution (M2 de l'audit de #4) : au-delà, p exacte
 # NA (effectif_au_dela_n_max), asymptotique et Monte-Carlo produites ; choix
-# technique validé par actuary.
+# technique validé par actuary. Elle ne borne que la convolution, donc
+# runs/p_exacte : après ajustement (#650), les lois par séquence sont toujours
+# calculées, leur coût étant borné par AGE_ABERRANT (130 cellules au plus par
+# séquence).
 N_MAX_RUNS_EXACT <- 10000
+# Attendus au moins réunis dans chaque groupe de cellules sur lequel X2 et G2 de
+# Monte-Carlo sont formés (regrouper_cellules() ; #667 ; M1331, M1332).
+# Convention de méthode, choisie sur des constats de simulation du projet, sans
+# source ; ni paramètre du plan, ni tolérance numérique. Restituée dans
+# `parametres` de l'étape `validation` et du suivi.
+SEUIL_ATTENDUS_REGROUPEMENT <- 10
+# Tolérance relative de la comparaison à ce seuil (#667) : sous positionnee après smr,
+# les attendus d'un segment totalisent O_s, entier ; un total de 10 tomberait sinon
+# d'un côté ou de l'autre du seuil selon l'arrondi. Tolérance numérique, non restituée.
+TOLERANCE_SEUIL_REGROUPEMENT <- 1e-10
 # Relation lissee (#241 ; M1259 ; ADR 0017, annotation du 28/12/2026) : ddl
 # total (n - somme des leviers retenus) sous lequel, strictement, aucune p
 # des cinq tests n'est produite (contraint_par_lissage). Convention de
@@ -258,8 +277,8 @@ HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE <- jeux_par_etat_de(functio
   "(etapes/positionnement/parametres/methode), p paramètres inconnus par segment",
   "(etapes/positionnement/parametres/parametres_estimes) estimés par maximum de vraisemblance sur ces mêmes",
   "cellules ; A_c = E^c_c mu^_c (colonne taux_positionne de etapes/positionnement/resultat/cellules) ; aucune loi",
-  "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; signes, suites, Wilcoxon : sous",
-  "leurs hypothèses propres, niveau non établi ; unités d'observation indépendantes",
+  "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; suites : attendus tenus pour",
+  "connus d'avance, niveau non établi ; signes et Wilcoxon : aucune p ; unités d'observation indépendantes",
   parenthese_unite_validation(etat_de), "; cellule [x, x+1) de la convention dernier_anniversaire.")))
 # Hypothèse nulle sous la relation lissee (#224, spécification de forme,
 # § 2) : aucune loi exacte. Un jeu par porteur de l'état de départ
@@ -270,9 +289,9 @@ HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) te
   "cette construction, ajustée sur ces", vocabulaire_transition("pluriel", etat_de = etat_de),
   "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
   "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
-  "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
-  "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
-  "n - somme des leviers des cellules retenues <", DDL_MIN_TESTS_LISSAGE, "(état contraint_par_lissage) ;",
+  "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des suites, attendus",
+  "tenus pour connus d'avance, au statut d'approximation non établie ; aucune p des signes ni de Wilcoxon ; aucune p",
+  "n'est produite si n - somme des leviers des cellules retenues <", DDL_MIN_TESTS_LISSAGE, "(état contraint_par_lissage) ;",
   "unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire.")))
 
 # États d'une cellule (M253, point 1), lus sur A = E^c mu~ de la table
@@ -293,14 +312,17 @@ ETATS_CELLULE_VALIDATION <- c("retenue", "sans_exposition", "taux_table_nul", "e
 # contraint_par_positionnement : grandeur sous H0 du SMR global sous la
 # relation positionnee (SMR = 1 par construction, non produite), et toute
 # grandeur de test sous positionnee quand ddl = n - S = 0 (une cellule
-# retenue par segment : D_c = O_s, loi conditionnelle dégénérée ; audit A1).
+# retenue par segment : D_c = O_s, loi conditionnelle dégénérée ; audit A1) ; de
+# même, sous smr, espérance de X2 regroupé, p et erreurs de Monte-Carlo de X2 et de G2
+# quand chaque segment tient dans un seul groupe de cellules (D_g = A_g ; #667).
 # Sous la relation lissee (#224) : contraint_par_lissage (bornes, p et
 # racine cubique du SMR, table ajustée sur ces décès ; p asymptotiques de X2
 # et G2, p des signes, des suites et de Wilcoxon et grandeurs dont elles
 # dérivent, quand n - somme des leviers retenus < 1,
 # DDL_MIN_TESTS_LISSAGE, #241) ; non_etabli_sous_lissage (espérances sous
-# H0, variance_h0, intervalles de fluctuation, p et erreurs de Monte-Carlo :
-# A_c dépend des décès, aucun tirage).
+# H0 (hors signes/esperance_positifs_h0), variance_h0, intervalles de fluctuation, p et erreurs de Monte-Carlo :
+# A_c dépend des décès, aucun tirage ; p des signes et de Wilcoxon et
+# grandeurs dont elles dérivent, #650).
 # Sous la relation positionnee et une méthode ajustée (brass, #588 ; avis
 # de forme (0'') de B65, G3) : non_etabli_sous_positionnement (mêmes
 # grandeurs que non_etabli_sous_lissage ; grandeurs sous H0 du SMR global
@@ -352,23 +374,83 @@ ETATS_SOUS_GROUPES_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule
 # posées une fois pour STATUTS_VALIDATION_PAR_ETAT_DE et
 # STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE :
 # petits (réserve sur les attendus A_c petits), fin_x2 (niveau réel de la p
-# de X2), g2 (espérance de la contribution d'une cellule à G2). Chaînes non
+# de X2), g2 (espérance de la contribution d'une cellule à G2) ; puis, pour les p
+# de Monte-Carlo (#667), regroupement (règle de regrouper_cellules()) et survie
+# (niveau sous le modèle de survie), survie_esperance (espérance de X2 regroupé sous
+# ce modèle), limite_wilcoxon et limite_signes (p restées
+# cellule par cellule) ; enfin ajustee_x2 et ajustee_g2, limites des
+# p asymptotiques des relations ajustées (lissee, positionnee après brass ou
+# glm_reference ; spécification du 01/01/2027, § 16.4). Chaînes non
 # marquées, comme leurs copies d'origine : le texte_moteur() de chaque table
 # les marque après le paste (même parcours d'octets sous la locale C, #50).
 PHRASES_ATTENDUS_FAIBLES <- list(
   petits = "approximation non garantie quand des attendus A_c sont petits",
   fin_x2 = paste("le niveau réel du test fondé sur cette p n'est pas établi en général et dépasse le niveau nominal",
-                 "dans les constats de simulation du projet ; seule p_monte_carlo a un niveau garanti sous H0 (i)"),
+                 "dans les constats de simulation du projet ; seule p_monte_carlo, calculée sur des cellules",
+                 "regroupées, a un niveau garanti sous H0 (i), E^c tenue pour fixe"),
   g2 = paste("l'espérance de la contribution d'une cellule est inférieure à 1 pour A_c inférieur à 0,49 environ et",
              "supérieure à 1 au-delà (maximum voisin de 1,16), par sommation des probabilités (approximation",
              "numérique) : la p asymptotique est trop grande ou trop petite selon la répartition des A_c ; seule",
-             "p_monte_carlo a un niveau garanti sous H0 (i)"))
+             "p_monte_carlo, calculée sur des cellules regroupées, a un niveau garanti sous H0 (i), E^c tenue pour",
+             "fixe"),
+  regroupement = paste("cellules retenues réunies, dans chaque séquence, de l'âge le plus élevé au plus bas, jusqu'à",
+                       SEUIL_ATTENDUS_REGROUPEMENT, "attendus au moins par groupe",
+                       "(etapes/validation/parametres/seuil_attendus_regroupement) ; les séquences dont le total est",
+                       "inférieur sont réunies entières ; un reste rejoint un groupe déjà formé ; un seul groupe, sous",
+                       "ce seuil, si le total général lui est inférieur ; seuil choisi sur des constats de simulation du",
+                       "projet, sans source"),
+  survie = paste("sous le modèle de survie, un événement interrompt l'exposition et réduit l'attendu auquel il est",
+                 "comparé : le niveau n'y est pas un résultat établi ; le regroupement le ramène près de alpha dans les",
+                 "constats de simulation du projet"),
+  survie_esperance = paste("approximation sous le modèle de survie, où un événement interrompt l'exposition et réduit l'attendu",
+                           "auquel il est comparé"),
+  limite_wilcoxon = paste("calculée cellule par cellule : sous le modèle de survie, elle est trop souvent petite quand",
+                          "beaucoup de cellules ont des attendus A_c très faibles, où un événement interrompt l'exposition",
+                          "(constat de simulation du projet)"),
+  limite_signes = paste("calculée cellule par cellule : sous le modèle de survie, son niveau dépasse un peu alpha quand",
+                        "presque toutes les cellules ont des attendus A_c très faibles (constat de simulation du projet)"),
+  ajustee_x2 = paste("constats de simulation du projet : quand des attendus A_c sont très faibles, cette p est souvent",
+                     "trop petite pour une table juste, et le test voit mal une table fausse"),
+  ajustee_g2 = paste("constats de simulation du projet : quand beaucoup d'attendus A_c sont très faibles, cette p est",
+                     "trop grande et le test ne signale presque plus rien, que la table soit juste ou fausse ; quand les",
+                     "cellules les plus âgées ne comptent que quelques unités d'observation, elle est un peu trop",
+                     "souvent petite pour une table juste"))
+# Statuts des signes, des suites et de Wilcoxon après ajustement (#650 ; M1334 à
+# M1336 ; spécification du 01/01/2027, § 9.4, variante P6 (a)), posés une fois
+# pour `lissee` et pour `positionnee` après brass ou glm_reference : aucune p des
+# signes ni de Wilcoxon (l'état de la relation est ajouté en fin de texte),
+# suites jugées sur les attendus de chaque cellule (lois_runs_attendus()).
+# Chaînes non marquées, comme PHRASES_ATTENDUS_FAIBLES.
+STATUTS_TESTS_AJUSTES <- list(
+  esperance_positifs = paste("descriptif : somme sur C+ de P(X_c - A_c > 1e-10 A_c), X_c de loi de Poisson de moyenne A_c,",
+                             "attendus tenus pour connus ; à comparer à positifs ; très inférieure à la moitié des cellules",
+                             "quand beaucoup d'attendus sont faibles"),
+  signes = paste("non produite : la table est ajustée sur ces observations ; la loi « une chance sur deux » rejette une",
+                 "table juste quand des attendus sont très faibles, et la loi calculée sur les attendus ne rejette presque",
+                 "jamais, que la table soit juste ou non (constats de simulation du projet) ; lire positifs et",
+                 "esperance_positifs_h0, et le test des suites ; état"),
+  runs_moments = paste("moments de la loi de runs/p_exacte, somme sur les séquences : résultat exact pour des attendus",
+                       "connus d'avance, approximation ici, la table étant ajustée sur ces observations"),
+  runs_asymptotique = paste("asymptotique pour des attendus connus d'avance : (R - esperance) / sqrt(variance), loi normale",
+                            "centrée réduite, queue inférieure ; approximation ici, la table étant ajustée sur ces",
+                            "observations ; état variance_nulle (NA) quand R est certain"),
+  runs_exacte = paste("P(R <= r), conditionnellement à (n+, n-) par séquence, signes indépendants de probabilité",
+                      "P(X_c > A_c), X_c de loi de Poisson de moyenne A_c : loi exacte pour des attendus connus d'avance",
+                      "(récurrence sur les cellules, convolution par séquence, arithmétique flottante) ; elle redonne la loi",
+                      "des ordres équiprobables quand ces probabilités sont égales ; approximation ici, la table étant",
+                      "ajustée sur ces observations : niveau non établi, inférieur à alpha dans les constats de simulation",
+                      "du projet ; peu puissante, et presque sans puissance quand l'ajustement est souple ; produite si la",
+                      "somme des n est au plus N_MAX_RUNS_EXACT"),
+  wilcoxon = paste("non produite : la table est ajustée sur ces observations ; l'hypothèse de différences symétriques",
+                   "rejette une table juste quand des attendus sont très faibles, et le test ne rejette presque jamais sinon",
+                   "(constats de simulation du projet) ; état"))
 
 # Statuts (E2.20) des grandeurs de resultat$statistiques, une ligne par
 # (statistique, grandeur), dans l'ordre du tableau ; sous_h0 : grandeur
 # définie par H0 (p-valeur, intervalle, espérance ou variance sous H0,
-# statistique standardisée, ddl), non produite sous `ajustee_hors_outil`
-# (M254) ; les lignes `sous_groupes` décrivent resultat$sous_groupes.
+# statistique standardisée, ddl), ou qui ne sert qu'à une p de Monte-Carlo
+# (nombre de groupes, statistiques regroupées, #667), non produite sous
+# `ajustee_hors_outil` (M254) ; les lignes `sous_groupes` décrivent resultat$sous_groupes.
 # Textes marqués UTF-8 (texte_moteur(), comme STATUTS_POSITIONNEMENT_PAR_ETAT_DE).
 # Mention d'indépendance des unités (#159), règle anti-doublon : la mention
 # (mention_independance(), nature déclarée à chaque ligne, #330) s'ajoute
@@ -376,7 +458,7 @@ PHRASES_ATTENDUS_FAIBLES <- list(
 # affirment une loi (intervalle, p-valeur, loi de référence, espérance ou
 # variance sous H0, niveau de Monte-Carlo ; sous_groupes : avant la relation
 # ajustee_hors_outil), jamais dans les fragments exact_h0, mc ou chi2 ; les fragments collés par completer() (nc
-# de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, cpl de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE) ne
+# de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE) et STATUTS_TESTS_AJUSTES ne
 # contiennent jamais le marqueur « unités d'observation indépendantes » ;
 # une table dérivée qui remplace une ligne de loi écrit sa propre mention.
 # Pas de mention sur les estimations ponctuelles, décomptes, descriptifs,
@@ -394,14 +476,25 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   petits <- PHRASES_ATTENDUS_FAIBLES$petits
   fin_x2 <- PHRASES_ATTENDUS_FAIBLES$fin_x2
   g2 <- PHRASES_ATTENDUS_FAIBLES$g2
+  # mc : p de Monte-Carlo des signes, des suites et de Wilcoxon, cellule par
+  # cellule ; mc_regroupe : celles de X2 et G2, sur des cellules regroupées (#667).
   mc <- paste("niveau exact sous H0 (i), E^c tenue pour fixe : P_H0(p_MC <= alpha) <= alpha ; e est l'erreur due",
               "au nombre fini de réplications, distincte de l'erreur d'estimation")
+  regroupement <- PHRASES_ATTENDUS_FAIBLES$regroupement
+  survie <- PHRASES_ATTENDUS_FAIBLES$survie
+  mc_regroupe <- paste("p de statistique_regroupee ; niveau exact sous H0 (i), E^c tenue pour fixe : P_H0(p_MC <= alpha)",
+                       "<= alpha, le regroupement ne dépendant que des A_c ;", survie, "; e est l'erreur due au nombre",
+                       "fini de réplications, distincte de l'erreur d'estimation ; queue supérieure ;",
+                       mention_independance("tests", etat_de = etat_de))
   e_mc <- paste("erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de",
                 "réplications, distincte de l'erreur d'estimation")
   # Relation ajustee_hors_outil des p-valeurs de sous-groupe (#178, #200) :
   # fragment commun à sous_groupes/p_valeurs et p_valeurs_asymptotiques.
   ajustee_p <- paste("relation ajustee_hors_outil : non produites, nombre p de paramètres estimés non établi,",
                      "aucune p-valeur du sous-groupe (ddl_non_etabli) ; colonnes NA")
+  # Limites écrites, non corrigées (#667 ; M1319, M1335).
+  limite_wilcoxon <- PHRASES_ATTENDUS_FAIBLES$limite_wilcoxon
+  limite_signes <- PHRASES_ATTENDUS_FAIBLES$limite_signes
   signes_h <- "P(r_c > 0) = 1/2 par cellule, ce qui n'est pas H0 (i)"
   runs_h <- paste("conditionnellement à (n+, n-) par séquence, sous l'hypothèse que tous les ordres des signes",
                   "sont équiprobables, ce qui n'est pas H0 (i)")
@@ -416,7 +509,9 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     c("residus", "au_dela_3", "FALSE", "descriptif : nombre de cellules retenues où |D - A| / sqrt(A) > 3"),
     c("residus", "esperance_au_dela_3", "TRUE", paste(exact_h0, "; somme sur C+ de P(|D_c - A_c| > 3 sqrt(A_c)) ;",
                                                            mention_independance("valeur_h0", etat_de = etat_de))),
-    c("khi2_pearson", "statistique", "FALSE", "descriptif : X2 = somme sur C+ de (D - A)^2 / A"),
+    c("khi2_pearson", "statistique", "FALSE",
+      paste("descriptif : X2 = somme sur C+ de (D - A)^2 / A, cellule par cellule ; un seul événement dans une",
+            "cellule d'attendu A_c très faible peut en faire l'essentiel")),
     c("khi2_pearson", "ddl", "TRUE", "n - p : n cellules retenues, p paramètres estimés sur ces données (0)"),
     c("khi2_pearson", "variance_h0", "TRUE",
       paste("exact sous H0 (i), E^c tenue pour fixe ; asymptotique sous le modèle de survie : Var(X2) = somme sur C+",
@@ -427,8 +522,15 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
       paste(chi2, "; queue supérieure ;", petits, ": sous H0 (i), E^c tenue pour fixe, E[X2] = n - p exactement mais",
             "Var(X2) = somme sur C+ de (2 + 1/A_c) > 2 (n - p) (moments de Poisson, résultat exact ;",
             "khi2_pearson/variance_h0) ;", fin_x2, ";", mention_independance("tests", etat_de = etat_de))),
-    c("khi2_pearson", "p_monte_carlo", "TRUE",
-      paste(mc, "; queue supérieure ;", mention_independance("tests", etat_de = etat_de))),
+    c("khi2_pearson", "groupes", "TRUE", paste("descriptif : nombre G de groupes ;", regroupement)),
+    c("khi2_pearson", "statistique_regroupee", "TRUE",
+      paste("descriptif : somme sur les groupes de (D_g - A_g)^2 / A_g, D_g et A_g sommes des D_c et des A_c du groupe ;",
+            regroupement)),
+    c("khi2_pearson", "esperance_regroupee_h0", "TRUE",
+      paste("exact sous H0 (i), E^c tenue pour fixe : E[statistique_regroupee] = G ;",
+            PHRASES_ATTENDUS_FAIBLES$survie_esperance, ";",
+            mention_independance("valeur_h0", etat_de = etat_de))),
+    c("khi2_pearson", "p_monte_carlo", "TRUE", mc_regroupe),
     c("khi2_pearson", "erreur_monte_carlo", "TRUE", e_mc),
     c("deviance", "statistique", "FALSE",
       "descriptif : G2 = 2 somme sur C+ de [D ln(D / A) - (D - A)] (0 ln 0 = 0), rapport de vraisemblance"),
@@ -436,8 +538,9 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     c("deviance", "p_asymptotique", "TRUE",
       paste(chi2, "; queue supérieure ;", petits, ": sous H0 (i), E^c tenue pour fixe,", g2, ";",
             mention_independance("tests", etat_de = etat_de))),
-    c("deviance", "p_monte_carlo", "TRUE",
-      paste(mc, "; queue supérieure ;", mention_independance("tests", etat_de = etat_de))),
+    c("deviance", "statistique_regroupee", "TRUE",
+      paste("descriptif : 2 somme sur les groupes de [D_g ln(D_g / A_g) - (D_g - A_g)] ;", regroupement)),
+    c("deviance", "p_monte_carlo", "TRUE", mc_regroupe),
     c("deviance", "erreur_monte_carlo", "TRUE", e_mc),
     c("smr", "observes", "FALSE", "descriptif : O = somme de D sur C+"),
     c("smr", "attendus", "FALSE", "descriptif : A = somme de A_c sur C+"),
@@ -479,7 +582,7 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
             ";", mention_independance("valeur_h0", etat_de = etat_de))),
     c("signes", "p_monte_carlo", "TRUE",
       paste(mc, "; p centrale sur (n+ - n-) / sqrt(n), valeur 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé",
-            ";", mention_independance("niveau", etat_de = etat_de))),
+            ";", limite_signes, ";", mention_independance("niveau", etat_de = etat_de))),
     c("signes", "erreur_monte_carlo", "TRUE", e_mc),
     c("runs", "sequences", "FALSE",
       paste("descriptif : nombre de séquences (segment x année), âges croissants, résidus nuls retirés", zero)),
@@ -517,7 +620,7 @@ STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
             "<= 1e-13) ; sans ex aequo et n <= N_MAX_WILCOXON_EXACT ; p centrale")),
     c("wilcoxon", "p_monte_carlo", "TRUE",
       paste(mc, "; p centrale sur z, z = 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé ;",
-            mention_independance("niveau", etat_de = etat_de))),
+            limite_wilcoxon, ";", mention_independance("niveau", etat_de = etat_de))),
     c("wilcoxon", "erreur_monte_carlo", "TRUE", e_mc),
     c("mape", "valeur", "FALSE", "descriptif, fragile : 100 / m+ somme sur C+, D > 0, de |D - A| / D (m+ cellules)"),
     c("r2", "valeur", "FALSE",
@@ -581,12 +684,19 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
   g2 <- PHRASES_ATTENDUS_FAIBLES$g2
   var_s <- paste("Var(X2) = somme sur les segments de [2 (n_s - 1) + somme sur C+_s de 1/A_c - (n_s^2 + 2 n_s - 2) /",
                  "O_s]")
-  # mc sert aux p de Monte-Carlo de X2 et G2 (nature tests) et des signes,
-  # suites et Wilcoxon (nature niveau, #330).
-  mc <- function(nature)
-    paste("niveau exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour fixe, quel que soit theta :",
-          "P_H0(p_MC <= alpha | O_s) <= alpha ; réplications multinomiales (O_s ; pi_c) par segment ; e est",
-          "l'erreur due au nombre fini de réplications, distincte de l'erreur d'estimation", indep(nature))
+  # mc : p de Monte-Carlo des signes, des suites et de Wilcoxon (nature niveau,
+  # #330) ; mc_regroupe : celles de X2 et G2 (nature tests), sur des cellules
+  # regroupées (#667).
+  mc <- paste("niveau exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour fixe, quel que soit theta :",
+              "P_H0(p_MC <= alpha | O_s) <= alpha ; réplications multinomiales (O_s ; pi_c) par segment ; e est",
+              "l'erreur due au nombre fini de réplications, distincte de l'erreur d'estimation", indep("niveau"))
+  survie <- PHRASES_ATTENDUS_FAIBLES$survie
+  mc_regroupe <- paste("p de statistique_regroupee ; niveau exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour",
+                       "fixe, quel que soit theta : P_H0(p_MC <= alpha | O_s) <= alpha ; réplications multinomiales (O_s ;",
+                       "pi_c) par segment, le regroupement ne dépendant que des A_c, fixés par les O_s ;", survie,
+                       "; e est l'erreur due au nombre fini de réplications, distincte de l'erreur d'estimation ; queue",
+                       "supérieure ; non produite si chaque segment tient dans un seul groupe (état",
+                       "contraint_par_positionnement)", indep("tests"))
   ddl <- paste("n - S : n cellules retenues, p = 1 paramètre (theta) estimé sur ces données par segment positionné,",
                "S segments ; si n - S = 0 (une cellule retenue par segment) : loi conditionnelle dégénérée,",
                "D_c = O_s ; aucun test défini, aucun tirage (statistiques standardisées, moments des suites et",
@@ -604,14 +714,23 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
       stop("STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
-  completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], nc))
+  completer <- function(stat, gr, suite = nc)
+    remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], suite))
   for (k in 2:3)
     remplacer("residus", paste0("esperance_au_dela_", k),
               paste0(cond, " ; somme sur C+ de P(|D_c - A_c| > ", k, " sqrt(A_c))"))
   for (st in c("khi2_pearson", "deviance")) {
     remplacer(st, "ddl", ddl)
-    remplacer(st, "p_monte_carlo", paste(mc("tests"), "; queue supérieure"))
+    completer(st, "statistique_regroupee",
+              texte_moteur(" ; nulle par construction, à l'arrondi près, si chaque segment tient dans un seul groupe"))
+    remplacer(st, "p_monte_carlo", mc_regroupe)
   }
+  remplacer("khi2_pearson", "esperance_regroupee_h0",
+            paste("exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour fixe, quel que soit theta : somme sur les",
+                  "groupes de Var(D_g | O_s) / A_g, égale à G - S quand aucun groupe ne réunit deux segments ;",
+                  PHRASES_ATTENDUS_FAIBLES$survie_esperance,
+                  "; non produite si chaque segment tient dans un seul groupe, n = S compris : D_g = A_g par",
+                  "construction, statistiques regroupées nulles (état contraint_par_positionnement)", indep("valeur_h0")))
   remplacer("khi2_pearson", "variance_h0",
             paste("exact sous H0 (i) conditionnellement aux O_s, E^c tenue pour fixe, quel que soit theta ;",
                   "asymptotique sous le modèle de survie : Var(X2 | O_s) = somme sur les segments de [2 (n_s - 1) +",
@@ -640,15 +759,16 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
             paste(cond, ": somme sur C+ de P(D_c - A_c > 1e-10 A_c), diagnostic de l'écart entre H0 (i) et",
                   "P(r_c > 0) = 1/2 par cellule, ce qui n'est pas H0 (i)"))
   remplacer("signes", "p_monte_carlo",
-            paste(mc("niveau"), "; p centrale sur (n+ - n-) / sqrt(n), valeur 0 si n = 0 pour une réplique ; NA si n =",
-                  "0 pour l'observé"))
+            paste(mc, "; p centrale sur (n+ - n-) / sqrt(n), valeur 0 si n = 0 pour une réplique ; NA si n =",
+                  "0 pour l'observé ;", PHRASES_ATTENDUS_FAIBLES$limite_signes))
   for (g in c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")) completer("runs", g)
   remplacer("runs", "p_monte_carlo",
-            paste(mc("niveau"), "; queue inférieure sur R ; statistique R non conditionnelle à (n+, n-) : sensible au",
+            paste(mc, "; queue inférieure sur R ; statistique R non conditionnelle à (n+, n-) : sensible au",
                   "déséquilibre des signes comme au regroupement"))
   for (g in c("variance", "statistique", "p_asymptotique", "p_exacte")) completer("wilcoxon", g)
   remplacer("wilcoxon", "p_monte_carlo",
-            paste(mc("niveau"), "; p centrale sur z, z = 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé"))
+            paste(mc, "; p centrale sur z, z = 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé ;",
+                  PHRASES_ATTENDUS_FAIBLES$limite_wilcoxon))
   # Différences, R2 et distance sur la table positionnée (mu_pos = theta^_s
   # mu~, q_pos = 1 - exp(-mu_pos) ; M309), non sur la référence.
   zero <- "; zéro : |D - A| <= 1e-10 A"
@@ -721,12 +841,11 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
   lis <- "A_c attendus de la table lissée, A_c = E^c mu_c, mu_c = -ln(1 - g_c)"
   ne <- paste("non produit : A_c dépend des", ev, "observés par le lissage, aucune loi de D_c sous une hypothèse",
               "nulle n'est établie ; état non_etabli_sous_lissage")
-  # cpl est collé à un statut de STATUTS_VALIDATION_PAR_ETAT_DE, marqué UTF-8 :
-  # marqué aussi (même raison que nc de
-  # STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE).
-  cpl <- texte_moteur(paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des",
-                            "résidus voisine de 0, corrélation locale négative), niveau non établi ; si n - somme des",
-                            "leviers retenus <", DDL_MIN_TESTS_LISSAGE, ": non produit (état contraint_par_lissage)"))
+  # État qui l'emporte sous un ddl insuffisant (#650), ajouté en fin de statut :
+  # suites (insuffisant), signes et Wilcoxon, jamais produits (contraint).
+  insuffisant <- paste("; si n - somme des leviers retenus <", DDL_MIN_TESTS_LISSAGE,
+                       ": non produit (état contraint_par_lissage)")
+  contraint <- paste("; si n - somme des leviers retenus <", DDL_MIN_TESTS_LISSAGE, ": état contraint_par_lissage")
   mc <- paste("non produite : aucune réplication sous la relation lissee (la table devrait être réajustée sur chaque",
               "réplique, hors du périmètre) ; état non_etabli_sous_lissage ; aucun tirage")
   ddl <- paste("n - somme sur les cellules retenues des éléments diagonaux de la matrice de lissage (leviers, colonne",
@@ -764,10 +883,9 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
     if (length(k) != 1L) stop("statuts_validation_lissee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
-  completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], cpl))
   for (k in 2:3) remplacer("residus", paste0("esperance_au_dela_", k), ne)
   remplacer("khi2_pearson", "variance_h0", ne)
-  remplacer("signes", "esperance_positifs_h0", ne)
+  remplacer("signes", "esperance_positifs_h0", STATUTS_TESTS_AJUSTES$esperance_positifs)
   for (g in c("hors_intervalle_exact", "esperance_hors_intervalle_exact", "hors_intervalle_asymptotique",
               "esperance_hors_intervalle_asymptotique"))
     remplacer("fluctuation", g, ne)
@@ -777,8 +895,11 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
   }
   for (st in c("khi2_pearson", "deviance")) {
     remplacer(st, "ddl", ddl)
-    remplacer(st, "p_asymptotique", p_asym)
+    remplacer(st, "p_asymptotique",
+              paste(p_asym, ";", PHRASES_ATTENDUS_FAIBLES[[if (st == "deviance") "ajustee_g2" else "ajustee_x2"]]))
+    remplacer(st, "statistique_regroupee", mc)
   }
+  for (g in c("groupes", "esperance_regroupee_h0")) remplacer("khi2_pearson", g, mc)
   remplacer("smr", "attendus", paste("descriptif : A = somme de A_c sur C+,", lis))
   remplacer("smr", "smr", paste("descriptif : O / A ;", conservation))
   remplacer("smr", "ecart",
@@ -789,9 +910,14 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
   for (g in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale", "z_racine_cubique",
               "p_racine_cubique"))
     remplacer("smr", g, non)
-  for (g in c("statistique", "p_asymptotique", "p_exacte")) completer("signes", g)
-  for (g in c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")) completer("runs", g)
-  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte")) completer("wilcoxon", g)
+  for (g in c("statistique", "p_asymptotique", "p_exacte"))
+    remplacer("signes", g, paste(STATUTS_TESTS_AJUSTES$signes, "non_etabli_sous_lissage", contraint))
+  for (g in c("esperance", "variance")) remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_moments, insuffisant))
+  for (g in c("statistique", "p_asymptotique"))
+    remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_asymptotique, insuffisant))
+  remplacer("runs", "p_exacte", paste(STATUTS_TESTS_AJUSTES$runs_exacte, insuffisant))
+  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte"))
+    remplacer("wilcoxon", g, paste(STATUTS_TESTS_AJUSTES$wilcoxon, "non_etabli_sous_lissage", contraint))
   # Différences, R2 et distance sur la table lissée (mu_lis = -ln(1 - g),
   # q_lis = g), comme sous positionnee (M309).
   remplacer("wilcoxon", "effectif",
@@ -823,11 +949,12 @@ STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
 # sur une copie (le jeu reste inchangé), comme sous lissee ; A_c désigne
 # les attendus de la table positionnée, A_c = E^c mu^_c (colonne
 # attendus_positionnes du positionnement). La loi multinomiale
-# conditionnelle de smr ne vaut plus : espérances sous H0, variance_h0,
+# conditionnelle de smr ne vaut plus : espérances sous H0 (hors
+# signes/esperance_positifs_h0), variance_h0,
 # fluctuation, p et erreurs de Monte-Carlo non produits
 # (non_etabli_sous_positionnement), aucun tirage ; p asymptotiques de X2 et
-# G2 à n - p S ; signes, suites, Wilcoxon au statut d'approximation non
-# établie. `methode` : brass (SMR global et sous-groupes non établis, lien
+# G2 à n - p S ; suites jugées sur les attendus, au statut d'approximation ;
+# aucune p des signes ni de Wilcoxon (#650). `methode` : brass (SMR global et sous-groupes non établis, lien
 # non canonique) ; glm_reference (#589 : lien canonique avec constante, O_s
 # = A_s dans chaque segment à la convergence près, d'où SMR global et
 # sous-groupes formés de segments entiers contraint_par_positionnement,
@@ -842,8 +969,6 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   ne <- paste("non produit : A_c dépend des observations par l'ajustement du positionnement (maximum de",
               "vraisemblance sur ces données), aucune loi de D_c sous une hypothèse nulle n'est établie ; état",
               "non_etabli_sous_positionnement")
-  cpl <- texte_moteur(paste(" ; table positionnée ajustée sur ces données (p paramètres par segment) : résidus",
-                            "contraints par l'ajustement, niveau non établi"))
   mc <- paste("non produite : aucune réplication sous la relation positionnee après un positionnement ajusté (la",
               "table devrait être réajustée sur chaque réplique, hors du périmètre) ; état",
               "non_etabli_sous_positionnement ; aucun tirage")
@@ -851,7 +976,8 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   # M1258) : ni le ddl ni le classement des résidus ne testent « A_c vaut 0
   # en double » ; la cellule compte dans n et son résidu est nul par la règle
   # de signe_residu(), les statuts le disent. Fragments collés par
-  # completer() à un statut marqué UTF-8 : marqués aussi, comme cpl.
+  # completer() à un statut marqué UTF-8 : marqués aussi, sinon paste0() les
+  # traduirait depuis le codage natif (installation sous la locale C).
   terme_nul <- texte_moteur(paste(" ; terme posé à 0 où D = 0 et A_c est nul en double (sous-dépassement),",
                                   "approximation numérique de la valeur exacte du terme, égale à l'attendu exact,",
                                   "strictement positif"))
@@ -899,11 +1025,11 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
       stop("statuts_validation_positionnee_ajustee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
-  completer <- function(stat, gr, suite = cpl)
+  completer <- function(stat, gr, suite)
     remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], suite))
   for (k in 2:3) remplacer("residus", paste0("esperance_au_dela_", k), ne)
   remplacer("khi2_pearson", "variance_h0", ne)
-  remplacer("signes", "esperance_positifs_h0", ne)
+  remplacer("signes", "esperance_positifs_h0", STATUTS_TESTS_AJUSTES$esperance_positifs)
   for (g in c("hors_intervalle_exact", "esperance_hors_intervalle_exact", "hors_intervalle_asymptotique",
               "esperance_hors_intervalle_asymptotique"))
     remplacer("fluctuation", g, ne)
@@ -913,8 +1039,11 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   }
   for (st in c("khi2_pearson", "deviance")) {
     remplacer(st, "ddl", ddl)
-    remplacer(st, "p_asymptotique", p_asym)
+    remplacer(st, "p_asymptotique",
+              paste(p_asym, ";", PHRASES_ATTENDUS_FAIBLES[[if (st == "deviance") "ajustee_g2" else "ajustee_x2"]]))
+    remplacer(st, "statistique_regroupee", mc)
   }
+  for (g in c("groupes", "esperance_regroupee_h0")) remplacer("khi2_pearson", g, mc)
   completer("khi2_pearson", "statistique", terme_nul)
   for (st in c("signes", "wilcoxon")) completer(st, "nuls", residu_nul)
   remplacer("smr", "attendus", paste("descriptif : A = somme de A_c sur C+,", pos))
@@ -923,9 +1052,17 @@ statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
   for (g in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale", "z_racine_cubique",
               "p_racine_cubique"))
     remplacer("smr", g, non)
-  for (g in c("statistique", "p_asymptotique", "p_exacte")) completer("signes", g)
-  for (g in c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")) completer("runs", g)
-  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte")) completer("wilcoxon", g)
+  # ddl = 0 (#650) : même règle que insuffisant et contraint sous lissee.
+  insuffisant <- "; si n - p S = 0 : non produit (état contraint_par_positionnement)"
+  contraint <- "; si n - p S = 0 : état contraint_par_positionnement"
+  for (g in c("statistique", "p_asymptotique", "p_exacte"))
+    remplacer("signes", g, paste(STATUTS_TESTS_AJUSTES$signes, "non_etabli_sous_positionnement", contraint))
+  for (g in c("esperance", "variance")) remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_moments, insuffisant))
+  for (g in c("statistique", "p_asymptotique"))
+    remplacer("runs", g, paste(STATUTS_TESTS_AJUSTES$runs_asymptotique, insuffisant))
+  remplacer("runs", "p_exacte", paste(STATUTS_TESTS_AJUSTES$runs_exacte, insuffisant))
+  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte"))
+    remplacer("wilcoxon", g, paste(STATUTS_TESTS_AJUSTES$wilcoxon, "non_etabli_sous_positionnement", contraint))
   # Différences, R2 et distance sur la table positionnée (mu_pos = mu^,
   # q_pos = 1 - exp(-mu^) ; M309).
   remplacer("wilcoxon", "effectif",
@@ -1264,8 +1401,7 @@ probabilite_hors_binomiale <- function(n, p, l, u)
 # R = 1 si une seule modalité, 0 si la séquence est vide ; convolution
 # directe. Rend le vecteur P(R = 0), P(R = 1)...
 loi_runs <- function(n1, n2) {
-  loi <- 1
-  for (s in seq_along(n1)) {
+  convoluer_lois_runs(lapply(seq_along(n1), function(s) {
     a <- n1[s]; b <- n2[s]; n <- a + b
     p <- numeric(n + 1L)
     if (!n) p[1L] <- 1
@@ -1278,6 +1414,15 @@ loi_runs <- function(n1, n2) {
       impair <- exp(lchoose(a - 1, k - 1) + lchoose(b - 1, k) - lc) + exp(lchoose(a - 1, k) + lchoose(b - 1, k - 1) - lc)
       p[r + 1L] <- ifelse(r %% 2 == 0, exp(pair), impair)
     }
+    p
+  }))
+}
+
+# Loi d'une somme de nombres de suites indépendants, d'après leurs lois
+# (vecteurs P(R = 0), P(R = 1)...) : convolution directe, dans leur ordre.
+convoluer_lois_runs <- function(lois) {
+  loi <- 1
+  for (p in lois) {
     v <- numeric(length(loi) + length(p) - 1L)
     for (j in seq_along(p)) {
       ix <- j - 1L + seq_along(loi)
@@ -1286,6 +1431,73 @@ loi_runs <- function(n1, n2) {
     loi <- v
   }
   loi
+}
+
+# Loi des suites après ajustement (#650 ; M1335 ; spécification du 01/01/2027,
+# § 5.2) : au lieu d'ordres équiprobables, chaque signe est positif avec la
+# probabilité propre à sa cellule, P(X_c > A_c), X_c de loi de Poisson de moyenne
+# A_c, attendus tenus pour connus, conditionnellement à (n+, n-) par séquence.
+#
+# Log-cotes ln P(X > A) - ln P(X < A), à la tolérance de signe_residu() : X est
+# positif si X > A (1 + TOLERANCE_RESIDU_NUL), négatif si X < A (1 -
+# TOLERANCE_RESIDU_NUL) ; un A entier à l'arrondi près ne change donc pas de côté.
+# Logarithmes de ppois() : finis pour tout A > 0, même infime.
+cotes_signes <- function(A) {
+  if (any(!(A > 0)))
+    stop("cotes_signes() : attendu nul d'une cellule de résidu non nul (erreur de programmation).", call. = FALSE)
+  stats::ppois(floor(A * (1 + TOLERANCE_RESIDU_NUL)), A, lower.tail = FALSE, log.p = TRUE) -
+    stats::ppois(ceiling(A * (1 - TOLERANCE_RESIDU_NUL)) - 1, A, log.p = TRUE)
+}
+# Loi du nombre de suites d'une séquence, sachant que n1 de ses signes sont
+# positifs ; cotes : log-cotes de ses cellules de résidu non nul, par âge
+# croissant. Vecteur P(R = 0), P(R = 1)... Ajouter une constante aux cotes ne
+# change pas cette loi (résultat exact) : elle est prise telle que l'espérance du
+# nombre de positifs soit n1, leur nombre le plus probable, ce qui évite un
+# dénominateur nul en double ; sa valeur, donc la tolérance de uniroot(), est
+# sans effet au-delà de l'arrondi. Récurrence sur les cellules : neg et pos,
+# probabilités selon le signe de la dernière cellule, le nombre de suites (lignes)
+# et le nombre de positifs (colonnes, à partir de 0).
+loi_runs_sequence <- function(cotes, n1) {
+  n <- length(cotes)
+  if (!n) return(1)
+  if (!n1 || n1 == n) return(c(0, 1))
+  centre <- stats::qlogis(n1 / n)
+  constante <- stats::uniroot(function(u) sum(stats::plogis(cotes + u)) - n1,
+                              c(centre - max(cotes) - 1, centre - min(cotes) + 1))$root
+  p <- stats::plogis(cotes + constante)
+  q <- stats::plogis(-(cotes + constante))
+  K <- min(2 * min(n1, n - n1) + 1, n)
+  neg <- pos <- matrix(0, K, n1 + 1)
+  neg[1L, 1L] <- q[1L]
+  pos[1L, 2L] <- p[1L]
+  suite <- function(m) rbind(0, m[-K, , drop = FALSE])
+  for (k in 2:n) {
+    suivant <- cbind(0, (pos + suite(neg))[, -(n1 + 1), drop = FALSE]) * p[k]
+    neg <- (neg + suite(pos)) * q[k]
+    pos <- suivant
+  }
+  loi <- neg[, n1 + 1] + pos[, n1 + 1]
+  c(0, loi / sum(loi))
+}
+# Lois des séquences, dans leur ordre ; cellules rangées par séquence puis âge,
+# résidus nuls retirés (signe = 0).
+lois_runs_attendus <- function(signe, A, sequence)
+  lapply(split(seq_along(A), match(sequence, unique(sequence))), function(i) {
+    i <- i[signe[i] != 0]
+    loi_runs_sequence(cotes_signes(A[i]), sum(signe[i] > 0))
+  })
+# Espérance et variance de la somme R des nombres de suites, et écart de R
+# observé à l'espérance. Moments pris autour de la valeur la plus probable de
+# chaque séquence : quand R est presque certain (attendus infimes), un moment
+# calculé autour de 0 perdrait l'écart et la variance dans l'arrondi, et leur
+# rapport serait quelconque.
+moments_lois_runs <- function(lois, R) {
+  m <- vapply(lois, function(l) {
+    mode <- which.max(l) - 1
+    d <- seq_along(l) - 1 - mode
+    c(mode, sum(d * l), sum(d^2 * l) - sum(d * l)^2)
+  }, numeric(3L))
+  list(esperance = sum(m[1L, ]) + sum(m[2L, ]), variance = sum(m[3L, ]), ecart = R - sum(m[1L, ]) - sum(m[2L, ]))
 }
 
 # Rangs signés (S8) sur les différences d : zéros retirés et décomptés ;
@@ -1315,13 +1527,65 @@ signe_residu <- function(r, A) {
   s
 }
 
+# Groupes de cellules sur lesquels X2 et G2 de Monte-Carlo sont formés (#667 ;
+# spécification du 01/01/2027, § 4.2 ; ADR 0015, annotation du même jour, (b)) :
+# sans regroupement, une cellule de très faible attendu, où un événement
+# interrompt l'exposition, donne un terme (D - A)^2 / A très grand.
+#   A : attendus des cellules retenues, rangées par séquence, puis par âge
+#   croissant ; sequence : séquence de chaque cellule ; seuil : attendus au moins
+#   réunis par groupe. Les groupes ne dépendent que de A, jamais des événements.
+# Dans chaque séquence, de l'âge le plus élevé au plus bas, un groupe se ferme dès
+# que son cumul atteint le seuil ; le reste, aux âges les plus bas, rejoint le
+# dernier groupe fermé de la séquence. Les séquences dont le total est sous le
+# seuil sont réunies entières, dans leur ordre, par la même règle ; leur reste
+# rejoint le dernier de leurs groupes, à défaut le dernier groupe formé par les
+# autres séquences. Si rien n'atteint le seuil : un seul groupe. Deux cellules qui
+# se suivent sont voisines même si des âges manquent entre elles. Rend le numéro de
+# groupe de chaque cellule (integer, 1 à G : groupes des séquences, puis des
+# séquences réunies). Le seuil est atteint dès que le cumul est au moins égal à
+# seuil x (1 - TOLERANCE_SEUIL_REGROUPEMENT).
+regrouper_cellules <- function(A, sequence, seuil) {
+  atteint <- seuil * (1 - TOLERANCE_SEUIL_REGROUPEMENT)
+  groupe <- integer(length(A))
+  g <- 0L
+  reste <- list()
+  for (i in split(seq_along(A), match(sequence, unique(sequence)))) {
+    premier <- g + 1L
+    cumul <- 0
+    for (k in rev(i)) {
+      cumul <- cumul + A[k]
+      groupe[k] <- g + 1L
+      if (cumul >= atteint) {
+        g <- g + 1L
+        cumul <- 0
+      }
+    }
+    if (g < premier) reste[[length(reste) + 1L]] <- i
+    else groupe[i] <- pmin(groupe[i], g)
+  }
+  cumul <- 0
+  for (i in reste) {
+    cumul <- cumul + sum(A[i])
+    groupe[i] <- g + 1L
+    if (cumul >= atteint) {
+      g <- g + 1L
+      cumul <- 0
+    }
+  }
+  # Reste final : le dernier groupe formé, quelle que soit l'étape ; sans aucun
+  # groupe, toutes les cellules en forment un seul.
+  pmin(groupe, max(g, 1L))
+}
+
 # Statistiques des tests de Monte-Carlo (M253, point 1 : « observé et
 # répliques passent par la même fonction »), pour chaque colonne de la
 # matrice Dm (cellules de C+ x jeux), cellules rangées par séquence puis âge ;
-# debut : indice de la première ligne de la séquence de chaque ligne. Rend
+# debut : indice de la première ligne de la séquence de chaque ligne ; groupe :
+# groupes de regrouper_cellules(), NULL là où aucune réplication n'existe. Rend
 # list(khi2, deviance, signes = (n+ - n-) / sqrt(n) (0 si n = 0), runs = R,
-# wilcoxon = z (0 si n = 0)), un élément par colonne.
-statistiques_test <- function(Dm, A, Ec, mu, debut) {
+# wilcoxon = z (0 si n = 0)) et, si `groupe` est donné, khi2_regroupe et
+# deviance_regroupee (X2 et G2 des sommes par groupe), un élément par colonne.
+statistiques_test <- function(Dm, A, Ec, mu, debut, groupe = NULL) {
   n <- nrow(Dm)
   r <- Dm - A
   l <- Dm * log(Dm / A)
@@ -1348,8 +1612,15 @@ statistiques_test <- function(Dm, A, Ec, mu, debut) {
   # petit sous-normal du terme exact (#597, A1).
   x2 <- r^2 / A
   x2[Dm == 0 & A == 0] <- 0
-  list(khi2 = colSums(x2), deviance = 2 * colSums(l - r), signes = signes, runs = colSums(nouveau),
-       wilcoxon = vapply(seq_len(ncol(d)), function(j) wilcoxon_rangs(d[, j])$z, 0))
+  c(list(khi2 = colSums(x2), deviance = 2 * colSums(l - r), signes = signes, runs = colSums(nouveau),
+         wilcoxon = vapply(seq_len(ncol(d)), function(j) wilcoxon_rangs(d[, j])$z, 0)),
+    if (!is.null(groupe)) {
+      Dg <- rowsum(Dm, groupe, reorder = TRUE)
+      Ag <- as.numeric(rowsum(A, groupe, reorder = TRUE))
+      lg <- Dg * log(Dg / Ag)
+      lg[Dg == 0] <- 0
+      list(khi2_regroupe = unname(colSums((Dg - Ag)^2 / Ag)), deviance_regroupee = unname(2 * colSums(lg - (Dg - Ag))))
+    })
 }
 
 # Réplications de Monte-Carlo (M253, point 1 ; avis (0'')) : B jeux D* ~
@@ -1605,7 +1876,8 @@ pvaleur_monte_carlo <- function(t, t_rep, sens) {
 #   parametres_estimes : relation positionnee seule, p par segment lu dans
 #   etapes$positionnement$parametres$parametres_estimes (NULL sinon). Sous
 #   positionnee et une méthode ajustée (brass), aucune loi conditionnelle :
-#   espérances sous H0, variance_h0, fluctuation, p et erreurs de Monte-Carlo
+#   espérances sous H0 (hors signes/esperance_positifs_h0), variance_h0,
+#   fluctuation, p et erreurs de Monte-Carlo, signes et Wilcoxon (#650)
 #   non_etabli_sous_positionnement, aucun tirage ; p asymptotiques de X2 et
 #   G2 à n - p S ; grandeurs sous H0 du SMR global
 #   non_etabli_sous_positionnement (brass), contraint_par_positionnement
@@ -1698,8 +1970,15 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
       pose("residus", paste0("au_dela_", k), sum(Dr < lo | Dr > hi))
       pose("residus", paste0("esperance_au_dela_", k), sum(hors(lo, hi)))
     }
+    # Groupes de X2 et G2 de Monte-Carlo (#667), formés une fois, avant tout
+    # tirage, sous les seules relations qui ont des réplications ; `contraint` :
+    # chaque segment tient dans un seul groupe (n = S compris), D_g = A_g par
+    # construction sous smr.
+    replique <- !ajustee && !lissee && !pos_ajuste
+    groupe <- if (replique) regrouper_cellules(Ar, sr, SEUIL_ATTENDUS_REGROUPEMENT)
+    contraint <- replique && positionnee && all(groupe == groupe[match(gr, gr)])
     # Statistiques de test observées (même fonction que les répliques).
-    t_obs <- statistiques_test(matrix(Dr, ncol = 1L), Ar, Er, mur, debut)
+    t_obs <- statistiques_test(matrix(Dr, ncol = 1L), Ar, Er, mur, debut, groupe)
     # ddl = n - p (p = 0), n - S (un paramètre par segment positionné),
     # n - somme des leviers retenus en double (lissage, #224 ; ADR 0017,
     # point 5.5) ; NA sous ajustee_hors_outil (remplacé plus bas par
@@ -1747,6 +2026,25 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     pose("deviance", "statistique", t_obs$deviance)
     pose("deviance", "ddl", ddl)
     pose("deviance", "p_asymptotique", p_khi2(t_obs$deviance))
+    if (replique) {
+      pose("khi2_pearson", "groupes", max(groupe))
+      pose("khi2_pearson", "statistique_regroupee", t_obs$khi2_regroupe)
+      pose("deviance", "statistique_regroupee", t_obs$deviance_regroupee)
+      # Espérance exacte sous H0 (i), E^c tenue pour fixe : G ; sous smr,
+      # conditionnellement aux O_s, somme sur les groupes de Var(D_g | O_s) / A_g,
+      # Var(D_g | O_s) = somme sur les segments de O_s P_gs (1 - P_gs), P_gs part
+      # des attendus du segment s dans le groupe g.
+      if (contraint) pose("khi2_pearson", "esperance_regroupee_h0", NA_real_, "contraint_par_positionnement")
+      else pose("khi2_pearson", "esperance_regroupee_h0", switch(relation_table,
+        independante = max(groupe),
+        positionnee = {
+          couple <- (groupe - 1) * length(Os) + gr
+          u <- which(!duplicated(couple))
+          P <- as.numeric(rowsum(pic, match(couple, couple[u]), reorder = TRUE))
+          sum(Os[gr[u]] * P * (1 - P) / as.numeric(rowsum(Ar, groupe, reorder = TRUE))[groupe[u]])
+        },
+        stop("statistiques_validation() : relation sans réplications (erreur de programmation).", call. = FALSE)))
+    }
     # S4 : SMR global.
     O <- sum(Dr); At <- sum(Ar)
     sm <- smr_poisson(O, At, niveau)
@@ -1803,20 +2101,30 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
            call. = FALSE)
     seqs <- data.frame(sequence = us, positifs = as.integer(n1), negatifs = as.integer(n2), runs = as.integer(runs_s))
     m <- n1 + n2
-    mu_r <- ifelse(m > 0, 1 + ifelse(n1 * n2 > 0, 2 * n1 * n2 / m, 0), 0)
-    v_r <- ifelse(n1 * n2 > 0, 2 * n1 * n2 * (2 * n1 * n2 - m) / (m^2 * (m - 1)), 0)
     R <- t_obs$runs
+    # Après ajustement (lissee, positionnee après brass ou glm_reference), loi
+    # calculée sur les attendus de chaque cellule (#650) ; ordres équiprobables
+    # sinon, et là où les grandeurs sont remplacées plus bas (contraint_par_*).
+    lois <- if ((lissee || pos_ajuste) && !ddl_insuffisant && !degenere) lois_runs_attendus(sgn, Ar, sr)
+    moments <- if (is.null(lois)) {
+      mu_r <- ifelse(m > 0, 1 + ifelse(n1 * n2 > 0, 2 * n1 * n2 / m, 0), 0)
+      v_r <- ifelse(n1 * n2 > 0, 2 * n1 * n2 * (2 * n1 * n2 - m) / (m^2 * (m - 1)), 0)
+      list(esperance = sum(mu_r), variance = sum(v_r), ecart = R - sum(mu_r))
+    } else moments_lois_runs(lois, R)
     pose("runs", "sequences", length(us)); pose("runs", "runs", R)
-    pose("runs", "esperance", sum(mu_r)); pose("runs", "variance", sum(v_r))
+    pose("runs", "esperance", moments$esperance); pose("runs", "variance", moments$variance)
     if (!sum(m)) {
       for (g in c("statistique", "p_asymptotique", "p_exacte")) pose("runs", g, NA_real_, "aucun_residu_non_nul")
     } else {
-      if (sum(v_r) > 0) {
-        xr <- (R - sum(mu_r)) / sqrt(sum(v_r))
+      if (moments$variance > 0) {
+        xr <- moments$ecart / sqrt(moments$variance)
         pose("runs", "statistique", xr); pose("runs", "p_asymptotique", stats::pnorm(xr))
       } else for (g in c("statistique", "p_asymptotique")) pose("runs", g, NA_real_, "variance_nulle")
       if (sum(m) > N_MAX_RUNS_EXACT) pose("runs", "p_exacte", NA_real_, "effectif_au_dela_n_max")
-      else pose("runs", "p_exacte", min(1, sum(loi_runs(n1, n2)[seq_len(R + 1)])))
+      else {
+        loi <- if (is.null(lois)) loi_runs(n1, n2) else convoluer_lois_runs(lois)
+        pose("runs", "p_exacte", min(1, sum(loi[seq_len(R + 1)])))
+      }
     }
     # S8 : Wilcoxon sur d = D / E^c - mu~ (= (D - A) / E^c, forme qui garde les
     # ex aequo exacts des cellules D = 0 ; mu~ est mu_pos = theta^_s mu~ sous
@@ -1868,8 +2176,8 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     # multinomiales (O_s ; pi_c) par segment (positionnee), sauf relation
     # ajustee_hors_outil (aucun tirage, M254), lissee (aucun tirage, #224) et
     # positionnee sous un positionnement ajusté (aucun tirage, #588, G3).
-    if (!ajustee && !degenere && !lissee && !pos_ajuste) {
-      f_stat <- function(Dm) statistiques_test(Dm, Ar, Er, mur, debut)
+    if (replique && !degenere) {
+      f_stat <- function(Dm) statistiques_test(Dm, Ar, Er, mur, debut, groupe)
       t_rep <- switch(relation_table,
                       independante = replications_poisson(Ar, replications, graine, f_stat),
                       positionnee = replications_multinomiales(Ar, gr, Os, replications, graine, f_stat),
@@ -1877,30 +2185,40 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
                            call. = FALSE))
       tirages <- as.integer(replications)
       # Signes, suites, Wilcoxon : aucun résidu non nul observé (ns = 0) ->
-      # p de Monte-Carlo et erreur NA, état aucun_residu_non_nul.
+      # p de Monte-Carlo et erreur NA, état aucun_residu_non_nul. X2 et G2 : sur
+      # les groupes ; NA, état contraint_par_positionnement, si `contraint`.
       mc <- function(s, t, tr, sens) {
-        if (s %in% c("signes", "runs", "wilcoxon") && !ns) {
-          pose(s, "p_monte_carlo", NA_real_, "aucun_residu_non_nul")
-          pose(s, "erreur_monte_carlo", NA_real_, "aucun_residu_non_nul")
+        non <- if (s %in% c("signes", "runs", "wilcoxon")) { if (!ns) "aucun_residu_non_nul" }
+               else if (contraint) "contraint_par_positionnement"
+        if (!is.null(non)) {
+          pose(s, "p_monte_carlo", NA_real_, non)
+          pose(s, "erreur_monte_carlo", NA_real_, non)
         } else {
           pe <- pvaleur_monte_carlo(t, tr, sens)
           pose(s, "p_monte_carlo", pe[["p"]]); pose(s, "erreur_monte_carlo", pe[["e"]])
         }
       }
-      mc("khi2_pearson", t_obs$khi2, t_rep$khi2, "superieure")
-      mc("deviance", t_obs$deviance, t_rep$deviance, "superieure")
+      mc("khi2_pearson", t_obs$khi2_regroupe, t_rep$khi2_regroupe, "superieure")
+      mc("deviance", t_obs$deviance_regroupee, t_rep$deviance_regroupee, "superieure")
       mc("signes", t_obs$signes, t_rep$signes, "centrale")
       mc("runs", t_obs$runs, t_rep$runs, "inferieure")
       mc("wilcoxon", t_obs$wilcoxon, t_rep$wilcoxon, "centrale")
     }
+    # Grandeurs regroupées (#667), dans l'état de p_monte_carlo là où aucune
+    # réplication n'existe.
+    regroupees <- list(khi2_pearson = c("groupes", "statistique_regroupee", "esperance_regroupee_h0"),
+                       deviance = "statistique_regroupee")
     # Positionnement ajusté (brass, #588, G3) : mêmes grandeurs non établies
-    # que sous lissee (non_etabli_sous_positionnement), colonnes fluctuation_*
-    # NA, aucun tirage ; avant la règle ddl = 0, qui l'emporte.
+    # que sous lissee (non_etabli_sous_positionnement), dont celles des signes et
+    # de Wilcoxon (#650), colonnes fluctuation_* NA, aucun tirage ; avant la
+    # règle ddl = 0, qui l'emporte.
     if (pos_ajuste) {
       mc_ <- c("p_monte_carlo", "erreur_monte_carlo")
       non_etablies <- list(residus = c("esperance_au_dela_2", "esperance_au_dela_3"),
-                           khi2_pearson = c("variance_h0", mc_), deviance = mc_,
-                           signes = c("esperance_positifs_h0", mc_), runs = mc_, wilcoxon = mc_,
+                           khi2_pearson = c("variance_h0", regroupees$khi2_pearson, mc_),
+                           deviance = c(regroupees$deviance, mc_),
+                           signes = c("statistique", "p_asymptotique", "p_exacte", mc_), runs = mc_,
+                           wilcoxon = c("variance", "statistique", "p_asymptotique", "p_exacte", mc_),
                            fluctuation = c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
                                            "hors_intervalle_asymptotique", "esperance_hors_intervalle_asymptotique"))
       for (st in names(non_etablies)) for (g in non_etablies[[st]])
@@ -1910,7 +2228,10 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     }
     if (degenere) {
       mc_ <- c("p_monte_carlo", "erreur_monte_carlo")
-      tests <- list(khi2_pearson = c("variance_h0", "p_asymptotique", mc_), deviance = c("p_asymptotique", mc_),
+      # Grandeurs regroupées : sous smr, posées plus haut (groupes et statistiques
+      # produits) ; sous un positionnement ajusté, non produites.
+      tests <- list(khi2_pearson = c("variance_h0", "p_asymptotique", if (pos_ajuste) regroupees$khi2_pearson, mc_),
+                    deviance = c("p_asymptotique", if (pos_ajuste) regroupees$deviance, mc_),
                     signes = c("statistique", "p_asymptotique", "p_exacte", mc_),
                     runs = c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte", mc_),
                     wilcoxon = c("variance", "statistique", "p_asymptotique", "p_exacte", mc_))
@@ -1925,14 +2246,18 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
            "fluctuation_sup_asymptotique")] <- list(rep_na())
     }
     # Relation lissee (#224) : A_c dépend des décès par le lissage, aucune
-    # loi de D_c sous une hypothèse nulle : espérances sous H0, variance_h0,
+    # loi de D_c sous une hypothèse nulle : espérances sous H0 (hors
+    # signes/esperance_positifs_h0), variance_h0,
     # intervalles de fluctuation, p et erreurs de Monte-Carlo non produits
     # (non_etabli_sous_lissage) ; colonnes fluctuation_* NA ; aucun tirage.
+    # Signes et Wilcoxon : aucune p après ajustement (#650 ; M1334, M1336).
     if (lissee) {
       mc_ <- c("p_monte_carlo", "erreur_monte_carlo")
       non_etablies <- list(residus = c("esperance_au_dela_2", "esperance_au_dela_3"),
-                           khi2_pearson = c("variance_h0", mc_), deviance = mc_,
-                           signes = c("esperance_positifs_h0", mc_), runs = mc_, wilcoxon = mc_,
+                           khi2_pearson = c("variance_h0", regroupees$khi2_pearson, mc_),
+                           deviance = c(regroupees$deviance, mc_),
+                           signes = c("statistique", "p_asymptotique", "p_exacte", mc_), runs = mc_,
+                           wilcoxon = c("variance", "statistique", "p_asymptotique", "p_exacte", mc_),
                            fluctuation = c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
                                            "hors_intervalle_asymptotique", "esperance_hors_intervalle_asymptotique"))
       for (st in names(non_etablies)) for (g in non_etablies[[st]]) pose(st, g, NA_real_, "non_etabli_sous_lissage")
@@ -2719,6 +3044,7 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
                        tranches_age = tranches_age, niveau = niveau, replications = replications,
                        convention = convention, appariement_sexe = ap$appariement_sexe,
                        n_max_wilcoxon_exact = N_MAX_WILCOXON_EXACT, n_max_runs_exact = N_MAX_RUNS_EXACT,
+                       seuil_attendus_regroupement = SEUIL_ATTENDUS_REGROUPEMENT,
                        hypothese_nulle = if (ponderee) HYPOTHESE_VALIDATION_PONDEREE else switch(relation_table,
                                                 independante = , ajustee_hors_outil =
                                                   selon_etat_de(HYPOTHESE_VALIDATION_PAR_ETAT_DE, etat_de),
@@ -6896,11 +7222,22 @@ RECOUVREMENTS_SUIVI <- c("aucun", "chevauchement", "inconnu")
 
 # États d'une cellule sous une table (ADR 0029, point 7.3), lus dans cet ordre :
 # sans_exposition est hors de l'identité, retenue est la seule comparée, les
-# autres sont les motifs de non-comparaison. generation_hors_table viendra avec
-# l'axe de génération (#663).
-MOTIFS_NON_COMPARES_SUIVI <- c("age_hors_table", "evenement_sans_exposition", "taux_table_egal_un",
+# autres sont les motifs de non-comparaison. MOTIFS_SANS_VALEUR_SUIVI, même rang :
+# sous une table de génération, l'année de naissance est jugée d'abord, l'âge
+# ensuite, à l'intérieur de cette année. generation_hors_table : pour cette modalité
+# des clés, la table n'a aucune valeur pour l'année de naissance, quel que soit l'âge ;
+# age_hors_table : elle en a pour cette année de naissance, mais pas à cet âge. Sous une
+# table du moment, seul age_hors_table existe (motifs_suivi()).
+CLE_GENERATION_SUIVI <- "generation"
+MOTIFS_SANS_VALEUR_SUIVI <- c("age_hors_table", "generation_hors_table")
+MOTIFS_NON_COMPARES_SUIVI <- c(MOTIFS_SANS_VALEUR_SUIVI, "evenement_sans_exposition", "taux_table_egal_un",
                                "evenement_sous_taux_nul", "taux_table_nul")
 ETATS_CELLULE_SUIVI <- c("sans_exposition", MOTIFS_NON_COMPARES_SUIVI, "retenue")
+
+# Motifs de non-comparaison possibles sous une table d'axe `axe` (« aucun » ou
+# « generation »), dans l'ordre de la liste fermée.
+motifs_suivi <- function(axe)
+  if (identical(axe, "generation")) MOTIFS_NON_COMPARES_SUIVI else setdiff(MOTIFS_NON_COMPARES_SUIVI, "generation_hors_table")
 
 # Définition des attendus (mention D de l'avis d'actuary-approfondi du
 # 30/12/2026, § 3), restituée dans suivi/parametres/definition_attendus.
@@ -6908,6 +7245,11 @@ DEFINITION_ATTENDUS_SUIVI <- texte_moteur(paste(
   "Décès attendus : dans chaque cellule comparée, exposition observée pendant la période de suivi, multipliée par la",
   "force de mortalité de la table, −ln(1 − q) ; puis somme. Ce nombre n'est pas une prévision faite avant la période.",
   "Les décès sont comptés selon l'unité d'observation déclarée. Les cellules non comparées sont décomptées à part."))
+# Phrase ajoutée à cette définition sous une table de génération (#663 ; textes de
+# cet axe : actuary, visés par regulatory, 02/01/2027).
+COMPLEMENT_ATTENDUS_GENERATION <- texte_moteur(paste(
+  "Sous cette table de génération, le taux q est lu à l'âge et à l'année de naissance de la cellule, sans déduction ;",
+  "l'année de naissance est l'année civile de la date de naissance."))
 
 # Statuts des grandeurs produites (spécification, § 4.1 : descriptives, sans loi ;
 # textes d'actuary) ; la ligne de la table avant marge n'est restituée que si
@@ -6947,9 +7289,17 @@ STATUTS_SUIVI <- texte_moteur(data.frame(
              paste("descriptif : exposition reçue, cellules non comparées comprises, pour le suivi et, si elle est connue, pour la",
                    "construction ; décès attendus sous la table suivie, sur les cellules comparées"),
              paste("descriptif : décès déclarés par les lignes exclues, non ajoutés aux décès observés ; une ligne individuelle",
-                   "compte pour un décès, un agrégat pour ses événements. Un décès porté par plusieurs lignes compte plusieurs",
-                   "fois ; une ligne à deux motifs compte sous chacun, une fois au total")),
+                   "compte pour un décès, un agrégat pour ses événements, sauf si leur nombre est illisible ou hors de la",
+                   "plage des entiers : la ligne est alors d'issue inconnue. Un décès porté par plusieurs lignes compte",
+                   "plusieurs fois ; une ligne à deux motifs compte sous chacun, une fois au total")),
   stringsAsFactors = FALSE))
+# Statuts qui remplacent ceux de même nom sous une table de génération.
+STATUTS_GENERATION_SUIVI <- texte_moteur(c(
+  ages = paste("descriptif : exposition, décès observés, décès attendus, écart et rapport, par âge, et par sexe si la table les",
+               "distingue, sur les cellules comparées, toutes années et toutes années de naissance réunies"),
+  tests = paste("tests sur le cumul des années et des années de naissance, cellules comparées de la table testée ; statut de",
+                "chaque grandeur dans la colonne statut. L'erreur de Monte-Carlo ne mesure que l'effet du nombre fini de",
+                "réplications, non l'aléa des décès")))
 
 # États des âges de la table qui ont leur ligne, si elle porte une zone fermée
 # (spécification, § 5) ; fin_de_table (q = 1) n'est jamais comparé.
@@ -6970,18 +7320,25 @@ ETATS_STRUCTURE_SUIVI <- c("produite", "construction_inconnue", "exposition_cent
 ETATS_TESTS_SUIVI <- c("produite", "aucun_residu_non_nul", "recouvrement_declare", "recouvrement_inconnu", "table_avec_marge",
                        "aucune_cellule_comparee")
 
-# Hypothèse des tests (textes d'actuary), et complément sous une table sans clé sexe.
+# Hypothèse des tests (textes d'actuary), celle qui la remplace sous une table de
+# génération, et complément sous une table sans clé sexe.
 HYPOTHESE_TESTS_SUIVI <- texte_moteur(paste(
   "Hypothèse testée : pour chaque âge et chaque modalité que la table distingue, toutes années réunies, le nombre de décès",
   "observés suit une loi de Poisson dont la moyenne est le nombre de décès attendus sous la table testée ; les nombres des",
   "différentes cellules sont indépendants, l'exposition et la table sont tenues pour fixes."))
+HYPOTHESE_TESTS_GENERATION_SUIVI <- texte_moteur(paste(
+  "Hypothèse testée : pour chaque âge, et pour chaque sexe si la table les distingue, toutes années et toutes années de",
+  "naissance réunies, le nombre de décès observés suit une loi de Poisson dont la moyenne est le nombre de décès attendus",
+  "sous la table testée, somme des décès attendus de chaque année de naissance ; les nombres des différentes cellules",
+  "testées sont indépendants, l'exposition et la table sont tenues pour fixes. Dans les statuts des tests, « modalité que",
+  "la table distingue » désigne un sexe, non une année de naissance."))
 HYPOTHESE_SEXES_REUNIS_SUIVI <- texte_moteur(paste(
   "La table ne distingue pas les sexes : les tests portent sur l'âge, sexes réunis, et supposent aussi que la répartition de",
   "l'exposition entre sexes, à chaque âge, est celle que la table représente."))
 
 # Grandeurs de la table `tests`, liste fermée, dans l'ordre (seconde annotation,
-# (u)), et leur statut (textes d'actuary). Noms de statistiques_validation(), sauf
-# `cellules` et `esperance_h0`, propres au suivi.
+# (u) ; grandeurs du X2 : annotation du 01/01/2027, (am)), et leur statut (textes
+# d'actuary). Noms de statistiques_validation(), sauf `cellules`, propre au suivi.
 GRANDEURS_TESTS_SUIVI <- local({
   p <- "Monte-Carlo : proportion des réplications, observation comprise,"
   niveau <- paste("sous l'hypothèse testée, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus ;",
@@ -6990,19 +7347,22 @@ GRANDEURS_TESTS_SUIVI <- local({
                    "ne dit rien de plus que lui")
   g <- rbind(
     c("khi2_pearson", "cellules", "descriptif : nombre de cellules testées, une par âge et par modalité que la table distingue"),
-    c("khi2_pearson", "statistique", "descriptif : somme sur les cellules testées de (observés − attendus)² / attendus"),
-    c("khi2_pearson", "esperance_h0",
-      paste("exact sous l'hypothèse testée, exposition tenue pour fixe : espérance de la statistique, égale au",
-            "nombre de cellules testées ; sous le modèle de survie, l'espérance peut être bien plus grande quand",
-            "des cellules ont très peu de décès attendus")),
+    c("khi2_pearson", "groupes",
+      paste("descriptif : nombre de groupes. Dans chaque modalité que la table distingue, les âges sont réunis, du plus",
+            "élevé au plus bas, jusqu'à", SEUIL_ATTENDUS_REGROUPEMENT, "décès attendus au moins par groupe. Les modalités qui",
+            "n'en ont pas autant sont réunies entières ; un reste rejoint un groupe déjà formé. Si le total n'atteint pas",
+            paste0(SEUIL_ATTENDUS_REGROUPEMENT, ","), "il n'y a qu'un groupe. Seuil choisi sur des simulations du projet, sans",
+            "source")),
+    c("khi2_pearson", "statistique_regroupee", "descriptif : somme sur les groupes de (observés − attendus)² / attendus"),
+    c("khi2_pearson", "esperance_regroupee_h0",
+      paste("exact sous l'hypothèse testée, exposition tenue pour fixe : espérance de la statistique regroupée, égale au",
+            "nombre de groupes ; sous le modèle de survie, approximation")),
     c("khi2_pearson", "p_monte_carlo",
-      paste(p, "dont la statistique est au moins aussi grande que celle observée ; sous l'hypothèse testée,",
-            "exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au",
-            "plus. Sous le modèle de survie, cette proportion peut être nettement dépassée quand des cellules ont",
-            "très peu de décès attendus : un décès y interrompt l'exposition et réduit le nombre attendu auquel",
-            "il est comparé (constat de simulation). Plus petite valeur possible : 1/(B + 1), B étant le nombre",
-            "de réplications.",
-            general)),
+      paste(p, "dont la statistique regroupée est au moins aussi grande que celle observée ; sous l'hypothèse testée,",
+            "exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus.",
+            "Sous le modèle de survie, un décès interrompt l'exposition : cette proportion n'est qu'approchée, et le",
+            "regroupement la ramène près de α (constat de simulation). Plus petite valeur possible : 1/(B + 1), B étant le",
+            "nombre de réplications.", general)),
     c("signes", "positifs", "descriptif : nombre de cellules testées où les décès observés dépassent les décès attendus"),
     c("signes", "negatifs", "descriptif : nombre de cellules testées où les décès observés sont inférieurs aux décès attendus"),
     c("signes", "nuls", "descriptif : nombre de cellules testées sans écart, retirées du test"),
@@ -7047,46 +7407,62 @@ controler_choix_suivi <- function(valeur, parametre, valeurs, motif) {
   invisible(TRUE)
 }
 
+# Forme d'un paramètre de clé du bloc `suivi/table` (ADR 0029, point 3.1) : « unique »,
+# une clé ; « par_sexe », une clé pour chaque modalité de MODALITES_SEXE, qui la nomme,
+# dans un ordre quelconque ; NA sinon.
+forme_cle_suivi <- function(v) {
+  if (chaine_unique(v)) "unique"
+  else if (forme_exacte(v, "character", "names") && !anyNA(v) && all(nzchar(v)) && length(v) == length(MODALITES_SEXE) &&
+           setequal(names(v), MODALITES_SEXE)) "par_sexe"
+  else NA_character_
+}
+# Clés par sexe dans l'ordre de MODALITES_SEXE ; toute autre valeur, telle quelle.
+ranger_cles_suivi <- function(v) if (identical(forme_cle_suivi(v), "par_sexe")) v[MODALITES_SEXE] else v
+
 # Contrôle des valeurs du bloc `suivi` (ADR 0029, points 3 et 9), dont la forme,
 # les noms et les gouvernants sont contrôlés (valider_plan_suivi(), module
-# construire_table). Ordre : clés de table, marge face à la table avant marge,
-# clé de la table avant marge autre que celle de la table suivie, niveau,
-# tranches d'âges, réplications ; niveau et réplications, conditionnels, s'ils
-# sont présents. La couverture des âges observés par les
+# construire_table). Ordre : clés de table (une, ou une par sexe ; avant_marge de même
+# forme que cle), marge face à la table avant marge, clé de la table avant marge autre
+# que celle de la table suivie, niveau, tranches d'âges, réplications ; niveau et
+# réplications, conditionnels, s'ils sont présents. La couverture des âges observés par les
 # tranches ne se juge que sur les observations (calculer_suivi()).
 controler_parametres_suivi <- function(suivi) {
   t <- suivi[["table"]]
   if (identical(t[["origine"]], "reference")) {
-    par_sexe <- function(v) forme_exacte(v, "character", "names") && !is.null(names(v)) && length(v) > 0L &&
-      !anyNA(v) && all(nzchar(v)) && noms_complets(names(v)) && !anyDuplicated(names(v)) && all(names(v) %in% MODALITES_SEXE)
-    for (champ in c("cle", "avant_marge")) {
-      v <- t[[champ]]
-      if (par_sexe(v))
-        refuser("suivi", "table_par_sexe_non_produite",
-                formuler(paste("Plan de suivi : « %s » désigne une table par sexe ; cette forme n'est pas produite par cette",
-                               "version (#663). Réunir les deux tables en un seul objet table_reference(), avec la",
-                               "colonne sexe."), citer(champ)),
-                list(parametre = champ, valeur = v))
-      if (!chaine_unique(v) && !(identical(champ, "avant_marge") && identical(v, character(0))))
-        refuser("suivi", "cle_table_invalide",
-                formuler(paste("Plan de suivi : « %s » doit être le nom, chaîne unique non vide sans attribut, d'une table",
-                               "de l'argument « tables_reference »%s."), citer(champ),
-                         if (identical(champ, "avant_marge")) formuler(", ou character(0) si la table avant marge n'est pas connue")
-                         else ""),
-                list(parametre = champ, valeur = v))
-    }
-    if (length(t[["avant_marge"]]) && !identical(t[["marge"]], "avec_marge"))
+    cle <- t[["cle"]]
+    avant <- t[["avant_marge"]]
+    forme <- forme_cle_suivi(cle)
+    if (is.na(forme) && is.character(cle) && length(cle) && !is.null(names(cle)) && all(names(cle) %in% MODALITES_SEXE))
+      refuser("suivi", "cle_table_invalide",
+              formuler(paste("Plan de suivi : « %s » doit donner une table pour chaque sexe (H et F). Si une seule table est",
+                             "suivie, donner sa clé, chaîne unique sans nom."), citer("suivi/table/cle")),
+              list(parametre = "cle", valeur = cle))
+    if (is.na(forme))
+      refuser("suivi", "cle_table_invalide",
+              formuler(paste("Plan de suivi : « %s » doit être le nom, chaîne unique non vide sans attribut, d'une table",
+                             "de l'argument « tables_reference », ou une clé par sexe, nommée H et F."), citer("suivi/table/cle")),
+              list(parametre = "cle", valeur = cle))
+    if (!identical(avant, character(0)) && !identical(forme_cle_suivi(avant), forme))
+      refuser("suivi", "cle_table_invalide",
+              formuler(paste("Plan de suivi : « %s » doit avoir la même forme que « %s » : une clé, ou une clé par sexe ;",
+                             "character(0) si une table avant marge n'est pas connue."),
+                       citer("suivi/table/avant_marge"), citer("suivi/table/cle")),
+              list(parametre = "avant_marge", valeur = avant))
+    if (length(avant) && !identical(t[["marge"]], "avec_marge"))
       refuser("suivi", "marge_incoherente",
-              formuler(paste("Plan de suivi : une table avant marge est donnée (« %s ») alors que la marge de la table suivie",
+              formuler(paste("Plan de suivi : une table avant marge est donnée (%s) alors que la marge de la table suivie",
                              "est déclarée « %s » ; elle n'est admise que sous « avec_marge »."),
-                       citer(t[["avant_marge"]]), citer(t[["marge"]])),
-              list(avant_marge = t[["avant_marge"]], marge = t[["marge"]]))
-    if (length(t[["avant_marge"]]) && identical(enc2utf8(t[["avant_marge"]]), enc2utf8(t[["cle"]])))
+                       liste_guillemets(avant), citer(t[["marge"]])),
+              list(avant_marge = avant, marge = t[["marge"]]))
+    # Une clé par sexe : la même des deux côtés pour un sexe est admise (marge sur
+    # l'autre seul), non pour les deux.
+    if (length(avant) && identical(enc2utf8(ranger_cles_suivi(avant)), enc2utf8(ranger_cles_suivi(cle))))
       refuser("suivi", "marge_incoherente",
-              formuler(paste("Plan de suivi : « %s » est donnée à la fois comme table suivie, déclarée avec marge, et comme table avant",
+              formuler(paste("Plan de suivi : %s %s à la fois comme table suivie, déclarée avec marge, et comme table avant",
                              "marge. Donner la clé de la table avant marge, ou character(0) si elle n'est pas connue ; si la table",
-                             "suivie ne porte pas de marge, déclarer « sans_marge »."), citer(t[["cle"]])),
-              list(avant_marge = t[["avant_marge"]], cle = t[["cle"]]))
+                             "suivie ne porte pas de marge, déclarer « sans_marge »."), liste_guillemets(cle),
+                       if (length(cle) > 1L) formuler("sont données") else formuler("est donnée")),
+              list(avant_marge = avant, cle = cle))
   }
   if ("niveau" %in% names(suivi) && !niveau_admis(suivi[["niveau"]]))
     refuser("suivi", "niveau_invalide",
@@ -7106,63 +7482,123 @@ controler_parametres_suivi <- function(suivi) {
 }
 
 # Table suivie, forme interne commune (ADR 0029, point 2.1), liste nue :
-#   valeurs : une ligne par (clés, âge) : clés, age, qx, qx_avant_marge (NA si
-#     inconnue), etat_age (NA si inconnu) ; cles : clés d'appariement que porte la
-#     table ; axe : « aucun » (« generation » avec #663) ; marge : valeur de
-#     MARGES_TABLE_SUIVIE ; avant_marge_connue.
+#   valeurs : une ligne par (clés, [génération,] âge) : clés, [generation,] age, qx,
+#     qx_avant_marge (NA si inconnue), etat_age (NA si inconnu) ; cles : clés
+#     d'appariement que porte la table, hors génération ; axe : « aucun », ou
+#     « generation » (année de naissance ; origine « reference » seule) ; marge :
+#     valeur de MARGES_TABLE_SUIVIE ; avant_marge_connue.
 # Chaque adapter rend list(forme, cle, cle_avant, tables_marge (libellés cités des
 # tables sous marge), marge_sans_effet, deces_construction, unite (NULL si
-# inconnue), structure) ; `cle` et `cle_avant` : clés de tables_reference, NULL sous
-# l'origine « construction » ; `structure` : list(etat, exposition), exposition
-# centrale et événements reçus par la construction (clés de sa segmentation, age,
+# inconnue), structure) ; `cle` et `cle_avant` : clés de tables_reference (une, ou une
+# par sexe, nommées H et F), NULL sous l'origine « construction » ; `structure` :
+# list(etat, exposition), exposition centrale et événements reçus par la construction (clés de sa segmentation, age,
 # evenements, exposition_centrale), NULL si l'état n'est pas « produite ».
+
+# Table `t` de clé `k`, suivie ou avant marge (ADR 0029, points 3 et 4.3). `sexe` : NULL,
+# ou modalité pour laquelle une table suivie par sexe est donnée, qu'elle doit porter
+# seule. Refus : table_annee_non_admise, table_sexes_ambigus, table_modalite_absente
+# (message : regulatory et actuary, 02/01/2027). Rend l'axe, « aucun » ou « generation ».
+controler_table_suivie <- function(t, k, sexe = NULL) {
+  sexes <- unique(t$sexe)
+  axe <- axe_temporel_table(t)
+  if (!is.na(axe) && axe != "generation")
+    refuser("suivi", "table_annee_non_admise",
+            formuler(paste("Suivi d'expérience : la table de clé « %s » porte une colonne annee ; le suivi d'une table par",
+                           "année calendaire n'est pas produit par cette version."), citer(k)),
+            list(cle = k))
+  if ("ensemble" %in% sexes && length(sexes) > 1L)
+    refuser("suivi", "table_sexes_ambigus",
+            formuler(paste("Suivi d'expérience : la table de clé « %s » mêle la modalité « ensemble » et %s : l'appariement",
+                           "par sexe serait ambigu."), citer(k), liste_guillemets(setdiff(sexes, "ensemble"))),
+            list(cle = k, sexes = sexes))
+  if (!is.null(sexe) && !(sexe %in% sexes))
+    refuser("suivi", "table_modalite_absente",
+            formuler(paste("Suivi d'expérience : la table de clé « %s », donnée pour le sexe « %s », ne porte pas cette modalité",
+                           "(modalités lues : %s). L'appariement se fait sur la clé exacte, sans déduction : vérifier que les",
+                           "clés de H et de F ne sont pas inversées. Cette version de l'outil ne suit pas un sexe sous une table",
+                           "embarquée établie pour l'autre ; c'est une limite de l'outil, et non une règle de droit. Pour",
+                           "appliquer cette table à tous les assurés, la faire entrer par table_reference(), de statut",
+                           "« importee », sous un autre nom et sous la seule modalité « ensemble », et donner sa clé sans nom de",
+                           "sexe. Une table qui ne distingue déjà pas les sexes se donne de même par sa seule clé, sans nom."),
+                     citer(k), citer(sexe), liste_guillemets(sexes)),
+            list(cle = k, sexe = sexe, sexes = sexes))
+  if (!is.null(sexe) && length(sexes) > 1L)
+    refuser("suivi", "table_sexes_ambigus",
+            formuler(paste("Suivi d'expérience : la table de clé « %s », donnée pour le sexe « %s », porte aussi %s : ces valeurs",
+                           "ne seraient pas lues. Donner une table d'un seul sexe, ou la clé de la table à deux sexes, sans nom."),
+                     citer(k), citer(sexe), liste_guillemets(setdiff(sexes, sexe))),
+            list(cle = k, sexe = sexe, sexes = sexes))
+  if (is.na(axe)) "aucun" else axe
+}
+
+# Table avant marge `avant`, de clé `cle_avant`, face à la table suivie `table`, de clé
+# `cle` (celles d'un même sexe sous une table par sexe) : mêmes modalités de sexe,
+# mêmes générations, mêmes âges, sinon avant_marge_discordante.
+controler_avant_marge_suivi <- function(avant, cle_avant, table, cle) {
+  controler_table_suivie(avant, cle_avant)
+  # Sans axe de génération, `generation` vaut NULL.
+  if (!identical(unique(avant$generation), unique(table$generation)))
+    refuser("suivi", "avant_marge_discordante",
+            formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes générations (années de",
+                           "naissance) que la table suivie de clé « %s », ou une seule des deux est une table de génération ;",
+                           "les deux rapports ne porteraient pas sur les mêmes décès."), citer(cle_avant), citer(cle)),
+            list(cle = cle, avant_marge = cle_avant))
+  if (!identical(avant$sexe, table$sexe) || !identical(avant$age, table$age) || !identical(avant$generation, table$generation))
+    refuser("suivi", "avant_marge_discordante",
+            formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes modalités de sexe et",
+                           "les mêmes âges que la table suivie de clé « %s » ; les deux rapports ne porteraient pas sur les",
+                           "mêmes décès."), citer(cle_avant), citer(cle)),
+            list(cle = cle, avant_marge = cle_avant))
+  invisible(NULL)
+}
 
 # Adapter « référence » (point 2.2) : `table` et `avant` (NULL si inconnue) :
 # objets table_reference contrôlés (contrôle 1.3) ; `cle`, `cle_avant` : leurs
-# clés ; `marge` : déclarée au plan. Refus : table à axe temporel, modalités de
-# sexe ambiguës, table avant marge de clés, modalités ou âges différents.
+# clés ; `marge` : déclarée au plan. Une table par sexe (point 3.2) : `cle` et
+# `cle_avant` nommées H et F, `table` et `avant` listes parallèles ; les deux tables
+# sont réunies en la forme d'une table à deux sexes ; leurs âges et leurs générations
+# peuvent différer, non leur axe (table_generation_non_admise). Autres refus : controler_table_suivie(),
+# controler_avant_marge_suivi().
 # `tables_marge` : la table, ou la seule modalité de sexe dont un taux diffère
-# (identical(), sans tolérance) de la table avant marge ; `marge_sans_effet` :
-# TRUE si aucun taux ne diffère.
+# (identical(), sans tolérance) de la table avant marge ; par sexe, chaque table sous
+# marge, et son sexe ; `marge_sans_effet` : TRUE si aucun taux ne diffère.
 table_suivie_reference <- function(table, cle, avant, cle_avant, marge) {
-  controler <- function(t, k) {
-    refuser_table_avec_axe(t, "suivi",
-      c(annee = formuler(paste("Suivi d'expérience : la table de clé « %s » porte une colonne annee ; le suivi d'une table par",
-                               "année calendaire n'est pas produit par cette version."), citer(k)),
-        generation = formuler(paste("Suivi d'expérience : la table de clé « %s » est une table de génération (colonne",
-                                    "generation) ; son suivi n'est pas produit par cette version (#663)."), citer(k))),
-      list(cle = k))
-    sexes <- unique(t$sexe)
-    if ("ensemble" %in% sexes && length(sexes) > 1L)
-      refuser("suivi", "table_sexes_ambigus",
-              formuler(paste("Suivi d'expérience : la table de clé « %s » mêle la modalité « ensemble » et %s : l'appariement",
-                             "par sexe serait ambigu."), citer(k), liste_guillemets(setdiff(sexes, "ensemble"))),
-              list(cle = k, sexes = sexes))
+  sexes_cles <- names(cle)
+  par_sexe <- !is.null(sexes_cles)
+  tables <- if (par_sexe) table else list(table)
+  avants <- if (par_sexe || is.null(avant)) avant else list(avant)
+  axes <- vapply(seq_along(cle), function(i) controler_table_suivie(tables[[i]], cle[[i]], sexes_cles[i]), "")
+  if (length(unique(axes)) > 1L) {
+    g <- cle[[which(axes == "generation")]]
+    m <- cle[[which(axes != "generation")]]
+    refuser("suivi", "table_generation_non_admise",
+            formuler(paste("Suivi d'expérience : la table de clé « %s » est une table de génération et celle de clé « %s » ne",
+                           "l'est pas ; les deux tables d'un suivi par sexe doivent avoir le même axe."), citer(g), citer(m)),
+            list(cle = cle, axes = axes))
   }
-  controler(table, cle)
-  if (!is.null(avant)) {
-    controler(avant, cle_avant)
-    if (!identical(avant$sexe, table$sexe) || !identical(avant$age, table$age))
-      refuser("suivi", "avant_marge_discordante",
-              formuler(paste("Suivi d'expérience : la table avant marge de clé « %s » n'a pas les mêmes modalités de sexe et",
-                             "les mêmes âges que la table suivie de clé « %s » ; les deux rapports ne porteraient pas sur les",
-                             "mêmes décès."), citer(cle_avant), citer(cle)),
-              list(cle = cle, avant_marge = cle_avant))
-  }
-  cles <- if (identical(unique(table$sexe), "ensemble")) character(0) else "sexe"
-  n <- nrow(table)
-  valeurs <- data.frame(age = table$age, qx = table$qx,
-                        qx_avant_marge = if (is.null(avant)) rep(NA_real_, n) else avant$qx,
+  generation <- axes[1L] == "generation"
+  for (i in seq_along(avants)) controler_avant_marge_suivi(avants[[i]], cle_avant[[i]], tables[[i]], cle[[i]])
+  lire <- function(l, colonne) unlist(lapply(l, `[[`, colonne), use.names = FALSE)
+  sexe <- lire(tables, "sexe")
+  cles <- if (identical(unique(sexe), "ensemble")) character(0) else "sexe"
+  n <- length(sexe)
+  valeurs <- data.frame(age = lire(tables, "age"), qx = lire(tables, "qx"),
+                        qx_avant_marge = if (is.null(avant)) rep(NA_real_, n) else lire(avants, "qx"),
                         etat_age = rep(NA_character_, n), stringsAsFactors = FALSE)
-  if (length(cles)) valeurs <- data.frame(sexe = table$sexe, valeurs, stringsAsFactors = FALSE)
-  tables_marge <- if (identical(marge, "avec_marge")) formuler("table de clé « %s »", citer(cle)) else character(0)
+  if (generation) valeurs <- data.frame(generation = lire(tables, "generation"), valeurs, stringsAsFactors = FALSE)
+  if (length(cles)) valeurs <- data.frame(sexe = sexe, valeurs, stringsAsFactors = FALSE)
   # Modalités dont un taux au moins porte la marge, table avant marge connue.
-  sexes <- unique(table$sexe)
+  sexes <- unique(sexe)
   modifiees <- if (!is.null(avant))
-    sexes[!vapply(sexes, function(s) identical(table$qx[table$sexe == s], avant$qx[table$sexe == s]), NA)]
-  if (length(modifiees) == 1L && length(sexes) > 1L)
-    tables_marge <- formuler("%s, %s", citer(tables_marge), libelle_segment_fermeture(c(sexe = modifiees)))
-  list(forme = list(valeurs = valeurs, cles = cles, axe = "aucun", marge = marge, avant_marge_connue = !is.null(avant)),
+    sexes[!vapply(sexes, function(s) identical(valeurs$qx[sexe == s], valeurs$qx_avant_marge[sexe == s]), NA)]
+  citees <- if (par_sexe) sexes_cles[is.null(avant) | sexes_cles %in% modifiees]
+            else if (length(modifiees) == 1L && length(sexes) > 1L) modifiees
+  tables_marge <- if (!identical(marge, "avec_marge")) character(0)
+                  else if (is.null(citees)) formuler("table de clé « %s »", citer(cle))
+                  else vapply(citees, function(s) formuler("table de clé « %s », %s", citer(if (par_sexe) cle[[s]] else cle),
+                                                           libelle_segment_fermeture(c(sexe = s))), "", USE.NAMES = FALSE)
+  list(forme = list(valeurs = valeurs, cles = cles, axe = axes[1L], marge = marge,
+                    avant_marge_connue = !is.null(avant)),
        cle = cle, cle_avant = if (!is.null(avant)) cle_avant,
        tables_marge = tables_marge, marge_sans_effet = !is.null(avant) && !length(modifiees),
        deces_construction = NA_integer_, unite = NULL, structure = list(etat = "construction_inconnue", exposition = NULL))
@@ -7215,22 +7651,58 @@ controler_cles_suivies <- function(forme, segmentation) {
   invisible(TRUE)
 }
 
+# Observations de l'étape `donnees`, avec la clé interne de l'axe de génération
+# (ADR 0029, point 4.1) : colonne `generation`, integer, année civile de la date de
+# naissance. Passées à la seule étape `exposition` du suivi, jamais restituées.
+observations_generation <- function(observations) {
+  observations[[CLE_GENERATION_SUIVI]] <- as.integer(annee_du_jour(as.numeric(observations$date_naissance)))
+  observations
+}
+
+# Cellules du suivi sous une table de génération (ADR 0029, points 4.4 et 7.2) : les
+# lignes de la table d'exposition (clés, generation, age [, annee]), et non la grille
+# dense de grille_plage(), qui croiserait chaque génération avec tous les âges du
+# portefeuille, et non avec ses seuls âges observés. Ces lignes restent en majorité
+# sans exposition sur une longue période découpée par année : la table d'exposition
+# croise les âges de chaque génération avec toutes les années, alors qu'une génération
+# n'a que deux âges par année civile. calculer_suivi() les garde pour tous ses calculs,
+# à l'état sans_exposition, et ne les restitue pas.
+# Ordre : segment (clés de segmentation, dans l'ordre de la table d'exposition), âge,
+# année, génération. Rend les éléments `cellules` et `segment` de grille_plage(), plus
+# la colonne `generation`.
+cellules_generation_suivi <- function(exposition, segmentation, par_annee) {
+  cle <- if (length(segmentation))
+    do.call(paste, c(unname(as.list(exposition[segmentation])), list(sep = "\r"))) else rep("", nrow(exposition))
+  segment <- match(cle, unique(cle))
+  axes <- c("age", if (isTRUE(par_annee)) "annee", CLE_GENERATION_SUIVI)
+  o <- do.call(order, c(list(segment), unname(as.list(exposition[axes])), list(method = "radix")))
+  cellules <- exposition[o, c(segmentation, axes, "exposition_centrale", "evenements")]
+  rownames(cellules) <- NULL
+  list(cellules = cellules, segment = segment[o])
+}
+
 # Attendus et état de chaque cellule sous une table (ADR 0029, points 7.1 à 7.3) :
 # les cellules sans valeur de table, ou exposées sous q = 1, sont mises à part
 # avant attendus_cellules(), qui juge les autres. qx : NA sans valeur de table ;
-# cle : clé citée par attendus_hors_plage, NULL pour une construction. Rend
-# list(attendus (NA pour les cellules mises à part), etat).
-etats_cellules_suivi <- function(Ec, D, qx, cle) {
+# cle : clé citée par attendus_hors_plage, ou clé de chaque cellule sous une table par
+# sexe, NULL pour une construction ;
+# sans_valeur : motif de chaque cellule si elle n'a pas de valeur de table
+# (MOTIFS_SANS_VALEUR_SUIVI). Rend list(attendus (NA pour les cellules mises à
+# part), etat).
+etats_cellules_suivi <- function(Ec, D, qx, cle, sans_valeur) {
   hors <- is.na(qx)
   un <- !hors & qx == 1 & Ec > 0
   jugees <- !hors & !un
-  at <- attendus_cellules(Ec[jugees], D[jugees], qx[jugees], cle, "suivi")
   attendus <- rep(NA_real_, length(qx))
-  attendus[jugees] <- at$attendus
   etat <- character(length(qx))
-  etat[jugees] <- at$etat
+  # Un appel par table : attendus_hors_plage cite celle de ses cellules.
+  for (i in if (length(cle) > 1L) split(which(jugees), factor(cle[jugees], unique(cle))) else list(which(jugees))) {
+    at <- attendus_cellules(Ec[i], D[i], qx[i], if (length(cle) > 1L) cle[i[1L]] else cle, "suivi")
+    attendus[i] <- at$attendus
+    etat[i] <- at$etat
+  }
   etat[un] <- "taux_table_egal_un"
-  etat[hors] <- "age_hors_table"
+  etat[hors] <- sans_valeur[hors]
   etat[Ec == 0 & D == 0] <- "sans_exposition"
   if (!all(etat %in% ETATS_CELLULE_SUIVI))
     stop("etats_cellules_suivi() : état hors de la liste fermée (erreur de programmation).", call. = FALSE)
@@ -7527,8 +7999,9 @@ ages_suivi <- function(table, cellules, cles, attendus, comparee) {
 }
 
 # Tests du suivi sur le cumul (ADR 0029, points 5.4, 6.3 et 12.2 et seconde
-# annotation du 30/12/2026, (u) et (v)) : un seul appel de
-# statistiques_validation(), inchangée, seule source des statistiques et du tirage.
+# annotation du 30/12/2026, (u) et (v) ; annotation du 01/01/2027, (am)) : un seul
+# appel de statistiques_validation(), seule source des statistiques, du
+# regroupement des âges et du tirage.
 #   ages : lignes `ages` de la table testée ; cles : clés de la table, dont chaque
 #   modalité est une séquence ; etat : NULL si les tests sont à produire, sinon
 #   l'état qui dit pourquoi ils ne le sont pas (ETATS_TESTS_SUIVI) : rien n'est alors
@@ -7560,10 +8033,10 @@ tests_suivi <- function(ages, cles, etat, niveau, replications, graine, etat_de)
   # pvaleur_monte_carlo(). Calcul à retirer quand cette brique sera corrigée.
   signes <- p & tests$statistique == "signes"
   tests$erreur_monte_carlo[signes] <- sqrt(replications * tests$valeur[signes] * (2 - tests$valeur[signes])) / (replications + 1)
-  # Deux grandeurs propres au suivi : nombre de cellules, espérance exacte de X2.
-  propres <- tests$grandeur %in% c("cellules", "esperance_h0")
-  tests$valeur[propres] <- n
-  tests$etat[propres] <- "produite"
+  # Grandeur propre au suivi : nombre de cellules.
+  propre <- tests$grandeur == "cellules"
+  tests$valeur[propre] <- n
+  tests$etat[propre] <- "produite"
   if (!all(tests$etat %in% ETATS_TESTS_SUIVI))
     stop("tests_suivi() : état hors de la liste fermée (erreur de programmation).", call. = FALSE)
   list(tests = tests, inf = s$cellules$fluctuation_inf_exacte, sup = s$cellules$fluctuation_sup_exacte,
@@ -7591,10 +8064,11 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
   }
   if (suivie$marge_sans_effet)
     ajouter("suivi_table_avec_marge",
-            formuler(paste("Table suivie déclarée avec marge (table de clé « %s »), mais la table avant marge (clé « %s ») a",
+            formuler(paste("Table suivie déclarée avec marge (table de clé %s), mais la table avant marge (clé %s) a",
                            "exactement les mêmes taux : soit la marge est neutre, soit la même table a été donnée deux fois. Dans",
                            "ce second cas, la table avant marge n'est pas connue, et les rapports et les tests présentés sous ce",
-                           "nom portent sur une table avec marge."), citer(suivie$cle), citer(suivie$cle_avant)), 1)
+                           "nom portent sur une table avec marge."), liste_guillemets(suivie$cle),
+                     liste_guillemets(suivie$cle_avant)), 1)
   else if (length(suivie$tables_marge))
     ajouter("suivi_table_avec_marge",
             formuler(paste("Table suivie avec marge (%s) : pour les tables citées et pour le global, 1 n'est pas la valeur attendue",
@@ -7605,7 +8079,7 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
   if ("sexe" %in% segmentation && !("sexe" %in% forme$cles))
     ajouter("suivi_table_unique_par_sexe",
             formuler(paste("La table suivie ne distingue pas les sexes, alors que les observations les distinguent : par sexe, 1",
-                           "n'est pas la valeur attendue du rapport ; le rapport global dépend aussi de la répartition du",
+                           "n'est en général pas la valeur attendue du rapport ; le rapport global dépend aussi de la répartition du",
                            "portefeuille entre sexes.")), 1)
   sans_observation <- setdiff(modalites_table, modalites_observees)
   if (length(sans_observation))
@@ -7661,7 +8135,7 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
 }
 
 # Calcul du suivi (ADR 0029, points 5 à 7).
-#   exposition : table de l'étape `exposition` du suivi ; segmentation,
+#   exposition : table de l'étape `exposition` du suivi ; segmentation (du plan),
 #   par_annee, convention : ses paramètres ; unite : unité d'observation du suivi ;
 #   p : valeurs validées de la période (debut, borne, delai_declaration) ;
 #   suivie : table suivie (table_suivie_reference() ou
@@ -7670,8 +8144,11 @@ avertissements_suivi <- function(non_compares, suivie, segmentation, modalites_t
 #   controler_recouvrement_suivi() (module construire_table) ; exclues : table
 #   lignes_exclues_suivi() ; graine : graine du plan, NULL si absente, employée par la
 #   seule statistiques_validation() (tests_suivi()).
-# Grille : grille_plage() sur l'étendue des âges de la table d'exposition ;
-# appariement sur la clé exacte (clés de la table, âge), sans déduction.
+# Cellules : grille_plage() sur l'étendue des âges de la table d'exposition, ou, sous
+# une table de génération, cellules_generation_suivi() (la table d'exposition porte
+# alors la clé `generation`, qui n'est pas dans `segmentation`) ; appariement sur la
+# clé exacte (clés de la table, [génération,] âge), sans déduction. Lignes, table par
+# âge et tests réunissent les générations.
 # Refus : recouvrement_contredit (contenu des agrégats, avant tout autre calcul),
 # tranches_age_incompletes, table_modalite_absente, attendus_hors_plage,
 # aucune_cellule_comparable. Rend le triplet et les avertissements.
@@ -7696,26 +8173,44 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
     refuser("suivi", "table_modalite_absente",
             formuler(paste("Suivi d'expérience : la table suivie n'a aucune valeur pour %s, que portent les observations ;",
                            "l'appariement se fait sur la clé exacte, sans déduction. Suivre une table qui les couvre, ou",
-                           "retirer ces observations avant l'appel ; le suivi ne porte alors plus sur tout le portefeuille."),
-                     modalites_citees_suivi(forme$cles, absentes)),
+                           "retirer ces observations avant l'appel ; le suivi ne porte alors plus sur tout le portefeuille.%s"),
+                     modalites_citees_suivi(forme$cles, absentes),
+                     # Table reçue en objet table_reference : le sexe est sa seule clé.
+                     if (is.null(suivie$cle)) ""
+                     else formuler(paste(" Pour appliquer une table d'un seul sexe à tous les assurés, la faire entrer par",
+                                         "table_reference(), de statut « importee », sous un autre nom et sous la seule modalité",
+                                         "« ensemble »."))),
             list(cles = forme$cles, modalites = absentes))
   # L'étape exposition a refusé une période sans exposition : table non vide.
-  cel <- grille_plage(exposition, segmentation, par_annee, range(exposition$age))
+  generation <- identical(forme$axe, "generation")
+  cel <- if (generation) cellules_generation_suivi(exposition, segmentation, par_annee)
+         else grille_plage(exposition, segmentation, par_annee, range(exposition$age))
   segment <- cel$segment
   cel <- cel$cellules
-  k <- match(paste(joindre(cel, forme$cles), cel$age, sep = "\r"), paste(joindre(v, forme$cles), v$age, sep = "\r"))
+  cles_valeur <- c(forme$cles, if (generation) CLE_GENERATION_SUIVI)
+  groupe <- joindre(cel, cles_valeur)
+  groupe_table <- joindre(v, cles_valeur)
+  k <- match(paste(groupe, cel$age, sep = "\r"), paste(groupe_table, v$age, sep = "\r"))
+  # Motif d'une cellule sans valeur de table : l'année de naissance est cherchée dans la
+  # modalité de la cellule (`groupe`), non dans toute la table ; une modalité observée
+  # est toujours dans la table (refus ci-dessus).
+  sans_valeur <- if (generation) ifelse(groupe %in% groupe_table, "age_hors_table", "generation_hors_table")
+                 else rep("age_hors_table", nrow(cel))
+  motifs <- motifs_suivi(forme$axe)
   qx <- list(suivie = v$qx[k], avant_marge = if (forme$avant_marge_connue) v$qx_avant_marge[k])
   tables <- c("suivie", if (forme$avant_marge_connue) "avant_marge")
-  cle <- list(suivie = suivie$cle, avant_marge = suivie$cle_avant)
+  # Clé citée par un refus : celle de la table, ou, par sexe, celle du sexe de la cellule.
+  cle <- lapply(list(suivie = suivie$cle, avant_marge = suivie$cle_avant), function(k)
+    if (length(k) > 1L) unname(k[as.character(cel$sexe)]) else k)
   par_table <- lapply(stats::setNames(tables, tables), function(t)
-    etats_cellules_suivi(cel$exposition_centrale, cel$evenements, qx[[t]], cle[[t]]))
+    etats_cellules_suivi(cel$exposition_centrale, cel$evenements, qx[[t]], cle[[t]], sans_valeur))
   comparee <- lapply(par_table, function(e) e$etat == "retenue")
   if (!any(comparee$suivie))
     refuser("suivi", "aucune_cellule_comparable",
             formuler(paste("Suivi d'expérience : aucune cellule n'est comparable sous la table suivie (%d cellule(s) à exposition",
                            "ou à événement, dont %d sans valeur dans la table)."),
-                     sum(par_table$suivie$etat != "sans_exposition"), sum(par_table$suivie$etat == "age_hors_table")),
-            list(etats = table(factor(par_table$suivie$etat, ETATS_CELLULE_SUIVI))))
+                     sum(par_table$suivie$etat != "sans_exposition"), sum(par_table$suivie$etat %in% MOTIFS_SANS_VALEUR_SUIVI)),
+            list(etats = table(factor(par_table$suivie$etat, c("sans_exposition", motifs, "retenue")))))
   cel$qx_table <- qx$suivie
   cel$attendus <- par_table$suivie$attendus
   cel$etat <- par_table$suivie$etat
@@ -7732,12 +8227,12 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
   Ec <- cel$exposition_centrale
   entiers <- function(x, grandeur) denombrement_entier(x, "suivi", grandeur)
   non_compares <- do.call(rbind, lapply(tables, function(t) {
-    dans <- lapply(MOTIFS_NON_COMPARES_SUIVI, function(m) par_table[[t]]$etat == m)
+    dans <- lapply(motifs, function(m) par_table[[t]]$etat == m)
     autre <- comparee[[setdiff(c("suivie", "avant_marge"), t)]]
     somme <- function(x, avec) vapply(dans, function(d) if (avec && is.null(autre)) NA_real_ else
       sum(x[if (avec) d & autre else d]), 0)
     un <- rep(1, length(D))
-    data.frame(table = t, motif = MOTIFS_NON_COMPARES_SUIVI, cellules = entiers(somme(un, FALSE), "cellules"),
+    data.frame(table = t, motif = motifs, cellules = entiers(somme(un, FALSE), "cellules"),
                evenements = entiers(somme(D, FALSE), "evenements"), exposition_centrale = somme(Ec, FALSE),
                cellules_autre_table = entiers(somme(un, TRUE), "cellules"),
                evenements_autre_table = entiers(somme(D, TRUE), "evenements"),
@@ -7789,21 +8284,35 @@ calculer_suivi <- function(exposition, segmentation, par_annee, convention, unit
   if (!all(ages$etat_fluctuation %in% ETATS_FLUCTUATION_SUIVI))
     stop("calculer_suivi() : état des bornes de fluctuation hors de la liste fermée (erreur de programmation).", call. = FALSE)
   hypothese <- if (!is.null(sans_test)) NA_character_
-               else paste(c(HYPOTHESE_TESTS_SUIVI, if (!("sexe" %in% forme$cles)) HYPOTHESE_SEXES_REUNIS_SUIVI), collapse = " ")
+               else paste(c(if (generation) HYPOTHESE_TESTS_GENERATION_SUIVI else HYPOTHESE_TESTS_SUIVI,
+                            if (!("sexe" %in% forme$cles)) HYPOTHESE_SEXES_REUNIS_SUIVI), collapse = " ")
 
   absents <- c(if (!forme$avant_marge_connue) "cellules/attendus_avant_marge",
                if (!identical(suivi$recouvrement, "aucun")) "lignes/bornes", if (!is.null(sans_test)) "ages/fluctuation")
   statuts <- STATUTS_SUIVI[!(STATUTS_SUIVI$grandeur %in% absents), ]
   rownames(statuts) <- NULL
+  # Sous une table de génération, les cellules sans exposition ni décès, hors de
+  # l'identité, ne sont pas restituées ; ôtées après tout calcul, pour qu'une année sans
+  # exposition garde ses lignes. La table de l'étape `exposition` les porte toutes.
+  if (generation) {
+    cel <- cel[cel$etat != "sans_exposition", , drop = FALSE]
+    rownames(cel) <- NULL
+  }
+  definition <- DEFINITION_ATTENDUS_SUIVI
+  if (generation) {
+    statuts$statut[match(names(STATUTS_GENERATION_SUIVI), statuts$grandeur)] <- unname(STATUTS_GENERATION_SUIVI)
+    definition <- texte_moteur(paste(definition, COMPLEMENT_ATTENDUS_GENERATION))
+  }
   list(parametres = list(origine = suivi$table$origine, cle = if (is.null(suivie$cle)) character(0) else suivie$cle,
                          avant_marge = if (is.null(suivie$cle_avant)) character(0) else suivie$cle_avant,
                          marge = forme$marge, avant_marge_connue = forme$avant_marge_connue, table_testee = testee,
                          recouvrement = suivi$recouvrement, niveau = if (is.null(suivi$niveau)) NA_real_ else suivi$niveau,
                          tranches_age = suivi$tranches_age,
                          replications = if (is.null(suivi$replications)) NA_real_ else suivi$replications,
+                         seuil_attendus_regroupement = SEUIL_ATTENDUS_REGROUPEMENT,
                          deces_construction = suivie$deces_construction, convention = convention,
                          cles_appariement = forme$cles, axe_table = forme$axe,
-                         hypothese_nulle = texte_moteur(hypothese), definition_attendus = DEFINITION_ATTENDUS_SUIVI, statuts = statuts),
+                         hypothese_nulle = texte_moteur(hypothese), definition_attendus = definition, statuts = statuts),
        resultat = list(cellules = cel, non_compares = non_compares, lignes = lignes, ages = ages, intervalles = intervalles,
                        tests = tests$tests, structure = structure_, lignes_exclues = exclues),
        diagnostics = list(identite = identite, tirages = tests$tirages),

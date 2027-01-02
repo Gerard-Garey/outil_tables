@@ -2868,23 +2868,25 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Relation « positionnee » : la table validée est la table positionnée de cette construction",
     "(etapes/positionnement), ajustée sur ces mêmes cellules par maximum de vraisemblance (p paramètres par",
     "segment, etapes/positionnement/parametres/parametres_estimes ; ddl = n - p S). Aucune loi exacte sous",
-    "hypothèse nulle n'est établie : le SMR et les sous-groupes sont descriptifs, aucune espérance ni variance",
-    "sous H0, aucun intervalle de fluctuation n'est produit ; si le ddl vaut 0, aucune p n'est produite",
-    "(contraint_par_positionnement)."),
+    "hypothèse nulle n'est établie : le SMR et les sous-groupes sont descriptifs, et ni la variance de X² sous H0",
+    "ni aucun intervalle de fluctuation n'est produit. Les seuls moments produits, l'espérance du nombre de signes",
+    "positifs et l'espérance et la variance du nombre de suites, sont calculés comme si les attendus étaient connus",
+    "d'avance (colonne statut). Si le ddl vaut 0, aucune p n'est produite (contraint_par_positionnement)."),
   validation_h0_positionnee_ajustee = paste(
     "H0 : D_c ~ Poisson(E^c_c mu_c) indépendants, mu_c de la forme du positionnement",
     "(etapes/positionnement/parametres/methode), p paramètres inconnus par segment",
     "(etapes/positionnement/parametres/parametres_estimes) estimés par maximum de vraisemblance sur ces mêmes",
     "cellules ; A_c = E^c_c mu^_c (colonne taux_positionne de etapes/positionnement/resultat/cellules) ; aucune loi",
-    "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; signes, suites, Wilcoxon : sous",
-    "leurs hypothèses propres, niveau non établi ; unités d'observation indépendantes",
+    "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; suites : attendus tenus pour",
+    "connus d'avance, niveau non établi ; signes et Wilcoxon : aucune p ; unités d'observation indépendantes",
     "; cellule [x, x+1) de la convention dernier_anniversaire."),
   validation_hypotheses_tests_positionnee_ajustee = paste(
     "Sous la relation « positionnee » après un positionnement ajusté par maximum de vraisemblance, les p-valeurs",
     "de X² et G² sont asymptotiques (loi du khi-deux à n - p S degrés de liberté), leur niveau réel à exposition",
-    "finie n'étant pas établi ; les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon,",
-    "calculées sous leurs hypothèses propres (colonne statut), n'ont pas de niveau établi, la table étant ajustée",
-    "sur ces mêmes cellules ; aucune p-valeur de Monte-Carlo n'est produite."),
+    "finie n'étant pas établi. Celles des suites, calculées comme si les attendus étaient connus d'avance (colonne",
+    "statut), n'ont pas de niveau établi, la table étant ajustée sur ces mêmes cellules. Aucune p-valeur n'est",
+    "produite pour les signes ni pour Wilcoxon ; le nombre de signes positifs se lit à côté de son espérance. Aucune",
+    "p-valeur de Monte-Carlo n'est produite."),
   validation_monte_carlo_positionnee_ajustee = paste(
     "Aucune p-valeur de Monte-Carlo : après un positionnement ajusté par maximum de vraisemblance, une réplication",
     "devrait réajuster la table positionnée ; aucun tirage n'est effectué",
@@ -2909,21 +2911,25 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Aucune loi exacte sous hypothèse nulle : A_c = E^c_c mu_c, mu_c = -ln(1 - g_c), g_c taux de la table lissée de",
     "cette construction, ajustée sur ces", vt("pluriel"), "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
     "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
-    "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
-    "sous leurs hypothèses propres, au statut d'approximation non établie ; aucune de ces p n'est produite si",
-    "n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ;",
+    "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des suites, attendus",
+    "tenus pour connus d'avance, au statut d'approximation non établie ; aucune p des signes ni de Wilcoxon ; aucune p",
+    "n'est produite si n - somme des leviers des cellules retenues < 1 (état contraint_par_lissage) ;",
     "unités d'observation indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."),
   validation_hypotheses_tests = paste(
     "Les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon reposent sur une hypothèse",
     "qui n'est pas H0 (i) (colonne statut) ; seules les p-valeurs de Monte-Carlo ont un niveau garanti sous",
-    "H0 (i)."),
+    "H0 (i), exposition tenue pour fixe."),
   # Hypothèses des tests sous la relation lissee, à la place de
-  # validation_hypotheses_tests (#245, b ; avis d'actuary du 12/11/2026).
+  # validation_hypotheses_tests (#245, b ; avis d'actuary du 12/11/2026) ; texte
+  # de #650 (spécification du 01/01/2027, § 16.3), dont l'avertissement sur les
+  # taux presque nuls entre deux âges à événements (#408 ; § 16.5).
   validation_hypotheses_tests_lissee = paste(
     "Sous la relation « lissee », aucune p-valeur n'a de niveau établi, la table étant ajustée sur ces mêmes", vt("pluriel"), ":",
-    "ni les p-valeurs asymptotiques de X² et G², ni les p-valeurs asymptotiques et exactes des signes, des suites",
-    "et de Wilcoxon, calculées sous leurs hypothèses propres (colonne statut) ; aucune p-valeur de Monte-Carlo",
-    "n'est produite."),
+    "ni les p-valeurs asymptotiques de X² et G², ni celles des suites, calculées comme si les attendus étaient connus",
+    "d'avance (colonne statut). Aucune p-valeur n'est produite pour les signes ni pour Wilcoxon ; le nombre de signes",
+    "positifs se lit à côté de son espérance. Aucune p-valeur de Monte-Carlo n'est produite. Ces tests peuvent ne rien",
+    "signaler quand le lissage donne des taux presque nuls entre deux âges à", vt("pluriel"), ": lire aussi la colonne",
+    "qx de la table lissée et, sous la méthode wh_poisson, sa colonne borne_sup_credibilite."),
   validation_multiplicite = paste(
     "Aucune correction de multiplicité : chaque p-valeur (statistiques et sous-groupes) est marginale ; sous H0,",
     "la probabilité qu'au moins une de ces p-valeurs soit petite croît avec leur nombre."),
@@ -2932,9 +2938,17 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "statistique est au moins aussi extrême que l'observée (queue supérieure pour X² et G², inférieure pour les",
     "suites ; pour les signes et Wilcoxon, p = min(1, 2 min(p_inf, p_sup)), chaque queue de la forme",
     "(1 + K) / (B + 1)), B = etapes/validation/parametres/replications ;",
-    "nombre de tirages effectués : etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact :",
-    "P_H0(p_MC <= alpha) <= alpha. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre",
-    "fini de réplications, distincte de l'erreur d'estimation."),
+    "nombre de tirages effectués : etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact,",
+    "exposition tenue pour fixe : P_H0(p_MC <= alpha) <= alpha. Pour X² et G², la statistique est formée sur des",
+    "cellules regroupées (lignes statistique_regroupee) : dans chaque séquence, de l'âge le plus élevé au plus",
+    "bas, jusqu'à etapes/validation/parametres/seuil_attendus_regroupement attendus au moins par groupe ; les",
+    "séquences dont le total est inférieur sont réunies entières ; si le total général est inférieur, il n'y a",
+    "qu'un groupe, et ces deux tests ne disent rien de plus que le SMR global. Les signes, les suites et Wilcoxon",
+    "restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle de",
+    "survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
+    "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
+    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
+    "distincte de l'erreur d'estimation."),
   # Déclinaison de validation_monte_carlo sous la relation positionnee
   # (#167, spécification, § 8 ; F9).
   validation_monte_carlo_positionnee = paste(
@@ -2944,9 +2958,17 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "B = etapes/validation/parametres/replications ; chaque réplication tire, pour chaque segment s, les", vt("pluriel"),
     "D*_c des cellules retenues selon la loi multinomiale (O_s ; pi_c), pi_c = A_c / A_s, conditionnellement aux",
     vt("pluriel"), "observés O_s du segment ; nombre de tirages effectués :",
-    "etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact conditionnellement aux O_s, quel que",
-    "soit theta : P_H0(p_MC <= alpha) <= alpha. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1),",
-    "due au nombre fini de réplications, distincte de l'erreur d'estimation."),
+    "etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact conditionnellement aux O_s,",
+    "exposition tenue pour fixe, quel que soit theta : P_H0(p_MC <= alpha) <= alpha. Pour X² et G², la statistique",
+    "est formée sur des cellules regroupées (lignes statistique_regroupee) : dans chaque séquence, de l'âge le plus",
+    "élevé au plus bas, jusqu'à etapes/validation/parametres/seuil_attendus_regroupement attendus au moins par",
+    "groupe ; les séquences dont le total est inférieur sont réunies entières ; si chaque segment tient dans un",
+    "seul groupe, ces deux p ne sont pas produites (état contraint_par_positionnement). Les signes, les suites et",
+    "Wilcoxon restent jugés cellule par cellule. Le niveau est exact à exposition tenue pour fixe. Sous le modèle",
+    "de survie, un événement interrompt l'exposition : le niveau est approché pour X² et G² ; la p de Wilcoxon, et",
+    "plus faiblement celle des signes, sont trop souvent petites quand beaucoup de cellules ont des attendus très",
+    "faibles. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1), due au nombre fini de réplications,",
+    "distincte de l'erreur d'estimation."),
   # Monte-Carlo sous la relation lissee (#224, spécification de forme, § 4).
   validation_monte_carlo_lissee = paste(
     "Aucune p-valeur de Monte-Carlo : sous la relation « lissee », une réplication devrait réajuster la table",
@@ -4203,12 +4225,13 @@ table_colonnes <- function(v, chemin) {
 # l'objet (segments de chemin de la fiche, segments_texte() et
 # joindre_chemin()) : table de lignes chemin | type | longueur | valeurs (les
 # lignes du texte de la grammaire 1, texte_objet()), interrompue par une table
-# de colonnes à chaque data.frame ; structure seule pour CHEMINS_STRUCTURE_SEULE ;
-# racine absente : « absent de l'objet ». `m` : mentions choisies par
+# de colonnes à chaque data.frame ; structure seule pour CHEMINS_STRUCTURE_SEULE
+# et pour les chemins qui nomment `en_structure` (mention de chacun, à la place de
+# structure_seule), propres à l'appelant ; racine absente : « absent de l'objet ». `m` : mentions choisies par
 # ecrire_rapport() (élément de MENTIONS_RAPPORT_PAR_ETAT_DE). `apres` : lignes
 # HTML insérées après la table de colonnes du chemin qui les nomme. Lecture
 # sans dispatch, la même que celle de texte_objet() (#313).
-lignes_racines <- function(x, racines, m, apres = list()) {
+lignes_racines <- function(x, racines, m, apres = list(), en_structure = character(0)) {
   sortie <- character(0)
   en_cours <- character(0)
   fermer <- function() {
@@ -4232,7 +4255,7 @@ lignes_racines <- function(x, racines, m, apres = list()) {
     else vecteur(n, joindre_chemin(chemin, "@noms"))
   }
   structure_seule <- function(v, chemin) {
-    mention <- echapper_html(m[["structure_seule"]])
+    mention <- echapper_html(if (chemin %in% names(en_structure)) en_structure[[chemin]] else m[["structure_seule"]])
     if (is.data.frame(v)) {
       # Lecture sans dispatch (.row_names_info(), attr()), la même que celle du
       # contrôle 6 : une classe de l'entrée définissant dim() ou names() ne
@@ -4254,7 +4277,7 @@ lignes_racines <- function(x, racines, m, apres = list()) {
     # (type_non_canonique, chemin cité), y compris aux chemins que l'empreinte
     # du résultat exclut (fiche/versions, fiche/plateforme...).
     if (classe_bytes(v)) return(vecteur(v, chemin))
-    if (chemin %in% CHEMINS_STRUCTURE_SEULE) return(structure_seule(v, chemin))
+    if (chemin %in% c(CHEMINS_STRUCTURE_SEULE, names(en_structure))) return(structure_seule(v, chemin))
     if (is.null(v)) return(ligne(chemin, "NULL", texte_entier(0L, chemin), ""))
     if (is.data.frame(v)) {
       fermer()
@@ -4951,17 +4974,21 @@ ecrire_rapport <- function(x) {
 # encadrent une déclaration (selection_*) ou l'empreinte du code (lecture_7_*).
 
 # Sections du document, dans l'ordre : identifiant (ancre), titre, racines (chemins
-# dans l'objet). Chaque élément de l'objet hors execution est couvert par une racine
-# (controler_rapport(), contrôle 4).
+# dans l'objet). Les résultats (comparaison, non_compares, tests) suivent les
+# déclarations, nécessaires à leur lecture (M1327). Chaque élément de l'objet hors
+# execution est couvert par une racine (controler_rapport(), contrôle 4).
 SECTIONS_RAPPORT_SUIVI <- data.frame(
-  section = c("portee", "lecture", "table_suivie", "declarations", "donnees_recues", "plan", "fiche_hypotheses",
-              "etape_donnees", "etape_exposition", "avertissements", "parametres_suivi", "comparaison", "non_compares",
-              "tests", "structure", "cellules", "limites", "identification", "rejeu"),
+  section = c("portee", "lecture", "table_suivie", "declarations", "comparaison", "non_compares", "tests",
+              "donnees_recues", "plan", "fiche_hypotheses", "etape_donnees", "etape_exposition", "avertissements",
+              "parametres_suivi", "structure", "cellules", "limites", "identification", "rejeu"),
   titre = texte_moteur(c(
     "Portée du document",
     "Lecture du document",
     "Table suivie",
     "Déclarations et recouvrement",
+    "Décès observés et décès attendus : total, années, sous-groupes et intervalles",
+    "Cellules non comparées et lignes exclues",
+    "Tests sur le cumul des années et table par âge",
     "Rôles, provenance, recette et unité d'observation",
     "Plan de suivi (plan canonique), transition, fin effective de la période et graine",
     "Paramètres retenus et hypothèses consignés dans la fiche",
@@ -4969,9 +4996,6 @@ SECTIONS_RAPPORT_SUIVI <- data.frame(
     "Étape exposition : convention d'âge, exposition et événements par cellule",
     "Avertissements",
     "Paramètres du suivi et statuts des grandeurs",
-    "Décès observés et décès attendus : total, années, sous-groupes et intervalles",
-    "Cellules non comparées et lignes exclues",
-    "Tests sur le cumul des années et table par âge",
     "Structure du portefeuille suivi",
     "Cellules : exposition, décès, taux de la table et décès attendus",
     "Limites : ce que ce document ne dit pas",
@@ -4982,6 +5006,9 @@ SECTIONS_RAPPORT_SUIVI <- data.frame(
     character(0),
     c("fiche/tables_reference", "fiche/construction_suivie"),
     "fiche/declarations",
+    c("suivi/resultat/lignes", "suivi/resultat/intervalles"),
+    c("suivi/resultat/non_compares", "suivi/resultat/lignes_exclues", "suivi/diagnostics/identite"),
+    c("suivi/resultat/tests", "suivi/resultat/ages", "suivi/diagnostics/tirages"),
     c("fiche/roles", "fiche/provenance", "fiche/provenance_mention", "fiche/recette", "fiche/unite_observation",
       "fiche/avertissement_unite"),
     c("fiche/plan", "fiche/transition_code", "fiche/fin_effective", "fiche/graine", "fiche/graine_mention",
@@ -4992,15 +5019,17 @@ SECTIONS_RAPPORT_SUIVI <- data.frame(
     "etapes/exposition",
     "avertissements",
     "suivi/parametres",
-    c("suivi/resultat/lignes", "suivi/resultat/intervalles"),
-    c("suivi/resultat/non_compares", "suivi/resultat/lignes_exclues", "suivi/diagnostics/identite"),
-    c("suivi/resultat/tests", "suivi/resultat/ages", "suivi/diagnostics/tirages"),
     "suivi/resultat/structure",
     "suivi/resultat/cellules",
     character(0),
     c("fiche/version_fiche_suivi", "fiche/empreintes", "fiche/versions", "fiche/plateforme"),
     character(0))),
   stringsAsFactors = FALSE)
+
+# Table citée en structure seule (ADR 0012, point 2.7), en plus de
+# CHEMINS_STRUCTURE_SEULE, sous une table de génération : son volume croît avec la grille
+# (segments, années de naissance, âges, années), non avec la base.
+CHEMIN_STRUCTURE_GENERATION <- "etapes/exposition/resultat/exposition"
 
 # Textes fixes du document, marqués UTF-8 ; noms ASCII. Rédigés par regulatory et
 # actuary (docs/recherche/2026-12-31-suivi-experience-rapport-textes-regulatory.md,
@@ -5088,6 +5117,18 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
     "Table de statut embarquee (fiche/tables_reference) : transcription du package, lue sans décalage d'âge. Si",
     "des décalages d'âge sont appliqués à l'emploi (Code des assurances, A132-18, huitième alinéa), les taux",
     "lus ici ne sont pas ceux qui sont employés."),
+  # Table embarquée de règle propre table_unique seulement (#663 ; texte de regulatory,
+  # 02/01/2027 ; aucun texte réglementaire n'exige ce rappel). En deux morceaux, de part et
+  # d'autre du nom de la table, lu dans la fiche et jamais écrit ici (ADR 0023, point 12).
+  table_unique_debut = "Table embarquée « ",
+  table_unique_fin = paste(
+    " » (fiche/tables_reference) : table unique pour tous les assurés, annexée à",
+    "l'article A132-18-1 du Code des assurances (arrêté du 18 novembre 2024, JO n° 276 du 22 novembre 2024, texte 17).",
+    "Selon cet article, les tarifs des contrats conclus dans les",
+    "conditions prévues à l'article L. 911-1 du code de la sécurité sociale peuvent être établis d'après cette table ;",
+    "les articles A223-8-1 du code de la mutualité et A932-3-12 du code de la sécurité sociale y renvoient pour les",
+    "tarifs des mêmes contrats. Aucun article de cet arrêté n'emploie le mot « homologation » ni ne traite du suivi",
+    "d'expérience. L'outil ne vérifie pas que le portefeuille suivi relève de ces contrats."),
   table_synthetique = paste(
     "Table de statut synthetique (fiche/tables_reference) : table simulée, non homologuée, restituée comme telle."),
   table_code_manquant = paste(
@@ -5113,8 +5154,53 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
     "avant_marge."),
   table_sans_sexe = paste(
     "La table suivie ne distingue pas les sexes. Son rapport global dépend aussi de la répartition du portefeuille",
-    "entre sexes, si leur mortalité diffère. Il se lit avant les lignes par sexe, s'il y en a : 1 n'est pas la",
-    "valeur attendue de leur rapport, et leurs intervalles sont décomptés à part (intervalles_non_comptes)."),
+    "entre sexes, si leur mortalité diffère. Il se lit avant les lignes par sexe, s'il y en a : 1 n'est en général",
+    "pas la valeur attendue de leur rapport, et leurs intervalles sont décomptés à part (intervalles_non_comptes)."),
+  # Table de génération (suivi/parametres/axe_table), une mention par section où elle
+  # change la lecture, et table par sexe (#663 ; textes d'actuary et de regulatory,
+  # 02/01/2027).
+  table_generation = paste(
+    "Table de génération : ses taux dépendent de l'âge et de l'année de naissance. Ils sont lus à l'âge atteint au",
+    "dernier anniversaire et à l'année civile de la date de naissance. Si la table n'a pas de valeur pour ce couple,",
+    "la cellule n'est pas comparée : aucun taux n'est repris d'un autre âge ou d'une autre année de naissance. Si ces",
+    "taux viennent d'une projection, ni les intervalles ni les tests ne mesurent l'incertitude de cette projection."),
+  table_par_sexe = paste(
+    "Deux tables suivies, une par sexe (suivi/parametres/cle) : chaque sexe est comparé à la table donnée pour lui.",
+    "Les lignes qui réunissent les sexes, dont le total, additionnent les décès attendus des deux tables. La marge, le",
+    "recouvrement, la période de construction et les dates de certification et d'échéance ne se déclarent qu'une fois,",
+    "pour les deux tables ; si elles diffèrent sur l'un de ces points, ce document ne le montre pas, sauf pour la marge",
+    "quand la table avant marge est donnée (avertissement suivi_table_avec_marge)."),
+  exposition_generation = paste(
+    "Table de génération : le suivi ajoute l'année de naissance (generation) aux clés de segmentation de cette étape.",
+    "Elle ne figure donc pas dans la segmentation du plan."),
+  exposition_generation_structure = paste(
+    "Table de génération : l'exposition est découpée par année de naissance, et etapes/exposition/resultat/exposition",
+    "peut porter beaucoup de lignes sans exposition ni décès, d'autant plus que la période est longue. Cette table est",
+    "donc citée en structure seule (chemin, type et dimension), quelle que soit la taille de la base ; ses valeurs,",
+    "dont les colonnes exposition_jours et sorties_concurrentes, restent dans l'objet. L'exposition centrale et les",
+    "décès de chaque cellule qui a une exposition ou un décès sont dans suivi/resultat/cellules."),
+  structure_seule_generation = "non reproduites (table de génération : voir la mention de cette section)",
+  cellules_generation = paste(
+    "Table de génération : seules figurent ici les cellules qui ont une exposition ou un décès. Les autres lignes de la",
+    "table d'exposition n'ajoutent rien à l'exposition ni aux décès de ce document ; leur nombre n'entre que dans la",
+    "dimension de cette table et dans etapes/exposition/diagnostics/cellules."),
+  non_compares_generation = paste(
+    "Table de génération : une cellule réunit un âge, une année de naissance et, si l'exposition est découpée par",
+    "année, une année civile. generation_hors_table : la table n'a de valeur à aucun âge pour cette année de naissance",
+    "(et pour ce sexe, si elle les distingue). age_hors_table : elle en a pour cette année de naissance, mais pas à cet",
+    "âge. Les cellules sont plus fines que sous une table du moment ; le motif evenement_sans_exposition peut donc y",
+    "compter plus de décès. Il naît quand un décès survient le jour même où la personne entre dans une cellule",
+    "(anniversaire, premier jour d'observation, 1er janvier si l'exposition est découpée par année) et que la cellule",
+    "n'a aucune autre exposition."),
+  tests_generation = paste(
+    "Table de génération : les tests réunissent, à chaque âge, toutes les années de naissance. Des écarts de sens",
+    "opposés entre années de naissance, au même âge, peuvent s'y compenser : ces tests ne les montrent pas. Ni test,",
+    "ni intervalle, ni ligne de résultat n'est produit par année de naissance ; les décès observés et attendus de",
+    "chaque cellule comparée sont dans suivi/resultat/cellules."),
+  ages_generation = paste(
+    "Table par âge, sous une table de génération : une ligne réunit toutes les années de naissance observées à cet âge.",
+    "Ses décès attendus divisés par son exposition donnent une moyenne, pondérée par l'exposition, des forces de",
+    "mortalité de ces années de naissance, et non le taux de l'une d'elles."),
   declarations_reportees = paste(
     "Les déclarations de fiche/declarations sont reportées telles quelles et ne changent aucun calcul ; le",
     "recouvrement et la marge, déclarés dans le bloc suivi du plan, changent ce qui est produit. « non déclaré",
@@ -5224,15 +5310,17 @@ MENTIONS_RAPPORT_SUIVI <- texte_moteur(c(
   tests_produite = paste(
     "État produite. Les tests des signes, des suites et du X² portent sur la table que nomme",
     "suivi/parametres/table_testee, toutes années réunies ; leurs p viennent d'une simulation de Monte-Carlo sous",
-    "l'hypothèse testée, qui tient l'exposition pour fixe. Une grande valeur de p n'établit pas cette hypothèse.",
-    "Les trois tests portent sur les mêmes décès et ne sont pas indépendants. Si chacun est lu au seuil α, la",
-    "probabilité qu'un au moins donne une p inférieure ou égale à α peut dépasser α, sans dépasser 3 α, sous",
-    "cette hypothèse. Or un décès interrompt l'exposition : aux âges où très peu de décès sont attendus, il",
-    "réduit le nombre attendu auquel il est comparé. La p du X² est alors plus souvent petite que le seuil ne",
-    "l'annonce, même si la mortalité est celle de la table, et la limite de 3 α peut être dépassée. Une petite",
-    "valeur de p du X² se lit donc avec la table par âge. Les trois tests réagissent aussi au niveau général : si",
-    "le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de plus que lui. L'outil ne",
-    "propose aucun seuil."),
+    "l'hypothèse testée, qui tient l'exposition pour fixe. Le X² porte sur des âges regroupés, et au besoin sur",
+    "des modalités entières réunies, pour que chaque groupe ait au moins le nombre de décès attendus que donne",
+    "suivi/parametres/seuil_attendus_regroupement ; si le total ne l'atteint pas, il n'y a qu'un groupe, et le X²",
+    "ne dit rien de plus que le rapport global. Sans ce regroupement, aux âges où il ne reste que quelques têtes,",
+    "un décès interrompt l'exposition et réduit le nombre attendu auquel il est comparé, ce qui rendrait la p trop",
+    "souvent petite. Même ainsi, la p du X² n'est qu'approchée, un décès interrompant toujours l'exposition",
+    "(colonne statut). Une grande valeur de p n'établit pas l'hypothèse testée. Les trois tests portent sur les",
+    "mêmes décès et ne sont pas indépendants. Si chacun est lu au seuil α, la probabilité qu'un au moins donne une",
+    "p inférieure ou égale à α peut dépasser α, sans dépasser 3 α, sous cette hypothèse. Les trois tests réagissent",
+    "aussi au niveau général : si le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de",
+    "plus que lui. L'outil ne propose aucun seuil."),
   tests_aucun_residu_non_nul = paste(
     "État aucun_residu_non_nul : dans chaque cellule testée, les décès observés égalent les décès attendus ;",
     "il n'y a aucun signe à tester, ni aucune suite."),
@@ -5308,6 +5396,17 @@ cles_etats_suivi <- function(prefixe, valeurs, etats) {
   cles
 }
 
+# Nom, lu dans fiche/tables_reference de l'objet `suivi` x, de la table embarquée de règle
+# propre table_unique, suivie ou avant marge ; character(0) s'il n'y en a pas.
+nom_table_unique_suivi <- function(x) {
+  noms <- vapply(lire_chemin(x, c("fiche", "tables_reference"))$valeur, function(t) {
+    nom <- lire_champ(t, "nom")
+    regle <- regle_comparaison_table(structure(list(), nom = nom, statut = lire_champ(t, "statut")))
+    if (identical(regle, "table_unique")) nom else NA_character_
+  }, "")
+  unique(unname(noms[!is.na(noms)]))
+}
+
 # Clés des mentions du document de l'objet `suivi` x (contrôlé), par section, dans
 # l'ordre d'affichage : choix par lecture des paramètres, des drapeaux de
 # fiche/declarations et des états, sans rien évaluer d'autre. Un drapeau qui n'est pas
@@ -5336,6 +5435,7 @@ cles_mentions_suivi <- function(x) {
   aucun <- identical(p("recouvrement"), "aucun")
   avec_marge <- identical(p("marge"), "avec_marge")
   avant <- drapeau("suivi", "parametres", "avant_marge_connue")
+  generation <- identical(p("axe_table"), "generation")
   code <- lire("fiche", "construction_suivie", "empreintes", "code")
   statuts <- vapply(lire("fiche", "tables_reference"), function(t) lire_champ(t, "statut"), "")
   unite <- lire("fiche", "unite_observation")
@@ -5349,7 +5449,8 @@ cles_mentions_suivi <- function(x) {
       cles_etats_suivi("table_", p("origine"), ORIGINES_TABLE_SUIVIE),
       # Statuts des tables de l'origine « reference » ; aucun sous « construction ».
       if (length(statuts)) cles_etats_suivi("table_", unname(statuts), rev(STATUTS_TABLE)),
-      si(table_code_manquant = construction && is.na(code)),
+      si(table_unique_debut = length(nom_table_unique_suivi(x)) > 0L, table_generation = generation, table_par_sexe = length(p("cle")) == 2L,
+         table_code_manquant = construction && is.na(code)),
       cles_etats_suivi("marge_", p("marge"), MARGES_TABLE_SUIVIE),
       si(marge_avant_inconnue = avec_marge && !avant, marge_neutre = identical(p("marge"), "sans_marge") && avant,
          table_sans_sexe = !("sexe" %in% p("cles_appariement")))),
@@ -5364,22 +5465,28 @@ cles_mentions_suivi <- function(x) {
          recouvrement_agregats_sans_annee = declare("mention_agregats_sans_annee"))),
     donnees_recues = si(unite_contrat = avertie && identical(unite, "contrat"),
                         unite_non_determinee = avertie && identical(unite, "non_determinee")),
+    etape_exposition = si(exposition_generation = generation, exposition_generation_structure = generation),
     comparaison = c(
       "lignes_sens", etats("lignes", "etat", "lignes_", ETATS_LIGNES_SUIVI),
       si(lignes_zone_fermee = "etat_age" %in% lire("suivi", "resultat", "lignes", "regroupement"), intervalle_table_exacte = aucun),
       etats("intervalles", "etat_plafond", "plafond_", ETATS_PLAFOND_SUIVI), si(suivis_repetes = aucun)),
-    non_compares = si(non_compares_lecture = TRUE, non_compares_deux_tables = avant, lignes_exclues = TRUE),
+    non_compares = si(non_compares_lecture = TRUE, non_compares_generation = generation, non_compares_deux_tables = avant,
+                      lignes_exclues = TRUE),
     tests = c(
       etats("tests", "etat", "tests_", ETATS_TESTS_SUIVI),
-      si(tests_table_avant_marge = identical(p("table_testee"), "avant_marge")),
-      etats("ages", "etat_fluctuation", "ages_", ETATS_FLUCTUATION_SUIVI)),
+      # Hypothèse absente (NA) : aucun test n'est produit.
+      si(tests_table_avant_marge = identical(p("table_testee"), "avant_marge"),
+         tests_generation = generation && !is.na(p("hypothese_nulle"))),
+      etats("ages", "etat_fluctuation", "ages_", ETATS_FLUCTUATION_SUIVI), si(ages_generation = generation)),
     structure = etats("structure", "etat_construction", "structure_", ETATS_STRUCTURE_SUIVI),
+    cellules = si(cellules_generation = generation),
     limites = c("jugement", "non_produit"))
 }
 
 # Corps HTML de la section k de SECTIONS_RAPPORT_SUIVI : mentions, puis tableaux des
 # racines. `m` : textes ; `cles` : cles_mentions_suivi(x). Deux textes sont lus dans
-# l'objet, non dans `m` : suivi/parametres/definition_attendus et hypothese_nulle.
+# l'objet, non dans `m` : suivi/parametres/definition_attendus et hypothese_nulle ; deux
+# mentions en deux morceaux (<clé>_debut, <clé>_fin) entourent une valeur de la fiche.
 corps_section_suivi <- function(x, k, m, cles) {
   id <- .subset2(SECTIONS_RAPPORT_SUIVI, "section")[k]
   racines <- .subset2(.subset2(SECTIONS_RAPPORT_SUIVI, "racines"), k)
@@ -5393,12 +5500,15 @@ corps_section_suivi <- function(x, k, m, cles) {
       chemin <- "fiche/declarations/changement_selection"
       paragraphe(m[[cle]], texte_valeurs(lire_chemin(x, strsplit(chemin, "/", fixed = TRUE)[[1L]])$valeur, chemin)$texte,
                  m[["selection_fin"]])
+    } else if (identical(cle, "table_unique_debut")) {
+      paragraphe(m[[cle]], nom_table_unique_suivi(x), m[["table_unique_fin"]])
     } else paragraphe(m[[cle]])
   hypothese <- if (identical(id, "tests")) lu("hypothese_nulle")
   c(if (identical(id, "portee")) c(paragraphe(m[["portee"]]), paragraphe(lu("definition_attendus"))),
     if (!is.null(hypothese) && !is.na(hypothese)) paragraphe(hypothese),
     vapply(cles[[id]], mention, "", USE.NAMES = FALSE),
-    lignes_racines(x, racines, m))
+    lignes_racines(x, racines, m, en_structure = if (identical(lu("axe_table"), "generation"))
+      stats::setNames(m[["structure_seule_generation"]], CHEMIN_STRUCTURE_GENERATION)))
 }
 
 # Rapport figé de l'objet `suivi` x, appelé par ecrire_rapport() : contrôles

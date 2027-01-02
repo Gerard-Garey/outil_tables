@@ -20,11 +20,14 @@
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14, stocks_multi_reference() pour R30 et R34,
 #  multi_reference() pour R31, montants_reference() pour R32 et R33) et plans
-#  de suivi R37 et R38 sur la leur (suivi_reference, #661), aplatis,
+#  de suivi R37 et R38 sur la leur (suivi_reference, #661), R39 sur la sienne
+#  (suivi_generation_reference, #663), aplatis,
 #  aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : vide depuis la création de R37 et R38 (#661) à l'étape (R) de
+#  SANS_REFERENCE : vide depuis la création de R39 (#663) à l'étape (C) de B79, sur
+#  la CI, exécution 53279035915 sur 9176758f ; vide aussi auparavant, depuis la
+#  création de R37 et R38 (#661) à l'étape (R) de
 #  B78, sur la CI, exécution 53001681600 sur e99c22f ; vide aussi
 #  auparavant, depuis la création de R36 (#531) à l'étape (R2) de
 #  B76, sur la CI, exécution 52594071559 sur 31342f3 ; vide aussi auparavant,
@@ -399,7 +402,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, plans de suivi R37 et R38 (entrée suivi_reference), aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R36, plans de suivi R37 et R38 (entrée suivi_reference) et R39 (entrée suivi_generation_reference), aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -499,6 +502,9 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # annotation, (ae)) : suivi d'expérience ; créées à l'étape (R) de B78, sur la CI
 # (exécution 53001681600, sur e99c22f), après deux productions comparées et
 # le visa du mainteneur ; leur boucle suit celle des constructions.
+# R39 (#663, B79, claude/suivi-experience-suites) : suivi sous une table de génération par
+# sexe ; créée à l'étape (C) de B79, sur la CI (exécution 53279035915, sur 9176758f), après
+# deux productions comparées et le visa du mainteneur (M1350).
 SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
@@ -731,6 +737,14 @@ CHEMINS_199 <- list(
 # lignes ajoutées en fin de la table des motifs de R14), close par la
 # régénération de R14 de l'étape (R) de B70 sur la CI (exécution 51136928243,
 # sur 27f7ca1) ; transition_190() et AJOUTS_190 retirées.
+# Transitions #667 (p de Monte-Carlo de X2 et G2 jugées sur des cellules
+# regroupées, quatre lignes de plus à statistiques, tests du suivi ; M1331 à
+# M1333, visa M1341 ; les dix-neuf références qui valident ou qui suivent) et
+# #650 (signes, suites et Wilcoxon après ajustement ; M1334 à M1336, visa
+# M1344 ; les treize sous une relation ajustée) de B79, closes par la
+# régénération unique (R) de B79 sur la CI (exécution 53212671959, sur
+# b0de86c5) ; transition_667(), transition_650(), appliquer_650(), etat_650(),
+# PLANS_650, RELATIONS_667 et les constantes VALEURS_* et TEXTES_* retirées.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
@@ -1492,15 +1506,17 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # clés de suivi/ et de fiche/plan/suivi/, visées par actuary, avant la création de R37 et R38
 # (8 exactes, 2 à 1e-14, 12 à 1e-12, 17 à 1e-10) : 638 clés, exacte 183, 1e-14 49,
 # 1e-12 253, 1e-10 50, optimisation 103.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 638 clés dont 183 exactes, 49 à 1e-14, 253 à 1e-12, 50 à 1e-10, 103 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10 ; préparation de (R) de B78 : 39 clés du suivi d'expérience, visées par actuary le 31/12/2026 (#661))", {
+# Étape (1) de B79 (#667 ; ADR 0009, annotation du 01/01/2027, (d)) : deux clés
+# exactes, seuil_attendus_regroupement de la validation et du suivi : 640 clés, exacte 185.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 640 clés dont 185 exactes, 49 à 1e-14, 253 à 1e-12, 50 à 1e-10, 103 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_* ; (R) de B65 : 23 clés de brass et glm_reference (#588, #589), bornes asymptotiques de table_positionnee de 1e-12 à 1e-10 ; préparation de (R) de B78 : 39 clés du suivi d'expérience, visées par actuary le 31/12/2026 (#661) ; (1) de B79 : deux clés exactes, seuil de regroupement (#667))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 183L, "1e-14" = 49L, "1e-12" = 253L, "1e-10" = 50L, optimisation = 103L)
+  attendu_ <- c(exacte = 185L, "1e-14" = 49L, "1e-12" = 253L, "1e-10" = 50L, optimisation = 103L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 638L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 638 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 640L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 640 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -1800,7 +1816,7 @@ verifier("CONSTATS_HORS_PLATEFORME : plans de plans_reference(), chemins double 
   d <- defauts_constats()
   if (length(d)) d else TRUE
 })
-verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26, R35 et R36, cinquante-huit lignes (4, 11, 11, 4, 4, 4, 4, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20, R21, R25, R26, R35 et R36 identiques (#430, #431, #433, #450, #530, #644, #531) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
+verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26, R35 et R36, cinquante-huit lignes (4, 11, 11, 4, 4, 4, 4, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20, R21, R25, R26, R35 et R36 identiques (#430, #431, #433, #450, #530, #644, #531) ; VALIDATION_HORS_TABLE_LISSEE : douze chemins (#667), disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
   n <- table(CONSTATS_HORS_PLATEFORME$plan)
   if (nrow(CONSTATS_HORS_PLATEFORME) != 58L ||
       !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20", "R21", "R25", "R26", "R35", "R36")) ||
@@ -1813,9 +1829,9 @@ verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, R25, R26, R35 et R36, cin
              identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
                        CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id]), NA)))
     "chemins de R15 et de R18, R19, R20, R21, R25, R26, R35 ou R36 différents"
-  else if (length(VALIDATION_HORS_TABLE_LISSEE) != 11L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
+  else if (length(VALIDATION_HORS_TABLE_LISSEE) != 12L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
            length(intersect(VALIDATION_HORS_TABLE_LISSEE, CONSTATS_HORS_PLATEFORME$chemin)))
-    "VALIDATION_HORS_TABLE_LISSEE : onze chemins distincts, disjoints des chemins déclarés, attendus"
+    "VALIDATION_HORS_TABLE_LISSEE : douze chemins distincts, disjoints des chemins déclarés, attendus"
   else TRUE
 })
 verifier("CONSTATS_HORS_PLATEFORME, témoins : chemin absent, chemin non double, plan inconnu, double fini nouveau non classé de la validation de R16 -> défauts", {
@@ -2463,7 +2479,7 @@ for (p in plans_reference()) {
   juger_plan(p, g, entree_p)
 }
 # Plans de suivi R37 et R38 (#661 ; ADR 0029, seconde annotation, (ae)), sur leur
-# entrée commune, tirée une fois ; R38 suit l'objet de R25 construit par la boucle
+# entrée commune, et R39 (#663) sur la sienne, chacune tirée une fois ; R38 suit l'objet de R25 construit par la boucle
 # précédente. Contrôles : rejeu depuis la fiche écrite, rapport figé, aplatissement et
 # jetons, aller-retour du format, complétude et invariants de TOLERANCES, puis
 # comparaison au fichier par juger_plan(), comme une construction. Invariant (f) : tout
@@ -2471,14 +2487,15 @@ for (p in plans_reference()) {
 # Ne sont pas repris ici les contrôles propres à une construction (oracle de
 # l'empreinte, chemins lus par le suivi, contenu détaillé du rapport), éprouvés pour un
 # suivi, s'il y a lieu, par les tests unitaires.
-entree_suivi <- entrees_des_plans(plans_suivi_reference())[["suivi_reference"]]
+entrees_suivi <- entrees_des_plans(plans_suivi_reference())
 aplatis_suivi <- list()
 for (p in plans_suivi_reference()) {
   id <- p$identifiant
+  entree_suivi <- entrees_suivi[[p$entree]]
   suivie <- if (!is.null(p$construction_suivie)) objets_b59[[p$construction_suivie]]
   x_s <- suivre_experience(entree_suivi$donnees, entree_suivi$roles, p$plan, tables_reference = tables_du_plan(p), construction = suivie)
   verifier(sprintf("%s : rejouer_fiche() sur la fiche écrite puis relue, identical() hors execution, témoins 10 à 14 et 16 « identique »", id), {
-    r <- rejouer_fiche(entree_suivi$donnees, lire_fiche(ecrire_fiche(x_s$fiche)), tables_reference = tables_du_plan(p), construction = suivie)
+    r <- rejouer_fiche(entree_suivi$donnees, lire_fiche(ecrire_fiche(x_s$fiche)), tables_reference = tables_du_rejeu(p), construction = suivie)
     identical(sans_execution(r$suivi), sans_execution(x_s)) &&
       identical(r$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique"))
   })
@@ -2515,11 +2532,11 @@ for (p in plans_suivi_reference()) {
   })
   juger_plan(p, g, entree_suivi)
 }
-verifier("plans de suivi : R37 et R38, hors de plans_reference(), nature suivi ; construction suivie prise dans plans_reference(), avant eux dans tous_plans_reference() ; une référence R37.tsv ou R38.tsv n'est pas orpheline", {
+verifier("plans de suivi : R37, R38 et R39, hors de plans_reference(), nature suivi ; construction suivie prise dans plans_reference(), avant eux dans tous_plans_reference() ; une référence R37.tsv ou R38.tsv n'est pas orpheline", {
   s <- plans_suivi_reference(); t <- names(tous_plans_reference())
   d <- tempfile("references_"); dir.create(d); on.exit(unlink(d, recursive = TRUE))
   file.create(file.path(d, c("R37.tsv", "R38.tsv", "R99.tsv")))
-  identical(names(s), c("R37", "R38")) && identical(unname(vapply(s, function(p) p$identifiant, "")), names(s)) &&
+  identical(names(s), c("R37", "R38", "R39")) && identical(unname(vapply(s, function(p) p$identifiant, "")), names(s)) &&
     !any(names(s) %in% names(plans_reference())) && all(vapply(s, function(p) identical(p$nature, "suivi"), NA)) &&
     is.null(s$R37$construction_suivie) && match(s$R38$construction_suivie, t) < match("R38", t) && identical(references_orphelines(d), "R99.tsv")
 })

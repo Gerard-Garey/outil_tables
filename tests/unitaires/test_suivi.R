@@ -147,6 +147,8 @@ jeu_lignes <- function(forme = NULL) {
   j
 }
 JEU_L <- jeu_lignes()
+# Tables de génération embarquées, une par sexe (#663).
+TG_S <- list(h = table_embarquee("TGH05"), f = table_embarquee("TGF05"))
 ROLES_L <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", date_naissance = "date_naissance",
              date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
 
@@ -273,6 +275,9 @@ verifier("paramètres (valeur calculée à la main) : sous « construction », m
        marge = identical(p$marge, "avec_marge") && p$avant_marge_connue && identical(p$table_testee, "avant_marge"),
        deces = identical(p$deces_construction, as.integer(sum(JEU_A$evenements))) && identical(r$deces_construction, NA_integer_),
        cles = identical(p$cles_appariement, "sexe") && identical(p$axe_table, "aucun"),
+       # Seuil de regroupement (#667) : constante du module, présente avec ou sans tests.
+       seuil = identical(p$seuil_attendus_regroupement, 10) && identical(r$seuil_attendus_regroupement, 10) &&
+         identical(match("seuil_attendus_regroupement", names(r)), match("replications", names(r)) + 1L),
        sans_test = identical(r$table_testee, "aucune") && identical(r$replications, NA_real_) && identical(r$niveau, NA_real_),
        bornes_sans_test = identical(suivre(plan_suivi(marge = "avec_marge"))$suivi$parametres[c("table_testee", "niveau")],
                                     list(table_testee = "aucune", niveau = 0.95)),
@@ -665,19 +670,22 @@ t_ <- function(s, statistique, grandeur, colonne = "valeur") {
   d <- s$suivi$resultat$tests
   d[[colonne]][d$statistique == statistique & d$grandeur == grandeur]
 }
-GRANDEURS_T <- c("khi2_pearson cellules", "khi2_pearson statistique", "khi2_pearson esperance_h0", "khi2_pearson p_monte_carlo",
+GRANDEURS_T <- c("khi2_pearson cellules", "khi2_pearson groupes", "khi2_pearson statistique_regroupee",
+                 "khi2_pearson esperance_regroupee_h0", "khi2_pearson p_monte_carlo",
                  "signes positifs", "signes negatifs", "signes nuls", "signes effectif", "signes esperance_positifs_h0",
                  "signes p_monte_carlo", "runs sequences", "runs runs", "runs p_monte_carlo")
 pres <- function(x, y) isTRUE(all.equal(x, y, tolerance = 1e-12))
 
-verifier("ages et tests (valeurs calculées à la main ; p recalculées par le test sur le même flux de Poisson) : lignes, E, O, A, bornes de fluctuation ; X2, signes, suites, espérances, p et erreurs de Monte-Carlo ; liste fermée des grandeurs", {
+verifier("ages et tests (valeurs calculées à la main ; p recalculées par le test sur le même flux de Poisson) : lignes, E, O, A, bornes de fluctuation ; X2 sur des âges regroupés (#667 : 8,43 et 10,26 réunis, 10,54 et 11,16 seuls, soit trois groupes), signes, suites, espérances, p et erreurs de Monte-Carlo ; liste fermée des grandeurs", {
   g <- S_4$suivi$resultat$ages
   a <- c(200 * log(1 / 0.95), 80 * log(1 / 0.9), 100 * log(1 / 0.9), 50 * log(1 / 0.8))
   o <- c(6, 0, 8, 10)
   B <- 99
   RNGkind("Mersenne-Twister", "Inversion", "Rejection"); set.seed(S_4$fiche$graine)
   m <- matrix(stats::rpois(4L * B, S_4$suivi$resultat$ages$attendus), nrow = 4L)
-  x2 <- colSums((m - a)^2 / a); obs <- sum((o - a)^2 / a)
+  reunir <- function(d) c(d[1L] + d[2L], d[3L], d[4L])
+  khi2 <- function(d) sum((reunir(d) - reunir(a))^2 / reunir(a))
+  x2 <- apply(m, 2L, khi2); obs <- khi2(o)
   z <- function(d) (sum(d > a) - sum(d < a)) / 2            # quatre cellules, aucun écart nul
   suites <- function(d) sum(vapply(list(1:2, 3:4), function(k) 1 + (sign(d[k[1L]] - a[k[1L]]) != sign(d[k[2L]] - a[k[2L]])), 0))
   zr <- apply(m, 2L, z); sr <- apply(m, 2L, suites)
@@ -695,15 +703,16 @@ verifier("ages et tests (valeurs calculées à la main ; p recalculées par le t
          all(g$etat_fluctuation == "produite"),
        grandeurs = identical(paste(tt$statistique, tt$grandeur), GRANDEURS_T) && all(tt$etat == "produite") &&
          identical(names(tt), c("statistique", "grandeur", "valeur", "erreur_monte_carlo", "etat", "statut")),
-       khi2 = identical(t_(S_4, "khi2_pearson", "cellules"), 4) && identical(t_(S_4, "khi2_pearson", "esperance_h0"), 4) &&
-         pres(t_(S_4, "khi2_pearson", "statistique"), obs) && pres(t_(S_4, "khi2_pearson", "p_monte_carlo"), px),
-       signes = identical(tt$valeur[5:8], c(0, 4, 0, 4)) && pres(t_(S_4, "signes", "p_monte_carlo"), ps) &&
+       khi2 = identical(t_(S_4, "khi2_pearson", "cellules"), 4) && identical(t_(S_4, "khi2_pearson", "groupes"), 3) &&
+         identical(t_(S_4, "khi2_pearson", "esperance_regroupee_h0"), 3) &&
+         pres(t_(S_4, "khi2_pearson", "statistique_regroupee"), obs) && pres(t_(S_4, "khi2_pearson", "p_monte_carlo"), px),
+       signes = identical(tt$valeur[6:9], c(0, 4, 0, 4)) && pres(t_(S_4, "signes", "p_monte_carlo"), ps) &&
          pres(t_(S_4, "signes", "esperance_positifs_h0"), sum(stats::ppois(floor(a), a, lower.tail = FALSE))),
-       suites = identical(tt$valeur[11:12], c(2, 2)) && pres(t_(S_4, "runs", "p_monte_carlo"), pr),
-       erreurs = pres(tt$erreur_monte_carlo[c(4L, 10L, 13L)], c(erreur(px), sqrt(B * ps * (2 - ps)) / (B + 1), erreur(pr))) && all(is.na(tt$erreur_monte_carlo[-c(4L, 10L, 13L)])),
+       suites = identical(tt$valeur[12:13], c(2, 2)) && pres(t_(S_4, "runs", "p_monte_carlo"), pr),
+       erreurs = pres(tt$erreur_monte_carlo[c(5L, 11L, 14L)], c(erreur(px), sqrt(B * ps * (2 - ps)) / (B + 1), erreur(pr))) && all(is.na(tt$erreur_monte_carlo[-c(5L, 11L, 14L)])),
        tirages = identical(S_4$suivi$diagnostics$tirages, 99L))
 })
-verifier("mêmes tests que la validation (identité exacte) : agrégats sans année, table par sexe, même graine : X2, signes, suites, p et erreurs identical() ; niveau et réplications du plan", {
+verifier("mêmes tests que la validation (identité exacte) : agrégats sans année, table par sexe, même graine : groupes, X2 regroupé et son espérance, signes, suites, p et erreurs identical() ; niveau et réplications du plan", {
   p <- plan_suivi("suivi/niveau" = 0.9, "suivi/replications" = 200)
   s <- suivre(p, JEU_A, tables = list(tv = T_HF))
   x <- construire_table(JEU_A, ROLES_A, c(p[c("transition", "periode", "delai_declaration", "segmentation")], list(
@@ -714,11 +723,13 @@ verifier("mêmes tests que la validation (identité exacte) : agrégats sans ann
   c_ <- x$etapes$validation$resultat$cellules
   lire <- function(noms) v$valeur[match(noms, paste(v$statistique, v$grandeur))]
   tt <- s$suivi$resultat$tests
-  commun <- !(tt$grandeur %in% c("cellules", "esperance_h0"))
-  tous(valeurs = identical(tt$valeur[commun], lire(GRANDEURS_T[commun])),
-       erreurs = identical(tt$erreur_monte_carlo[c(4L, 13L)], lire(paste(c("khi2_pearson", "runs"), "erreur_monte_carlo"))),
+  commun <- tt$grandeur != "cellules"
+  tous(valeurs = identical(tt$valeur[commun], lire(GRANDEURS_T[commun])) && sum(commun) == 13L,
+       regroupes = t_(s, "khi2_pearson", "groupes") < t_(s, "khi2_pearson", "cellules") &&
+         identical(s$suivi$parametres$seuil_attendus_regroupement, 10) && identical(x$etapes$validation$parametres$seuil_attendus_regroupement, 10),
+       erreurs = identical(tt$erreur_monte_carlo[c(5L, 14L)], lire(paste(c("khi2_pearson", "runs"), "erreur_monte_carlo"))),
        # Seule valeur qui diffère : la p des signes est le double d'une proportion.
-       erreur_signes = identical(tt$erreur_monte_carlo[10L], sqrt(200 * tt$valeur[10L] * (2 - tt$valeur[10L])) / 201),
+       erreur_signes = identical(tt$erreur_monte_carlo[11L], sqrt(200 * tt$valeur[11L] * (2 - tt$valeur[11L])) / 201),
        fluctuation = identical(s$suivi$resultat$ages$observes_fluctuation_sup, c_$fluctuation_sup_exacte[c_$etat == "retenue"]) &&
          identical(s$suivi$resultat$ages$observes_fluctuation_inf, c_$fluctuation_inf_exacte[c_$etat == "retenue"]),
        tirages = identical(s$suivi$diagnostics$tirages, 200L))
@@ -726,10 +737,10 @@ verifier("mêmes tests que la validation (identité exacte) : agrégats sans ann
 verifier("erreur de Monte-Carlo de la p des signes (valeur calculée à la main) : p = 1 (un écart de chaque signe, statistique nulle), B = 99 -> racine(99)/100, et non 0 ; statut", {
   t <- tablexp:::tests_suivi(data.frame(age = 60:61, exposition_centrale = 100, observes = c(12, 8), attendus = c(10, 10)), character(0), NULL,
                              0.95, 99, plan_suivi()$graine, "tete")$tests
-  tous(p = identical(t$valeur[10L], 1), erreur = pres(t$erreur_monte_carlo[10L], sqrt(99) / 100),
+  tous(p = identical(t$valeur[11L], 1), erreur = pres(t$erreur_monte_carlo[11L], sqrt(99) / 100),
        statut = grepl(paste("2/(B + 1), B étant le nombre de réplications. L'erreur de Monte-Carlo est √(B p (2 − p))/(B + 1), écart type approché",
                             "d'une p qui est le double d'une proportion ; elle est surestimée quand p est voisine de 1. Le test réagit aussi au"),
-                      t$statut[10L], fixed = TRUE))
+                      t$statut[11L], fixed = TRUE))
 })
 verifier("cumul des années (seconde annotation, (t)) : cellules non comparées écartées avant de réunir (âge à décès sans exposition une année, comparé l'autre) ; sommes égales à la ligne global de la même table, O exactement, E et A à 1e-12 ; âges croissants par modalité ; tests sur le cumul", {
   d <- data.frame(sexe = "H", age = c(61, 60, 60, 61), annee = c(2020L, 2020L, 2021L, 2021L), exposition_centrale = c(50, 100, 0, 70),
@@ -756,14 +767,15 @@ verifier("cumul des années (seconde annotation, (t)) : cellules non comparées 
 verifier("table testée (point 3.3) : table suivie sans marge ou non déclarée ; sous une marge, table avant marge seule, bornes et état de fluctuation pour elle seule ; état de l'âge lu dans la construction", {
   g <- S_C$suivi$resultat$ages
   av <- g[g$table == "avant_marge", ]; su <- g[g$table == "suivie", ]
-  x2 <- sum((av$observes - av$attendus)^2 / av$attendus)
+  k <- tablexp:::regrouper_cellules(av$attendus, match(av$sexe, unique(av$sexe)), 10)
+  x2 <- sum((tapply(av$observes, k, sum) - tapply(av$attendus, k, sum))^2 / tapply(av$attendus, k, sum))
   v <- X_MAR$table$valeurs
   f <- suivre_c(X_FER)$suivi$resultat$ages
   # Âges de 30 à 34 ans hors de la table : premières cellules de la grille, non comparées.
   jeunes <- rbind(data.frame(sexe = rep(c("H", "F"), each = 5L), age = rep(30:34, 2L), exposition_centrale = 100, evenements = 0), JEU_N)
   j <- suivre_c(X_MAR, donnees = jeunes)$suivi$resultat$ages
   tous(jeunes = identical(j$age, g$age) && identical(j$etat_age, g$etat_age),
-       avant = all(av$etat_fluctuation == "produite") && !anyNA(av$observes_fluctuation_inf) && pres(t_(S_C, "khi2_pearson", "statistique"), x2),
+       avant = all(av$etat_fluctuation == "produite") && !anyNA(av$observes_fluctuation_inf) && pres(t_(S_C, "khi2_pearson", "statistique_regroupee"), x2),
        suivie = all(su$etat_fluctuation == "table_non_testee") && all(is.na(su[c("observes_fluctuation_inf", "observes_fluctuation_sup")])),
        non_declaree = all(suivre(plan_suivi(marge = "non_declare"))$suivi$resultat$ages$etat_fluctuation == "produite"),
        etat_age = identical(su$etat_age, v$etat[match(paste(su$sexe, su$age), paste(v$sexe, v$age))]) &&
@@ -810,8 +822,8 @@ verifier("aucun écart (E^c choisis pour A = D) : p des signes et des suites non
   d$exposition_centrale <- d$evenements / -log1p(-c(0.1, 0.2, 0.05))
   s <- suivre(plan_suivi(), d, tables = list(tv = T_4))
   tt <- s$suivi$resultat$tests
-  tous(etats = identical(tt$etat, replace(rep("produite", 13L), c(10L, 13L), "aucun_residu_non_nul")),
-       valeurs = all(is.na(tt[c(10L, 13L), c("valeur", "erreur_monte_carlo")])) && identical(tt$valeur[5:8], c(0, 0, 3, 0)) && tt$valeur[4L] == 1)
+  tous(etats = identical(tt$etat, replace(rep("produite", 14L), c(11L, 14L), "aucun_residu_non_nul")),
+       valeurs = all(is.na(tt[c(11L, 14L), c("valeur", "erreur_monte_carlo")])) && identical(tt$valeur[6:9], c(0, 0, 3, 0)) && tt$valeur[5L] == 1)
 })
 verifier("aléa (point 12.2) : générateur de l'appelant intact, réglage compris, ou absent ; même graine -> identical() ; autre graine -> autres p, mêmes statistiques ; résultat indépendant de l'ordre des lignes", {
   # Table proche de la vraie : p éloignées de leur plus petite valeur.
@@ -824,7 +836,7 @@ verifier("aléa (point 12.2) : générateur de l'appelant intact, réglage compr
   b <- s(22710312L)
   absent <- !exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   RNGkind("Mersenne-Twister", "Inversion", "Rejection")
-  p <- c(4L, 10L, 13L)
+  p <- c(5L, 11L, 14L)
   melange <- s(d = JEU_A[order(JEU_A$evenements, -JEU_A$age), ])
   lignes <- suivre_experience(JEU_L[rev(seq_len(nrow(JEU_L))), ], S_LS$fiche$roles, S_LS$fiche$plan, tables_reference = list(tv = T_HF))
   tous(intact = intact, absent = absent, meme = identical(sans_execution(a), sans_execution(s())),
@@ -879,7 +891,7 @@ verifier("forme du plan (module suivi) : plan_mal_forme, parametre_inconnu, para
        inattendu = controle(refus_de(suivre_c(X_POS, poser(plan_suivi("construction"), "suivi/table/marge", "sans_marge"))),
                             "parametre_inattendu", fragment = "marge"))
 })
-verifier("valeurs du bloc suivi : origine, marge, recouvrement hors liste ; clés de table ; table par sexe ; marge incohérente ; niveau ; tranches ; réplications", {
+verifier("valeurs du bloc suivi : origine, marge, recouvrement hors liste ; clés de table, une ou une par sexe, deux formes égales ; marge incohérente ; niveau ; tranches ; réplications", {
   tous(origine = controle(rp("suivi/table/origine" = "fichier"), "origine_invalide"),
        marge = controle(rp("suivi/table/marge" = NA_character_), "marge_invalide"),
        recouvrement = controle(rp("suivi/recouvrement" = "partiel"), "recouvrement_invalide"),
@@ -887,9 +899,20 @@ verifier("valeurs du bloc suivi : origine, marge, recouvrement hors liste ; clé
        meme_cle_encodages = controle(rp(marge = "avec_marge", "suivi/table/cle" = "\u00e9", avant_marge = iconv("\u00e9", "UTF-8", "latin1")),
                                      "marge_incoherente", fragment = "à la fois comme table suivie"),
        avant = controle(rp("suivi/table/avant_marge" = NA_character_), "cle_table_invalide", fragment = "avant_marge"),
-       par_sexe = controle(rp("suivi/table/cle" = c(H = "a", F = "b")), "table_par_sexe_non_produite"),
-       avant_par_sexe = controle(rp(marge = "avec_marge", avant_marge = c(H = "a", F = "b")), "table_par_sexe_non_produite"),
-       autres_noms = controle(rp("suivi/table/cle" = c(a = "tv")), "cle_table_invalide"),
+       un_sexe = controle(rp("suivi/table/cle" = c(H = "tv")), "cle_table_invalide", fragment = "une table pour chaque sexe (H et F)"),
+       sexe_double = controle(rp("suivi/table/cle" = c(H = "a", H = "b")), "cle_table_invalide", fragment = "une table pour chaque sexe (H et F)"),
+       cle_vide = controle(rp("suivi/table/cle" = c(H = "a", F = "")), "cle_table_invalide"),
+       cle_na = controle(rp("suivi/table/cle" = c(H = "a", F = NA)), "cle_table_invalide"),
+       nombres = controle(rp("suivi/table/cle" = c(H = 1, F = 2)), "cle_table_invalide"),
+       trois = controle(rp("suivi/table/cle" = c(H = "a", F = "b", F = "c")), "cle_table_invalide"),
+       autres_noms = controle(rp("suivi/table/cle" = c(a = "tv")), "cle_table_invalide", fragment = "ou une clé par sexe, nommée H et F"),
+       ensemble = controle(rp("suivi/table/cle" = c(H = "a", ensemble = "b")), "cle_table_invalide", fragment = "ou une clé par sexe, nommée H et F"),
+       sans_noms = controle(rp("suivi/table/cle" = c("a", "b")), "cle_table_invalide", fragment = "ou une clé par sexe, nommée H et F"),
+       avant_par_sexe = controle(rp(marge = "avec_marge", avant_marge = c(H = "a", F = "b")), "cle_table_invalide", fragment = "la même forme que « suivi/table/cle »"),
+       avant_unique = controle(rp(marge = "avec_marge", avant_marge = "a", "suivi/table/cle" = c(H = "a", F = "b")), "cle_table_invalide",
+                               fragment = "la même forme que « suivi/table/cle »"),
+       meme_cle_par_sexe = controle(rp(marge = "avec_marge", avant_marge = c(F = "b", H = "a"), "suivi/table/cle" = c(H = "a", F = "b")),
+                                    "marge_incoherente", fragment = "« a », « b » sont données à la fois"),
        sans_marge = controle(rp("suivi/table/avant_marge" = "av"), "marge_incoherente"),
        non_declare = controle(rp(marge = "non_declare", avant_marge = "av"), "marge_incoherente"),
        meme_cle = controle(rp(marge = "avec_marge", avant_marge = "tv"), "marge_incoherente", fragment = "à la fois comme table suivie"),
@@ -976,24 +999,33 @@ verifier("arguments : table_suivie_absente et table_suivie_inattendue sous les d
        avant = controle(rp(marge = "avec_marge", avant_marge = "av"), "table_reference_absente", "construire_table", "suivi/table/avant_marge"),
        surplus = controle(refus_de(suivre(tables = list(tv = T_M, z = T_AV))), "table_reference_inattendue", "construire_table"))
 })
-verifier("table de référence : axe d'année ou de génération, sexes ambigus, table avant marge discordante (sexe, âges)", {
-  axe <- function(nom) table_reference(stats::setNames(data.frame(60:61, "H", 0.1, 1950L), c("age", "sexe", "qx", nom)), "t",
-                                       "importee", "jeu")
+verifier("table de référence : axe d'année, recette agregats sans date de naissance (#663), sexes ambigus, table avant marge discordante (axe, sexe, âges)", {
+  axe <- function(nom) table_reference(stats::setNames(data.frame(60:61, "H", 0.1, 1950L), c("age", "sexe", "qx", nom)),
+                                                   "t", "importee", "jeu")
   avant <- function(t) rp(marge = "avec_marge", avant_marge = "av", tables = list(tv = T_M, av = t))
   tous(annee = controle(refus_de(suivre(tables = list(tv = axe("annee")))), "table_annee_non_admise"),
-       generation = controle(refus_de(suivre(tables = list(tv = axe("generation")))), "table_generation_non_admise", fragment = "#663"),
+       agregats = controle(refus_de(suivre(tables = list(tv = axe("generation")))), "generation_sans_date_naissance",
+                           fragment = c("« tv »", "« agregats »", "date_naissance")),
+       agregats_par_sexe = controle(refus_de(suivre(plan_suivi("suivi/table/cle" = c(H = "h", F = "f")), tables = TG_S)), "generation_sans_date_naissance",
+                                    fragment = "les tables de clés « h », « f » sont des tables de génération"),
        # table_reference() refuse déjà ce mélange : garde exercée sur un objet formé à la main.
        ambigus = controle(refus_de(tablexp:::table_suivie_reference(
          structure(data.frame(age = 60L, sexe = c("H", "ensemble"), qx = 0.1), class = c("table_reference", "data.frame")),
          "tv", NULL, character(0), "sans_marge")), "table_sexes_ambigus"),
-       avant_axe = controle(avant(axe("generation")), "table_generation_non_admise"),
+       avant_axe = controle(avant(axe("generation")), "avant_marge_discordante", fragment = "une seule des deux"),
+       avant_annee = controle(avant(axe("annee")), "table_annee_non_admise"),
        ages = controle(avant(table_(60:64, 0.1)), "avant_marge_discordante"),
        ages_decales = controle(avant(table_(61:66, 0.1)), "avant_marge_discordante"),
        sexe = controle(avant(table_(60:65, 0.1, "F")), "avant_marge_discordante"))
 })
 verifier("comparaison : clé non segmentée, modalité absente de la table, tranches incomplètes, attendus hors plage", {
   tous(cle = controle(rp(segmentation = character(0)), "table_cle_non_segmentee", fragment = "sexe"),
-       modalite = controle(refus_de(suivre(donnees = JEU_A)), "table_modalite_absente", fragment = "F"),
+       modalite = controle(refus_de(suivre(donnees = JEU_A)), "table_modalite_absente",
+                           fragment = c("F", "portefeuille. Pour appliquer une table d'un seul sexe à tous les assurés", "sous la seule modalité « ensemble ».")),
+       modalite_construction = {
+         r <- refus_de(suivre_c(construire(donnees = JEU_A[JEU_A$sexe == "H", ])))
+         fin <- endsWith(conditionMessage(r), "le suivi ne porte alors plus sur tout le portefeuille.")
+         if (fin) controle(r, "table_modalite_absente", fragment = "F") else conditionMessage(r) },
        tranches = controle(rp("suivi/tranches_age" = c(60, 65)), "tranches_age_incompletes", fragment = "59"),
        tranches_admises = is.null(rp("suivi/tranches_age" = c(59, 65))),
        plage = controle(refus_de(suivre(donnees = transform(JEU_M, exposition_centrale = replace(exposition_centrale, 2L, 1e160)))),
@@ -1357,10 +1389,343 @@ verifier("période effective : suivi_delai_nul, suivi_duree_non_annuelle, suivi_
 })
 verifier("listes fermées : codes d'avertissement et de refus du suivi", {
   u <- tablexp:::ETATS_CELLULE_SUIVI
-  tous(etats = identical(u, c("sans_exposition", "age_hors_table", "evenement_sans_exposition", "taux_table_egal_un",
-                              "evenement_sous_taux_nul", "taux_table_nul", "retenue")),
+  tous(etats = identical(u, c("sans_exposition", "age_hors_table", "generation_hors_table", "evenement_sans_exposition",
+                              "taux_table_egal_un", "evenement_sous_taux_nul", "taux_table_nul", "retenue")),
        plafond = identical(tablexp:::ETATS_PLAFOND_SUIVI, c("produite", "sans_objet", "sans_intervalle")),
        structure = identical(tablexp:::ETATS_STRUCTURE_SUIVI, c("produite", "construction_inconnue", "exposition_centrale_absente", "cle_non_commune")),
        usages = identical(tablexp:::USAGES_SUIVI, c("suivi_certification", "best_estimate")),
        inconnue = !is.null(erreur_de(tablexp:::controler_replications(9, "autre"))))
+})
+
+# --- I. table de génération : axe de l'année de naissance (#663 ; point 4) ---------------------
+
+# TGH05 et TGF05 réunies en une table à deux sexes ; plan en lignes, par année.
+TG <- local({
+  e <- lapply(c(TGH05 = "TGH05", TGF05 = "TGF05"), table_embarquee)
+  l <- lapply(list(e[["TGH05"]], e[["TGF05"]]), function(t) data.frame(age = t$age, sexe = t$sexe, generation = t$generation, qx = t$qx))
+  table_reference(do.call(rbind, l), "TGH05 et TGF05", "importee", "tables embarquées TGH05 et TGF05, réunies par le test")
+})
+table_gen <- function(age, generation, qx, sexe = "H", nom = "g")
+  table_reference(data.frame(age = age, sexe = sexe, generation = generation, qx = qx), nom, "importee",
+                  "valeurs écrites dans tests/unitaires/test_suivi.R")
+suivre_g <- function(tables = list(tv = TG), plan = plan_suivi(par_annee = TRUE), donnees = JEU_L, roles = ROLES_L)
+  suivre_experience(donnees, roles, plan, tables_reference = tables)
+# Jeu JEU_L, plus deux têtes nées un 29 février, dont un décès, et une née un 1er janvier.
+JEU_G <- rbind(JEU_L[names(JEU_L) != "groupe"], local({
+  d <- JEU_L[rep(1L, 3L), names(JEU_L) != "groupe"]
+  d$id_contrat <- max(JEU_L$id_contrat) + 1:3; d$id_tete <- max(JEU_L$id_tete) + 1:3
+  d$sexe <- c("H", "F", "F")
+  d$date_naissance <- D_(c("1948-02-29", "1952-02-29", "1950-01-01"))
+  d$date_entree <- D_(c("2019-06-01", "2020-03-15", "2021-02-28"))
+  d$date_sortie <- D_(c("2022-02-28", NA, NA)); d$cause_sortie <- c("deces", "en_cours", "en_cours")
+  d
+}))
+# Attendus calculés tête par tête, en jours, sans fonction du package : pour chaque âge
+# x, jours observés entre l'anniversaire x et le suivant (1er mars pour un 29 février
+# hors année bissextile), rapportés à la durée de cette année d'âge, fois -ln(1 - q) lu
+# à (sexe, année de naissance, x) ; découpés par année civile. Lignes : morceaux.
+morceaux_individuels <- function(jeu, table, debut, fin) {
+  q <- new.env()
+  for (i in seq_len(nrow(table))) assign(paste(table$sexe[i], table$generation[i], table$age[i]), table$qx[i], envir = q)
+  anniversaire <- function(n, x) {
+    an <- as.integer(substr(n, 1L, 4L)) + x
+    mj <- substr(n, 6L, 10L)
+    bissextile <- (an %% 4 == 0 & an %% 100 != 0) | an %% 400 == 0
+    as.numeric(as.Date(ifelse(mj == "02-29" & !bissextile, sprintf("%d-03-01", an), sprintf("%d-%s", an, mj))))
+  }
+  annees <- as.integer(substr(debut, 1L, 4L)):as.integer(substr(fin, 1L, 4L))
+  premiers <- as.numeric(as.Date(sprintf("%d-01-01", c(annees, max(annees) + 1L))))
+  do.call(rbind, lapply(seq_len(nrow(jeu)), function(i) {
+    n <- format(jeu$date_naissance[i], "%Y-%m-%d")
+    a <- max(as.numeric(jeu$date_entree[i]), as.numeric(as.Date(debut)))
+    b <- min(as.numeric(jeu$date_sortie[i]), as.numeric(as.Date(fin)) + 1, na.rm = TRUE)
+    if (a >= b) return(NULL)
+    bornes <- anniversaire(n, 0:121)
+    g <- expand.grid(x = which(bornes[-122L] < b & bornes[-1L] > a), k = seq_along(annees))
+    jours <- pmin(b, bornes[g$x + 1L], premiers[g$k + 1L]) - pmax(a, bornes[g$x], premiers[g$k])
+    g <- g[jours > 0, ]; jours <- jours[jours > 0]
+    naissance <- as.integer(substr(n, 1L, 4L))
+    E <- jours / (bornes[g$x + 1L] - bornes[g$x])
+    qx <- vapply(paste(jeu$sexe[i], naissance, g$x - 1L), function(k) if (exists(k, envir = q, inherits = FALSE)) get(k, envir = q) else NA_real_, 0)
+    data.frame(sexe = jeu$sexe[i], generation = naissance, age = g$x - 1L, annee = annees[g$k], E = E, A = E * -log(1 - qx))
+  }))
+}
+# Plan : période du 01/01/2020 au 31/12/2023, délai de 90 jours, donc fin le 02/10/2023.
+S_G <- suivre_g(donnees = JEU_G)
+IND <- morceaux_individuels(JEU_G, TG, "2020-01-01", "2023-10-02")
+verifier("table de génération (contre-calcul individuel en jours, sans code du package, écart relatif < 1e-12) : portefeuille mixte sous TGH05 et TGF05, exposition et attendus du global, par sexe, par année, et par âge, année de naissance, année et sexe", {
+  l <- S_G$suivi$resultat$lignes
+  c_ <- S_G$suivi$resultat$cellules
+  r <- c_[c_$etat == "retenue", ]
+  cle <- function(d) paste(d$sexe, d$generation, d$age, d$annee)
+  s <- rowsum(as.matrix(IND[c("E", "A")]), cle(IND))
+  s <- s[match(cle(r), rownames(s)), ]
+  ecart <- function(x, y) max(abs(x / y - 1))
+  par <- function(k) rowsum(IND$A, IND[[k]])[, 1L]
+  sans <- suivre_g(plan = plan_suivi(), donnees = JEU_G)$suivi$resultat
+  c_sans <- names(sans$cellules)[1:3]; sans <- sans$lignes[1L, ]
+  tous(fin = identical(format(S_G$fiche$fin_effective), "2023-10-02"), toutes_lues = !anyNA(IND$A),
+       non_vide = nrow(r) > 500L && l$observes[1L] > 40L, sexes = identical(lignes_de(S_G, "sexe")$sexe, c("F", "H")),
+       global = ecart(l$attendus[1L], sum(IND$A)) < 1e-12 && ecart(l$exposition_centrale[1L], sum(IND$E)) < 1e-12,
+       par_sexe = ecart(lignes_de(S_G, "sexe")$attendus, par("sexe")) < 1e-12,
+       par_annee = ecart(lignes_de(S_G, "annee")$attendus, par("annee")) < 1e-12,
+       sans_annee = ecart(sans$attendus, l$attendus[1L]) < 1e-12 && identical(sans$observes, l$observes[1L]) &&
+         identical(c_sans, c("sexe", "age", "generation")),
+       cellules = nrow(r) == length(unique(cle(IND))) && ecart(r$attendus, s[, "A"]) < 1e-12 && ecart(r$exposition_centrale, s[, "E"]) < 1e-12)
+})
+verifier("table de génération, objet : colonne generation (integer) après l'année ; cellules dans l'ordre segment, âge, année, génération, taux lu à la clé exacte ; axe_table ; plan, fiche et étape donnees sans la clé ; empreinte recalculée ; rejeu identical() ; rapport écrit", {
+  c_ <- S_G$suivi$resultat$cellules
+  k <- match(paste(c_$sexe, c_$generation, c_$age), paste(TG$sexe, TG$generation, TG$age))
+  m <- suivre_g(list(tv = T_HF), donnees = JEU_G)
+  rj <- rejouer_fiche(JEU_G, S_G$fiche, tables_reference = list(tv = TG))
+  tous(colonnes = identical(names(c_), c("sexe", "age", "annee", "generation", "exposition_centrale", "evenements", "qx_table", "attendus",
+                                         "etat", "etat_age")) && is.integer(c_$generation),
+       ordre = identical(order(c_$sexe, c_$age, c_$annee, c_$generation, method = "radix"), seq_len(nrow(c_))),
+       taux = !anyNA(k) && identical(c_$qx_table, TG$qx[k]),
+       parametres = identical(S_G$suivi$parametres[c("cles_appariement", "axe_table")], list(cles_appariement = "sexe", axe_table = "generation")),
+       plan = identical(S_G$fiche$plan, m$fiche$plan) && identical(S_G$etapes$donnees, m$etapes$donnees),
+       exposition = identical(S_G$etapes$exposition$parametres$segmentation, c("sexe", "generation")),
+       empreinte = identical(S_G$fiche$empreintes$resultat, tablexp:::empreinte_resultat(S_G, "suivi")),
+       rejeu = identical(sans_execution(rj$suivi), sans_execution(S_G)), rapport = is.raw(ecrire_rapport(S_G)))
+})
+verifier("table de génération constante par génération (identité avec la table du moment) : mêmes décès, lignes et table par âge égales à 1e-12 ; exposition réunie sur les générations égale à celle du suivi ordinaire ; segments", {
+  g <- 1900:2000
+  cst <- table_gen(rep(T_HF$age, length(g)), rep(g, each = nrow(T_HF)), rep(T_HF$qx, length(g)), rep(T_HF$sexe, length(g)))
+  roles <- c(ROLES_L, segment = "groupe")
+  p <- plan_suivi(par_annee = TRUE, segmentation = c("sexe", "segment"), "suivi/tranches_age" = c(0, 60, 75))
+  a <- suivre_g(list(tv = cst), p, roles = roles)
+  b <- suivre_g(list(tv = T_HF), p, roles = roles)
+  cles <- c("regroupement", "sexe", "segment", "annee", "tranche_debut", "observes", "etat")
+  proche <- function(x, y, colonnes) isTRUE(all.equal(x[colonnes], y[colonnes], tolerance = 1e-12))
+  la <- a$suivi$resultat; lb <- b$suivi$resultat
+  ea <- a$etapes$exposition$resultat$exposition; eb <- b$etapes$exposition$resultat$exposition
+  cle <- function(d) paste(d$sexe, d$segment, d$age, d$annee)
+  s <- rowsum(as.matrix(ea[c("exposition_centrale", "evenements")]), cle(ea))[cle(eb[eb$exposition_centrale > 0, ]), ]
+  eb <- eb[eb$exposition_centrale > 0, ]
+  tous(lignes = identical(la$lignes[cles], lb$lignes[cles]) && proche(la$lignes, lb$lignes, c("exposition_centrale", "attendus", "rapport", "borne_inf", "borne_sup")),
+       ages = identical(la$ages[c("sexe", "age", "observes")], lb$ages[c("sexe", "age", "observes")]) && proche(la$ages, lb$ages, c("exposition_centrale", "attendus")),
+       tests = proche(la$tests, lb$tests, "valeur"), structure = proche(la$structure, lb$structure, c("modalite", "exposition_centrale", "attendus")),
+       exposition = isTRUE(all.equal(unname(s), unname(as.matrix(eb[c("exposition_centrale", "evenements")])), tolerance = 1e-12)),
+       motif_absent = !("generation_hors_table" %in% lb$non_compares$motif) && !("generation" %in% names(lb$cellules)))
+})
+# Table des générations 1950 (70 à 72 ans) et 1951 (70 et 71 ans, q = 1 à 71 ans) ;
+# têtes observées toute l'année 2021, une par cas, par année de naissance.
+T_2 <- table_gen(c(70, 71, 72, 70, 71), c(1950, 1950, 1950, 1951, 1951), c(0.1, 0.2, 0.3, 0.4, 1))
+JEU_2 <- data.frame(id_contrat = 1:5, id_tete = 1:5, sexe = "H", date_naissance = D_(c("1949-01-01", "1950-01-01", "1951-01-01", "1948-01-01", "1952-01-01")),
+                    date_entree = D_("2021-01-01"), date_sortie = D_(c("2021-07-01", NA, NA, NA, NA)),
+                    cause_sortie = c("deces", rep("en_cours", 4L)))
+plan_2 <- function(...) plan_suivi(debut = "2021-01-01", fin = "2021-12-31", delai = 0, "suivi/tranches_age" = 0, ...)
+verifier("cellules sans valeur (valeur calculée à la main) : generation_hors_table si l'année de naissance manque à la table, age_hors_table si elle n'y manque qu'à cet âge ; décomptes par motif, identité, avertissement", {
+  d <- JEU_2; d$date_naissance[4L] <- D_("1950-07-01"); d$date_entree[4L] <- D_("2021-07-01")
+  # Tête 4, née le 01/07/1950 : 71 ans du 01/07/2021 au 31/12/2021 ; une sixième, de la même génération, à 69 ans en 2020.
+  d <- rbind(d, transform(d[2L, ], id_contrat = 6L, id_tete = 6L, date_naissance = D_("1950-12-31"), date_entree = D_("2020-01-01"), date_sortie = D_("2020-12-31"), cause_sortie = "rachat"))
+  s <- suivre_g(list(tv = T_2), plan_suivi(debut = "2020-01-01", fin = "2021-12-31", delai = 0, "suivi/tranches_age" = 0), d)
+  c_ <- s$suivi$resultat$cellules
+  c_ <- c_[c_$exposition_centrale > 0, ]
+  nc <- s$suivi$resultat$non_compares
+  # Jours : tête 1, 181 sur 365 ; tête 4, 184 sur 365 ; tête 6, 365 sur une année d'âge de 366.
+  tous(etats = identical(paste(c_$generation, c_$age, c_$etat), c("1950 69 age_hors_table", "1952 69 generation_hors_table", "1951 70 retenue",
+                                                                  "1950 71 retenue", "1949 72 generation_hors_table")),
+       motifs = identical(nc$motif, c("age_hors_table", "generation_hors_table", "evenement_sans_exposition", "taux_table_egal_un",
+                                      "evenement_sous_taux_nul", "taux_table_nul")),
+       decomptes = identical(nc$cellules, c(1L, 2L, 0L, 0L, 0L, 0L)) && identical(nc$evenements, c(0L, 1L, 0L, 0L, 0L, 0L)) &&
+         isTRUE(all.equal(nc$exposition_centrale[1:2], c(365 / 366, 1 + 181 / 365), tolerance = 1e-12)),
+       attendus = isTRUE(all.equal(s$suivi$resultat$lignes$attendus[1L], -log(0.6) - (1 + 184 / 365) * log(0.8), tolerance = 1e-12)),
+       identite = identical(s$suivi$diagnostics$identite$non_compares[1:2], c(3, 1)) && identical(s$suivi$diagnostics$identite$recus[1:2], c(5, 1)),
+       avertissement = grepl("generation_hors_table : 1", texte_code(s, "suivi_ages_non_compares"), fixed = TRUE))
+})
+verifier("motif d'une cellule sans valeur (valeur calculée à la main) : année de naissance jugée d'abord, dans la modalité de sexe ; âge ensuite, dans cette année ; table de génération 1950 pour H et 1951 pour F", {
+  t <- table_gen(c(70, 71, 69, 70), c(1950, 1950, 1951, 1951), c(0.1, 0.2, 0.3, 0.4), c("H", "H", "F", "F"))
+  # H né en 1951, décédé à 70 ans : 1951 n'existe que pour F. F née en 1951, à 71 ans en 2022 : 71 n'existe que pour 1950.
+  d <- data.frame(id_contrat = 1:3, id_tete = 1:3, sexe = c("H", "H", "F"), date_naissance = D_(c("1951-01-01", "1950-01-01", "1951-01-01")),
+                  date_entree = D_("2021-01-01"), date_sortie = D_(c("2021-07-01", "2022-01-01", NA)), cause_sortie = c("deces", "rachat", "en_cours"))
+  s <- suivre_g(list(tv = t), plan_suivi(debut = "2021-01-01", fin = "2022-12-31", delai = 0, "suivi/tranches_age" = 0), d)
+  c_ <- s$suivi$resultat$cellules
+  c_ <- c_[c_$exposition_centrale > 0, ]
+  nc <- s$suivi$resultat$non_compares
+  tous(etats = identical(paste(c_$sexe, c_$generation, c_$age, c_$evenements, c_$etat),
+                         c("F 1951 70 0 retenue", "F 1951 71 0 age_hors_table", "H 1951 70 1 generation_hors_table", "H 1950 71 0 retenue")),
+       motifs = identical(nc$motif[1:2], c("age_hors_table", "generation_hors_table")),
+       decomptes = identical(nc$cellules[1:2], c(1L, 1L)) && identical(nc$evenements[1:2], c(0L, 1L)) &&
+         isTRUE(all.equal(nc$exposition_centrale[1:2], c(1, 181 / 365), tolerance = 1e-12)))
+})
+verifier("table de génération, refus : aucune cellule comparable (sans valeur des deux motifs comptés), modalité de sexe absente, table par année calendaire, clé non segmentée ; stocks successifs admis", {
+  aucune <- refus_de(suivre_g(list(tv = T_2), plan_2(), JEU_2[c(1L, 4L), ]))
+  annee <- table_reference(data.frame(age = 70:72, sexe = "H", annee = 2021L, qx = 0.1), "a", "importee", "jeu")
+  grille <- D_(c("2019-12-31", "2020-12-31", "2021-12-31", "2022-12-31", "2023-12-31"))
+  stocks <- suivre_g(plan = plan_suivi(delai = 0, par_annee = TRUE, inventaires = grille, "etapes/exposition/entree_entre_inventaires" = "milieu"),
+                     donnees = jeu_lignes(list(nom = "stocks_successifs", inventaires = grille)),
+                     roles = c(id_tete = "id_tete", type_ligne = "type_ligne", date_inventaire = "date_inventaire", sexe = "sexe",
+                               date_naissance = "date_naissance", date_sortie = "date_sortie", cause_sortie = "cause_sortie"))
+  c_ <- stocks$suivi$resultat$cellules
+  tous(aucune = controle(aucune, "aucune_cellule_comparable", fragment = "(2 cellule(s) à exposition ou à événement, dont 2 sans valeur"),
+       etats_cites = identical(names(aucune$details$etats), tablexp:::ETATS_CELLULE_SUIVI) &&
+         identical(names(refus_de(suivre(donnees = JEU_M[1L, ]))$details$etats), setdiff(tablexp:::ETATS_CELLULE_SUIVI, "generation_hors_table")),
+       sexe = controle(refus_de(suivre_g(list(tv = T_2))), "table_modalite_absente", fragment = "F"),
+       annee = controle(refus_de(suivre_g(list(tv = annee), plan_2(), JEU_2)), "table_annee_non_admise"),
+       cle = controle(refus_de(suivre_g(plan = plan_suivi(segmentation = character(0)))), "table_cle_non_segmentee"),
+       stocks = sum(c_$etat == "retenue") > 500L && all((c_$annee - c_$generation - c_$age)[c_$exposition_centrale > 0] %in% 0:1))
+})
+verifier("table de génération avec marge : table avant marge de mêmes générations, tests sur elle, marge lue par sexe ; générations décalées ou axe différent -> avant_marge_discordante", {
+  avant <- TG; marge <- TG
+  marge$qx <- ifelse(TG$sexe == "H", 0.9 * TG$qx, TG$qx)
+  p <- plan_suivi(par_annee = TRUE, marge = "avec_marge", avant_marge = "av")
+  s <- suivre_g(list(tv = marge, av = avant), p, JEU_G)
+  decalee <- table_gen(TG$age, TG$generation + 1L, TG$qx, TG$sexe)
+  tous(testee = identical(s$suivi$parametres$table_testee, "avant_marge"),
+       avant = identical(s$suivi$resultat$cellules$attendus_avant_marge, S_G$suivi$resultat$cellules$attendus) &&
+         identical(s$suivi$resultat$tests, S_G$suivi$resultat$tests),
+       marge = grepl("table de clé « tv », sexe = « H »)", texte_code(s, "suivi_table_avec_marge"), fixed = TRUE),
+       decalee = controle(refus_de(suivre_g(list(tv = TG, av = decalee), p)), "avant_marge_discordante", fragment = "générations"),
+       # Mêmes générations et mêmes colonnes age et sexe, mais l'âge 72 passe d'une génération à l'autre.
+       ages = controle(refus_de(suivre_g(list(tv = table_gen(70:73, c(1950, 1950, 1951, 1951), 0.1), av = table_gen(70:73, c(1950, 1950, 1950, 1951), 0.1)),
+                                         p, JEU_2)), "avant_marge_discordante", fragment = "mêmes âges"),
+       axe = controle(refus_de(suivre_g(list(tv = TG, av = T_HF), p)), "avant_marge_discordante", fragment = "une seule des deux"))
+})
+
+verifier("cellules restituées sous une table de génération (#663) : celles qui ont une exposition ou un décès, comptées comme reçues ; table d'exposition entière dans l'objet ; une année sans exposition garde ses lignes ; sous une table du moment, l'état sans_exposition reste", {
+  ex <- S_G$etapes$exposition$resultat$exposition
+  vide <- ex$exposition_centrale == 0 & ex$evenements == 0
+  c_ <- S_G$suivi$resultat$cellules
+  recues <- function(x) { i <- x$suivi$diagnostics$identite; i$recus[i$grandeur == "cellules"] }
+  cle <- function(d) paste(d$sexe, d$generation, d$age, d$annee, d$exposition_centrale, d$evenements)
+  # Entrées au plus tôt le 01/01/2021 : aucune exposition en 2020. Décès un 1er janvier, seul dans sa cellule : sans exposition.
+  d <- JEU_L[JEU_L$sexe == "H" & JEU_L$date_entree >= D_("2021-01-01"), names(JEU_L) != "groupe"]
+  d <- rbind(JEU_L[JEU_L$sexe == "H" & JEU_L$date_entree < D_("2021-01-01") & is.na(JEU_L$date_sortie), names(JEU_L) != "groupe"], d)
+  d$date_entree <- pmax(d$date_entree, D_("2021-01-01"))
+  d <- rbind(d, transform(d[1L, ], id_contrat = 1e6, id_tete = 1e6, date_naissance = D_("1925-07-01"), date_sortie = D_("2022-01-01"), cause_sortie = "deces"))
+  s <- suivre_g(donnees = d)
+  annees <- lignes_de(s, "annee")
+  cs <- s$suivi$resultat$cellules
+  m <- suivre_g(list(tv = T_HF))$suivi$resultat$cellules
+  tous(exposees = !any(c_$etat == "sans_exposition") && identical(as.numeric(nrow(c_)), recues(S_G)) && setequal(cle(c_), cle(ex[!vide, ])),
+       rangs = identical(rownames(c_), as.character(seq_len(nrow(c_)))), entiere = sum(vide) > 100L && identical(nrow(ex), S_G$etapes$exposition$diagnostics$cellules),
+       annee_vide = identical(annees$annee, 2020:2023) && identical(annees$etat[1:2], c("aucune_cellule_comparee", "produite")),
+       deces_seul = identical(cs$etat[cs$exposition_centrale == 0], "evenement_sans_exposition"),
+       moment = any(m$etat == "sans_exposition"))
+})
+
+# --- J. une table par sexe, table de génération « ensemble » (#663 ; points 2.1 et 3) ----------
+
+# Plan sous une table par sexe, clés h et f ; `avant` : clés des tables avant marge.
+plan_s <- function(cle = c(H = "h", F = "f"), avant = NULL, ...)
+  plan_suivi("suivi/table/cle" = cle, marge = if (is.null(avant)) "sans_marge" else "avec_marge",
+             avant_marge = if (is.null(avant)) character(0) else avant, ...)
+S_S <- suivre_g(TG_S, plan_s(par_annee = TRUE), JEU_G)
+un_sexe <- function(t, s) { d <- as.data.frame(t); d <- d[d$sexe == s, ]; table_reference(d, paste("table", s), "importee", "jeu") }
+verifier("une table par sexe (identité exacte avec les deux tables réunies) : suivi/resultat, diagnostics et étapes sous TGH05 et TGF05, et sous deux tables du moment d'âges différents ; ordre des clés sans effet ; plan canonique H puis F ; fiche relue et rejouée", {
+  inverse <- suivre_g(TG_S, plan_s(c(F = "f", H = "h"), par_annee = TRUE), JEU_G)
+  d <- as.data.frame(T_HF); d <- d[d$sexe == "H" & d$age <= 90 | d$sexe == "F" & d$age >= 45, ]
+  moment <- list(h = un_sexe(d, "H"), f = un_sexe(d, "F"))
+  a <- suivre_g(moment, plan_s(par_annee = TRUE)); b <- suivre_g(list(tv = table_reference(d, "t", "importee", "jeu")))
+  rj <- rejouer_fiche(JEU_G, lire_fiche(ecrire_fiche(S_S$fiche)))
+  tous(resultat = identical(S_S$suivi$resultat, S_G$suivi$resultat), diagnostics = identical(S_S$suivi$diagnostics, S_G$suivi$diagnostics),
+       etapes = identical(S_S$etapes, S_G$etapes), avertissements = identical(S_S$avertissements, S_G$avertissements),
+       parametres = identical(S_S$suivi$parametres[names(S_S$suivi$parametres) != "cle"], S_G$suivi$parametres[names(S_G$suivi$parametres) != "cle"]),
+       cle = identical(S_S$suivi$parametres$cle, c(H = "h", F = "f")), plan = identical(S_S$fiche$plan$suivi$table$cle, c(H = "h", F = "f")),
+       ordre = identical(sans_execution(inverse), sans_execution(S_S)), tables = setequal(names(S_S$fiche$tables_reference), c("h", "f")),
+       moment = identical(a$suivi$resultat, b$suivi$resultat) && any(a$suivi$resultat$cellules$etat == "age_hors_table") &&
+         identical(a$suivi$parametres$axe_table, "aucun"),
+       rejeu = identical(sans_execution(rj$suivi), sans_execution(S_S)))
+})
+verifier("une table par sexe, refus : modalité absente (table de l'autre sexe, clés inversées, table ensemble), table à deux sexes, axes différents, année calendaire, clé absente ; segmentation sans sexe", {
+  r <- function(tables, cle = c(H = "h", F = "f"), ...) refus_de(suivre_g(tables, plan_s(cle, ...)))
+  deux <- table_(rep(60:70, 2L), 0.1, rep(c("H", "F"), each = 11L))
+  annee <- table_reference(data.frame(age = 70:72, sexe = "F", annee = 2021L, qx = 0.1), "a", "importee", "jeu")
+  absente <- r(TG_S["f"], c(H = "f", F = "f"))
+  mixte <- r(list(h = TG_S$h, f = un_sexe(T_HF, "F")))
+  tous(autre = controle(absente, "table_modalite_absente",
+                        fragment = c("« f », donnée pour le sexe « H »", "(modalités lues : « F »)", "une limite de l'outil, et non une règle de droit",
+                                     "sous la seule modalité « ensemble », et donner sa clé sans nom de sexe")),
+       details = identical(absente$details, list(cle = "f", sexe = "H", sexes = "F")),
+       inversees = controle(r(TG_S, c(H = "f", F = "h")), "table_modalite_absente", fragment = "ne sont pas inversées"),
+       ensemble = controle(r(list(h = TG_S$h, f = table_(60:70, 0.1, "ensemble"))), "table_modalite_absente", fragment = c("« F »", "(modalités lues : « ensemble »)")),
+       deux_sexes = controle(r(list(h = deux, f = TG_S$f)), "table_sexes_ambigus", fragment = c("« h », donnée pour le sexe « H », porte aussi « F »", "sans nom")),
+       axes = controle(mixte, "table_generation_non_admise", fragment = "de clé « h » est une table de génération et celle de clé « f » ne l'est pas"),
+       axes_inverses = controle(r(list(h = un_sexe(T_HF, "H"), f = TG_S$f)), "table_generation_non_admise", fragment = "de clé « f » est une table de génération et celle de clé « h »"),
+       annee = controle(r(list(h = TG_S$h, f = annee)), "table_annee_non_admise", fragment = "« f »"),
+       absente = controle(r(TG_S["h"]), "table_reference_absente", "construire_table", "« f »"),
+       segmentation = controle(r(TG_S, segmentation = character(0)), "table_cle_non_segmentee", fragment = "sexe"))
+})
+verifier("rejeu d'un suivi sous une table de génération dont un taux a changé : empreinte_table_discordante, la génération citée parmi ce que l'empreinte couvre", {
+  f <- suivre_g(list(h = TG_S$h, f = un_sexe(TG_S$f, "F")), plan_s())$fiche
+  d <- as.data.frame(TG_S$f); d$qx[1L] <- d$qx[1L] * (1 + 2^-50)
+  controle(refus_de(rejouer_fiche(JEU_L, f, tables_reference = list(f = table_reference(d, "table F", "importee", "jeu")))), "empreinte_table_discordante",
+           "construire_table", "(âge, sexe, année ou génération si présente, q_x ; lignes dans l'ordre canonique)")
+})
+verifier("une table par sexe, attendus hors plage : la clé citée et le décompte sont ceux du sexe concerné", {
+  r <- function(s, n) refus_de(suivre(plan_s(), transform(JEU_A, exposition_centrale = replace(exposition_centrale, which(sexe == s)[seq_len(n)], 1e160)),
+                                      tables = list(h = un_sexe(T_HF, "H"), f = un_sexe(T_HF, "F"))))
+  tous(femmes = controle(r("F", 2L), "attendus_hors_plage", fragment = c("2 cellule(s)", "table de clé « f »")),
+       hommes = controle(r("H", 3L), "attendus_hors_plage", fragment = c("3 cellule(s)", "table de clé « h »")))
+})
+verifier("une table par sexe avec marge : chaque table avant marge comparée à celle du même sexe ; marge sur un seul sexe, même clé de l'autre côté, seule la table modifiée citée ; résultat identique aux tables réunies ; taux égaux ; table avant marge inconnue ; discordances", {
+  hm <- TG_S$h; d <- as.data.frame(hm); d$qx <- 0.9 * d$qx; hm <- table_reference(d, "TGH05 abattue", "importee", "jeu")
+  av <- c(H = "h", F = "f")
+  s <- suivre_g(c(TG_S, list(hm = hm)), plan_s(c(H = "hm", F = "f"), av, par_annee = TRUE), JEU_G)
+  reunie <- TG; reunie$qx <- ifelse(TG$sexe == "H", 0.9 * TG$qx, TG$qx)
+  g <- suivre_g(list(tv = reunie, av = TG), plan_suivi(par_annee = TRUE, marge = "avec_marge", avant_marge = "av"), JEU_G)
+  a <- function(x) texte_code(x, "suivi_table_avec_marge")
+  cite <- function(x, oui, non = NULL) length(a(x)) == 1L && all(vapply(oui, grepl, NA, a(x), fixed = TRUE)) && !any(vapply(non, grepl, NA, a(x), fixed = TRUE))
+  copies <- list(h2 = table_reference(as.data.frame(TG_S$h), "copie H", "importee", "jeu"), f2 = table_reference(as.data.frame(TG_S$f), "copie F", "importee", "jeu"))
+  memes <- suivre_g(c(TG_S, copies), plan_s(avant = c(H = "h2", F = "f2")))
+  inconnue <- suivre_g(TG_S, plan_s(avant = character(0)))
+  r <- function(tables, avant) refus_de(suivre_g(c(TG_S, tables), plan_s(avant = avant)))
+  court <- as.data.frame(TG_S$f); court <- court[court$generation < 2000, ]
+  tous(resultat = identical(s$suivi$resultat, g$suivi$resultat), testee = identical(s$suivi$parametres$table_testee, "avant_marge"),
+       avant = identical(s$suivi$parametres$avant_marge, av),
+       un_sexe = cite(s, "(table de clé « hm », sexe = « H »)", "« f »") && identical(nombre(s, "suivi_table_avec_marge"), 1L),
+       memes = cite(memes, c("(table de clé « h », « f »)", "(clé « h2 », « f2 »)", "exactement les mêmes taux")),
+       inconnue = cite(inconnue, "(table de clé « h », sexe = « H » ; table de clé « f », sexe = « F »)") && identical(nombre(inconnue, "suivi_table_avec_marge"), 2L),
+       croisees = controle(r(list(), c(H = "f", F = "h")), "avant_marge_discordante", fragment = c("avant marge de clé « f »", "suivie de clé « h »")),
+       generations = controle(r(list(c = table_reference(court, "c", "importee", "jeu")), c(H = "h", F = "c")), "avant_marge_discordante",
+                              fragment = c("« c »", "« f »", "générations")),
+       axe = controle(r(list(m = un_sexe(T_HF, "F")), c(H = "h", F = "m")), "avant_marge_discordante", fragment = "une seule des deux"))
+})
+
+# Table unique 2024, « ensemble » ; contre-calcul individuel, sexe non lu.
+TU <- table_embarquee("Table unique 2024")
+verifier("table unique 2024 (contre-calcul individuel en jours, sans code du package, écart relatif < 1e-12), avec et sans sexe dans la segmentation : attendus du total, et par sexe ; clés d'appariement vides, axe de génération ; tests par âge, sexes réunis, les mêmes ; lignes par sexe non comptées au plafond ; avertissement", {
+  a <- suivre_g(list(tv = TU), donnees = JEU_G)
+  b <- suivre_g(list(tv = TU), plan_suivi(par_annee = TRUE, segmentation = character(0)), JEU_G)
+  i <- morceaux_individuels(transform(JEU_G, sexe = "ensemble"), TU, "2020-01-01", "2023-10-02")
+  h <- morceaux_individuels(transform(JEU_G[JEU_G$sexe == "H", ], sexe = "ensemble"), TU, "2020-01-01", "2023-10-02")
+  la <- a$suivi$resultat; lb <- b$suivi$resultat
+  ecart <- function(x, y) max(abs(x / y - 1))
+  averti <- function(x) "suivi_table_unique_par_sexe" %in% codes(x)
+  tous(lues = !anyNA(i$A), total = ecart(c(la$lignes$attendus[1L], lb$lignes$attendus[1L]), sum(i$A)) < 1e-12,
+       hommes = ecart(lignes_de(a, "sexe")$attendus[2L], sum(h$A)) < 1e-12, ordre = identical(la$lignes$regroupement[1L], "global"),
+       parametres = identical(a$suivi$parametres[c("cles_appariement", "axe_table")], list(cles_appariement = character(0), axe_table = "generation")),
+       ages = !("sexe" %in% names(la$ages)) && identical(la$ages$age, lb$ages$age) && identical(la$ages$observes, lb$ages$observes) &&
+         ecart(la$ages$attendus, lb$ages$attendus) < 1e-12,
+       tests = isTRUE(all.equal(la$tests, lb$tests, tolerance = 1e-12)),
+       plafond = la$intervalles$intervalles_non_comptes > 0L && lb$intervalles$intervalles_non_comptes == 0L,
+       averti = averti(a) && !averti(b) && grepl("par sexe, 1 n'est en général pas la valeur attendue du rapport", texte_code(a, "suivi_table_unique_par_sexe"), fixed = TRUE))
+})
+verifier("table ensemble de génération : table importée admise, marge et table avant marge de même forme ; années de naissance différentes -> avant_marge_discordante", {
+  e <- function(f = 1, g = 0L, nom = "e") { d <- as.data.frame(TU); d <- d[d$generation > 1905 & d$generation < 2000, ]; d$qx <- pmin(1, f * d$qx); d$generation <- d$generation + g
+                                           table_reference(d, nom, "importee", "jeu") }
+  p <- plan_suivi(marge = "avec_marge", avant_marge = "av")
+  s <- suivre_g(list(tv = e(0.9), av = e(1, nom = "av")), p)
+  seul <- suivre_g(list(tv = e(1)), plan_suivi())
+  tous(tests = identical(s$suivi$resultat$tests, seul$suivi$resultat$tests), marge = grepl("(table de clé « tv »)", texte_code(s, "suivi_table_avec_marge"), fixed = TRUE),
+       decalee = controle(refus_de(suivre_g(list(tv = e(), av = e(1, 1L)), p)), "avant_marge_discordante", fragment = "générations"))
+})
+verifier("textes de l'axe de génération (#663) : hypothèse, complément sous une table sans clé sexe, statuts ages et tests, définition des attendus ; textes des autres tables inchangés", {
+  p <- function(x) x$suivi$parametres
+  statut <- function(x, g) p(x)$statuts$statut[p(x)$statuts$grandeur == g]
+  m <- suivre_g(list(tv = T_HF), donnees = JEU_G)
+  unique_ <- suivre_g(list(tv = TU), donnees = JEU_G)
+  sans <- suivre_g(plan = plan_suivi(recouvrement = "inconnu"))
+  i <- function(n) get(n, envir = asNamespace("tablexp"))
+  autres <- !(p(m)$statuts$grandeur %in% c("ages", "tests"))
+  tous(hypothese = identical(p(S_G)$hypothese_nulle, i("HYPOTHESE_TESTS_GENERATION_SUIVI")) && grepl("toutes années et toutes années de naissance réunies", p(S_G)$hypothese_nulle, fixed = TRUE),
+       unique = identical(p(unique_)$hypothese_nulle, paste(i("HYPOTHESE_TESTS_GENERATION_SUIVI"), i("HYPOTHESE_SEXES_REUNIS_SUIVI"))),
+       sans_test = is.na(p(sans)$hypothese_nulle) && !("ages/fluctuation" %in% p(sans)$statuts$grandeur) && identical(statut(sans, "ages"), statut(S_G, "ages")),
+       ages = endsWith(statut(S_G, "ages"), "toutes années et toutes années de naissance réunies"),
+       tests = startsWith(statut(S_G, "tests"), "tests sur le cumul des années et des années de naissance,"),
+       definition = identical(p(S_G)$definition_attendus, paste(i("DEFINITION_ATTENDUS_SUIVI"), i("COMPLEMENT_ATTENDUS_GENERATION"))),
+       moment = identical(p(m)$hypothese_nulle, i("HYPOTHESE_TESTS_SUIVI")) && identical(p(m)$definition_attendus, i("DEFINITION_ATTENDUS_SUIVI")) &&
+         identical(statut(m, "ages"), i("STATUTS_SUIVI")$statut[i("STATUTS_SUIVI")$grandeur == "ages"]) && !any(grepl("naissance", p(m)$statuts$statut)),
+       autres = identical(p(m)$statuts[autres, ], p(S_G)$statuts[autres, ]))
 })

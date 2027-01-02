@@ -2500,3 +2500,70 @@ Une fiche de suivi porte l'identité de la construction suivie, dont son emprein
 - **Limite** : une ligne sans cellule comparée (`aucune_cellule_comparee`) aurait des attendus nuls, donc une échelle nulle et une déclaration invalide. R37 et R38 n'en ont aucune (*vérifié* sur les fichiers de l'exécution 53001681600) : les attendus les plus faibles y valent 27,5 par ligne et 0,014 par âge. Un plan qui en porterait demanderait d'abord d'admettre l'échelle nulle pour ces clés, par annotation.
 
 **Effet sur R1 à R36** : aucun. Ni les chemins de (a) à (c), ni les clés de (d) n'y existent.
+
+## Annotation du 1er janvier 2027 — points 3.4, 9.3 et 9.5 : #667 et #650, dix-neuf références à régénérer une seule fois ; deux clés exactes dans `TOLERANCES` (638 → 640) ; une ligne de plus dans `VALIDATION_HORS_TABLE_LISSEE` ; deux issues sur un même vecteur entier
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 01/01/2027, étape (0‴) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `11c2e58`, avant tout code. **Statut : acceptée le 01/01/2027 (M1342).** Rien de ce qui précède n'est réécrit. Lectures : `tests/test_reproductibilite.R`, `tests/reference/outils_reference.R` et les `.tsv` à `11c2e58` (*vérifiés*).*
+
+**(a) Motif et liste.** Les deux issues changent des p de la validation et du suivi, jamais une table finale. Dix-neuf références : R8, R9, R10, R15 à R21, R25, R26, R28, R29, R33, R35, R36, R37 et R38. #667 les touche toutes ; #650 en touche treize : R15 à R21, R25, R26, R28, R29, R35 et R36.
+
+| Commit | Références | Chemins changés dans chacune |
+|---|---|---|
+| (1) #667 | les dix-sept qui valident | `etapes/validation/parametres/@noms` et `…/seuil_attendus_regroupement` (ajout) ; `etapes/validation/resultat/statistiques/` : `@lignes` (62 → 66) et les cinq colonnes |
+| (1) #667 | R37, R38 | `suivi/parametres/@noms`, `…/seuil_attendus_regroupement` (ajout), `…/statuts/statut` (`lignes_exclues`) ; `suivi/resultat/tests/` : `@lignes` (13 → 14) et les six colonnes |
+| (2) #650 | les treize | `statistiques/valeur`, `etat` et `statut` ; `etapes/validation/parametres/hypothese_nulle` |
+
+Tout autre chemin en écart est une régression. Hormis le seuil, des *valeurs* nouvelles ou changées à (1) n'existent que dans R8, R9, R10, R37 et R38 ; ailleurs, des lignes sans valeur et des textes.
+
+**(b) Entre les commits et la régénération : `TRANSITIONS_EN_COURS` (point 9.5).** Chaque commit déclare sa transition. Pour chaque plan, un test ordinaire exige que tout écart soit déclaré et observé ; la comparaison stricte est un échec attendu, rattaché à #667. La CI reste donc **verte et honnête**, sans être laissée rouge. Le commit des références (R) retire les deux transitions.
+
+**(c) Deux issues sur un même vecteur entier.** `statistiques` change de longueur à (1) : ses colonnes se déclarent entières, sans `positions`. Or `aligner_reference()` refuse un vecteur entier et toute autre déclaration de valeurs sur le même chemin. Règle, d'après le précédent de #440 et #443 (`8f0f7c4`) : au commit (2), pour les treize plans, les transitions de **#667 et de #650 déclarent à l'identique la valeur finale** de `valeur`, `etat` et `statut` ; `hypothese_nulle` n'est déclarée que par #650. Le tableau visé de chaque issue reste propre à l'issue ; il ne se lit pas dans la transition.
+- **Valeurs déclarées** : lignes inchangées lues dans la référence commitée ; valeurs nouvelles en `%.17g`, écrites d'après l'installation mesurée, comme pour #591 (`357b9f6`). Jamais relues dans l'objet testé : la déclaration ne prouverait rien.
+
+**(d) Point 9.3, `TOLERANCES`** : deux clés **exactes**, `validation/parametres/seuil_attendus_regroupement` et `suivi/parametres/seuil_attendus_regroupement`, au commit (1) ; 638 → 640, dont 185 exactes (avis d'`actuary` : spécification, § 10). Les valeurs nouvelles de `statistiques` et de `tests` gardent la classe de leur colonne (1e-10). La loi des suites emploie `uniroot()` : elle ne dépend pas de la constante trouvée (résultat exact, spécification, § 5.2), donc aucune classe `optimisation` n'est demandée ; **à vérifier à (2)** en changeant la tolérance de `uniroot()`. *[02/01/2027 : vérifié à (2), sans effet au-delà de l'arrondi. Valeur par défaut, celle du code, contre 1, 0,1, 0,01 et 1e-14, sur 600 lois par cas : écart de 3,9e-16 au plus sur les probabilités. Rapporté par le codeur de #650, non remesuré ; script non versé.]*
+
+**(e) `VALIDATION_HORS_TABLE_LISSEE`, 11 → 12 lignes** : `parametres/seuil_attendus_regroupement`. Sans elle, le test de complétude de R16 et R17 échouera dès que leurs fichiers porteront ce double. Il lit les fichiers commités : l'oubli ne se verrait qu'après (R). À faire au commit (1), à viser par `actuary`, la liste étant une partie du critère.
+
+**(f) Inchangés** : plans, entrées, graines, `CLASSES_TOLERANCE`, `ECHELLES_ABSOLUES` (20 lignes), `CONSTATS_HORS_PLATEFORME` (58 lignes), format des références.
+
+**Effet sur les résultats** : aucun par la présente annotation ; ceux de #667 et de #650 relèvent des visas V1 et V2. Un constat suivra (R).
+
+Issues : #667, #650. Décisions M1325, M1331 à M1336. ADR 0015, 0017 et 0029, annotations du même jour. Branche `claude/suivi-experience-suites` (B79), PR #669.
+
+## Annotation du 2 janvier 2027 — constat après l'étape (R) de B79 : dix-neuf références régénérées, transitions #667 et #650 closes
+
+*Rédigée par `architect` (Opus, sans Fable) le 02/01/2027, sur `eeea91c` (B79, PR brouillon #669). **Statut : constat**, annoncé par l'annotation précédente ; aucune décision. Rien de ce qui précède n'est réécrit.*
+
+- **Régénération** : commit `7749fd9`, le 01/01/2027, par le workflow de la CI (exécution 53212671959, sur `b0de86c`, en `success`, *vérifié*). Elle porte sur les dix-neuf références annoncées en (a), et sur elles seules (*vérifié*, `git diff`). Les MD5 des fichiers sont ceux du message du commit (*vérifié*).
+- **Écarts** : chaque valeur changée figure aux tableaux visés de #667 (V1, M1341) et de #650 (V2, M1344). Aucun autre écart, aucune table finale changée ; corps des dix-neuf autres références identiques (*rapporté*, message du commit).
+- **(b) et (c), transitions** : `TRANSITIONS_EN_COURS` est de nouveau vide (*vérifié*). La comparaison stricte est redevenue un test ordinaire.
+- **(d) à (f), critère** : 640 clés dans `TOLERANCES`, 12 lignes dans `VALIDATION_HORS_TABLE_LISSEE`, 20 dans `ECHELLES_ABSOLUES`, comme annoncé (*vérifié*).
+- **Depuis** : le code de #663 (`98415fb`, `eeea91c`) ne change aucune de ces références ; CI verte sur `eeea91c` (*vérifié*). R39 n'est pas créée.
+
+**Effet sur les résultats** : aucun par la présente annotation.
+
+Issues : #667, #650. Décisions M1341, M1344, M1345. Branche `claude/suivi-experience-suites` (B79), PR #669.
+
+## Annotation du 2 janvier 2027 (seconde) — R39 créée, suivi sous une table de génération ; point 9.3 : aucune clé ajoutée, tolérances du suivi mesurées sur R37 à R39 (#663)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 02/01/2027, sur `df6db04` (B79, PR brouillon #669). **Statut : constat**, aucune décision. Rien de ce qui précède n'est réécrit.*
+
+- **Création** : plan au commit `9176758`, fichier au commit `f1e329c`, sur visa (M1350). Deux productions sur la CI, 53279035915 et 53279043817, sur le même commit (*vérifié*), identiques hors en-tête (*rapporté*). Trente-neuf références ; `SANS_REFERENCE` est vide (*vérifié*).
+- **Critère inchangé** : 640 clés dans `TOLERANCES`, 20 lignes dans `ECHELLES_ABSOLUES` (*vérifié*). R39 ne porte aucune clé nouvelle.
+- **Limite de l'annotation du 31/12/2026, (d), sans effet ici** : aucune ligne de R39 n'a d'attendus nuls. Les plus faibles valent 14,86 par ligne et 0,0055 par âge (*vérifié* sur le fichier).
+- **Mesure des tolérances, règle des dix fois**, refaite sur les 40 clés du suivi et sur R37 à R39 : mode `b78` de `tests/mesures/regle_absolue_permutation.R`, 23 permutations des lignes de l'entrée. 9 tests, 0 échec (*vérifié*, journal relu). Constat de mesure, sur l'hôte de session, **hors plateforme de référence** : LAPACK 3.12.0 au lieu de 3.10.0, arbre à `df6db04` avec le script corrigé, non encore commité.
+
+| Classe | Plus petite marge | Clé, référence |
+|---|---|---|
+| exacte (9 clés) | aucun écart | |
+| 1e-14 (2 clés) | aucun écart | |
+| 1e-12 (12 clés) | 264 | `suivi/resultat/cellules/exposition_centrale`, R37 |
+| 1e-10, relative (13 clés) | 587 | `suivi/resultat/cellules/attendus`, R38 |
+| `abs_1e-10` (4 écarts O − A) | 589 | `suivi/resultat/ages/ecart` |
+
+- Les deux plus petites marges relatives ne viennent pas de R39. Toutes dépassent largement 10 : aucune classe à changer.
+- **Script corrigé** : ce mode exigeait encore 39 clés, et ne pouvait plus passer depuis #667. Il est hors CI : rien ne l'avait signalé avant `/code-review`.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #663, #667. Décision M1350. ADR 0029, (au). Branche `claude/suivi-experience-suites` (B79), PR #669.

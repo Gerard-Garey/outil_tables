@@ -2804,10 +2804,10 @@ verifier("J #374 #403 T5 d\u00e9c\u00e8s sans id_tete, m\u00eame jeu (unit\u00e9
 # contrat des jeux (identité exacte) ; décomptes des causes du contrat
 # (valeur calculée à la main : (a) 8 bornes du positionnement, 7 lignes de
 # loi de la validation positionnée sous dépendance positive (tests 6,
-# intervalle 1) et 9 de signe quelconque (valeur_h0 6, niveau 3), 4 lignes
+# intervalle 1) et 10 de signe quelconque (valeur_h0 7, niveau 3), 4 lignes
 # de l'importance ; (b) 2 bornes de crédibilité, 14 lignes de la validation
-# sous dépendance positive (tests 10, intervalle 3, variance 1) et 8 de signe
-# quelconque (valeur_h0 5, niveau 3)) ; aucune cause du décès.
+# sous dépendance positive (tests 10, intervalle 3, variance 1) et 9 de signe
+# quelconque (valeur_h0 6, niveau 3)) ; aucune cause du décès.
 TR_403 <- table_reference(data.frame(age = 0:120, sexe = "ensemble", qx = 0.05), "rachat constant 5 %", "importee", "test")
 plan_403 <- function(etapes, graine = 20261191L)
   list(transition = list(depart = "en_cours", arrivee = "rachat"), periode = PERIODE, delai_declaration = 0,
@@ -2848,7 +2848,7 @@ verifier("J #403 T4 rachat (a) positionnement, validation positionnee, importanc
        sous_groupes = if (identical(e$validation$parametres$statuts_sous_groupes, sg)) TRUE else "statuts_sous_groupes",
        importance = if (identical(e$importance_exclusions$parametres$statuts, jeu_contrat_403("STATUTS_IMPORTANCE"))) TRUE
                     else "statuts de l'importance",
-       causes = if (identical(causes_403(XA_403), c(positive = 19L, signe = 9L, deces = 0L))) TRUE
+       causes = if (identical(causes_403(XA_403), c(positive = 19L, signe = 10L, deces = 0L))) TRUE
                 else paste(names(causes_403(XA_403)), causes_403(XA_403), collapse = ", "))
 })
 verifier("J #403 T4 rachat (b) lissage wh_poisson, validation independante (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main) : statuts du lissage (\u00e9l\u00e9ment contrat, ligne parametre_lissage retir\u00e9e sous lambda d\u00e9clar\u00e9), colonne statut de la validation et hypoth\u00e8se nulle \u00e9gales aux \u00e9l\u00e9ments contrat des jeux ; causes du contrat 16 et 8, cause du d\u00e9c\u00e8s 0", {
@@ -2861,6 +2861,6 @@ verifier("J #403 T4 rachat (b) lissage wh_poisson, validation independante (iden
                    else "hypoth\u00e8se nulle de la validation",
        statistiques = if (identical(e$validation$resultat$statistiques$statut, sv$statut[sv$statistique != "sous_groupes"]))
                         TRUE else "statuts des statistiques",
-       causes = if (identical(causes_403(XB_403), c(positive = 16L, signe = 8L, deces = 0L))) TRUE
+       causes = if (identical(causes_403(XB_403), c(positive = 16L, signe = 9L, deces = 0L))) TRUE
                 else paste(names(causes_403(XB_403)), causes_403(XB_403), collapse = ", "))
 })

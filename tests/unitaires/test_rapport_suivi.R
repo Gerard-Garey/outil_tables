@@ -83,6 +83,20 @@ CAS$marge_inconnu <- suivre_c(X_MAR, plan_suivi("construction", "inconnu"))
 CAS$marge_chevauchement <- suivre_c(X_MAR, plan_suivi("construction", "chevauchement"))
 CAS$deux_statuts <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), HOMMES,
                            tables = list(tv = une("importee"), av = une("synthetique", parametres = list(a = 1))))
+# Table de génération (#663) : par sexe, sous une marge, sans test, « ensemble » ; table
+# du moment par sexe.
+CAS$generation <- suivre(plan_suivi(par_annee = TRUE, "suivi/table/cle" = c(H = "h", F = "f")), JEU_L, ROLES_L, TG_S)
+CAS$generation_marge <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), JEU_L, ROLES_L,
+                               local({ r <- do.call(rbind, lapply(TG_S, as.data.frame)); m <- r; m$qx <- 0.9 * m$qx
+                                       list(tv = table_reference(m, "m", "importee", "jeu"), av = table_reference(r, "r", "importee", "jeu")) }))
+CAS$generation_inconnu <- suivre(plan_suivi(recouvrement = "inconnu", "suivi/table/cle" = c(H = "h", F = "f")), JEU_L, ROLES_L, TG_S)
+CAS$generation_ensemble <- suivre(donnees = JEU_L, roles = ROLES_L, tables = list(tv = table_embarquee("Table unique 2024")))
+CAS$par_sexe <- suivre(plan_suivi("suivi/table/cle" = c(H = "h", F = "f")), JEU_A, ROLES_A,
+                       local({ d <- as.data.frame(T_HF); list(h = table_reference(d[d$sexe == "H", ], "a", "importee", "jeu"),
+                                                              f = table_reference(d[d$sexe == "F", ], "b", "importee", "jeu")) }))
+# Une table par sexe, marge sur H seul.
+CAS$par_sexe_marge <- suivre(plan_suivi(marge = "avec_marge", avant_marge = c(H = "h", F = "f"), "suivi/table/cle" = c(H = "m", F = "f")), JEU_L, ROLES_L,
+                             c(TG_S, list(m = local({ d <- as.data.frame(TG_S$h); d$qx <- 0.9 * d$qx; table_reference(d, "m", "importee", "jeu") }))))
 O_ <- lapply(CAS, ecrire_rapport)
 lignes_html <- function(o) { l <- strsplit(rawToChar(o), "\n", fixed = TRUE)[[1L]]; Encoding(l) <- "UTF-8"; l }
 L_ <- lapply(O_, lignes_html)
@@ -90,12 +104,12 @@ echapper <- function(s) { for (r in list(c("&", "&amp;"), c("<", "&lt;"), c(">",
 section <- function(l, id) { d <- match(paste0("<section id=\"", id, "\">"), l); l[d:(d - 1L + match("</section>", l[d:length(l)]))] }
 # Clés des mentions affichées par une section, dans l'ordre ; NA pour un paragraphe
 # qui n'est pas un texte de MENTIONS_RAPPORT_SUIVI.
-P_ <- M_[!(names(M_) %in% c("selection_debut", "selection_fin", "lecture_7_debut", "lecture_7_fin", "rejeu_1"))]
+P_ <- M_[!(names(M_) %in% c("selection_debut", "selection_fin", "table_unique_debut", "table_unique_fin", "lecture_7_debut", "lecture_7_fin", "rejeu_1"))]
 affichees <- function(cas, id) {
   p <- grep("^<p>", section(L_[[cas]], id), value = TRUE)
   cles <- names(P_)[match(p, paste0("<p>", echapper(P_), "</p>"))]
   debut <- function(cle) startsWith(p, paste0("<p>", echapper(M_[[cle]])))
-  for (cle in c("selection_debut", "lecture_7_debut", "rejeu_1")) cles[debut(cle)] <- cle
+  for (cle in c("selection_debut", "table_unique_debut", "lecture_7_debut", "rejeu_1")) cles[debut(cle)] <- cle
   cles
 }
 
@@ -176,10 +190,14 @@ verifier("ecrire_fiche() d'un objet au lieu de sa fiche : serialisation_impossib
 
 # --- C. document : octets, sections, tableaux ((ab)) ------------------------------------
 
-IDS <- c("portee", "lecture", "table_suivie", "declarations", "donnees_recues", "plan", "fiche_hypotheses", "etape_donnees",
-         "etape_exposition", "avertissements", "parametres_suivi", "comparaison", "non_compares", "tests", "structure", "cellules",
-         "limites", "identification", "rejeu")
-verifier("sections (valeur calculée à la main) : dix-neuf, dans l'ordre, au sommaire et au corps, titres de la constante ; titre du document", {
+# Résultats en 5e, 6e et 7e sections (M1327) ; ordre relatif des autres : celui de B78.
+AUTRES_ <- c("portee", "lecture", "table_suivie", "declarations", "donnees_recues", "plan", "fiche_hypotheses", "etape_donnees",
+             "etape_exposition", "avertissements", "parametres_suivi", "structure", "cellules", "limites", "identification", "rejeu")
+IDS <- append(AUTRES_, c("comparaison", "non_compares", "tests"), after = 4L)
+TITRES_ <- c(comparaison = "Décès observés et décès attendus : total", non_compares = "Cellules non comparées", tests = "Tests sur le cumul",
+             donnees_recues = "Rôles, provenance", parametres_suivi = "Paramètres du suivi", structure = "Structure du portefeuille")
+verifier("sections (valeur calculée à la main) : dix-neuf, dans l'ordre (comparaison, non_compares et tests en 5e, 6e et 7e), au sommaire et au corps, titres de la constante, chacun sous son identifiant ; titre du document", {
+  if (!all(startsWith(SECTIONS$titre[match(names(TITRES_), SECTIONS$section)], TITRES_))) return("titre sous un autre identifiant")
   e <- vapply(L_, function(l) {
     ids <- sub("^<section id=\"(.*)\">$", "\\1", grep("^<section id=", l, value = TRUE))
     nav <- grep("^<li><a href=", l, value = TRUE)
@@ -284,6 +302,19 @@ verifier("mentions affichées (valeur calculée à la main), section par section
   sections("marge_chevauchement", "tests", c("tests_recouvrement_declare", "ages_table_non_testee"))
   sections("contrat", "donnees_recues", "unite_contrat")
   sections("lignes", "donnees_recues", character(0))
+  # Table de génération, une section par mention ; rien sous une autre table (VUES, plus bas).
+  sections("generation", "table_suivie", c("table_reference", "table_embarquee", "table_generation", "table_par_sexe", "marge_sans_marge"))
+  sections("generation", "etape_exposition", c("exposition_generation", "exposition_generation_structure"))
+  sections("generation", "cellules", "cellules_generation")
+  sections("generation", "non_compares", c("non_compares_lecture", "non_compares_generation", "lignes_exclues"))
+  sections("generation", "tests", c(NA, "tests_produite", "tests_generation", "ages_produite", "ages_generation"))
+  sections("generation_marge", "tests", c(NA, "tests_produite", "tests_table_avant_marge", "tests_generation", "ages_produite", "ages_table_non_testee",
+                                          "ages_generation"))
+  sections("generation_marge", "non_compares", c("non_compares_lecture", "non_compares_generation", "non_compares_deux_tables", "lignes_exclues"))
+  sections("generation_inconnu", "tests", c("tests_recouvrement_inconnu", "ages_table_non_testee", "ages_generation"))
+  sections("generation_ensemble", "table_suivie", c("table_reference", "table_embarquee", "table_unique_debut", "table_generation", "marge_sans_marge", "table_sans_sexe"))
+  sections("par_sexe_marge", "table_suivie", c("table_reference", "table_importee", "table_embarquee", "table_generation", "table_par_sexe", "marge_avec_marge"))
+  sections("par_sexe", "table_suivie", c("table_reference", "table_importee", "table_par_sexe", "marge_sans_marge"))
   sections("neutre", "table_suivie", c("table_construction", "marge_sans_marge", "marge_neutre"))
   sections("avec_marge", "table_suivie", c("table_reference", "table_importee", "marge_avec_marge", "marge_avant_inconnue"))
   if (length(e)) e else TRUE
@@ -303,9 +334,55 @@ verifier("textes lus dans l'objet : définition des attendus sous portee ; hypot
 VUES <- lapply(stats::setNames(names(CAS), names(CAS)), function(cas) unlist(lapply(IDS, affichees, cas = cas)))
 verifier("chaque mention paraît dans un cas au moins, et une fois au plus par document", {
   vues <- unique(unlist(VUES))
-  # Hors des paragraphes du corps : titre, et fins des deux mentions en deux morceaux.
-  jamais <- setdiff(names(M_), c(vues, "titre_document", "selection_fin", "lecture_7_fin"))
-  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 70L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
+  # Hors des paragraphes du corps : titre, et fins des trois mentions en deux morceaux ; cellule d'un tableau.
+  jamais <- setdiff(names(M_), c(vues, "structure_seule_generation", "titre_document", "selection_fin", "table_unique_fin", "lecture_7_fin"))
+  tous(toutes = if (length(jamais)) jamais else TRUE, nombre = length(M_) == 81L, une_fois = !any(vapply(VUES, function(v) anyDuplicated(v[!is.na(v)]) > 0L, NA)))
+})
+verifier("mentions d'une table de génération : toutes, et elles seules, sous axe_table = generation (tests_generation si des tests sont produits) ; table_par_sexe si deux clés ; aucune ailleurs", {
+  g <- c("table_generation", "exposition_generation", "non_compares_generation", "tests_generation", "ages_generation",
+         "exposition_generation_structure", "cellules_generation")
+  e <- vapply(names(CAS), function(n) {
+    p <- CAS[[n]]$suivi$parametres
+    attendues <- c(if (p$axe_table == "generation") setdiff(g, if (is.na(p$hypothese_nulle)) "tests_generation"), if (length(p$cle) == 2L) "table_par_sexe")
+    setequal(intersect(VUES[[n]], c(g, "table_par_sexe")), attendues)
+  }, NA)
+  tous(accord = if (all(e)) TRUE else names(CAS)[!e], generation = sum(vapply(VUES, function(v) "table_generation" %in% v, NA)) == 5L,
+       autres = !any(vapply(L_[setdiff(names(CAS), c("generation", "generation_marge", "generation_inconnu", "generation_ensemble", "par_sexe_marge"))],
+                            function(l) any(grepl("Table de génération", l, fixed = TRUE)), NA)))
+})
+verifier("table d'exposition : structure seule sous une table de génération, chemin, type et dimension cités, aucune valeur ; en entier sous toute autre table ; cellules rendues en entier", {
+  chemin <- "etapes/exposition/resultat/exposition"
+  titre <- paste0("<caption><code>", chemin, "</code>")
+  e <- vapply(names(CAS), function(n) {
+    s <- section(L_[[n]], "etape_exposition"); d <- CAS[[n]]$etapes$exposition$resultat$exposition
+    seule <- sum(startsWith(s, paste0("<tr><td>", chemin, "</td><td>data.frame</td><td>", nrow(d), "</td><td>non reproduites (table de génération : voir la mention de cette section) ; colonnes : "))) == 1L
+    entiere <- sum(startsWith(s, paste0(titre, " : data.frame ; lignes : ", nrow(d), " ;"))) == 1L
+    c_ <- paste0("<caption><code>suivi/resultat/cellules</code> : data.frame ; lignes : ", nrow(CAS[[n]]$suivi$resultat$cellules), " ;")
+    croit <- any(startsWith(s, paste0("<tr><td>", chemin, "</td>")) & grepl("volume croissant avec la base", s, fixed = TRUE))
+    !croit && identical(c(seule, entiere), if (CAS[[n]]$suivi$parametres$axe_table == "generation") c(TRUE, FALSE) else c(FALSE, TRUE)) &&
+      sum(startsWith(section(L_[[n]], "cellules"), c_)) == 1L
+  }, NA)
+  if (all(e)) TRUE else names(CAS)[!e]
+})
+verifier("mention de la table unique embarquée, son nom lu dans la fiche : sous cette table seulement ; ni sous une autre table embarquée, ni sous ses valeurs en table importée", {
+  importee <- suivre(donnees = JEU_L, roles = ROLES_L, tables = list(tv = table_reference(as.data.frame(table_embarquee("Table unique 2024")), "u", "importee", "jeu")))
+  oui <- vapply(VUES, function(v) "table_unique_debut" %in% v, NA)
+  tu <- table_embarquee("Table unique 2024"); d <- as.data.frame(tu); d$qx <- 0.9 * d$qx
+  # Clé « zv » : la table unique est seconde dans fiche/tables_reference.
+  avant <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "zv"), JEU_L, ROLES_L, list(tv = table_reference(d, "m", "importee", "jeu"), zv = tu))
+  deux <- suivre(plan_suivi(marge = "avec_marge", avant_marge = "av"), JEU_L, ROLES_L, list(tv = tu, av = tu))
+  tous(une = identical(names(CAS)[oui], "generation_ensemble"), autres = all(c("embarquee", "generation") %in% names(CAS)),
+       avant_seule = sum(startsWith(section(lignes_html(ecrire_rapport(avant)), "table_suivie"), "<p>Table embarquée « Table unique 2024 » (fiche/tables_reference) : table unique pour tous les assurés, annexée à l'article")) == 1L,
+       deux_cles = sum(grepl("A132-18-1", lignes_html(ecrire_rapport(deux)), fixed = TRUE)) == 1L,
+       importee = !any(grepl("A132-18-1", lignes_html(ecrire_rapport(importee)), fixed = TRUE)),
+       citee = sum(grepl("A132-18-1", L_$generation_ensemble, fixed = TRUE)) == 1L)
+})
+verifier("table_par_sexe, marge sur un seul sexe : la mention renvoie à suivi_table_avec_marge, qui cite dans le rapport la seule table modifiée, et son sexe", {
+  a <- section(L_$par_sexe_marge, "avertissements")
+  m <- texte_code(CAS$par_sexe_marge, "suivi_table_avec_marge")
+  tous(renvoi = endsWith(M_[["table_par_sexe"]], "sauf pour la marge quand la table avant marge est donnée (avertissement suivi_table_avec_marge)."),
+       citee = grepl("(table de clé « m », sexe = « H »)", m, fixed = TRUE) && !grepl("« f »", m, fixed = TRUE),
+       rapport = any(grepl(echapper(m), a, fixed = TRUE)))
 })
 ETATS_FERMES <- list(lignes = c("etat", "lignes_", "ETATS_LIGNES_SUIVI"), intervalles = c("etat_plafond", "plafond_", "ETATS_PLAFOND_SUIVI"),
                      tests = c("etat", "tests_", "ETATS_TESTS_SUIVI"), ages = c("etat_fluctuation", "ages_", "ETATS_FLUCTUATION_SUIVI"),
@@ -347,17 +424,30 @@ verifier("orientation 87, ACPR, EIOPA (critère de #661) : les trois noms prése
   tous(presence = all(vapply(L_[oui], function(l) all(presents(l)) && !any(presents(l[!(l %in% deux)])), NA)), nombre = sum(oui) == 2L,
        absence = !any(vapply(L_[!oui], function(l) any(presents(l)), NA)), certification = isTRUE(CAS$neutre$fiche$declarations$mention_certification))
 })
-verifier("textes communs repris par référence, treize clés de MENTIONS_RAPPORT, sans clé commune aux deux jeux ; statuts du X² : même phrase sur le niveau général que les signes et les suites, limite sous le modèle de survie, propre au X² ; la mention tests_produite la dit aussi", {
+verifier("textes communs repris par référence, treize clés de MENTIONS_RAPPORT, sans clé commune aux deux jeux ; statuts du X² : même phrase sur le niveau général que les signes et les suites ; âges regroupés, seuil lu dans la constante du package, limite sous le modèle de survie (#667), propres au X² ; la mention tests_produite les dit aussi", {
   k <- interne("MENTIONS_COMMUNES_SUIVI"); g <- interne("GRANDEURS_TESTS_SUIVI")
   general <- "Le test réagit aussi au niveau général : si le rapport global s'éloigne nettement de 1, une petite valeur de p ne dit rien de plus que lui"
   s <- g$statut[g$grandeur == "p_monte_carlo"]
+  x <- function(grandeur) g$statut[g$statistique == "khi2_pearson" & g$grandeur == grandeur]
   tous(communes = length(k) == 13L && all(k %in% names(interne("MENTIONS_RAPPORT"))) && !length(intersect(k, names(M_))),
        statuts = length(s) == 3L && all(endsWith(s, paste0(". ", general))),
-       khi2 = grepl("exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus. Sous le modèle de survie, cette proportion peut être nettement dépassée", s[1L], fixed = TRUE) &&
+       khi2 = grepl(paste("exposition tenue pour fixe, p est inférieure ou égale à un seuil α dans une proportion α des cas au plus. Sous le modèle de survie,",
+                          "un décès interrompt l'exposition : cette proportion n'est qu'approchée, et le regroupement la ramène près de α"), s[1L], fixed = TRUE) &&
+         grepl("dont la statistique regroupée est au moins aussi grande", s[1L], fixed = TRUE) &&
          grepl("1/(B + 1), B étant le nombre de réplications. Le test réagit", s[1L], fixed = TRUE),
-       esperance = grepl("sous le modèle de survie, l'espérance peut être bien plus grande", g$statut[g$grandeur == "esperance_h0"], fixed = TRUE),
-       khi2_seul = !any(grepl("nettement dépassée", s[-1L], fixed = TRUE)),
-       mention = grepl("la limite de 3 α peut être dépassée. Une petite valeur de p du X² se lit donc avec la table par âge.", M_[["tests_produite"]], fixed = TRUE))
+       groupes = identical(x("groupes"), paste(
+         "descriptif : nombre de groupes. Dans chaque modalité que la table distingue, les âges sont réunis, du plus élevé au plus bas,",
+         "jusqu'à 10 décès attendus au moins par groupe. Les modalités qui n'en ont pas autant sont réunies entières ; un reste rejoint",
+         "un groupe déjà formé. Si le total n'atteint pas 10, il n'y a qu'un groupe. Seuil choisi sur des simulations du projet, sans source")),
+       esperance = grepl("égale au nombre de groupes ; sous le modèle de survie, approximation", x("esperance_regroupee_h0"), fixed = TRUE),
+       khi2_seul = !any(grepl("regroup", s[-1L], fixed = TRUE)),
+       mention = grepl(paste("Le X² porte sur des âges regroupés, et au besoin sur des modalités entières réunies, pour que chaque groupe ait au moins le",
+                             "nombre de décès attendus que donne suivi/parametres/seuil_attendus_regroupement ;"), M_[["tests_produite"]], fixed = TRUE) &&
+         grepl(paste("ce qui rendrait la p trop souvent petite. Même ainsi, la p du X² n'est qu'approchée, un décès interrompant toujours",
+                     "l'exposition (colonne statut). Une grande valeur de p n'établit pas l'hypothèse testée."), M_[["tests_produite"]], fixed = TRUE) &&
+         !grepl("la limite de 3 α peut être dépassée", M_[["tests_produite"]], fixed = TRUE),
+       exclues = grepl("sauf si leur nombre est illisible ou hors de la plage des entiers : la ligne est alors d'issue inconnue.",
+                       interne("STATUTS_SUIVI")$statut[interne("STATUTS_SUIVI")$grandeur == "lignes_exclues"], fixed = TRUE))
 })
 
 # --- E. expressions proscrites, trois niveaux, deux locales ((ad)) ---------------------------
