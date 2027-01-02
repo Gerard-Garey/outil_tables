@@ -39,6 +39,8 @@
 ### Pourquoi ne pas trancher
 Quelle que soit la lecture, il manque au moins l'exposition prévue. Aucune ne change un calcul, une mention ou un refus de la v1 [D].
 
+> *Annotation du 02/01/2027, par `architect-approfondi`, d'après le désaccord levé entre `regulatory-approfondi` et `actuary-approfondi` (feuille de route, § 1.82, (0″)).* La première phrase est **inexacte** si « prévus » vise les hypothèses appliquées à l'exposition observée et « sinistres » un nombre. La conclusion, ne pas choisir de lecture, tient.
+
 ## 2. Exposition observée ou projetée (§ 5.3)
 
 **Exemple refait [V]** : tous les chiffres de la note sont justes.

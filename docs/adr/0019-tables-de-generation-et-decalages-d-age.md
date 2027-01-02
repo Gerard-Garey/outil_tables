@@ -343,3 +343,28 @@ Le mot « ne suppose » du point 4.4 (b) devient **inexact** une fois la règle 
 La lecture d'une table de génération par une étape était laissée à `claude/marge-comparaison` et à la méthode 4 (`claude/positionnement-derive`). La seconde est **reportée en v2** (M1189). En v1, cette lecture revient à l'étape `comparaison` (ADR 0023) ; le positionnement refuse toute table à axe temporel (`refuser_table_avec_axe()`, `R/positionnement.R:121`, *vérifié* par lecture). La forme de la référence datée (M370 ; ADR 0015, point 7.4) se fixera en v2, avec la surface de mortalité. Aucune décision du présent ADR n'en dépend.
 
 **Effet sur les résultats** : aucun. Décisions M370, M1189.
+
+## Annotation du 2 janvier 2027 — points 2.2 à 2.4, annotations du 10/12/2026, (c), et du 23/12/2026, « Ce que l'ADR ne règle pas » : le suivi d'expérience, second lecteur d'une table de génération (ADR 0029 ; #663)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable), étape (4) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `711f35c`. Annoncée par l'ADR 0029, « ADR annotés », et par le message de `98415fb`. **Statut : constat**, aucune décision nouvelle : l'admission est décidée par M1290 et par l'ADR 0029, points 3.2 et 4. Rien de ce qui précède n'est réécrit. Code lu à `711f35c` (*vérifié*), sauf mention.*
+
+**(a) Second lecteur.** L'annotation du 10/12/2026, (c), nomme l'étape `comparaison` comme première à lire une table de génération ; celle du 23/12/2026 lui réserve cette lecture en v1. Depuis `98415fb` et `eeea91c`, `suivre_experience()` en lit aussi, TGF05, TGH05 et la table unique 2024 comprises. Le suivi n'est pas une étape de `construire_table()` : pour les étapes, ces deux phrases restent exactes, et les autres refusent toujours.
+
+**(b) Règle de lecture : l'année de naissance exacte** (point 1.1). L'année civile de la date de naissance est appariée à `generation`, sans interpolation ni année voisine. Une recette sans date de naissance est refusée (`generation_sans_date_naissance`).
+
+**(c) Questions laissées au consommateur.** Le suivi compte les cellules qu'il ne peut pas comparer, au lieu de refuser la table :
+- génération absente de la table, hors de 1900-2005 par exemple : motif `generation_hors_table` ;
+- âge sans valeur pour une génération présente, dernier âge à valeur compris : motif `age_hors_table` ; rien n'est extrapolé, ni aucun q = 1 supposé (M464) ;
+- q = 1 calculé avant un premier l_x nul (point 4.2) : motif `taux_table_egal_un`.
+
+**(d) Décalages d'âge (point 6.6)** : le suivi n'en applique aucun, et la mention `table_embarquee` le dit. Leur seule application reste celle de l'ADR 0023.
+
+**(e) Motif `table_generation_non_admise` (point 2.3)** : sens inchangé dans les étapes. Dans le module `suivi`, il ne vise plus que deux tables, une par sexe, d'axes différents.
+
+**(f) Effet de levier (point 2.4) : tenu pour l'admission, moins bon pour l'ajout d'un axe.**
+- Admettre la table n'a touché que le code du suivi et son rapport : aucun changement dans `R/donnees.R`, `R/exposition.R`, `R/positionnement.R` ni `R/simulation.R` depuis `4748094` (*vérifié*, `git diff --stat`).
+- **Écart de forme, sans effet aujourd'hui.** Depuis `eeea91c`, `controler_table_suivie()` lit l'axe par le prédicat, puis écrit elle-même le refus `table_annee_non_admise`, sans passer par `refuser_table_avec_axe()`, contrairement à (c) du 10/12/2026. Un troisième axe y serait refusé sous un message qui parle d'une colonne `annee`, au lieu du refus de garde `table_axe_non_declare`. Ce cas est inatteignable tant que `AXES_TEMPORELS_TABLE` n'a que deux valeurs. À reprendre avec le premier ajout d'axe, ou avant.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #663. Décisions M464, M1290, M1345. ADR 0023 et 0029. Branche `claude/suivi-experience-suites` (B79), PR #669.

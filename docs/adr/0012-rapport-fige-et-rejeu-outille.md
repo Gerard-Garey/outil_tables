@@ -756,3 +756,14 @@ Issue : #531. ADR 0024. Branche `claude/bootstrap-suites` (B76), PR #649.
 **Effet sur les résultats** : aucun ; octets des rapports de construction identiques, hors empreinte du code (*hypothèse*, à mesurer).
 
 Issues : #658 à #661. ADR 0029. Branche `claude/suivi-experience` (B78), PR #665.
+
+## Annotation du 2 janvier 2027 — point 2.7 : table d'exposition en structure seule dans le rapport de suivi, sous une table de génération (ADR 0029, (at) ; #663 ; M1346)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable), sur `711f35c` (B79, PR brouillon #669), d'après le diff de `9deec22`. **Statut : décision prise** (M1346, *rapportée*) ; le texte consigne ce qui est codé. Rien de ce qui précède n'est réécrit.*
+
+- **Règle.** Dans le document d'un suivi dont l'axe est `generation`, `etapes/exposition/resultat/exposition` est citée en structure seule. Dans tout autre document, construction comprise, elle reste rendue en entier.
+- **Motif.** Son volume croît avec la grille (segments, années de naissance, âges, années), non avec la base. C'est le second cas de cette extension de la règle, après `qx` de la comparaison (annotation du 10/12/2026, (c)).
+- **Différence** : la condition se lit dans l'objet. Le chemin n'entre donc pas dans `CHEMINS_STRUCTURE_SEULE`, qui vaut pour tout document. Il est tenu par `CHEMIN_STRUCTURE_GENERATION` et passé à `lignes_racines()` par un argument nouveau, `en_structure`, vide par défaut, avec sa propre mention : « volume croissant avec la base » serait faux ici.
+- **Points 2.2 et 2.5 tenus** : aucune ligne n'est filtrée au rendu ; la table entière reste dans l'objet et sous l'empreinte recalculée avant l'écriture.
+
+**Effet sur les résultats** : aucun ; rapports de R37 et de R38 hors du champ, aucune ne suivant une table de génération (*rapporté*).

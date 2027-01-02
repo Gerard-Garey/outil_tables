@@ -163,7 +163,7 @@ Il n'a pas de champ `table`. Aucun champ de `construction` n'est renommé ni ré
 6.2. **`suivi/parametres`** : `origine` ; clés citées ; `marge` et `avant_marge_connue` ; `table_testee` (`suivie`, `avant_marge` ou `aucune`) ; `recouvrement` ; `niveau` ; `tranches_age` ; `replications` ; `deces_construction` (décès observés pendant la construction, `NA` si inconnus ; mention : au plus ce nombre a servi à l'estimation) ; `convention` ; `cles_appariement` ; `axe_table` ; `hypothese_nulle` ; `definition_attendus` (texte fixe du moteur : les attendus sont calculés sur l'exposition **observée** pendant la période de suivi ; point 11.5) ; `statuts` (`data.frame` grandeur → statut).
 
 6.3. **`suivi/resultat`**, tables nues. Colonne `table` : `suivie` ou `avant_marge` ; sans table avant marge connue, `suivie` seule.
-- `cellules` : clés, `age`, [`annee`,] [`generation`,] exposition centrale, événements, `qx_table`, attendus, `etat`, [`qx_avant_marge`, attendus avant marge, `etat_avant_marge`,] `etat_age` ;
+- `cellules` : clés, `age`, [`annee`,] [`generation`,] exposition centrale, événements, `qx_table`, attendus, `etat`, [`qx_avant_marge`, attendus avant marge, `etat_avant_marge`,] `etat_age` ; *[02/01/2027 : sous une table de génération, sans les cellules `sans_exposition` ; voir (at), 1]*
 - `non_compares` : une ligne par (table, motif) ; cellules, décès, exposition, et part de ces trois nombres que l'autre table compare ;
 - `lignes` : une ligne par (table, regroupement, groupe) ; contenu de la spécification, § 2.3 : exposition, observés, attendus, écart, rapport, bornes, nombre de cellules, état ;
 - `ages` : une ligne par (table, cellule du cumul : clés de la table × âge), sur les cellules comparées ; exposition, observés, attendus, rapport, bornes **exactes** de fluctuation, état. Bornes pour la table testée seule, et seulement quand des tests sont produits. Les tests se vérifient sur cette table ;
@@ -349,7 +349,7 @@ Outre les critères des issues :
 
 ## ADR annotés
 
-Annotations du 30/12/2026, acceptées avec le présent ADR (M1304) : 0004 (point 2), 0006 (point 5), 0007 (points 3.3, 3.4, 6.1, 7.1), 0009 (R37, R38), 0011 (fiche de suivi), 0012 (points 1.4, 2.1, 2.5, 3.1, 3.2, 3.5), 0015 (point 7.5 ; annotation du 01/12/2026, (b)), 0020 (point 3.7 (d)), 0025 (point 8.2). S'y ajoute l'ADR 0027 (point 13.2), annoté à l'acceptation du point 14 (M1307). L'ADR 0019 sera annoté avec #663. L'ADR 0024 n'est pas rouvert : la table avant marge reste hors de l'export.
+Annotations du 30/12/2026, acceptées avec le présent ADR (M1304) : 0004 (point 2), 0006 (point 5), 0007 (points 3.3, 3.4, 6.1, 7.1), 0009 (R37, R38), 0011 (fiche de suivi), 0012 (points 1.4, 2.1, 2.5, 3.1, 3.2, 3.5), 0015 (point 7.5 ; annotation du 01/12/2026, (b)), 0020 (point 3.7 (d)), 0025 (point 8.2). S'y ajoute l'ADR 0027 (point 13.2), annoté à l'acceptation du point 14 (M1307). L'ADR 0019 sera annoté avec #663 *[fait le 02/01/2027]*. L'ADR 0024 n'est pas rouvert : la table avant marge reste hors de l'export.
 
 ## Conséquences
 
@@ -620,7 +620,7 @@ Le rapport (#661) choisit ses mentions sur ces valeurs : en ajouter une est une 
 | 19 | `rejeu` | — | `rejeu_*`, `TEXTE_REJEU_FICHE_SUIVI` |
 
 - **Deux écarts à l'ordre du point 11.4.** (1) Pas de section « zone fermée » : ses lignes (`regroupement` `etat_age`) sont dans `lignes`, les dernières de chaque table ; les extraire serait un filtre, interdit par l'ADR 0012, point 2.2. Une mention les désigne. (2) Les ventilations et l'ordre « global, années, ventilations » sont ceux de la table `lignes`, rendue d'un seul tableau.
-- **`cellules` est rendue en entier** : seul endroit où se lisent les taux de la table suivie, puisqu'elle n'est pas copiée (point 2.8). Sa taille dépend des âges, années et segments, non de la base : 136 ko sur 345 pour R38 (*mesuré*). `CHEMINS_STRUCTURE_SEULE` ne change pas.
+- **`cellules` est rendue en entier** : seul endroit où se lisent les taux de la table suivie, puisqu'elle n'est pas copiée (point 2.8). Sa taille dépend des âges, années et segments, non de la base : 136 ko sur 345 pour R38 (*mesuré*). `CHEMINS_STRUCTURE_SEULE` ne change pas. *[02/01/2027 : sous une table de génération, la table d'exposition est en structure seule ; voir (at), 1]*
 - **Primitives** : `lignes_racines()` et `table_colonnes()`, inchangées.
 - **Quantités absentes de l'objet** : les deux drapeaux de (y), et rien d'autre. **Conséquence pour les textes** : la mention « sens » ne peut pas dire si *cette* table donne plus ou moins de décès : il faudrait comparer deux valeurs au rendu. Elle s'écrit en règle de lecture, valable dans tous les cas (« un rapport inférieur à 1 signifie que… »). Aucun texte ne cite un nombre, sauf par renvoi au chemin qui le porte.
 
@@ -786,7 +786,7 @@ Les autres formes de (y) à (ah) relues dans ce diff sont celles de l'ADR. *Ajou
 
 **Effet sur les résultats** : R37 et R38, sur visa (V1). Aucun rapport, aucune borne, aucun décompte ne change.
 
-**Suite, seconde branche du suivi, 02/01/2027 : (ao) à (as).** *Rédigée par `architect` (Opus, sans Fable), étape (3) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `eeea91c`, après le code de #663 : étape (3a), `98415fb`, et étape (3b), `eeea91c`. **Statut : proposée le 02/01/2027, à accepter par le mainteneur.** (ao) à (ar) consignent ce qui est codé et conforme au présent ADR ; (as) nomme ce qui attend une réponse. Textes et fond : `docs/recherche/2027-01-02-suivi-generation-specification-actuary.md` (« spécification de #663 ») et `…-visa-regulatory.md` (« visa »). (a) à (an) ne sont pas réécrits ; cinq repères datés sont ajoutés, aux points 3.2, 3.3, 4.4 et 7.3 (rang 2) et à (ab).*
+**Suite, seconde branche du suivi, 02/01/2027 : (ao) à (as).** *Rédigée par `architect` (Opus, sans Fable), étape (3) de `claude/suivi-experience-suites` (B79, PR brouillon #669), sur `eeea91c`, après le code de #663 : étape (3a), `98415fb`, et étape (3b), `eeea91c`. **Statut : acceptée le 02/01/2027 par le mainteneur (M1349)**, *rapporté* ; proposée le même jour. (ao) à (ar) consignent ce qui est codé et conforme au présent ADR ; (as) nomme ce qui attendait une réponse, tranché en (at). Textes et fond : `docs/recherche/2027-01-02-suivi-generation-specification-actuary.md` (« spécification de #663 ») et `…-visa-regulatory.md` (« visa »). (a) à (an) ne sont pas réécrits ; cinq repères datés sont ajoutés, aux points 3.2, 3.3, 4.4 et 7.3 (rang 2) et à (ab).*
 
 **(ao) Points 4.1, 4.4 et 7.2 : sous une table de génération, les cellules sont les lignes de la table d'exposition.** Le point 4.4 demandait de mesurer la grille dense à 10 segments : elle compte six fois plus de cellules que la table d'exposition. L'appariement se fait donc sur les lignes de celle-ci (`cellules_generation_suivi()`), et non sur `grille_plage()`, que garde une table du moment.
 
@@ -797,7 +797,7 @@ Les autres formes de (y) à (ah) relues dans ce diff sont celles de l'ADR. *Ajou
 | 10 segments, 30 ans | 1 152 180 lignes | non mesurée | 74 193 | 46,8 s ; 7,96 Go | 42,3 s ; 8,30 Go |
 
 - *Mesures de `coder-approfondi`, une par cas, hôte de session ; relues dans leur sortie par `architect`.* La grille dense à 10 segments et 10 ans prend 32,3 s et 4,11 Go.
-- **Ce que le point 4.4 n'avait pas vu** : ces lignes sont elles-mêmes surtout vides quand la période est longue. L'étape `exposition` croise, pour chaque année de naissance, tous ses âges et toutes les années, alors qu'une génération n'a que deux âges par année civile. Elles sont gardées, à l'état `sans_exposition`, hors de l'identité (point 7.3, rang 1). Effet sur la taille du rapport : (as).
+- **Ce que le point 4.4 n'avait pas vu** : ces lignes sont elles-mêmes surtout vides quand la période est longue. L'étape `exposition` croise, pour chaque année de naissance, tous ses âges et toutes les années, alors qu'une génération n'a que deux âges par année civile. Elles sont gardées, à l'état `sans_exposition`, hors de l'identité (point 7.3, rang 1). Effet sur la taille du rapport : (as). *[02/01/2027 : gardées pour le calcul, non restituées ; voir (at), 1]*
 - **Forme du point 4.2 tenue** : colonne `generation` de `cellules`, `axe_table` à `generation`, une ligne `generation_hors_table` par table dans `non_compares`. Ces valeurs n'existent que sous une telle table. `R/exposition.R` n'a pas changé.
 
 **(ap) Point 7.3, rang 2 : l'année de naissance est jugée d'abord, l'âge ensuite.** Le rang 2 citait deux motifs sans dire lequel l'emporte. Tranché par `actuary-approfondi` (spécification de #663, § 1) :
@@ -830,7 +830,7 @@ Motif : avec l'ordre inverse, `age_hors_table` aurait deux sens, et le classemen
 - **« En général »** : une table sans sexe ne permet pas d'attendre 1 par sexe, sauf cas particulier. `table_sans_sexe` et l'avertissement `suivi_table_unique_par_sexe` le disent désormais ainsi.
 - **Ordre des sections (M1327)** : `comparaison`, `non_compares` et `tests` passent des rangs 12 à 14 aux rangs 5 à 7, juste après `declarations`. L'ordre relatif des seize autres sections et les racines de chacune sont inchangés (*vérifié*, `SECTIONS_RAPPORT_SUIVI` à `4748094` et à `eeea91c`). Le tableau de (ab) se lit avec ces nouveaux rangs.
 
-**(as) Soumis au mainteneur, sans réponse au 02/01/2027.** Aucun de ces trois points n'est décidé par la présente annotation.
+**(as) Soumis au mainteneur, sans réponse au 02/01/2027.** *[02/01/2027, plus tard : les trois points sont tranchés, chacun selon la recommandation ; voir (at)]* Aucun de ces trois points n'est décidé par la présente annotation.
 1. **Cellules vides et taille du rapport** (points 4.4, 6.3, 7.3 et 11, (ab)). À 3·10⁶ têtes, 10 segments et 30 ans, le rapport pèse 354,7 Mo (*mesuré* par `coder-approfondi`, sortie relue).
    - **Proposé, sous une table de génération seulement** : `suivi/resultat/cellules` ne garde que les cellules qui ont une exposition ou un décès ; le rapport cite `etapes/exposition/resultat/exposition` en structure seule (règle de l'ADR 0012, point 2.7). L'objet garde la table d'exposition entière.
    - **Effet** : 1 152 180 cellules → 74 287, et 354,7 → 16,0 Mo (*rapporté*).
@@ -843,3 +843,25 @@ Motif : avec l'ordre inverse, `age_hors_table` aurait deux sens, et le classemen
 **Effet sur les résultats de (ao) à (ar)** : aucun sur R1 à R38. Seuls changent les octets des rapports de R37 et de R38, dont les sections changent d'ordre (*rapporté*, message de `eeea91c` ; CI verte sur ce commit, *vérifié*). Le contrôle « table de génération » est tenu : attendus et exposition égaux à un calcul tête par tête, à moins de 1e-12 en relatif (*rapporté*, `98415fb`).
 
 Issue : #663. Décisions M1290, M1327, M1345. Branche `claude/suivi-experience-suites` (B79), PR #669.
+
+**Suite, 02/01/2027 : (at), forme retenue pour les trois points de (as).** *Rédigée par `architect-approfondi` (Opus, sans Fable), sur `711f35c`, d'après le diff de `9deec22` et de `93c0cef`. **Statut : décisions prises** (M1346 à M1348, *rapportées* par la session) ; le texte consigne ce qui est codé et n'ajoute aucune décision. (as) n'est pas réécrit ; des repères datés sont ajoutés aux points 6.3 et « ADR annotés », à (ab), à (ao) et à (as).*
+
+**(at) Trois réponses, toutes selon la recommandation.**
+1. **Cellules vides et table d'exposition (M1346 ; `9deec22`).** La règle dépend du seul axe de la table (`generation`), non de la durée ni de la taille de la base. Une table du moment n'est pas touchée.
+   - **Objet** : `suivi/resultat/cellules` ne porte que les cellules qui ont une exposition ou un décès. `calculer_suivi()` ôte les autres après tout calcul : une année sans observation garde ses lignes, à l'état `aucune_cellule_comparee`. Le nombre de lignes de `cellules` est donc le nombre de cellules reçues de `suivi/diagnostics/identite`.
+   - **Inchangés** : le reste de `suivi`, `identical()` (*rapporté*, message du commit) ; `etapes/exposition/resultat/exposition`, entière, donc couverte par l'empreinte du résultat ; la liste fermée des états (point 7.3). `VERSION_FICHE_SUIVI` reste 1 : la branche n'est pas fusionnée, aucun objet publié n'a l'autre forme.
+   - **Rapport** : cette table d'exposition est citée par son chemin, son type, ses dimensions et ses colonnes (ADR 0012, annotation du même jour). `exposition_jours` et `sorties_concurrentes` ne se lisent donc plus que dans l'objet. `cellules` est rendue entière, telle que l'objet la porte : rien n'est filtré au rendu.
+   - **Mentions** : `exposition_generation_structure` (section `etape_exposition`) et `cellules_generation` (section `cellules`) ; `structure_seule_generation`, texte de la cellule du tableau.
+   - **Mesure**, 3·10⁶ têtes, 10 segments, 30 ans : 1 152 180 cellules → 74 287 ; rapport, 354,7 → 16,0 Mo (*rapporté*).
+   - **Écarté** : tout garder.
+2. **Un sexe sous la table embarquée de l'autre (M1347 ; `711f35c`).** Le refus `table_modalite_absente` est gardé en v1. Le code ne change pas : son message dit déjà que c'est une limite de l'outil, non une règle de droit, et donne la voie de la table importée, sous la seule modalité « ensemble ». E2.18, point (4) de la note, nomme l'écart, dans le texte de `regulatory-approfondi`. **Écarté** : lever le refus.
+3. **Table unique 2024 (M1348 ; `93c0cef`).** Mention `table_unique_2024`, section `table_suivie`, juste après `table_embarquee`.
+   - **Condition** : une table au moins de `fiche/tables_reference` a la règle propre `table_unique`, que rend `regle_comparaison_table()` sur son nom et son statut. La table suivie ou la table avant marge suffit ; les mêmes valeurs en table importée ne la déclenchent pas.
+   - **Texte** : celui du visa, § 3, dont le début nomme désormais la table. Il rappelle le champ de l'article A132-18-1 et dit que l'outil ne vérifie pas que le portefeuille en relève. Aucun texte n'exige ce rappel.
+   - **Écarté** : ne rien ajouter.
+
+**Mentions** : 76 textes → 80 (*vérifié*, décompte du test à `93c0cef`), soit trois pour le point 1 et un pour le point 3.
+
+**Effet sur les résultats de (at)** : aucun sur R1 à R38, dont aucune ne suit une table de génération (*rapporté*, messages des deux commits). **Conséquence** : la forme de `cellules` est fixée avant la création de R39.
+
+Issues : #663, #664. Décisions M1346 à M1349. Branche `claude/suivi-experience-suites` (B79), PR #669.
